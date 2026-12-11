@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maze Defence — Woodland Citadels</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maze Defence — The Wildwood</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101916;color:#e9eadb;font:15px system-ui,sans-serif}main{max-width:1380px;margin:0 auto;padding:24px 16px}h1{margin:0;font-size:30px;letter-spacing:.02em}p{color:#aebfb1;margin:6px 0 16px}.eyebrow{color:#d5b575;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:bold}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}.stat,.panel{background:#1c2923;border:1px solid #39473b;border-radius:10px;padding:12px}.stat small{display:block;color:#aebfb1;font-size:11px;text-transform:uppercase;letter-spacing:.1em}.stat strong{font-size:24px;color:#f1e5be}.layout{display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:12px}canvas{width:100%;height:auto;display:block;border:1px solid #53604b;border-radius:8px;touch-action:none;background:#283d2b;cursor:crosshair}.panel h2{font-size:14px;margin:0 0 10px}.tower{display:block;width:100%;text-align:left;margin-bottom:8px;padding:9px;background:#25372d;border:1px solid #435648;color:#e9eadb;border-radius:7px;cursor:pointer}.tower.active{border-color:#ebc97d;background:#394332}.tower b{display:flex;justify-content:space-between}.tower small{color:#b8c9ba;display:block;margin-top:4px;line-height:1.4}.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}button{font:inherit}button.action{border:1px solid #526454;background:#27382e;color:#e9eadb;border-radius:7px;padding:10px 14px;cursor:pointer}button.primary{background:#d8b76e;color:#19221a;border-color:#e2c47e;font-weight:bold;flex:1}button:disabled{opacity:.45;cursor:not-allowed}#message{min-height:42px;margin:10px 0 0;color:#e2d4af;font-size:13px;line-height:1.5}.legend{font-size:12px;color:#b1c3b4;margin:8px 0 0}.help{font-size:12px;line-height:1.6;color:#aebfb1;margin-top:14px}.route{color:#a4d4a6}.bad{color:#f3a495!important}@media(max-width:720px){main{padding:14px 9px}.layout{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.panel h2,.panel .help{grid-column:1/-1}.tower{margin:0}.stats{gap:5px}.stat{padding:8px}.stat strong{font-size:19px}}
 
 .layout{grid-template-columns:minmax(0,1fr) 270px;align-items:start}.tower{padding:7px 9px;margin:0 0 5px;border-left:3px solid var(--accent,#879487)}.tower small{font-size:11px;margin-top:2px}.group-title{font-size:11px;color:#aebfb1;text-transform:uppercase;letter-spacing:.12em;margin:12px 0 6px}.panel{padding:10px}.build-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}.build-list .tower{margin:0}.build-list .tower b{display:block;font-size:12px}.build-list .tower b span{display:block;font-size:11px;color:#e4cd94}.preview{margin-top:12px;padding:12px;background:#1c2923;border:1px solid #39473b;border-radius:8px}.preview h2{font-size:13px;margin:0 0 8px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid #435648;padding:5px 8px;border-radius:5px;font-size:12px;color:#dedfd0}.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.guide{font-size:12px;color:#aebfb1;line-height:1.6;margin-top:12px}.guide summary{cursor:pointer;color:#e4cd94}.guide ul{padding-left:18px}.guide li{margin:4px 0}.eyebrow{margin-bottom:6px}@media(max-width:720px){.layout{grid-template-columns:1fr}.panel{display:block}.build-list{grid-template-columns:repeat(3,1fr)}}
-.inspect{padding:10px;margin:7px 0 10px;background:#121f19;border:1px solid #66735b;border-radius:7px;font-size:12px;line-height:1.5}.inspect b{color:#f1dfb0}.inspect .action{width:100%;margin-top:8px;padding:7px;font-size:12px}.inspect .detail{color:#b8c9ba;margin-top:5px}.inspect[hidden]{display:none}.branch-note{margin-top:10px;color:#efcd83;font-weight:bold}.branch-option{border-top:1px solid #435648;margin-top:10px;padding-top:9px}.branch-option .detail{font-size:11px}.inspect .branch-option .action{margin-top:5px}.camera-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px}.camera-tools .action{font-size:12px;padding:6px 9px}#camReadout{font-size:11px;color:#b1c3b4;margin-left:auto}canvas.dragging{cursor:grabbing}.model-preview{border:0;border-radius:5px;background:#182621;cursor:default;touch-action:auto}dialog{max-width:min(900px,94vw);max-height:90vh;width:850px;background:#18251e;color:#e9eadb;border:1px solid #68745c;border-radius:12px;padding:18px}dialog::backdrop{background:#07110dca}.gallery-head{display:flex;justify-content:space-between;align-items:start;gap:12px;position:sticky;top:-18px;background:#18251e;padding:9px 0;z-index:2}.gallery-head h2{margin:0}.gallery-head p{margin:3px 0;font-size:12px}.gallery-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.gallery-card{background:#223229;border:1px solid #405343;padding:7px;border-radius:7px;text-align:center}.gallery-card strong,.gallery-card small{display:block;font-size:12px}.gallery-card small{color:#b2c6b5;font-size:10px;margin-top:4px}.inspect .model-preview{width:100%;max-height:122px;object-fit:contain;margin:5px 0}@media(max-width:600px){.gallery-row{grid-template-columns:repeat(2,1fr)}} .battlefield{position:relative;isolation:isolate;aspect-ratio:1100/850;background:#182922;border:1px solid #53604b;border-radius:8px;overflow:hidden}.battlefield canvas{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}.battlefield #board{z-index:2;background:transparent}.battlefield #world3d{z-index:1;pointer-events:none}.renderer-status{font-size:11px;color:#b7cbb6;margin-top:7px} #board,.battlefield{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style></head><body><main><div class="eyebrow">Version 1.6.1 · Woodland Citadels</div><h1>Maze Defence</h1><p>Build one labyrinth for two invading armies. Defend both keeps.</p><div class="stats"><div class="stat"><small>Gold</small><strong id="gold">350</strong></div><div class="stat"><small>Lives</small><strong id="lives">20</strong></div><div class="stat"><small>Wave</small><strong id="wave">0 / 10</strong></div><div class="stat"><small>N→S / E→W routes</small><strong id="route">20 / 20</strong></div></div><div class="layout"><section><div class="battlefield" id="battlefield"><canvas id="world3d" width="1100" height="850" hidden aria-hidden="true"></canvas><canvas id="board" width="1100" height="850" aria-label="Maze defence game board"></canvas></div><div id="renderStatus" class="renderer-status" role="status">Loading 3D engine…</div><div class="legend"><span style="color:#edb765">● North → South</span> · <span style="color:#8ed5f4">● East → West</span> · Floor traps are single-use · Both routes must remain open · Tap to build · Drag to move · Pinch or scroll to zoom</div><div class="actions"><button id="start" class="action primary">Start wave 1</button><button id="view" class="action">View: 3D</button><button id="galleryOpen" class="action">Tower gallery</button><button id="camReset" class="action">Reset camera</button><button id="speed" class="action">Speed ×1</button><button id="reset" class="action">Reset</button></div><div class="camera-tools"><button class="action" data-cam="left" title="Rotate left (Q)">↶ Rotate</button><button class="action" data-cam="right" title="Rotate right (E)">Rotate ↷</button><button class="action" data-cam="up">Tilt up</button><button class="action" data-cam="down">Tilt down</button><button class="action" data-cam="in">Zoom +</button><button class="action" data-cam="out">Zoom −</button><span id="camReadout"></span></div><div class="legend">Touch: tap to build / inspect · one finger drag: pan · two fingers: pinch zoom and pan. Desktop: WASD / right drag to pan · middle drag or Q/E/R/F to orbit · scroll to zoom · Home to reset.</div><div id="message" role="status">Choose a tower, then click a grass tile.</div><div class="preview"><h2 id="previewTitle">Next wave</h2><div id="preview" class="chips"></div></div><details class="guide"><summary>Enemy resistances & damage effects</summary><div id="guide"></div></details></section><aside class="panel"><h2>Build your maze</h2><div class="group-title">Walls & towers · block movement</div><div id="towers" class="build-list"></div><div class="group-title">Floor traps · single-use</div><div id="traps" class="build-list"></div><div class="group-title">Manage</div><button class="tower" data-type="upgrade"><b>Inspect / upgrade <span>Tier II–III branches</span></b><small>Select a tower to see stats and upgrade.</small></button><div id="inspect" class="inspect" hidden></div><button class="tower" data-type="sell"><b>Sell structure <span>70%</span></b><small>Recover gold and clear a tile.</small></button><div class="help">Build and upgrade between waves. Tier III specialisations are permanent; sell and rebuild to change branch. Traps disappear after their first activation. Both assigned spawn-to-keep routes must remain open. The keeps share a pool of 20 lives. Fire and poison stack with each other, but identical effects only refresh or retain the stronger effect. Overlapping Plague auras use the strongest rate, and slowing auras use the strongest slow. Shock stuns briefly; bosses resist crowd control.</div></aside></div></main><dialog id="gallery"><div class="gallery-head"><div><h2>Tower foundry</h2><p>28 original 3D models · seven tower families · each tier has its own architecture.</p></div><button id="galleryClose" class="action">Close</button></div><div id="galleryGrid"></div></dialog><script>
+.inspect{padding:10px;margin:7px 0 10px;background:#121f19;border:1px solid #66735b;border-radius:7px;font-size:12px;line-height:1.5}.inspect b{color:#f1dfb0}.inspect .action{width:100%;margin-top:8px;padding:7px;font-size:12px}.inspect .detail{color:#b8c9ba;margin-top:5px}.inspect[hidden]{display:none}.branch-note{margin-top:10px;color:#efcd83;font-weight:bold}.branch-option{border-top:1px solid #435648;margin-top:10px;padding-top:9px}.branch-option .detail{font-size:11px}.inspect .branch-option .action{margin-top:5px}.camera-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px}.camera-tools .action{font-size:12px;padding:6px 9px}#camReadout{font-size:11px;color:#b1c3b4;margin-left:auto}canvas.dragging{cursor:grabbing}.model-preview{border:0;border-radius:5px;background:#182621;cursor:default;touch-action:auto}dialog{max-width:min(900px,94vw);max-height:90vh;width:850px;background:#18251e;color:#e9eadb;border:1px solid #68745c;border-radius:12px;padding:18px}dialog::backdrop{background:#07110dca}.gallery-head{display:flex;justify-content:space-between;align-items:start;gap:12px;position:sticky;top:-18px;background:#18251e;padding:9px 0;z-index:2}.gallery-head h2{margin:0}.gallery-head p{margin:3px 0;font-size:12px}.gallery-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.gallery-card{background:#223229;border:1px solid #405343;padding:7px;border-radius:7px;text-align:center}.gallery-card strong,.gallery-card small{display:block;font-size:12px}.gallery-card small{color:#b2c6b5;font-size:10px;margin-top:4px}.inspect .model-preview{width:100%;max-height:122px;object-fit:contain;margin:5px 0}@media(max-width:600px){.gallery-row{grid-template-columns:repeat(2,1fr)}} .battlefield{position:relative;isolation:isolate;aspect-ratio:1100/850;background:#182922;border:1px solid #53604b;border-radius:8px;overflow:hidden}.battlefield canvas{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}.battlefield #board{z-index:2;background:transparent}.battlefield #world3d{z-index:1;pointer-events:none}.renderer-status{font-size:11px;color:#b7cbb6;margin-top:7px} #board,.battlefield{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style></head><body><main><div class="eyebrow">Version 1.7 · The Wildwood</div><h1>Maze Defence</h1><p>Build one labyrinth for two invading armies. Defend both keeps.</p><div class="stats"><div class="stat"><small>Gold</small><strong id="gold">350</strong></div><div class="stat"><small>Lives</small><strong id="lives">20</strong></div><div class="stat"><small>Wave</small><strong id="wave">0 / 10</strong></div><div class="stat"><small>N→S / E→W routes</small><strong id="route">20 / 20</strong></div></div><div class="layout"><section><div class="battlefield" id="battlefield"><canvas id="world3d" width="1100" height="850" hidden aria-hidden="true"></canvas><canvas id="board" width="1100" height="850" aria-label="Maze defence game board"></canvas></div><div id="renderStatus" class="renderer-status" role="status">Loading 3D engine…</div><div class="legend"><span style="color:#edb765">● North → South</span> · <span style="color:#8ed5f4">● East → West</span> · Floor traps are single-use · Both routes must remain open · Tap to build · Drag to move · Pinch or scroll to zoom</div><div class="actions"><button id="start" class="action primary">Start wave 1</button><button id="view" class="action">View: 3D</button><button id="galleryOpen" class="action">Tower gallery</button><button id="camReset" class="action">Reset camera</button><button id="speed" class="action">Speed ×1</button><button id="reset" class="action">Reset</button></div><div class="camera-tools"><button class="action" data-cam="left" title="Rotate left (Q)">↶ Rotate</button><button class="action" data-cam="right" title="Rotate right (E)">Rotate ↷</button><button class="action" data-cam="up">Tilt up</button><button class="action" data-cam="down">Tilt down</button><button class="action" data-cam="in">Zoom +</button><button class="action" data-cam="out">Zoom −</button><span id="camReadout"></span></div><div class="legend">Touch: tap to build / inspect · one finger drag: pan · two fingers: pinch zoom and pan. Desktop: WASD / right drag to pan · middle drag or Q/E/R/F to orbit · scroll to zoom · Home to reset.</div><div id="message" role="status">Choose a tower, then click a grass tile.</div><div class="preview"><h2 id="previewTitle">Next wave</h2><div id="preview" class="chips"></div></div><details class="guide"><summary>Enemy resistances & damage effects</summary><div id="guide"></div></details></section><aside class="panel"><h2>Build your maze</h2><div class="group-title">Walls & towers · block movement</div><div id="towers" class="build-list"></div><div class="group-title">Floor traps · single-use</div><div id="traps" class="build-list"></div><div class="group-title">Manage</div><button class="tower" data-type="upgrade"><b>Inspect / upgrade <span>Tier II–III branches</span></b><small>Select a tower to see stats and upgrade.</small></button><div id="inspect" class="inspect" hidden></div><button class="tower" data-type="sell"><b>Sell structure <span>70%</span></b><small>Recover gold and clear a tile.</small></button><div class="help">Build and upgrade between waves. Tier III specialisations are permanent; sell and rebuild to change branch. Traps disappear after their first activation. Both assigned spawn-to-keep routes must remain open. The keeps share a pool of 20 lives. Fire and poison stack with each other, but identical effects only refresh or retain the stronger effect. Overlapping Plague auras use the strongest rate, and slowing auras use the strongest slow. Shock stuns briefly; bosses resist crowd control.</div></aside></div></main><dialog id="gallery"><div class="gallery-head"><div><h2>Tower foundry</h2><p>28 original 3D models · seven tower families · each tier has its own architecture.</p></div><button id="galleryClose" class="action">Close</button></div><div id="galleryGrid"></div></dialog><script>
 'use strict';
 const C=21,R=21,S=48,MAX=10;
 const mid=Math.floor(C/2), lanes=[{entry:mid,exit:(R-1)*C+mid,color:'#edb765',spawn:'NORTH SPAWN',keep:'SOUTH KEEP',shortSpawn:'N SPAWN',shortKeep:'S KEEP'},{entry:mid*C+C-1,exit:mid*C,color:'#8ed5f4',spawn:'EAST SPAWN',keep:'WEST KEEP',shortSpawn:'E SPAWN',shortKeep:'W KEEP'}];
@@ -386,12 +386,49 @@ async function initWebGL(){
   const scenery=new THREE.Group();staticGroup.add(scenery);
   const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
   // Continuous terrain instead of a floating rectangular board.
-  const halfField=tileWidth/2;
-  function landHeight(x,y){let edge=Math.max(Math.abs(x),Math.abs(y))-halfField;let blend=Math.min(1,Math.max(0,(edge-95)/230));return -2+blend*(15+25*Math.sin(x*.009)*Math.cos(y*.007)+13*Math.sin((x-y)*.013))}
-  const landscapeGeo=new THREE.PlaneGeometry(4300,4300,92,92);landscapeGeo.rotateX(-Math.PI/2);
+  const halfField=tileWidth/2,worldHalf=2600,riverLevel=-3.5;
+  const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+  // One shared landscape function for the river channel, trees, grass and both cave slopes.
+  function riverY(x){return -halfField-420+60*Math.sin(x*.0032)+35*Math.sin(x*.0067+.9)}
+  function riverWidth(x){return 36+8*Math.sin(x*.0042+1.3)}
+  function riverDistance(x,y){return Math.abs(y-riverY(x))}
+  function riverClear(x,y,pad=0){return riverDistance(x,y)>riverWidth(x)+pad}
+  function baseLand(x,y){
+    let edge=Math.max(Math.abs(x),Math.abs(y))-halfField,blend=smooth(65,360,edge);
+    return -2.2+blend*(15+21*Math.sin(x*.0065)*Math.cos(y*.006)+12*Math.sin((x-y)*.009));
+  }
+  // Local coordinates measured from the cave origins, in world units.
+  function caveLocal(x,y,k){let origin=halfField-24+60;return k?[y,x-origin]:[x,-y-origin]}
+  function caveSlope(x,y,k){
+    let [u,v]=caveLocal(x,y,k);
+    // The rock facade and entrance remain exposed. The grass behind and beside it is real terrain.
+    let flank=Math.exp(-Math.pow(u/112,2)*2-Math.pow((v-76)/116,2)*2);
+    let rise= smooth(8,58,v)*(1-smooth(155,250,v));
+    let h=(k?56:64)*flank*rise;
+    return h<.02?0:h;
+  }
+  function landHeight(x,y){
+    let base=baseLand(x,y),h=base+Math.max(caveSlope(x,y,0),caveSlope(x,y,1));
+    let d=riverDistance(x,y),w=riverWidth(x);
+    // River is recessed into the terrain, with a continuous low bed and smooth banks.
+    let bank=smooth(w-5,w+28,d);
+    let dry=Math.max(h,riverLevel+4.5);
+    if(d<w+28)h=(riverLevel-5.5)*(1-bank)+dry*bank;
+    if(Math.max(Math.abs(x),Math.abs(y))<halfField+25)h=-2.2;
+    return h;
+  }
+  const landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,240,240);landscapeGeo.rotateX(-Math.PI/2);
   const landPos=landscapeGeo.getAttribute('position'),landCols=[];
-  const landPalette=['#486743','#537149','#5e794c','#687f51','#3e6145'].map(c=>new THREE.Color(c));
-  for(let q=0;q<landPos.count;q++){let x=landPos.getX(q),y=landPos.getZ(q);let h=landHeight(x,y);if(Math.max(Math.abs(x),Math.abs(y))<halfField+80)h=-2.2;landPos.setY(q,h);let v=Math.sin(x*.006)*Math.cos(y*.009)+Math.sin((x+y)*.013)*.4;let c=landPalette[Math.max(0,Math.min(4,Math.floor(2+v*1.6)))];landCols.push(c.r,c.g,c.b)}
+  const landPalette=['#405e3d','#527046','#68824e','#788853'].map(c=>new THREE.Color(c));
+  const bankSoil=new THREE.Color('#898a68');
+  for(let q=0;q<landPos.count;q++){
+    let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);landPos.setY(q,h);
+    let v=Math.sin(x*.006)*Math.cos(y*.009)+Math.sin((x+y)*.013)*.4;
+    let f=Math.max(0,Math.min(2.999,1.45+v*1.15)),idx=Math.floor(f);
+    let c=landPalette[idx].clone().lerp(landPalette[idx+1],f-idx);
+    let bank=1-smooth(riverWidth(x)+2,riverWidth(x)+26,riverDistance(x,y));
+    c.lerp(bankSoil,bank*.72);landCols.push(c.r,c.g,c.b);
+  }
   landscapeGeo.setAttribute('color',new THREE.Float32BufferAttribute(landCols,3));landscapeGeo.computeVertexNormals();
   const forestGround=new THREE.Mesh(landscapeGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));forestGround.receiveShadow=true;scenery.add(forestGround);
   // Distant terrain sits below the buildable grid; paths and tile clicking remain flat.
@@ -460,7 +497,7 @@ async function initWebGL(){
   function cave(g,lane,k){
     const n=32;
     const stone=['#666b61','#797b70','#8c8c7c','#535c53'];
-    const tintA=new THREE.Color('#697162'),tintB=new THREE.Color('#939383'),grassA=new THREE.Color('#526c40'),grassB=new THREE.Color('#799052');
+    const tintA=new THREE.Color('#697162'),tintB=new THREE.Color('#939383'),grassA=new THREE.Color('#527046'),grassB=new THREE.Color('#68824e');
     const blend=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t)));
     function surface(rings,paint){
       let verts=[],indices=[],cols=[];
@@ -477,14 +514,14 @@ async function initWebGL(){
     const lip=(a,t)=>[(24+noise(a,t)*2.5)*Math.cos(a),-18+noise(a,t)*2,(37+noise(a,t)*3)*Math.sin(a)];
     const cliff=(a,t)=>[(44+noise(a,t)*7)*Math.cos(a),-5+noise(a,t)*6,(48+noise(a,t)*8)*Math.sin(a)];
     const crest=(a,t)=>[(54+noise(a,t)*5)*Math.cos(a),17+noise(a,t)*9,(57+noise(a,t)*8)*Math.sin(a)];
-    const slope=(a,t)=>[(58+noise(a,t)*4)*Math.cos(a),45,(44+noise(a,t)*6)*Math.sin(a)];
-    const foot=(a,t)=>[(38+noise(a,t)*3)*Math.cos(a),78,20*Math.sin(a)];
-    const tail=(a,t)=>[1*Math.cos(a),99,0.3*Math.sin(a)];
+    const slope=(a,t)=>[(62+noise(a,t)*4)*Math.cos(a),45,(45+noise(a,t)*6)*Math.sin(a)];
+    const foot=(a,t)=>[(53+noise(a,t)*3)*Math.cos(a),77,32*Math.sin(a)-1];
+    const tail=(a,t)=>[43*Math.cos(a),117,10*Math.sin(a)-2];
     surface([mouth,lip,cliff,crest,slope,foot,tail],(p,row,a,t)=>{
       const f=.48+.19*Math.sin(p[0]*.075+p[1]*.061)+.13*Math.cos(p[2]*.14-p[0]*.05);
       const rockCol=blend(tintA,tintB,f);
       // Grass is a patchy cap, not a blanket over the entire rock.
-      const moss=row<3?0:Math.max(0,Math.min(1,(row-2)*.30+.22*Math.sin(p[0]*.075+p[1]*.041)+(p[2]>35?.2:-.15)));
+      const moss=row<2?0:Math.max(0,Math.min(1,(row-2)*.40+.24*Math.sin(p[0]*.075+p[1]*.041)+(p[2]>35?.18:.05)));
       return rockCol.lerp(blend(grassA,grassB,f),moss);
     });
     // Open tunnel, receding into shadow; the entrance has no blocking face.
@@ -500,7 +537,7 @@ async function initWebGL(){
       for(let q=0;q<4;q++){let x=side*(30+q*5),y=2+q*12;rock(g,x,y,8+q%3*4,8+q%3*2,10+q%2*4,11,stone[q%4],side*q*.71)}
       for(let q=0;q<4;q++)rock(g,side*(25+q*3),-23+q*3,2.5,3.4+q%2,3+q%3,4,stone[q%4],q*.9);
       torchAt(g,side*22,-24,5);
-      for(let q=0;q<3;q++)meshPart(g,sphereGeo,side*(36+q*5),28+q*13,9+q%2*3,7,5,6,mat(q%2?'#66884d':'#3e6844'));
+      for(let q=0;q<3;q++){let u=side*(43+q*6),v=28+q*17;let wx=k?halfField-24+60+v*1.24:-u*1.24,wy=k?-u*1.24:-(halfField-24+60)-v*1.24;let h=Math.max(3,landHeight(wx,wy)/1.24+3);meshPart(g,sphereGeo,u,v,h,7,5,6,mat(q%2?'#66884d':'#3e6844'))}
     }
     if(k){
       for(let y of [-21,1,19]){let h=y===-21?28:25;for(let side of [-1,1]){box(g,side*15,y,0,4.5,5,h,'#79583b');box(g,side*15,y,h-5,5.4,6,2,'#424e47')}box(g,0,y,h,35,5,4.5,'#98734a')}
@@ -523,19 +560,28 @@ async function initWebGL(){
   // Forest belt: instancing keeps the dozens of trees and their shadows affordable.
   function buildForest(){
     let state=94013;const rng=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
-    const list={trunk:[],dark:[],mid:[],light:[],oakDark:[],oakLight:[],rock:[],bush:[],grass:[],flower:[],stump:[],log:[],bank:[]};
+    const list={trunk:[],dark:[],mid:[],light:[],oakDark:[],oakLight:[],rock:[],bush:[],grass:[],flower:[],stump:[],log:[],farPine:[],farOak:[],farTrunk:[]};
     const add=(k,x,y,z,w,h,d,rot=0,tilt=0)=>list[k].push([x,y,z,w,h,d,rot,tilt]);
     const positions=[];
-    // Jittered clusters with varying tree species, not straight identical rows.
-    for(let side=0;side<4;side++)for(let row=0;row<5;row++)for(let j=0;j<27;j++){
-      let along=-halfField-150+j*(tileWidth+300)/26+(rng()-.5)*48;
-      if(Math.abs(along)<(row<4?123:82))continue;
-      let outward=halfField+43+row*55+rng()*31,sign=side===0||side===3?-1:1;
-      let x=side%2===0?along:sign*outward,y=side%2===0?sign*outward:along;
-      if(side===0&&Math.abs(y-(-halfField-280+46*Math.sin((x+1120)/2240*72*.17)+20*Math.sin((x+1120)/2240*72*.41)))<40)continue;
-      if(positions.some(p=>Math.hypot(p[0]-x,p[1]-y)<23))continue;
-      positions.push([x,y]);let base=landHeight(x,y)+2,h=42+rng()*57,r=12+rng()*12,rot=rng()*Math.PI*2;
-      let oak=rng()<.29;
+    function clearOfStructures(x,y,pad=0){
+      let e=halfField-24+60;
+      // Keep the cave fronts and compound footprints clear, but let woodland grow up their hills.
+      for(let k of [0,1]){let [u,v]=caveLocal(x,y,k);if(Math.abs(u)<72+pad&&v>-55-pad&&v<55+pad)return false}
+      if(Math.abs(x)<85+pad&&y>halfField-10&&y<halfField+205+pad)return false;
+      if(Math.abs(y)<85+pad&&x<-halfField+10&&x>-halfField-205-pad)return false;
+      return Math.max(Math.abs(x),Math.abs(y))>halfField+20+pad&&riverClear(x,y,15+pad);
+    }
+    function plant(x,y,far=false){
+      if(!clearOfStructures(x,y,far?5:10))return false;
+      if(!far&&positions.some(p=>Math.hypot(p[0]-x,p[1]-y)<24))return false;
+      if(!far)positions.push([x,y]);
+      let base=landHeight(x,y)+.5,h=42+rng()*55,r=12+rng()*12,rot=rng()*Math.PI*2,oak=rng()<.30;
+      if(far){
+        h*=1.12;r*=1.13;add('farTrunk',x,y,base+h*.24,3,h*.48,3,rot);
+        add(oak?'farOak':'farPine',x,y,base+h*.64,r,h*.68,r,rot);
+        if(!oak)add('farPine',x,y,base+h*.91,r*.59,h*.47,r*.59,rot+.4);
+        return true;
+      }
       if(oak){
         add('trunk',x,y,base+h*.25,3.4,h*.50,3.4,rot);
         add('oakDark',x,y,base+h*.56,r*1.12,h*.30,r*1.0,rot);
@@ -546,28 +592,53 @@ async function initWebGL(){
         add('trunk',x,y,base+h*.27,2.8,h*.54,2.8,rot);
         for(let layer=0;layer<3;layer++){let ratio=1-layer*.20;add(['dark','mid','light'][layer],x,y,base+h*(.42+layer*.21),r*ratio,h*.54,r*ratio,rot+layer*.35)}
       }
-      if(j%2===0)add('bush',x+(rng()-.5)*23,y+(rng()-.5)*22,base+4,9+rng()*5,5,7,rot);
-      if(j%3===0)add('rock',x+12,y-11,base+4,7+rng()*5,4+rng()*4,8,rot);
-      if(j%7===0){add('stump',x+13,y+12,base+3,4,6,4,rot);add('log',x+20,y+14,base+2.5,3,17,3,rot,Math.PI/2)}
+      if(rng()<.38)add('bush',x+9,y-8,base+4,8+rng()*4,5,7,rot);
+      if(rng()<.2)add('rock',x-11,y+12,base+4,6+rng()*4,4+rng()*4,8,rot);
+      if(rng()<.07){add('stump',x+13,y+12,base+3,4,6,4,rot);add('log',x+20,y+14,base+2.5,3,17,3,rot,Math.PI/2)}
+      return true;
     }
-    // Soft undergrowth and flower patches only outside the building area.
-    for(let j=0;j<650;j++){let side=j%4,along=(rng()-.5)*(tileWidth+200),out=halfField+9+rng()*125,sign=side===0||side===3?-1:1;let x=side%2===0?along:sign*out,y=side%2===0?sign*out:along;if(Math.abs(along)<123)continue;
-      let base=landHeight(x,y)+2;add('grass',x,y,base+2,1.8,3+rng()*4,1.8,rng()*6);
+    // Dense mixed forest around all sides, including the corners and the land behind the caves.
+    for(let y=-1050;y<=1050;y+=43)for(let x=-1050;x<=1050;x+=43){
+      if(Math.max(Math.abs(x),Math.abs(y))<halfField+15)continue;
+      if(rng()<.88)plant(x+(rng()-.5)*30,y+(rng()-.5)*30);
+    }
+    // Broader woods across the ENTIRE surrounding landscape, using cheaper low-poly trees.
+    for(let y=-worldHalf+36;y<worldHalf;y+=75)for(let x=-worldHalf+36;x<worldHalf;x+=75){
+      if(Math.max(Math.abs(x),Math.abs(y))<1070)continue;
+      if(rng()<.79)plant(x+(rng()-.5)*48,y+(rng()-.5)*48,true);
+    }
+    // Woodland floor and flowers, without blocking the river or the endpoints.
+    for(let j=0;j<750;j++){let side=j%4,along=(rng()-.5)*(tileWidth+300),out=halfField+10+rng()*180,sign=side===0||side===3?-1:1;let x=side%2===0?along:sign*out,y=side%2===0?sign*out:along;if(!clearOfStructures(x,y,1))continue;
+      let base=landHeight(x,y)+.5;add('grass',x,y,base+2,1.8,3+rng()*4,1.8,rng()*6);
       if(j%4===0)add('flower',x,y,base+3.2,1.8,1.1,1.8,rng()*6);
       if(j%9===0)add('bush',x,y,base+3,6,4,5,rng()*6);
     }
-    const assets={trunk:[cylinder,mat('#654b35')],dark:[pineGeo,mat('#284d38')],mid:[pineGeo,mat('#3a6647')],light:[pineGeo,mat('#628953')],oakDark:[sphereGeo,mat('#426e42')],oakLight:[sphereGeo,mat('#779950')],rock:[rockGeo,mat('#737c6d')],bush:[sphereGeo,mat('#65854b')],grass:[pineGeo,mat('#78964f')],flower:[sphereGeo,mat('#edcb76')],stump:[cylinder,mat('#916b43')],log:[cylinder,mat('#79593e')],bank:[rockGeo,mat('#84907a')]};
-    const dummy=new THREE.Object3D();for(let [k,items] of Object.entries(list)){if(!items.length)continue;let [geo,material]=assets[k],m=new THREE.InstancedMesh(geo,material,items.length);items.forEach(([x,y,z,w,h,d,rot,tilt],i)=>{dummy.position.set(x,z,y);dummy.scale.set(w,h,d);dummy.rotation.set(0,rot,tilt);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});m.instanceMatrix.needsUpdate=true;m.castShadow=!['grass','flower','bush'].includes(k);m.receiveShadow=true;scenery.add(m)}
+    const farCone=new THREE.ConeGeometry(1,1,6),farBall=new THREE.IcosahedronGeometry(1,0),farStem=new THREE.CylinderGeometry(.8,1,1,5);
+    const assets={trunk:[cylinder,mat('#654b35')],dark:[pineGeo,mat('#284d38')],mid:[pineGeo,mat('#3a6647')],light:[pineGeo,mat('#628953')],oakDark:[sphereGeo,mat('#426e42')],oakLight:[sphereGeo,mat('#779950')],rock:[rockGeo,mat('#737c6d')],bush:[sphereGeo,mat('#65854b')],grass:[pineGeo,mat('#78964f')],flower:[sphereGeo,mat('#edcb76')],stump:[cylinder,mat('#916b43')],log:[cylinder,mat('#79593e')],farPine:[farCone,mat('#395f40')],farOak:[farBall,mat('#537849')],farTrunk:[farStem,mat('#654b35')]};
+    // Spatial batches allow the GPU to cull the woods outside the camera view.
+    const dummy=new THREE.Object3D();for(let [k,items] of Object.entries(list)){
+      if(!items.length)continue;let [geo,material]=assets[k],groups=new Map();
+      for(let item of items){let key=Math.floor(item[0]/440)+':'+Math.floor(item[1]/440);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)}
+      for(let group of groups.values()){
+        let m=new THREE.InstancedMesh(geo,material,group.length);group.forEach(([x,y,z,w,h,d,rot,tilt],i)=>{dummy.position.set(x,z,y);dummy.scale.set(w,h,d);dummy.rotation.set(0,rot,tilt);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});
+        m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.castShadow=!k.startsWith('far')&&!['grass','flower','bush'].includes(k);m.receiveShadow=!k.startsWith('far');scenery.add(m)
+      }
+    }
     return Object.fromEntries(Object.entries(list).map(([k,v])=>[k,v.length]));
   }
   const forestCounts=buildForest();
-  // The creek is a decorative surface over the outer terrain, never a pathfinding obstacle.
+  // The river is a continuous ribbon cut into the landscape, from its western edge to its eastern edge.
   function addCreek(){
-    const verts=[],indices=[];const steps=72;
-    for(let j=0;j<=steps;j++){let x=-1120+j*2240/steps,y=-halfField-280+46*Math.sin(j*.17)+20*Math.sin(j*.41),width=24+8*Math.sin(j*.29);for(let side of [-1,1])verts.push(x,Math.max(landHeight(x,y-width),landHeight(x,y+width),landHeight(x,y))+1.2,y+side*width);if(j<steps){let a=j*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}}
-    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
-    const water=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#477f87',metalness:.12,roughness:.34,side:THREE.DoubleSide}));water.receiveShadow=true;scenery.add(water);
-    for(let j=0;j<34;j++){let x=-1080+j*65,y=-halfField-280+46*Math.sin((x+1120)/2240*72*.17)+20*Math.sin((x+1120)/2240*72*.41)+(j%2?37:-37);rock(scenery,x,y,landHeight(x,y)+5,9+j%3*4,6+j%4,11,j%2?'#849180':'#697b6e',j*.9)}
+    const verts=[],indices=[],colors=[];const steps=320;
+    const deep=new THREE.Color('#3d747b'),shallow=new THREE.Color('#6eaba7');
+    for(let j=0;j<=steps;j++){
+      let x=-worldHalf+j*worldHalf*2/steps,y=riverY(x),w=riverWidth(x)+6;
+      for(let side of [-1,-.63,0,.63,1]){verts.push(x,riverLevel,y+side*w);let c=deep.clone().lerp(shallow,Math.abs(side)*.72);colors.push(c.r,c.g,c.b)}
+      if(j<steps)for(let k=0;k<4;k++){let a=j*5+k;indices.push(a,a+5,a+1,a+1,a+5,a+6)}
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
+    const water=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.27,side:THREE.DoubleSide}));water.receiveShadow=true;scenery.add(water);
+    for(let j=0;j<104;j++){let x=-worldHalf+25+j*(worldHalf*2-50)/103,y=riverY(x)+(j%2?1:-1)*(riverWidth(x)+21);rock(scenery,x,y,landHeight(x,y)+3,7+j%3*3,4+j%4,9,j%2?'#849180':'#697b6e',j*.9)}
   }
   addCreek();
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
@@ -847,7 +918,7 @@ async function initWebGL(){
   const ray=new THREE.Raycaster();
   function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){if(Number.isInteger(hit.object.userData.tile))return hit.object.userData.tile}return null}
   function render(){terrain();syncTowers();syncEnemies();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · Woodland Citadels · Hillside caves · Dense forest';
+  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Wildwood · Continuous forest and river';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
