@@ -48,7 +48,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);return out;
   }
 
-  function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,0,y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);
+  function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,0,y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
    else if(premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
@@ -63,7 +63,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   }
   function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=2000;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   const ray=new THREE.Raycaster();
-  function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){if(Number.isInteger(hit.object.userData.tile))return hit.object.userData.tile}return null}
+  function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){let node=hit.object;while(node&&node!==towerGroup){if(Number.isInteger(node.userData.tile))return node.userData.tile;node=node.parent}}return null}
 
   const effectsGroup=new THREE.Group();scene.add(effectsGroup);
   const glowMat=new THREE.MeshBasicMaterial({color:0xffffff}),solidFxMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.65,metalness:.2});

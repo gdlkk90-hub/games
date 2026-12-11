@@ -32,3 +32,6 @@ The original standalone V1.9 source remains in Git history at commit 5c04e21a7ff
 
 ## Combat Codex (2.1)
 Every variant, wall, trap and enemy has an authoritative file under assets/stats/. Tower stats: physical/magic damage per hit, attackInterval (seconds), rangeTiles, splashTiles, armorPierce, magicPierce, criticalRate and criticalStrike (multiplier). Direct hits roll critical chance per target; damage-over-time and auras do not crit. Enemy stats: baseHP, movementSpeed (tiles/s), armor, magicResistance, elemental resistance and cylinder hitbox radius/height. Range, splash, trap and chain checks use the radius; projectiles remain visual, not physics collisions. Tower footprint is one tile as before. Wave scaling retained. General and elemental magic resistance multiply, with penetration applied to both.
+
+## Command Deck (2.2)
+The build palette and contextual inspector are HTML HUD overlays within the battlefield, not world-space meshes. Tap an empty tile to select it and open the palette, or use Build to arm a structure for repeat placement. Existing structures always take precedence when selected; tap them to inspect, upgrade or sell. Cancel/Escape clears the mode. Construction is locked during waves; inspection remains available. All camera gestures and both renderers remain supported.

@@ -1,7 +1,29 @@
-function say(s,bad=false){$('message').textContent=s;$('message').className=bad?'bad':''}
-function hud(){$('gold').textContent=gold;$('lives').textContent=lives;$('wave').textContent=wave+' / '+MAX;$('route').textContent=routeLabel();$('start').disabled=active||over;$('start').textContent=over?(lives?'Victory!':'Game over'):active?'Wave in progress…':'Start wave '+(wave+1);$('speed').textContent='Speed ×'+speed;for(const b of $('inspect').querySelectorAll('button[data-branch]')){const t=grid[selected];b.disabled=active||over||!t||gold<upgradeCost(t)}}
+let noticeTimer=null,buildTab='towers';
+function say(s,bad=false){$('message').textContent=s;$('message').className=bad?'bad':'';const notice=$('fieldNotice');notice.textContent=s;notice.className='field-notice'+(bad?' bad':'');notice.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{notice.hidden=true},bad?3200:1700)}
+function clearFieldSelection(){selected=-1;choice=null;hover=-1;$('inspect').hidden=true;$('buildDock').hidden=true;$('fieldClose').hidden=true;$('buildToggle').setAttribute('aria-expanded','false');$('fieldHint').textContent='Tap a tile or tower';syncBuildButtons()}
+function selectBuildTab(tab){buildTab=tab;$('towers').hidden=tab!=='towers';$('traps').hidden=tab!=='traps';for(const [id,on] of [['towerTab',tab==='towers'],['trapTab',tab==='traps']]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-pressed',String(on))}}
+function syncBuildButtons(){for(const b of document.querySelectorAll('#buildDock button[data-type]')){const k=b.dataset.type;b.disabled=active||over||gold<defs[k].cost;b.classList.toggle('active',choice===k);b.setAttribute('aria-pressed',String(choice===k))}}
+function showBuildDock(){
+ if(active||over){clearFieldSelection();say('Construction is available between waves.',true);return}
+ $('inspect').hidden=true;$('buildDock').hidden=false;$('buildToggle').setAttribute('aria-expanded','true');$('fieldClose').hidden=false;
+ $('buildTitle').textContent=choice?defs[choice].name:'Build a structure';
+ $('buildTarget').textContent=selected>=0&&!grid[selected]?'Selected tile '+(selected%C+1)+', '+(Math.floor(selected/C)+1):'Choose a structure, then tap a tile';
+ $('fieldHint').textContent=choice?'Tap empty tiles to build':'Choose a structure';syncBuildButtons()
+}
+function chooseBuild(k){
+ if(active||over||!defs[k])return;
+ if(gold<defs[k].cost){say('Not enough gold.',true);return}
+ const i=selected;choice=k;if(i>=0&&!grid[i]){placeSelected(i,k);return}
+ selected=-1;showBuildDock()
+}
+function initFieldUI(){
+ for(const [k,d] of Object.entries(defs)){const b=document.createElement('button');b.type='button';b.className='tower';b.dataset.type=k;b.style.setProperty('--accent',d.color);b.title=d.desc+' · '+statSummary(d);b.innerHTML=`<span class="build-icon">${d.icon}</span><b>${d.name}</b><small>${d.cost}G</small>`;b.onclick=()=>chooseBuild(k);$(d.trap?'traps':'towers').appendChild(b)}
+ $('buildToggle').onclick=()=>{if(!$('buildDock').hidden){clearFieldSelection();return}selected=-1;choice=null;showBuildDock()};
+ $('fieldClose').onclick=clearFieldSelection;$('towerTab').onclick=()=>selectBuildTab('towers');$('trapTab').onclick=()=>selectBuildTab('traps');selectBuildTab('towers');
+}
+function hud(){$('gold').textContent=gold;$('lives').textContent=lives;$('wave').textContent=wave+' / '+MAX;$('route').textContent=routeLabel();$('start').disabled=active||over;$('start').textContent=over?(lives?'Victory!':'Game over'):active?'Wave in progress…':'Start wave '+(wave+1);$('speed').textContent='Speed ×'+speed;syncBuildButtons();$('buildToggle').disabled=active||over;if((active||over)&&!$('buildDock').hidden)clearFieldSelection();const t=grid[selected];if(!$('inspect').hidden&&!t)clearFieldSelection();for(const b of $('inspect').querySelectorAll('button[data-branch]'))b.disabled=active||over||!t||gold<upgradeCost(t);const sell=$('inspect').querySelector('button[data-sell]');if(sell)sell.disabled=active||over||!t;const lock=$('inspect').querySelector('.locked-note');if(lock)lock.hidden=!active&&!over}
 function preview(){let n=active?wave:wave+1;$('previewTitle').textContent=over?'Campaign complete':(active?'Current':'Next')+' wave · '+n;$('preview').innerHTML=over?'':Object.entries(waves[n-1]).map(([k,v])=>`<span class="chip" title="${species[k].desc} · ${enemyStatSummary(k,n)}"><i style="background:${species[k].color}"></i>${species[k].name} ×${v}</span>`).join('')}
-function reset(){selected=-1;$('inspect').hidden=true;grid=Array(C*R).fill(null);gold=350;lives=20;wave=0;active=false;over=false;enemies=[];shots=[];fallen=[];fxTime=0;fxSerial=0;queue=[];spawned=0;spawnClock=0;speed=1;routes=findRoutes();hud();preview();say('Build a shared maze. Gold route: North to South. Blue route: East to West.')}
+function reset(){selected=-1;$('inspect').hidden=true;grid=Array(C*R).fill(null);gold=350;lives=20;wave=0;active=false;over=false;enemies=[];shots=[];fallen=[];fxTime=0;fxSerial=0;queue=[];spawned=0;spawnClock=0;speed=1;routes=findRoutes();clearFieldSelection();hud();preview();say('Build a shared maze. Gold route: North to South. Blue route: East to West.')}
 function pct(n){return Math.round((n||0)*100)+'%'}
 function fmt(n){return Number(n.toFixed(2)).toString()}
 function statSummary(d){
@@ -20,6 +42,20 @@ function statSummary(d){
  return a.join(' · ')
 }
 function enemyStatSummary(k,w=Math.max(1,wave||1)){const d=species[k];let a=[`HP ${Math.round(enemyHealth(k,w))} (wave ${w})`,`Speed ${fmt(enemySpeed(k,w))} tiles/s`,`Armor ${pct(d.armor)}`,`Magic resistance ${pct(d.magicResistance)}`];for(const [element,v] of Object.entries(d.elementResistance))a.push(element+' resistance '+pct(v));if(d.regen)a.push('Regen '+fmt(d.regen*100)+'%/s');return a.join(' · ')}
-function inspect(i){selected=i;const t=grid[i],p=$('inspect');p.hidden=false;if(!t){p.textContent='Empty tile.';return}const d=stats(t),tier=t.tier||1;if(!upgrades[t.type]){p.textContent=d.name+' — not upgradeable.';return}const u=upgrades[t.type],choices=tier===1?[u[0]]:tier===2?u[1]:[];p.innerHTML=`<b>${d.name} · Tier ${['','I','II','III'][tier]}</b><div class="detail">${statSummary(d)}</div>`+(choices.length?(tier===2?'<div class="branch-note">Choose ONE final specialisation:</div>':'')+choices.map((next,j)=>`<div class="branch-option"><b>${next.name}</b><div class="detail">${next.desc||''}</div><div class="detail">${statSummary({...d,...next})}</div><button class="action primary" data-branch="${j}">${tier===2?'Choose':'Upgrade'} · ${upgradeCost(t)}G</button></div>`).join(''):'<div class="detail">Maximum tier reached. Specialisation locked.</div>');p.prepend(thumbnail(t,220,120));for(const [j,card] of [...p.querySelectorAll('.branch-option')].entries())card.prepend(thumbnail({type:t.type,tier:tier+1,branch:j},220,108));for(const b of p.querySelectorAll('button[data-branch]'))b.onclick=()=>{if(upgrade(i,Number(b.dataset.branch))){inspect(i);hud();say(stats(grid[i]).name+' upgraded!')}else say('Cannot upgrade now.',true)};hud()}
+function inspect(i){
+ const t=grid[i];if(!t){clearFieldSelection();return}
+ selected=i;choice=null;$('buildDock').hidden=true;$('buildToggle').setAttribute('aria-expanded','false');$('fieldClose').hidden=false;$('fieldHint').textContent='Selected structure';syncBuildButtons();
+ const p=$('inspect'),d=stats(t),tier=t.tier||1,up=upgrades[t.type],choices=up&&tier<3?(tier===1?[up[0]]:up[1]):[],refund=Math.floor((t.invested||defs[t.type].cost)*.7);
+ const entries=d.trap||!up?[]:[['Physical',d.physicalDamage],['Magic',d.magicDamage],['Range',fmt(d.rangeTiles)+' tiles'],['Attacks/s',fmt(d.attackSpeed)],['Crit chance',pct(d.criticalRate)],['Crit strike','×'+d.criticalStrike],['Armor pierce',pct(d.armorPierce)],['Magic pierce',pct(d.magicPierce)]];
+ p.innerHTML=`<div class="selection-head"><b style="color:${d.color}">${d.name}</b><small>${up?'Tier '+['','I','II','III'][tier]:d.trap?'Trap':'Wall'}</small></div><div class="detail">${d.desc||''}</div>`+
+ (entries.length?`<div class="selection-stats">${entries.map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>`:'')+
+ (up?`<details><summary>Full combat stats</summary><div class="detail">${statSummary(d)}</div></details>`:'')+
+ (choices.length?(tier===2?'<div class="branch-note">Choose one permanent specialisation</div>':'')+choices.map((next,j)=>`<div class="branch-option"><b>${next.name}</b><div class="detail">${next.desc||''}</div><details><summary>Upgrade stats</summary><div class="detail">${statSummary(next)}</div></details><button class="action primary" data-branch="${j}">${tier===2?'Choose':'Upgrade'} · ${upgradeCost(t)}G</button></div>`).join(''):up?'<div class="detail">Maximum tier reached.</div>':'')+
+ `<button class="action sell" data-sell>Sell · +${refund}G</button><div class="locked-note" hidden>Upgrades and selling are available between waves.</div>`;
+ p.hidden=false;
+ for(const b of p.querySelectorAll('button[data-branch]'))b.onclick=()=>{if(upgrade(i,Number(b.dataset.branch))){inspect(i);say(stats(grid[i]).name+' upgraded!')}else say('Cannot upgrade now.',true)};
+ const sell=p.querySelector('button[data-sell]');sell.onclick=()=>{if(sellStructure(i)){clearFieldSelection();hud();say(d.name+' sold. +'+refund+'G')}else say('Cannot sell now.',true)};
+ hud()
+}
 function thumbnail(t,w=150,h=130){if(web3D?.preview&&Object.prototype.hasOwnProperty.call(upgrades,t.type)){try{return web3D.preview(t,w,h)}catch(err){console.warn('Asset preview fallback',err)}}let c=document.createElement('canvas');c.width=w;c.height=h;c.className='model-preview';let g=c.getContext('2d'),yaw=Math.PI/4,pitch=.55,scale=Math.min(w/78,h/(modelHeight(t)+38)),pr=(x,y,z)=>[w/2+scale*(x*Math.cos(yaw)-y*Math.sin(yaw)),h-20+scale*((x*Math.sin(yaw)+y*Math.cos(yaw))*Math.sin(pitch)-z*Math.cos(pitch))];g.fillStyle='#182621';g.fillRect(0,0,w,h);g.beginPath();g.ellipse(w/2,h-18,scale*25,scale*10,0,0,Math.PI*2);g.fillStyle='#0e1916';g.fill();paintTower(g,{...t,angle:-.35},pr,yaw,pitch,.4);return c}
 function buildGallery(){let root=$('galleryGrid');if(root.childElementCount)return;for(let type of Object.keys(upgrades)){let row=document.createElement('div');row.className='gallery-row';for(let [tier,branch] of [[1,0],[2,0],[3,0],[3,1]]){let t={type,tier,branch},d=stats(t),card=document.createElement('div');card.className='gallery-card';card.append(thumbnail(t));let label=document.createElement('strong');label.textContent=d.name;let sub=document.createElement('small');sub.textContent=tier===1?'Tier I':tier===2?'Tier II':`Tier III · ${branch?'B':'A'}`;const detail=document.createElement('small');detail.textContent=statSummary(d);detail.className='detail';card.append(label,sub,detail);row.append(card)}root.append(row)}}
