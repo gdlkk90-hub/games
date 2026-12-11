@@ -1,8 +1,8 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maze Defence — The Emerald Vale</title><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Maze Defence — Woodland Citadels</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101916;color:#e9eadb;font:15px system-ui,sans-serif}main{max-width:1380px;margin:0 auto;padding:24px 16px}h1{margin:0;font-size:30px;letter-spacing:.02em}p{color:#aebfb1;margin:6px 0 16px}.eyebrow{color:#d5b575;font-size:11px;letter-spacing:.18em;text-transform:uppercase;font-weight:bold}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}.stat,.panel{background:#1c2923;border:1px solid #39473b;border-radius:10px;padding:12px}.stat small{display:block;color:#aebfb1;font-size:11px;text-transform:uppercase;letter-spacing:.1em}.stat strong{font-size:24px;color:#f1e5be}.layout{display:grid;grid-template-columns:minmax(0,1fr) 235px;gap:12px}canvas{width:100%;height:auto;display:block;border:1px solid #53604b;border-radius:8px;touch-action:none;background:#283d2b;cursor:crosshair}.panel h2{font-size:14px;margin:0 0 10px}.tower{display:block;width:100%;text-align:left;margin-bottom:8px;padding:9px;background:#25372d;border:1px solid #435648;color:#e9eadb;border-radius:7px;cursor:pointer}.tower.active{border-color:#ebc97d;background:#394332}.tower b{display:flex;justify-content:space-between}.tower small{color:#b8c9ba;display:block;margin-top:4px;line-height:1.4}.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}button{font:inherit}button.action{border:1px solid #526454;background:#27382e;color:#e9eadb;border-radius:7px;padding:10px 14px;cursor:pointer}button.primary{background:#d8b76e;color:#19221a;border-color:#e2c47e;font-weight:bold;flex:1}button:disabled{opacity:.45;cursor:not-allowed}#message{min-height:42px;margin:10px 0 0;color:#e2d4af;font-size:13px;line-height:1.5}.legend{font-size:12px;color:#b1c3b4;margin:8px 0 0}.help{font-size:12px;line-height:1.6;color:#aebfb1;margin-top:14px}.route{color:#a4d4a6}.bad{color:#f3a495!important}@media(max-width:720px){main{padding:14px 9px}.layout{grid-template-columns:1fr}.panel{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.panel h2,.panel .help{grid-column:1/-1}.tower{margin:0}.stats{gap:5px}.stat{padding:8px}.stat strong{font-size:19px}}
 
 .layout{grid-template-columns:minmax(0,1fr) 270px;align-items:start}.tower{padding:7px 9px;margin:0 0 5px;border-left:3px solid var(--accent,#879487)}.tower small{font-size:11px;margin-top:2px}.group-title{font-size:11px;color:#aebfb1;text-transform:uppercase;letter-spacing:.12em;margin:12px 0 6px}.panel{padding:10px}.build-list{display:grid;grid-template-columns:1fr 1fr;gap:5px}.build-list .tower{margin:0}.build-list .tower b{display:block;font-size:12px}.build-list .tower b span{display:block;font-size:11px;color:#e4cd94}.preview{margin-top:12px;padding:12px;background:#1c2923;border:1px solid #39473b;border-radius:8px}.preview h2{font-size:13px;margin:0 0 8px}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{border:1px solid #435648;padding:5px 8px;border-radius:5px;font-size:12px;color:#dedfd0}.chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}.guide{font-size:12px;color:#aebfb1;line-height:1.6;margin-top:12px}.guide summary{cursor:pointer;color:#e4cd94}.guide ul{padding-left:18px}.guide li{margin:4px 0}.eyebrow{margin-bottom:6px}@media(max-width:720px){.layout{grid-template-columns:1fr}.panel{display:block}.build-list{grid-template-columns:repeat(3,1fr)}}
-.inspect{padding:10px;margin:7px 0 10px;background:#121f19;border:1px solid #66735b;border-radius:7px;font-size:12px;line-height:1.5}.inspect b{color:#f1dfb0}.inspect .action{width:100%;margin-top:8px;padding:7px;font-size:12px}.inspect .detail{color:#b8c9ba;margin-top:5px}.inspect[hidden]{display:none}.branch-note{margin-top:10px;color:#efcd83;font-weight:bold}.branch-option{border-top:1px solid #435648;margin-top:10px;padding-top:9px}.branch-option .detail{font-size:11px}.inspect .branch-option .action{margin-top:5px}.camera-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px}.camera-tools .action{font-size:12px;padding:6px 9px}#camReadout{font-size:11px;color:#b1c3b4;margin-left:auto}canvas.dragging{cursor:grabbing}.model-preview{border:0;border-radius:5px;background:#182621;cursor:default;touch-action:auto}dialog{max-width:min(900px,94vw);max-height:90vh;width:850px;background:#18251e;color:#e9eadb;border:1px solid #68745c;border-radius:12px;padding:18px}dialog::backdrop{background:#07110dca}.gallery-head{display:flex;justify-content:space-between;align-items:start;gap:12px;position:sticky;top:-18px;background:#18251e;padding:9px 0;z-index:2}.gallery-head h2{margin:0}.gallery-head p{margin:3px 0;font-size:12px}.gallery-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.gallery-card{background:#223229;border:1px solid #405343;padding:7px;border-radius:7px;text-align:center}.gallery-card strong,.gallery-card small{display:block;font-size:12px}.gallery-card small{color:#b2c6b5;font-size:10px;margin-top:4px}.inspect .model-preview{width:100%;max-height:122px;object-fit:contain;margin:5px 0}@media(max-width:600px){.gallery-row{grid-template-columns:repeat(2,1fr)}} .battlefield{position:relative;isolation:isolate;aspect-ratio:1100/850;background:#182922;border:1px solid #53604b;border-radius:8px;overflow:hidden}.battlefield canvas{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}.battlefield #board{z-index:2;background:transparent}.battlefield #world3d{z-index:1;pointer-events:none}.renderer-status{font-size:11px;color:#b7cbb6;margin-top:7px} #board,.battlefield{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style></head><body><main><div class="eyebrow">Version 1.5.1 · The Emerald Vale</div><h1>Maze Defence</h1><p>Build one labyrinth for two invading armies. Defend both keeps.</p><div class="stats"><div class="stat"><small>Gold</small><strong id="gold">350</strong></div><div class="stat"><small>Lives</small><strong id="lives">20</strong></div><div class="stat"><small>Wave</small><strong id="wave">0 / 10</strong></div><div class="stat"><small>N→S / E→W routes</small><strong id="route">20 / 20</strong></div></div><div class="layout"><section><div class="battlefield" id="battlefield"><canvas id="world3d" width="1100" height="850" hidden aria-hidden="true"></canvas><canvas id="board" width="1100" height="850" aria-label="Maze defence game board"></canvas></div><div id="renderStatus" class="renderer-status" role="status">Loading 3D engine…</div><div class="legend"><span style="color:#edb765">● North → South</span> · <span style="color:#8ed5f4">● East → West</span> · Floor traps are single-use · Both routes must remain open · Tap to build · Drag to move · Pinch or scroll to zoom</div><div class="actions"><button id="start" class="action primary">Start wave 1</button><button id="view" class="action">View: 3D</button><button id="galleryOpen" class="action">Tower gallery</button><button id="camReset" class="action">Reset camera</button><button id="speed" class="action">Speed ×1</button><button id="reset" class="action">Reset</button></div><div class="camera-tools"><button class="action" data-cam="left" title="Rotate left (Q)">↶ Rotate</button><button class="action" data-cam="right" title="Rotate right (E)">Rotate ↷</button><button class="action" data-cam="up">Tilt up</button><button class="action" data-cam="down">Tilt down</button><button class="action" data-cam="in">Zoom +</button><button class="action" data-cam="out">Zoom −</button><span id="camReadout"></span></div><div class="legend">Touch: tap to build / inspect · one finger drag: pan · two fingers: pinch zoom and pan. Desktop: WASD / right drag to pan · middle drag or Q/E/R/F to orbit · scroll to zoom · Home to reset.</div><div id="message" role="status">Choose a tower, then click a grass tile.</div><div class="preview"><h2 id="previewTitle">Next wave</h2><div id="preview" class="chips"></div></div><details class="guide"><summary>Enemy resistances & damage effects</summary><div id="guide"></div></details></section><aside class="panel"><h2>Build your maze</h2><div class="group-title">Walls & towers · block movement</div><div id="towers" class="build-list"></div><div class="group-title">Floor traps · single-use</div><div id="traps" class="build-list"></div><div class="group-title">Manage</div><button class="tower" data-type="upgrade"><b>Inspect / upgrade <span>Tier II–III branches</span></b><small>Select a tower to see stats and upgrade.</small></button><div id="inspect" class="inspect" hidden></div><button class="tower" data-type="sell"><b>Sell structure <span>70%</span></b><small>Recover gold and clear a tile.</small></button><div class="help">Build and upgrade between waves. Tier III specialisations are permanent; sell and rebuild to change branch. Traps disappear after their first activation. Both assigned spawn-to-keep routes must remain open. The keeps share a pool of 20 lives. Fire and poison stack with each other, but identical effects only refresh or retain the stronger effect. Overlapping Plague auras use the strongest rate, and slowing auras use the strongest slow. Shock stuns briefly; bosses resist crowd control.</div></aside></div></main><dialog id="gallery"><div class="gallery-head"><div><h2>Tower foundry</h2><p>28 original 3D models · seven tower families · each tier has its own architecture.</p></div><button id="galleryClose" class="action">Close</button></div><div id="galleryGrid"></div></dialog><script>
+.inspect{padding:10px;margin:7px 0 10px;background:#121f19;border:1px solid #66735b;border-radius:7px;font-size:12px;line-height:1.5}.inspect b{color:#f1dfb0}.inspect .action{width:100%;margin-top:8px;padding:7px;font-size:12px}.inspect .detail{color:#b8c9ba;margin-top:5px}.inspect[hidden]{display:none}.branch-note{margin-top:10px;color:#efcd83;font-weight:bold}.branch-option{border-top:1px solid #435648;margin-top:10px;padding-top:9px}.branch-option .detail{font-size:11px}.inspect .branch-option .action{margin-top:5px}.camera-tools{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px}.camera-tools .action{font-size:12px;padding:6px 9px}#camReadout{font-size:11px;color:#b1c3b4;margin-left:auto}canvas.dragging{cursor:grabbing}.model-preview{border:0;border-radius:5px;background:#182621;cursor:default;touch-action:auto}dialog{max-width:min(900px,94vw);max-height:90vh;width:850px;background:#18251e;color:#e9eadb;border:1px solid #68745c;border-radius:12px;padding:18px}dialog::backdrop{background:#07110dca}.gallery-head{display:flex;justify-content:space-between;align-items:start;gap:12px;position:sticky;top:-18px;background:#18251e;padding:9px 0;z-index:2}.gallery-head h2{margin:0}.gallery-head p{margin:3px 0;font-size:12px}.gallery-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}.gallery-card{background:#223229;border:1px solid #405343;padding:7px;border-radius:7px;text-align:center}.gallery-card strong,.gallery-card small{display:block;font-size:12px}.gallery-card small{color:#b2c6b5;font-size:10px;margin-top:4px}.inspect .model-preview{width:100%;max-height:122px;object-fit:contain;margin:5px 0}@media(max-width:600px){.gallery-row{grid-template-columns:repeat(2,1fr)}} .battlefield{position:relative;isolation:isolate;aspect-ratio:1100/850;background:#182922;border:1px solid #53604b;border-radius:8px;overflow:hidden}.battlefield canvas{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}.battlefield #board{z-index:2;background:transparent}.battlefield #world3d{z-index:1;pointer-events:none}.renderer-status{font-size:11px;color:#b7cbb6;margin-top:7px} #board,.battlefield{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}</style></head><body><main><div class="eyebrow">Version 1.6 · Woodland Citadels</div><h1>Maze Defence</h1><p>Build one labyrinth for two invading armies. Defend both keeps.</p><div class="stats"><div class="stat"><small>Gold</small><strong id="gold">350</strong></div><div class="stat"><small>Lives</small><strong id="lives">20</strong></div><div class="stat"><small>Wave</small><strong id="wave">0 / 10</strong></div><div class="stat"><small>N→S / E→W routes</small><strong id="route">20 / 20</strong></div></div><div class="layout"><section><div class="battlefield" id="battlefield"><canvas id="world3d" width="1100" height="850" hidden aria-hidden="true"></canvas><canvas id="board" width="1100" height="850" aria-label="Maze defence game board"></canvas></div><div id="renderStatus" class="renderer-status" role="status">Loading 3D engine…</div><div class="legend"><span style="color:#edb765">● North → South</span> · <span style="color:#8ed5f4">● East → West</span> · Floor traps are single-use · Both routes must remain open · Tap to build · Drag to move · Pinch or scroll to zoom</div><div class="actions"><button id="start" class="action primary">Start wave 1</button><button id="view" class="action">View: 3D</button><button id="galleryOpen" class="action">Tower gallery</button><button id="camReset" class="action">Reset camera</button><button id="speed" class="action">Speed ×1</button><button id="reset" class="action">Reset</button></div><div class="camera-tools"><button class="action" data-cam="left" title="Rotate left (Q)">↶ Rotate</button><button class="action" data-cam="right" title="Rotate right (E)">Rotate ↷</button><button class="action" data-cam="up">Tilt up</button><button class="action" data-cam="down">Tilt down</button><button class="action" data-cam="in">Zoom +</button><button class="action" data-cam="out">Zoom −</button><span id="camReadout"></span></div><div class="legend">Touch: tap to build / inspect · one finger drag: pan · two fingers: pinch zoom and pan. Desktop: WASD / right drag to pan · middle drag or Q/E/R/F to orbit · scroll to zoom · Home to reset.</div><div id="message" role="status">Choose a tower, then click a grass tile.</div><div class="preview"><h2 id="previewTitle">Next wave</h2><div id="preview" class="chips"></div></div><details class="guide"><summary>Enemy resistances & damage effects</summary><div id="guide"></div></details></section><aside class="panel"><h2>Build your maze</h2><div class="group-title">Walls & towers · block movement</div><div id="towers" class="build-list"></div><div class="group-title">Floor traps · single-use</div><div id="traps" class="build-list"></div><div class="group-title">Manage</div><button class="tower" data-type="upgrade"><b>Inspect / upgrade <span>Tier II–III branches</span></b><small>Select a tower to see stats and upgrade.</small></button><div id="inspect" class="inspect" hidden></div><button class="tower" data-type="sell"><b>Sell structure <span>70%</span></b><small>Recover gold and clear a tile.</small></button><div class="help">Build and upgrade between waves. Tier III specialisations are permanent; sell and rebuild to change branch. Traps disappear after their first activation. Both assigned spawn-to-keep routes must remain open. The keeps share a pool of 20 lives. Fire and poison stack with each other, but identical effects only refresh or retain the stronger effect. Overlapping Plague auras use the strongest rate, and slowing auras use the strongest slow. Shock stuns briefly; bosses resist crowd control.</div></aside></div></main><dialog id="gallery"><div class="gallery-head"><div><h2>Tower foundry</h2><p>28 original 3D models · seven tower families · each tier has its own architecture.</p></div><button id="galleryClose" class="action">Close</button></div><div id="galleryGrid"></div></dialog><script>
 'use strict';
 const C=21,R=21,S=48,MAX=10;
 const mid=Math.floor(C/2), lanes=[{entry:mid,exit:(R-1)*C+mid,color:'#edb765',spawn:'NORTH SPAWN',keep:'SOUTH KEEP',shortSpawn:'N SPAWN',shortKeep:'S KEEP'},{entry:mid*C+C-1,exit:mid*C,color:'#8ed5f4',spawn:'EAST SPAWN',keep:'WEST KEEP',shortSpawn:'E SPAWN',shortKeep:'W KEEP'}];
@@ -340,11 +340,11 @@ async function initWebGL(){
   const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(IW,IH,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#52694e');scene.fog=new THREE.Fog('#687d61',1400,3600);
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#52694e');scene.fog=new THREE.Fog('#60755d',2300,4000);
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,6000);
   const ambient=new THREE.HemisphereLight('#e8f2ff','#586b45',1.65);scene.add(ambient);
   const sun=new THREE.DirectionalLight('#ffe3ad',2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-820,right:820,top:820,bottom:-820,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
+  Object.assign(sun.shadow.camera,{left:-980,right:980,top:980,bottom:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
   const fill=new THREE.DirectionalLight('#b2d6ff',.65);fill.position.set(380,280,650);scene.add(fill);
   const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
   const tileWidth=C*S,tileDepth=R*S;
@@ -416,54 +416,93 @@ async function initWebGL(){
     cylinderAt(g,x,y,h,r+2,4,'#b6ac95',r+2,12);cylinderAt(g,x,y,h+4,r+1.5,2,'#696e65',r+1.5,12);
     if(roofed){roof(g,x,y,h+6,r+2,20,roofColor)}else{for(let j=0;j<8;j++){let a=j*Math.PI/4;let m=box(g,x+Math.cos(a)*r,y+Math.sin(a)*r,h+6,6,5,5,'#b8b09c');m.rotation.y=-a}}
   }
-  function castle(g,lane,k){
-    let roofColor=k?'#456984':'#596879';
-    box(g,0,12,0,70,65,2,'#666e61');
-    // Gatehouse is behind the reserved tile: the road leads into an open arched portal.
-    stoneWall(g,-22,5,2,14,26,42);stoneWall(g,22,5,2,14,26,42);
-    stoneWall(g,0,5,34,36,26,12);box(g,0,5,46,40,30,3,'#c3baa3');
-    const archR=14,baseZ=19;
-    for(let j=0;j<11;j++){let a=Math.PI*(j+.5)/11;let m=box(g,Math.cos(a)*(archR+2),-9,baseZ+Math.sin(a)*(archR+2)-2.4,5.7,5,5,'#d0c5aa');m.rotation.z=a-Math.PI/2}
-    for(let side of [-1,1]){box(g,side*15.5,-9,2,4,5,18,'#c2b79f');torchAt(g,side*22,-10,15);banner(g,side*23,-9.3,26,lane.color)}
-    // A recessed wooden portcullis with iron bands, beyond the visible entrance.
-    box(g,0,15,2,27,2,25,'#533f30');for(let j=-3;j<=3;j++)box(g,j*3.6,13.7,3,1.1,1,23,'#79583a');
-    for(let z of [7,18])box(g,0,13.2,z,27,1,1.8,'#424c4c');
-    for(let x of [-22,22])turretKeep(g,x,12,12.5,k?54:58,roofColor,true);
-    // The smaller rear tower and crenellated crown distinguish the two keeps.
-    turretKeep(g,0,35,k?12:15,k?45:62,roofColor,!k);
-    for(let x of [-15,-7.5,0,7.5,15])box(g,x,-8,49,5,5,5,'#b8b19c');
-    box(g,0,-10,40,9,1,8,lane.color);
-    // Exterior stone approach, pointing in toward the maze.
-    for(let j=0;j<3;j++)box(g,0,-21-j*5,0,27,4.7,.7,j%2?'#929383':'#a2a18d');
-  }
-  function cave(g,lane,k){
-    const gray=['#60675e','#74796c','#858577','#555e55'];
-    // Rock shell is built around a dark recessed, three-dimensional tunnel.
-    box(g,0,10,0,70,62,1,'#716e5c');
-    box(g,0,24,0,29,3,29,'#141c1a');
+  function crenels(g,x,y,z,w,d){
+    box(g,x,y,z,w+2,d+2,2.5,'#b6b09e');
     for(let side of [-1,1]){
-      rock(g,side*25,8,15,15,20,17,gray[side===1?0:1],side*.7);
-      rock(g,side*25,18,34,14,17,18,gray[2],side*.9);
-      rock(g,side*35,23,12,12,15,19,gray[3],side*.4);
-      rock(g,side*19,-5,10,7,11,10,gray[1],side*.8);
+      let nx=Math.max(2,Math.round(w/8));for(let q=0;q<nx;q++)box(g,x-w/2+(q+.5)*w/nx,y+side*d/2,z+2.5,4.7,4.5,5.8,'#b9b4a0');
+      let ny=Math.max(2,Math.round(d/8));for(let q=0;q<ny;q++)box(g,x+side*w/2,y-d/2+(q+.5)*d/ny,z+2.5,4.5,4.7,5.8,'#b9b4a0');
     }
-    for(let j=0;j<9;j++){let a=Math.PI*(j+.5)/9;rock(g,Math.cos(a)*22,3,15+Math.sin(a)*24,10,11,13,gray[j%4],j*.9)}
-    rock(g,0,27,44,28,13,18,gray[1],.8);
-    rock(g,-19,32,29,20,20,21,gray[3],1.6);rock(g,22,29,28,18,17,22,gray[0],.7);
-    // A mine-style timber brace on the east side; the north cave has crystal outcrops.
-    if(k){for(let side of [-1,1]){box(g,side*13,-7,1,4,5,25,'#795b40');box(g,side*13,-7,5,5,6,2,'#424d47');box(g,side*13,-7,23,5,6,2,'#424d47')}box(g,0,-7,24,30,5,5,'#96734b')}
-    else{for(let side of [-1,1]){let m=meshPart(g,coneGeo,side*25,-6,9,4,15,4,mat('#79a3b0',.12,.35,true));m.rotation.z=side*.3;meshPart(g,coneGeo,side*30,-2,5,3,8,3,mat('#aac6c3',.1,.4))}}
-    for(let side of [-1,1]){torchAt(g,side*17,-10,6);for(let j=0;j<4;j++)rock(g,side*(20+j*3),-12+j*3,2.5,4+j%2,3+j%2,4,gray[j%4],j*.7)}
+  }
+  function castle(g,lane,k){
+    const roofColor=k?'#486983':'#566f89';
+    // Full fortified compound on a raised plinth, retaining the inward-facing gate.
+    box(g,0,29,0,91,101,3,'#555d55');box(g,0,29,3,86,96,2,'#a39d88');
+    for(let x of [-32,32]){stoneWall(g,x,30,5,7,82,23,'#929580');crenels(g,x,30,28,7,82)}
+    stoneWall(g,0,70,5,65,8,24,'#929580');crenels(g,0,70,29,65,8);
+    // Tall gatehouse, dressed arch voussoirs, reinforced side towers.
+    for(let side of [-1,1]){
+      stoneWall(g,side*22,4,5,14,29,45,'#a9a491');
+      box(g,side*15.8,-11,5,4.6,5,20,'#d0c4aa');
+      turretKeep(g,side*28,7,13.8,64,roofColor,true);
+      cylinderAt(g,side*28,7,38,14.4,2.8,'#c3bba2',14.4);
+      torchAt(g,side*22,-12,18);banner(g,side*23,-12,30,lane.color);
+    }
+    stoneWall(g,0,4,36,37,29,19,'#a9a491');crenels(g,0,4,55,39,29);
+    const archR=15,baseZ=23;
+    for(let n=0;n<13;n++){let a=Math.PI*(n+.5)/13;let m=box(g,Math.cos(a)*(archR+1.6),-11,baseZ+Math.sin(a)*(archR+1.6)-2.5,5.1,4.6,5.0,n===6?'#e3d0a6':'#c5bca5');m.rotation.z=a-Math.PI/2}
+    box(g,0,16,5,27,2,28,'#4d3829');for(let n=-4;n<=4;n++)box(g,n*3,14.7,6,.85,1,25,'#8a6642');
+    for(let z of [12,25])box(g,0,14.1,z,27,1,2,'#414e50');
+    for(let x of [-10,10]){box(g,x,13.5,6,1.5,1,25,'#475154');for(let z of [11,24])box(g,x,12.7,z,2.4,1,2.4,'#bb9b5c')}
+    // Inner citadel and flanking rear turrets, with differentiated rooflines.
+    stoneWall(g,0,45,5,31,30,k?51:64,'#a4a18d');
+    for(let side of [-1,1]){
+      box(g,side*15.8,45,20,1,5,16,'#333f42');box(g,side*15.8,45,40,1,5,12,'#333f42');
+      box(g,side*17,45,18,3,7,2,'#c9bea3');turretKeep(g,side*29,65,9.5,42,roofColor,false);
+    }
+    let top=k?56:69;crenels(g,0,45,top,33,32);
+    if(k){roof(g,0,45,top+8,15,21,roofColor)}else{turretKeep(g,0,45,9,top+16,roofColor,true)}
+    // Pennant on the principal tower, broad stone stairs along the entrance axis.
+    cylinderAt(g,0,45,k?top+28:top+41,.65,13,'#725e43',.65,8);
+    box(g,5,45,k?top+32:top+45,10,.65,7,lane.color);
+    for(let n=0;n<4;n++)box(g,0,-13-n*5,0,29,4.8,Math.max(.8,4.5-n*1.0),n%2?'#9e9e8e':'#b4ad97');
+  }
+  // A real open arch and hollow tunnel under a sculpted, grassy hillside.
+  function cave(g,lane,k){
+    const n=24,stone=['#626a5e','#787d70','#8d8c7b','#535e53'];
+    function surface(rings,material,colors=null){
+      let verts=[],indices=[],cols=[];
+      for(let row=0;row<rings.length;row++)for(let t=0;t<=n;t++){
+        let a=Math.PI*t/n,p=rings[row](a,t);verts.push(p[0],p[2],p[1]);
+        if(colors){let c=new THREE.Color(colors(row,t));cols.push(c.r,c.g,c.b)}
+        if(row<rings.length-1&&t<n){let q=row*(n+1)+t;indices.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2)}
+      }
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));if(colors)geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();const m=new THREE.Mesh(geo,material);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;
+    }
+    const faceMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
+    const mossMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
+    const tunnelMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide});
+    const hole=(a,t)=>[18*Math.cos(a),-15,30*Math.sin(a)];
+    const mouthOuter=(a,t)=>[(36+2*Math.sin(t*1.7))*Math.cos(a),-11+2*Math.cos(t*.9),(51+4*Math.sin(t*1.2))*Math.sin(a)];
+    const frontHill=(a,t)=>[(60+3*Math.sin(t*1.1))*Math.cos(a),-3+4*Math.cos(t*.7),(57+4*Math.sin(t*.8))*Math.sin(a)];
+    surface([hole,mouthOuter,frontHill],faceMat,(row,t)=>stone[(row*3+t*7)%stone.length]);
+    // Hillside curves back to the surrounding ground, with grass above the rock face.
+    surface([frontHill,(a,t)=>[68*Math.cos(a),31,(70+3*Math.sin(t*.8))*Math.sin(a)],(a,t)=>[64*Math.cos(a),80,(62+6*Math.cos(t*.42))*Math.sin(a)],(a,t)=>[49*Math.cos(a),126,35*Math.sin(a)],(a,t)=>[1*Math.cos(a),153,0.5*Math.sin(a)]],mossMat,(row,t)=>['#577247','#63804c','#718751','#506e45','#6c804d'][(row*5+t*3+Math.floor(t/3))%5]);
+    surface([hole,(a,t)=>[17*Math.cos(a),10,28*Math.sin(a)],(a,t)=>[15*Math.cos(a),36,25*Math.sin(a)],(a,t)=>[12*Math.cos(a),61,21*Math.sin(a)]],tunnelMat,(row,t)=>['#3a4037','#282f29','#1b221e','#111714'][row]);
+    // Dark recessed interior end cap and visible dirt floor, not a solid rock in front of the mouth.
+    box(g,0,63,0,27,3,24,'#111714');box(g,0,23,-.25,34,77,.45,'#4a493d');
+    for(let side of [-1,1]){
+      for(let q=0;q<5;q++)rock(g,side*(34+q*4),-3+q*6,7+q%2*3,9+q%3,10+q%3*2,12,stone[q%4],side*q*.7);
+      for(let q=0;q<5;q++)rock(g,side*(24+q*3),-20+q*3,2.5,3+q%3,3+q%2,4,stone[q%4],q*.9);
+      torchAt(g,side*21,-19,5);
+      for(let q=0;q<4;q++)meshPart(g,sphereGeo,side*(42+q*4),24+q*20,9+q%2*3,8,5,7,mat(q%2?'#66884d':'#3e6844'));
+    }
+    if(k){
+      // Reinforced mine portal and two inner timber frames.
+      for(let y of [-17,7,28]){let h=y===-17?28:25;for(let side of [-1,1]){box(g,side*15,y,0,4.7,5.3,h,'#79583b');box(g,side*15,y,h-5,5.5,6,2,'#424e47')}box(g,0,y,h,35,5.3,4.8,'#98734a')}
+      for(let x of [-6,6])box(g,x,4,.3,1.1,46,.5,'#606b68');for(let q=0;q<10;q++)box(g,0,-19+q*5,.1,16,1.3,.5,'#695038');
+    }else{
+      for(let side of [-1,1])for(let q=0;q<3;q++){let m=meshPart(g,coneGeo,side*(26+q*5),-10+q*6,7+q*2,3.4,12+q*4,3.4,mat(q%2?'#a7c7c8':'#70a8b5',.15,.32,true));m.rotation.z=side*(.2+q*.08)}
+    }
   }
   function gate3D(lane,keep,k){
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
     const orientation=k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI);
-    const g=new THREE.Group();let offset=keep?54:55;
-    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.22:1.27);scenery.add(g);
+    const g=new THREE.Group();let offset=keep?74:63;
+    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.30:1.24);scenery.add(g);
     if(keep)castle(g,lane,k);else cave(g,lane,k);
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
-    const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;scenery.add(approach);for(let j=0;j<8;j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
+    const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;scenery.add(approach);for(let j=0;j<(keep?10:9);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
   lanes.forEach((l,k)=>{gate3D(l,false,k);gate3D(l,true,k)});
   // Forest belt: instancing keeps the dozens of trees and their shadows affordable.
@@ -473,13 +512,14 @@ async function initWebGL(){
     const add=(k,x,y,z,w,h,d,rot=0,tilt=0)=>list[k].push([x,y,z,w,h,d,rot,tilt]);
     const positions=[];
     // Jittered clusters with varying tree species, not straight identical rows.
-    for(let side=0;side<4;side++)for(let row=0;row<3;row++)for(let j=0;j<18;j++){
-      let along=-halfField-75+j*(tileWidth+150)/17+(rng()-.5)*46;
-      if(Math.abs(along)<(row===0?112:row===1?100:83))continue;
-      let outward=halfField+42+row*66+rng()*32,sign=side===0||side===3?-1:1;
+    for(let side=0;side<4;side++)for(let row=0;row<5;row++)for(let j=0;j<27;j++){
+      let along=-halfField-150+j*(tileWidth+300)/26+(rng()-.5)*48;
+      if(Math.abs(along)<(row<4?123:82))continue;
+      let outward=halfField+43+row*55+rng()*31,sign=side===0||side===3?-1:1;
       let x=side%2===0?along:sign*outward,y=side%2===0?sign*outward:along;
-      if(positions.some(p=>Math.hypot(p[0]-x,p[1]-y)<27))continue;
-      positions.push([x,y]);let base=landHeight(x,y)+2,h=45+rng()*48,r=12+rng()*11,rot=rng()*Math.PI*2;
+      if(side===0&&Math.abs(y-(-halfField-280+46*Math.sin((x+1120)/2240*72*.17)+20*Math.sin((x+1120)/2240*72*.41)))<40)continue;
+      if(positions.some(p=>Math.hypot(p[0]-x,p[1]-y)<23))continue;
+      positions.push([x,y]);let base=landHeight(x,y)+2,h=42+rng()*57,r=12+rng()*12,rot=rng()*Math.PI*2;
       let oak=rng()<.29;
       if(oak){
         add('trunk',x,y,base+h*.25,3.4,h*.50,3.4,rot);
@@ -496,7 +536,7 @@ async function initWebGL(){
       if(j%7===0){add('stump',x+13,y+12,base+3,4,6,4,rot);add('log',x+20,y+14,base+2.5,3,17,3,rot,Math.PI/2)}
     }
     // Soft undergrowth and flower patches only outside the building area.
-    for(let j=0;j<340;j++){let side=j%4,along=(rng()-.5)*(tileWidth+200),out=halfField+9+rng()*125,sign=side===0||side===3?-1:1;let x=side%2===0?along:sign*out,y=side%2===0?sign*out:along;if(Math.abs(along)<94)continue;
+    for(let j=0;j<650;j++){let side=j%4,along=(rng()-.5)*(tileWidth+200),out=halfField+9+rng()*125,sign=side===0||side===3?-1:1;let x=side%2===0?along:sign*out,y=side%2===0?sign*out:along;if(Math.abs(along)<123)continue;
       let base=landHeight(x,y)+2;add('grass',x,y,base+2,1.8,3+rng()*4,1.8,rng()*6);
       if(j%4===0)add('flower',x,y,base+3.2,1.8,1.1,1.8,rng()*6);
       if(j%9===0)add('bush',x,y,base+3,6,4,5,rng()*6);
@@ -512,13 +552,13 @@ async function initWebGL(){
     for(let j=0;j<=steps;j++){let x=-1120+j*2240/steps,y=-halfField-280+46*Math.sin(j*.17)+20*Math.sin(j*.41),width=24+8*Math.sin(j*.29);for(let side of [-1,1])verts.push(x,Math.max(landHeight(x,y-width),landHeight(x,y+width),landHeight(x,y))+1.2,y+side*width);if(j<steps){let a=j*2;indices.push(a,a+2,a+1,a+1,a+2,a+3)}}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
     const water=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:'#477f87',metalness:.12,roughness:.34,side:THREE.DoubleSide}));water.receiveShadow=true;scenery.add(water);
-    for(let j=0;j<14;j++){let x=-980+j*145,y=-halfField-330+55*Math.sin(j*.8);rock(scenery,x,y,landHeight(x,y)+9,19,10,16,j%2?'#849180':'#697b6e',j*.9)}
+    for(let j=0;j<34;j++){let x=-1080+j*65,y=-halfField-280+46*Math.sin((x+1120)/2240*72*.17)+20*Math.sin((x+1120)/2240*72*.41)+(j%2?37:-37);rock(scenery,x,y,landHeight(x,y)+5,9+j%3*4,6+j%4,11,j%2?'#849180':'#697b6e',j*.9)}
   }
   addCreek();
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
-    root.traverse(obj=>{if(!obj.isMesh||obj.isInstancedMesh||!obj.geometry||Array.isArray(obj.material))return;if(obj===forestGround||obj===meadow||obj.geometry===landscapeGeo)return;
+    root.traverse(obj=>{if(!obj.isMesh||obj.isInstancedMesh||!obj.geometry||Array.isArray(obj.material))return;if(obj===forestGround||obj===meadow||obj.geometry===landscapeGeo||obj.material.vertexColors)return;
       let geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone();geo.applyMatrix4(obj.matrixWorld);
       const p=geo.getAttribute('position'),n=geo.getAttribute('normal'),uv=geo.getAttribute('uv');if(!p||!n){geo.dispose();return}
       let key=obj.material,buf=buckets.get(key);if(!buf){buf={p:[],n:[],uv:[],shadow:false};buckets.set(key,buf)}buf.shadow ||= obj.castShadow;
@@ -792,14 +832,14 @@ async function initWebGL(){
   const ray=new THREE.Raycaster();
   function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){if(Number.isInteger(hit.object.userData.tile))return hit.object.userData.tile}return null}
   function render(){terrain();syncTowers();syncEnemies();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · Emerald Vale · Forest strongholds · 28 crafted towers';
+  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · Woodland Citadels · Hillside caves · Dense forest';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
 function enemyScale(e){return e.kind==='boss'?1.48:e.kind==='swarm'?.78:e.kind==='runner'?.88:e.kind==='frost'?1.15:1}
 function webGLOverlay(){
  for(const [k,route] of routes.entries()){ctx.setLineDash([5,7]);ctx.lineDashOffset=k*6;for(let j=1;j<route.length;j++)line([P(...center(route[j-1]),1),P(...center(route[j]),1)],lanes[k].color,2);ctx.setLineDash([]);ctx.lineDashOffset=0}
- for(let lane of lanes)for(let [i,label] of [[lane.entry,lane.spawn],[lane.exit,lane.keep]]){let [x,y]=center(i),[a,b]=P(x,y,i===lane.exit?105:79);text(label,a,b,lane.color,'bold 13px system-ui')}
+ for(let lane of lanes)for(let [i,label] of [[lane.entry,lane.spawn],[lane.exit,lane.keep]]){let [x,y]=center(i),[a,b]=P(x,y,i===lane.exit?140:89);text(i===lane.entry?label.replace('SPAWN','CAVE'):label,a,b,lane.color,'bold 13px system-ui')}
  for(let i=0;i<grid.length;i++){let t=grid[i];if(!t)continue;let d=stats(t),[x,y]=center(i);if(d.trap){let [a,b]=P(x,y,5);text(d.icon,a,b+4,d.color,'bold 15px system-ui')}if(d.auraSlow||d.auraDps)ring(x,y,d.range,1,d.color+'15',d.color+'77');if(t.tier>1){let [a,b]=P(x+16,y+16,4);text(t.tier===2?'II':t.branch===0?'III-A':'III-B',a,b,'#ffe7ab','bold 9px system-ui')}}
  for(let i of new Set([hover,selected])){if(i<0||i>=grid.length||(i===hover&&(active||over)))continue;let[x,y]=center(i),d=grid[i]?stats(grid[i]):defs[choice];if(d?.range)ring(x,y,d.range,1,'#e7dab110','#efda8777');poly(square(x,y,S-3,S-3,2),'#f3d48d16','#f3d48d',2)}
  for(let e of enemies){let r=enemyScale(e),[a,b]=P(e.x,e.y,(e.kind==='swarm'||e.kind==='venom'?19:e.kind==='fire'||e.kind==='storm'?34:39)*r);rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');if(e.slow||e.auraSlow)ring(e.x,e.y,12*r,1,'#8de6ff29','#a1e7ff');if(e.burn)orb(e.x-8*r,e.y,12*r,3,'#ff873c');if(e.poison)orb(e.x+8*r,e.y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')}
