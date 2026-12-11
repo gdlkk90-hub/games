@@ -2,21 +2,23 @@
 function animateHuman(e,o,p,dead,age,impact){
  const j=o.joints,scale=enemyScale(e),walk=e.progress*S/(p.stride/p.stance*scale),phase=walk-Math.floor(walk),swing=Math.sin(phase*Math.PI*2);
  const bob=(1-Math.cos(phase*Math.PI*4))*.5*p.bob, f=dead?Math.min(1,age/p.death):0,fall=f*f*(3-2*f),collapse=Math.min(1,fall*2.5),settle=Math.max(0,(fall-.26)/.74);
- j.body.position.set(0,dead?bob*(1-fall)-collapse*2.2+settle*8:bob,0);j.body.rotation.set(dead?settle*1.43:0,0,dead?-settle*.26:0);
+ const crouch=Math.max(.25,p.hip-p.ankle-Math.sqrt(Math.max(1,Math.pow(p.thigh+p.shin-.10,2)-Math.pow(p.stride*.5,2))))+.12;
+ j.body.position.set(0,dead?bob*(1-fall)-collapse*2.2+settle*8:bob-crouch,0);j.body.rotation.set(dead?settle*1.43:0,0,dead?-settle*.26:0);
  j.pelvis.rotation.set(0,dead?0:swing*.035,0);j.torso.rotation.set(0,dead?0:-swing*.045,dead?-.30*collapse:p.lean-impact*.15);j.head.rotation.set(0,dead?0:-swing*.035,dead?.17*collapse:impact*.08-p.lean*.30);
  for(const side of ['L','R']){
   const sign=side==='L'?-1:1,q=(phase+(side==='L'?.5:0))%1;let x,lift;
   if(q<p.stance){x=p.stride*(.5-q/p.stance);lift=0}else{let u=(q-p.stance)/(1-p.stance);x=p.stride*(u*u*(3-2*u)-.5);lift=Math.sin(Math.PI*u)*p.lift}
   if(dead){x*=1-collapse;lift=0}
-  const down=p.hip+(dead?-collapse*2.2:bob)-p.ankle-lift,L=p.thigh,M=p.shin;
+  const down=p.hip+(dead?-collapse*2.2:bob-crouch)-p.ankle-lift,L=p.thigh,M=p.shin;
   const r=Math.max(.1,Math.min(L+M-.025,Math.hypot(x,down))),a=Math.atan2(x,down);
   const hip=a+Math.acos(Math.max(-1,Math.min(1,(L*L+r*r-M*M)/(2*L*r)))),knee=-Math.acos(Math.max(-1,Math.min(1,(r*r-L*L-M*M)/(2*L*M))));
   j['leg'+side].rotation.set(0,0,hip);j['shin'+side].rotation.set(0,0,knee);j['foot'+side].rotation.set(0,0,-hip-knee+(lift?(p.runner?.13:.06):0));
   const arm=j['arm'+side],fore=j['fore'+side],carry=p.shield&&side==='R';
-  arm.rotation.set(sign*(carry?.04:.085),0,dead?sign*.23+fall*.32:carry?.24+swing*.05:-Math.cos(q*Math.PI*2)*p.arm+(p.boss?.15:0)+impact*.10);
+  arm.rotation.set(-sign*(carry?.055:.12),0,dead?sign*.23+fall*.32:carry?.24+swing*.05:-Math.cos(q*Math.PI*2)*p.arm+(p.boss?.15:0)+impact*.10);
   fore.rotation.set(0,0,dead?.28:carry?.83:p.runner?.90:p.boss?.35:.25+Math.max(0,Math.sin(q*Math.PI*2))*.16);
  }
- if(j.shield)j.shield.rotation.y=-.20;if(j.weapon)j.weapon.rotation.z=p.boss?.18:0;
+ if(j.shield){j.shield.rotation.y=-.15;j.shield.rotation.z=dead?0:-(j.armR.rotation.z+j.foreR.rotation.z+p.lean)}if(j.weapon)j.weapon.rotation.z=p.boss?.18:0;
+ if(j.cape){j.cape.rotation.x=dead?0:swing*.035;j.cape.rotation.z=dead?.08:-.055-Math.abs(swing)*.035}
 }
 function animateEnemy(e,o,clock=fxTime){
     const {root,joints:j,def}=o,dead=e.deadAt!==undefined,age=dead?Math.max(0,clock-e.deadAt):0,fall=Math.min(1,age/.55),fade=dead?Math.max(.02,1-Math.max(0,age-.8)/.65):1;

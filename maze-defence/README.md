@@ -41,3 +41,6 @@ Four human rigs have tapered bodies, separate knees and ankles, distinct armour 
 
 ## Bestiary (2.4)
 Enemy Gallery shows every species using the battlefield geometry cache, separate preview scene and independent animation clock. Select a species, rotate or zoom, preview idle/movement/hit/death, and change the displayed wave statistics. Campaign simulation pauses while the Bestiary is open. A WebGL preview context is created on demand and reused. Stats stay available if WebGL is unavailable.
+
+## Sculpted Legion (2.5)
+Humanoids use custom cross-section geometry with smooth normals, sculpted body and limb contours, detailed helmets, separate cloth and metal materials, bevelled equipment and a folded articulated boss cape. The same assets are used in the battlefield and Bestiary. Existing hitboxes and stats are unchanged. Human gait hip height is adjusted for leg reach.
