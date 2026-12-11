@@ -56,3 +56,32 @@ main{max-width:1250px}
  .field-inspector .selection-stats{margin:5px 0}
  .field-notice{top:43px;font-size:10px}
 }
+
+/* Bestiary: one live model viewer and a responsive species roster. */
+#enemyGallery{width:880px;max-height:92dvh;overflow-y:auto}
+.bestiary-layout{display:grid;grid-template-columns:174px minmax(0,1fr);gap:14px}
+#enemyRoster{display:flex;flex-direction:column;gap:5px}
+.enemy-roster-item{display:flex;align-items:center;gap:7px;min-height:40px;text-align:left;color:#e3e6d6;border:1px solid #415343;border-radius:6px;background:#26392e;padding:8px;font-size:12px;cursor:pointer;white-space:nowrap}
+.enemy-roster-item[aria-pressed=true]{border-color:#d8b76e;background:#47503a;color:#ffedba}
+.enemy-roster-item i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--enemy-color);flex:none}
+.bestiary-name{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.bestiary-name h3{font-size:20px;margin:0;color:#f2dfb0}
+#enemyClass{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#b2c9b7}
+.bestiary-stage{position:relative;background:#111e19;border:1px solid #52614e;border-radius:8px;overflow:hidden}
+#enemyPreview{display:block;width:100%;aspect-ratio:640/460;height:auto;border:0;cursor:grab;touch-action:none;background:transparent}
+#enemyPreviewStatus{position:absolute;left:8px;bottom:8px;right:8px;font-size:11px;color:#c5cdb7;pointer-events:none;text-align:center}
+#enemyPreviewStatus[hidden]{display:none}
+.bestiary-toolbar,.bestiary-animations{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px;align-items:center}
+.bestiary-toolbar .action,.bestiary-animations .action{font-size:12px;padding:6px 9px;min-height:36px}
+.bestiary-animations .action[aria-pressed=true]{background:#d8b76e;color:#18251e;border-color:#e4c785}
+.spin-toggle{display:flex;align-items:center;gap:5px;font-size:11px;color:#c2d0c0;margin-left:auto}
+#enemyDescription{font-size:12px;margin:10px 0}
+.bestiary-wave{display:flex;align-items:center;gap:10px;color:#e7d9b7;font-size:12px}
+.bestiary-wave input{flex:1;min-width:0;accent-color:#d8b76e}
+.bestiary-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:9px 0}
+.bestiary-stat{background:#24362c;border:1px solid #415343;padding:7px;border-radius:6px}
+.bestiary-stat small{display:block;font-size:10px;color:#b5c6b5}
+.bestiary-stat strong{display:block;font-size:17px;color:#f1e0b8;margin-top:2px}
+.bestiary-traits{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.bestiary-footnote{font-size:11px;color:#a3b6a5}
+@media(max-width:600px){#enemyGallery{padding:10px;max-width:96vw}.bestiary-layout{grid-template-columns:1fr;gap:8px}#enemyRoster{flex-direction:row;overflow-x:auto;padding-bottom:4px}.enemy-roster-item{min-height:36px;flex:none}.bestiary-name h3{font-size:18px}.bestiary-stats{gap:4px}.bestiary-stat strong{font-size:15px}}

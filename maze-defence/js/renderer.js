@@ -56,6 +56,40 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   }
   function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=Math.sin(time*2+phase)*.65}})}
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
+  // Gallery shares the exact battlefield mesh cache, but has a separate scene and clock.
+  let enemyStudio=null;
+  function createEnemyStudio(canvas){
+    if(enemyStudio&&enemyStudio.canvas===canvas)return enemyStudio;
+    const view=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'low-power'});
+    view.setPixelRatio(1);view.setSize(canvas.width,canvas.height,false);
+    view.outputColorSpace=THREE.SRGBColorSpace;view.toneMapping=THREE.ACESFilmicToneMapping;view.toneMappingExposure=1.18;
+    const stage=new THREE.Scene();stage.background=new THREE.Color('#14241d');
+    stage.add(new THREE.HemisphereLight('#f4f5ff','#53604d',2.4));
+    for(const [color,intensity,x,y,z] of [['#ffebc9',3.0,65,90,65],['#b9d5ff',1.7,-50,55,-45]]){let l=new THREE.DirectionalLight(color,intensity);l.position.set(x,y,z);stage.add(l)}
+    const floor=new THREE.Mesh(new THREE.CylinderGeometry(24,25,1.7,48),new THREE.MeshStandardMaterial({color:'#48594b',roughness:.94}));floor.position.y=-1.1;stage.add(floor);
+    const trim=new THREE.Mesh(new THREE.TorusGeometry(22.8,.19,6,60),new THREE.MeshStandardMaterial({color:'#a98e5a',metalness:.4,roughness:.5}));trim.rotation.x=-Math.PI/2;trim.position.y=-.16;stage.add(trim);
+    const cam=new THREE.OrthographicCamera(-40,40,30,-30,.1,400);
+    let rig=null,kind=null,height=34,span=60;
+    function select(k){
+      if(k===kind&&rig)return;
+      if(rig)stage.remove(rig.root);
+      kind=k;rig=createEnemyRig({kind:k,heading:0});stage.add(rig.root);
+      const e={kind:k,x:WX,y:WY,heading:0,progress:.12};animateEnemy(e,rig,0);
+      stage.updateMatrixWorld(true);const size=new THREE.Box3().setFromObject(rig.root).getSize(new THREE.Vector3());
+      height=Math.max(16,size.y);span=Math.max(height*1.40,size.x*1.45,size.z*1.45,40);
+    }
+    function render(k,mode,t,yaw,zoom){
+      select(k);const sec=Math.max(0,t),e={kind:k,x:WX,y:WY,heading:0,progress:.12};
+      if(mode==='move')e.progress=.12+sec*enemySpeed(k,1);
+      if(mode==='hit'){const age=sec%1.25;e.hitAt=sec-age;e.hitPower=.9;}
+      if(mode==='death'){const age=sec%2.1;if(age>=.35)e.deadAt=sec-(age-.35)}
+      rig.heading=0;animateEnemy(e,rig,sec);
+      const aspect=canvas.width/canvas.height,half=span/(2*zoom),cy=height*.45;
+      cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();cam.position.set(Math.cos(yaw)*95,cy+43,Math.sin(yaw)*95);cam.lookAt(0,cy,0);
+      view.render(stage,cam);
+    }
+    enemyStudio={canvas,render};return enemyStudio;
+  }
   function syncEnemies(){
     let all=enemies.concat(fallen),current=new Set(all);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
@@ -99,7 +133,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   }
 
   function render(){terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }

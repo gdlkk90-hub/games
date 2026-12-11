@@ -38,3 +38,6 @@ The build palette and contextual inspector are HTML HUD overlays within the batt
 
 ## Iron Vanguard (2.3)
 Four human rigs have tapered bodies, separate knees and ankles, distinct armour and weapon meshes. Their movement is driven by distance-based leg IK. Other species and combat stats remain unchanged.
+
+## Bestiary (2.4)
+Enemy Gallery shows every species using the battlefield geometry cache, separate preview scene and independent animation clock. Select a species, rotate or zoom, preview idle/movement/hit/death, and change the displayed wave statistics. Campaign simulation pauses while the Bestiary is open. A WebGL preview context is created on demand and reused. Stats stay available if WebGL is unavailable.
