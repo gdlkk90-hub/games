@@ -29,3 +29,6 @@ Each tower file contains assembly/primitive/argument instructions. The builder d
 ## Rollback
 
 The original standalone V1.9 source remains in Git history at commit 5c04e21a7ff117e18765e9075cbbb43b2f215f5f.
+
+## Combat Codex (2.1)
+Every variant, wall, trap and enemy has an authoritative file under assets/stats/. Tower stats: physical/magic damage per hit, attackInterval (seconds), rangeTiles, splashTiles, armorPierce, magicPierce, criticalRate and criticalStrike (multiplier). Direct hits roll critical chance per target; damage-over-time and auras do not crit. Enemy stats: baseHP, movementSpeed (tiles/s), armor, magicResistance, elemental resistance and cylinder hitbox radius/height. Range, splash, trap and chain checks use the radius; projectiles remain visual, not physics collisions. Tower footprint is one tile as before. Wave scaling retained. General and elemental magic resistance multiply, with penetration applied to both.
