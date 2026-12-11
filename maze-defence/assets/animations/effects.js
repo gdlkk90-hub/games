@@ -1,0 +1,91 @@
+/* Cosmetic battle choreography, in world coordinates, independent of damage calculations.
+   emit(kind,x,y,z,sx,sy,sz,color,dx,dy,dz) uses the long local Y axis for directional meshes. */
+function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
+ const mix=(a,b,t)=>a+(b-a)*t, PI=Math.PI, TAU=PI*2;
+ function particle(k,x,y,z,r,c){emit(k,x,y,z,r,r,r,c,0,0,1)}
+ function segment(k,a,b,r,c){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);if(len>.01)emit(k,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len,r,c,dx,dy,dz)}
+ function ringFX(x,y,z,r,w,c){emit('ring',x,y,z,r,w,r,c,0,0,1)}
+ function sparks(x,y,z,p,seed,c,n=8,spread=20){for(let j=0;j<n;j++){let a=j*2.399+seed*.71,r=spread*p*(.55+(j%3)*.24);particle('glow',x+Math.cos(a)*r,y+Math.sin(a)*r,z+Math.sin(p*PI)*(6+j%4*3),Math.max(.22,(1-p)*(1.3+j%3*.5)),c)}}
+ function puff(x,y,z,r,c){particle('smoke',x,y,z,r,c)}
+ for(const s of items){
+   if(s.ttl<=0)continue;
+   const d=s.profile||defs[s.type],age=Math.max(0,s.max-s.ttl),p=Math.min(1,age/s.max),seed=s.seed||1,theta=s.angle||0;
+   let ax=s.x+Math.cos(theta)*(s.reach||0),ay=s.y+Math.sin(theta)*(s.reach||0),az=s.z||20,bx=s.bx,by=s.by,bz=s.targetZ||14;
+   const t=s.travel?Math.min(1,age/s.travel):p,impact=s.travel?Math.max(0,(age-s.travel)/(s.max-s.travel)):p;
+   const anim=towerAnimation(s.type,s.tier,s.branch),arc=anim.arc;
+   const point=u=>[mix(ax,bx,u),mix(ay,by,u),mix(az,bz,u)+Math.sin(u*PI)*arc];
+   if(d.trap||d.areaPulse){
+     let r=d.areaPulse?Math.max(2,d.range*p):10+24*p;ringFX(s.x,s.y,3,r,Math.max(.35,1.6*(1-p)),d.color);
+     for(let j=0;j<(d.areaPulse?12:8);j++){let a=j*TAU/(d.areaPulse?12:8)+seed;let x=s.x+Math.cos(a)*r,y=s.y+Math.sin(a)*r;particle('glow',x,y,4+8*Math.sin(p*PI),Math.max(.4,2.1*(1-p)),d.color)}
+     if(d.areaPulse)for(let j=0;j<6;j++){let a=j*TAU/6+seed;segment('electric',[s.x,s.y,5],[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,5+7*Math.sin(p*PI)],.8*(1-p)+.15,'#d8cbff')}
+     else if(s.type==='flameTrap'||s.type==='poisonTrap')for(let j=0;j<6;j++){let a=j*2.4; puff(s.x+Math.cos(a)*r*.5,s.y+Math.sin(a)*r*.5,4+13*p,3+6*p,d.color)}
+     else if(s.type==='iceTrap')for(let j=0;j<8;j++){let a=j*TAU/8;emit('shard',s.x+Math.cos(a)*r*.6,s.y+Math.sin(a)*r*.6,4,1.6,8*(1-p)+1,1.6,'#b7eeff',Math.cos(a)*.4,Math.sin(a)*.4,1)}
+     continue;
+   }
+   if(s.type==='flamejet'){
+     const cone=d.cone||PI/3,streams=anim.streams;
+     for(let j=0;j<24;j++){let u=(j*.173+p*1.7)%1,fan=Math.sin(j*2.73+seed)*cone*.68,dist=(d.range-(s.reach||0))*u;
+       let angle=theta+fan*(.3+.7*u),offset=(j%streams-(streams-1)/2)*5,x=ax+Math.cos(angle)*dist-Math.sin(theta)*offset,y=ay+Math.sin(angle)*dist+Math.cos(theta)*offset,z=mix(az,9,u)+Math.sin(u*PI)*8;
+       let r=(1.6+u*5)*(1-.5*p);particle('glow',x,y,z,r,j%4===0?'#fff0a3':j%3===0?'#ffd057':'#ff7728');if(j%4===0)puff(x,y,z+3,3+u*5,'#7f6350');
+     }
+     if(p<.6)particle('glow',ax,ay,az,4*(1-p)+1,'#fff0a0');continue;
+   }
+   if(s.type==='shock'){
+     const segments=7,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let previous=[ax,ay,az];
+     for(let j=1;j<=segments;j++){let u=j/segments,jitter=j===segments?0:Math.sin(j*4.77+seed*3.2+Math.floor(time*28)*2.1)*Math.min(10,l*.12);let next=[mix(ax,bx,u)-dy/l*jitter,mix(ay,by,u)+dx/l*jitter,mix(az,bz,u)+(j===segments?0:Math.cos(j*2.4+seed)*5)];
+       segment('electric',previous,next,1.6*(1-p)+.22,'#9984ff');segment('electric',previous,next,.55*(1-p)+.16,'#fff2ff');previous=next}
+     sparks(bx,by,bz,p,seed,'#d7c8ff',6,12);continue;
+   }
+   if(t<1){
+     let pos=point(t),ahead=point(Math.min(1,t+.025)),back=point(Math.max(0,t-.12)),dir=ahead.map((v,i)=>v-pos[i]);
+     if(s.type==='arrow'){
+       let len=anim.arrowLength,unit=Math.hypot(...dir)||1,tip=pos.map((v,i)=>v+dir[i]/unit*len*.45),tail=pos.map((v,i)=>v-dir[i]/unit*len*.55);
+       segment('shaft',tail,tip,anim.shaftRadius,'#b38a56');emit('shard',...tip,1.0,len*.23,1.0,'#dce2d9',...dir);
+       emit('fletch',...tail,1.4,2.7,1.4,'#e7c99b',...dir);
+     }else if(s.type==='cannon'){
+       particle('solid',...pos,anim.shotRadius,'#333b3c');segment('glowRod',back,pos,.65,'#ffd28a');
+       for(let j=1;j<=4;j++){let q=point(Math.max(0,t-j*.035));puff(q[0],q[1],q[2],1.5+j*.65,'#b3a391')}
+     }else if(s.type==='ice'){
+       emit('shard',...pos,2.8,9,2.8,'#aff0ff',...dir);for(let j=1;j<=5;j++){let q=point(Math.max(0,t-j*.055));particle('glow',...q,2.1-j*.23,'#72d5f9')}
+     }else if(s.type==='flame'){
+       particle('glow',...pos,anim.shotRadius,anim.flameColor);for(let j=1;j<=6;j++){let q=point(Math.max(0,t-j*.045));particle('glow',q[0],q[1]+Math.sin(j+seed)*1.5,q[2],Math.max(.6,3.2-j*.4),'#ff7528')}
+     }else if(s.type==='poison'){
+       particle('glow',...pos,3.1,'#a2dd45');for(let j=1;j<=5;j++){let q=point(Math.max(0,t-j*.06));puff(q[0],q[1],q[2],2+j*.65,'#81b84e')}
+     }
+     if(age<.12&&['arrow','cannon','flame','poison'].includes(s.type)){let r=(s.type==='cannon'?7:2.4)*(1-age/.12);particle('glow',ax,ay,az,r,s.type==='poison'?'#c1ed63':'#ffe1a0');if(s.type==='cannon')puff(ax,ay,az+5,4+age*30,'#a69880')}
+   }else{
+     let q=impact,fade=1-q;
+     if(s.type==='cannon'){
+       particle('glow',bx,by,Math.max(5,bz*.6),Math.max(.4,9*fade),'#ffb34f');ringFX(bx,by,3,Math.max(2,(d.splash||35)*(.25+.75*q)),Math.max(.3,2*fade),'#efad62');
+       for(let j=0;j<9;j++){let a=j*2.4+seed,r=(d.splash||35)*q*.65;puff(bx+Math.cos(a)*r,by+Math.sin(a)*r,5+Math.sin(q*PI)*16+j%3*3,4+q*5,'#776b5e')}
+       sparks(bx,by,5,q,seed,'#ffcf78',12,d.splash||35);
+     }else if(s.type==='ice'){
+       let radius=d.splash||18;ringFX(bx,by,3,Math.max(2,radius*q),.65+fade,'#a8eaff');
+       for(let j=0;j<8;j++){let a=j*TAU/8+seed,r=radius*q*.8;emit('shard',bx+Math.cos(a)*r,by+Math.sin(a)*r,5+Math.sin(q*PI)*10,1.4*fade+.2,6*fade+.5,1.4*fade+.2,'#b7efff',Math.cos(a),Math.sin(a),1.8)}
+     }else if(s.type==='flame'){
+       let radius=d.splash||16;ringFX(bx,by,3,Math.max(2,radius*q),.8+fade,'#ff9b43');sparks(bx,by,bz,q,seed,'#ffb343',9,radius);
+       particle('glow',bx,by,bz,4*fade+.2,'#ffdf8a');
+     }else if(s.type==='poison'){
+       for(let j=0;j<8;j++){let a=j*2.4+seed,r=15*q;puff(bx+Math.cos(a)*r,by+Math.sin(a)*r,6+q*11,2.5+q*5,'#90c34c')}
+       sparks(bx,by,bz,q,seed,'#b8ed68',5,12);
+     }else sparks(bx,by,bz,q,seed,'#dfc19a',4,7);
+   }
+ }
+ // Status and death effects follow the moving model rather than only appearing at the attack origin.
+ for(let e of enemies){if(e.hp<=0)continue;let r=enemyScale(e),seed=e.lane*8+e.progress*2;
+   if(e.burn)for(let j=0;j<4;j++){let p=(time*1.9+j*.25)%1,a=j*2.4+time;particle('glow',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,(8+p*22)*r,Math.max(.3,2.4*(1-p))*r,j%2?'#ffb047':'#f05b28')}
+   if(e.poison)for(let j=0;j<3;j++){let a=time*1.3+j*2.1;puff(e.x+Math.cos(a)*6*r,e.y+Math.sin(a)*6*r,(7+j*3)*r,3.1*r,'#9bb957')}
+   if(e.slow||e.auraSlow)for(let j=0;j<3;j++){let a=j*2.1+time;emit('shard',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,3*r,1.2*r,4*r,1.2*r,'#b8edff',0,0,1)}
+   if(e.stun>0)for(let j=0;j<3;j++){let a=j*2.1+time*5;particle('glow',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,32*r,1.3*r,'#e5cfff')}
+   if(e.kind==='troll'&&e.hp<e.max&&Math.sin(time*2+seed)>.5)particle('glow',e.x,e.y,23*r,1.8*r,'#b1de83');
+ }
+ for(let e of fallen){let age=time-e.deadAt;if(age<0||age>1.45)continue;let p=Math.min(1,age/.65),c=e.kind==='fire'?'#ff8e38':e.kind==='frost'?'#b3e5ff':e.kind==='storm'?'#d9c7ff':e.lastHit==='poison'?'#a6c86b':'#b9aa8b';
+   if(age<.65)sparks(e.x,e.y,5,p,e.progress*9,c,e.kind==='boss'?14:6,e.kind==='boss'?24:12);
+   if(age<.9&&(e.kind==='fire'||e.kind==='storm'||e.kind==='frost'))for(let j=0;j<4;j++){let a=j*2.4;puff(e.x+Math.cos(a)*p*8,e.y+Math.sin(a)*p*8,5+age*10,2.4+age*3,c)}
+ }
+ // Continuous area effects: the original aura ranges remain unchanged.
+ if(auraGrid)for(let i=0;i<auraGrid.length;i++){let tower=auraGrid[i];if(!tower||tower.tier!==3)continue;let ice=tower.type==='ice'&&tower.branch===1,poison=tower.type==='poison'&&tower.branch===0;if(!ice&&!poison)continue;
+   let d=stats(tower),[x,y]=center(i);if(active){let pulse=(time*.45+i*.07)%1;ringFX(x,y,2,Math.max(3,d.range*pulse),.6,ice?'#b1e7ff':'#9bd35a')}
+   for(let j=0;j<8;j++){let a=j*TAU/8+time*.28,r=d.range*(.35+.26*Math.sin(time*.8+j*2.3));let z=4+5*(.5+.5*Math.sin(time*2+j));if(ice)particle('glow',x+Math.cos(a)*r,y+Math.sin(a)*r,z,1.15,'#b8eaff');else puff(x+Math.cos(a)*r,y+Math.sin(a)*r,z+3,4.5,'#8fb64b')}
+ }
+}

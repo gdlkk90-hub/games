@@ -1,0 +1,31 @@
+// Geometry instructions: [assembly, primitive, ...arguments].
+// Shared primitives and materials are defined in builder.js.
+towerModels["shock:3:1"]=[
+  ["base","foundation"],
+  ["base","octBase",7,17,8,"obsidian"],
+  ["base","coilColumn",13,0,15,21,4.4],
+  ["base","pipe",[[13,0,37],[13,0,40],[7.15,0,43]],1.3,"silver"],
+  ["base","ball",7.15,0,43,2,"electric"],
+  ["base","coilColumn",7.960204194457795e-16,13,15,21,4.4],
+  ["base","pipe",[[7.960204194457795e-16,13,37],[7.960204194457795e-16,13,40],[4.378112306951788e-16,7.15,43]],1.3,"silver"],
+  ["base","ball",4.378112306951788e-16,7.15,43,2,"electric"],
+  ["base","coilColumn",-13,1.592040838891559e-15,15,21,4.4],
+  ["base","pipe",[[-13,1.592040838891559e-15,37],[-13,1.592040838891559e-15,40],[-7.15,8.756224613903576e-16,43]],1.3,"silver"],
+  ["base","ball",-7.15,8.756224613903576e-16,43,2,"electric"],
+  ["base","coilColumn",-2.3880612583373385e-15,-13,15,21,4.4],
+  ["base","pipe",[[-2.3880612583373385e-15,-13,37],[-2.3880612583373385e-15,-13,40],[-1.3134336920855363e-15,-7.15,43]],1.3,"silver"],
+  ["base","ball",-1.3134336920855363e-15,-7.15,43,2,"electric"],
+  ["base","C",0,0,15,10,4,"iron",9,12],
+  ["base","coilColumn",0,0,19,20,6],
+  ["idle","faceted",0,0,44,5,"electricCore"],
+  ["idle","orbitRing",40,16,"electric",1.15],
+  ["idle","orbitRing",34,12,"silver",0.8],
+  ["idle","faceted",16,0,40,1.35,"electric"],
+  ["idle","faceted",11.313708498984761,11.31370849898476,40,1.35,"electric"],
+  ["idle","faceted",9.797174393178826e-16,16,40,1.35,"electric"],
+  ["idle","faceted",-11.31370849898476,11.313708498984761,40,1.35,"electric"],
+  ["idle","faceted",-16,1.959434878635765e-15,40,1.35,"electric"],
+  ["idle","faceted",-11.313708498984763,-11.31370849898476,40,1.35,"electric"],
+  ["idle","faceted",-2.9391523179536475e-15,-16,40,1.35,"electric"],
+  ["idle","faceted",11.313708498984758,-11.313708498984763,40,1.35,"electric"]
+];

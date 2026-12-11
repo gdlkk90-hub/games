@@ -1,0 +1,2 @@
+let fxTime=0,fxSerial=0,fallen=[];
+let grid,gold,lives,wave,routes,active,over,enemies,shots,queue,spawned,spawnClock,speed,choice='wall',hover=-1,last=0,selected=-1;

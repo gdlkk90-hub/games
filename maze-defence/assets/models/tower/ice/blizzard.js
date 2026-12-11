@@ -1,0 +1,31 @@
+// Geometry instructions: [assembly, primitive, ...arguments].
+// Shared primitives and materials are defined in builder.js.
+towerModels["ice:3:0"]=[
+  ["base","foundation"],
+  ["base","octBase",7,17,12,"obsidian"],
+  ["base","pillar",14,0,19,16,"frozenStone",5],
+  ["base","angledBox",[14,0,35],[10.219999999999999,0,45],3.5,3.5,"silver"],
+  ["base","crystal",10.219999999999999,0,45,3.2,9,"iceCrystal",5],
+  ["base","pillar",8.572527594031472e-16,14,19,16,"frozenStone",5],
+  ["base","angledBox",[8.572527594031472e-16,14,35],[6.257945143642975e-16,10.219999999999999,45],3.5,3.5,"silver"],
+  ["base","crystal",6.257945143642975e-16,10.219999999999999,45,3.2,9,"iceCrystal",5],
+  ["base","pillar",-14,1.7145055188062944e-15,19,16,"frozenStone",5],
+  ["base","angledBox",[-14,1.7145055188062944e-15,35],[-10.219999999999999,1.251589028728595e-15,45],3.5,3.5,"silver"],
+  ["base","crystal",-10.219999999999999,1.251589028728595e-15,45,3.2,9,"iceCrystal",5],
+  ["base","pillar",-2.5717582782094417e-15,-14,19,16,"frozenStone",5],
+  ["base","angledBox",[-2.5717582782094417e-15,-14,35],[-1.8773835430928924e-15,-10.219999999999999,45],3.5,3.5,"silver"],
+  ["base","crystal",-1.8773835430928924e-15,-10.219999999999999,45,3.2,9,"iceCrystal",5],
+  ["base","C",0,0,19,11,4,"silver",8,8],
+  ["base","C",0,0,23,6,7,"obsidian",4,8],
+  ["idle","faceted",0,0,39,8,"iceCore"],
+  ["idle","floatingRing",39,13,"silver","x"],
+  ["idle","floatingRing",39,16,"iceCore"],
+  ["idle","faceted",15,0,34,2.5,"iceCrystal"],
+  ["idle","faceted",10.606601717798213,10.606601717798211,39,2.5,"iceCrystal"],
+  ["idle","faceted",9.18485099360515e-16,15,44,2.5,"iceCrystal"],
+  ["idle","faceted",-10.606601717798211,10.606601717798213,34,2.5,"iceCrystal"],
+  ["idle","faceted",-15,1.83697019872103e-15,39,2.5,"iceCrystal"],
+  ["idle","faceted",-10.606601717798215,-10.606601717798211,44,2.5,"iceCrystal"],
+  ["idle","faceted",-2.7554552980815444e-15,-15,34,2.5,"iceCrystal"],
+  ["idle","faceted",10.60660171779821,-10.606601717798215,39,2.5,"iceCrystal"]
+];

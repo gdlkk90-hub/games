@@ -1,0 +1,105 @@
+/* WebGL rendering adapter. Gameplay, pathfinding and upgrade definitions remain independent. */
+async function initWebGL(){
+ const target=$('world3d'), status=$('renderStatus');
+ try {
+  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+  const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(IW,IH,false);
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+  const scene=new THREE.Scene();scene.background=new THREE.Color('#52694e');scene.fog=new THREE.Fog('#60755d',2300,4000);
+  const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,6000);
+  const ambient=new THREE.HemisphereLight('#e8f2ff','#586b45',1.65);scene.add(ambient);
+  const sun=new THREE.DirectionalLight('#ffe3ad',2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-980,right:980,top:980,bottom:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
+  const fill=new THREE.DirectionalLight('#b2d6ff',.65);fill.position.set(380,280,650);scene.add(fill);
+  const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
+  const tileWidth=C*S,tileDepth=R*S;
+  const staticGroup=new THREE.Group(), towerGroup=new THREE.Group(), enemyGroup=new THREE.Group();scene.add(staticGroup,towerGroup,enemyGroup);
+  const unitBox=new THREE.BoxGeometry(1,1,1), cylinder=new THREE.CylinderGeometry(1,1,1,12);
+  function mat(color,metal=0,rough=.83,emissive=false){let key=[color,metal,rough,emissive].join(':');if(!matCache.has(key))matCache.set(key,new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,emissive:emissive?color:0,emissiveIntensity:emissive?.35:0}));return matCache.get(key)}
+  function meshPart(parent,geo,x,y,z,w,h,d,material){let m=new THREE.Mesh(geo,material);m.position.set(x,z,y);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+  function box(parent,x,y,z,w,d,h,c,metal=0){return meshPart(parent,unitBox,x,y,z+h/2,w,h,d,mat(c,metal))}
+const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth);
+  // Triangulate the existing original polygon meshes into GPU buffers, with physically based shading.
+  const metalColors=new Set(['#53666b','#a87c46','#e5b76a','#788a93','#b6c0c2','#aab7b9','#d5d8ca','#c6d5da','#bc8a5b']);
+  const surface=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.05,side:THREE.DoubleSide});
+  const metalSurface=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.43,metalness:.6,side:THREE.DoubleSide});
+  function buffers(faces){let out=[];for(let metal of [false,true]){let pos=[],cols=[];for(let f of faces){if(metalColors.has(f.c.toLowerCase())!==metal)continue;let cc=new THREE.Color(f.c);for(let j=1;j<f.v.length-1;j++)for(let idx of [0,j+1,j]){let [x,y,z]=f.v[idx];pos.push(x,z,y);cols.push(cc.r,cc.g,cc.b)}}if(!pos.length)continue;let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.computeVertexNormals();geo.computeBoundingSphere();out.push({geo,material:metal?metalSurface:surface})}return out}
+  function addBuffers(group,parts,index=null){let meshes=[];for(const part of parts){let m=new THREE.Mesh(part.geo,part.material);m.castShadow=true;m.receiveShadow=true;if(index!==null)m.userData.tile=index;group.add(m);meshes.push(m)}return meshes}
+  function towerKey(t){return [t.type,t.tier||1,t.branch||0].join(':')}
+
+  // Ironworks: original modular assets, UV-mapped materials and batched meshes.
+  const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock']);
+  const arcaneKinds=new Set(['flame','ice','poison','shock']);
+  const premiumCache=new Map(), previewCache=new Map();
+const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
+  function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
+  function mountCrafted(root,head,recoil,t,i=null,idle=null){let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
+  // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
+  function previewCrafted(t,w,h){
+   let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
+   if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
+   let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=-.35;
+   pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
+   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.62,aspect=w/h;
+   const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
+   // Render to the existing canvas synchronously, then copy the preview before the next frame.
+   let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
+   let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);return out;
+  }
+
+  function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,0,y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);
+   if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
+   else if(premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
+   else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
+   return {root,moving,recoil,idle,key:towerKey(t)};
+  }
+  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=Math.sin(time*2+phase)*.65}})}
+const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
+  function syncEnemies(){
+    let all=enemies.concat(fallen),current=new Set(all);
+    for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
+    for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o)}
+  }
+  function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=2000;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
+  const ray=new THREE.Raycaster();
+  function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){if(Number.isInteger(hit.object.userData.tile))return hit.object.userData.tile}return null}
+
+  const effectsGroup=new THREE.Group();scene.add(effectsGroup);
+  const glowMat=new THREE.MeshBasicMaterial({color:0xffffff}),solidFxMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.65,metalness:.2});
+  const smokeMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.24,depthWrite:false});
+  const ringMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.64,depthWrite:false,side:THREE.DoubleSide});
+  const ringGeo=new THREE.TorusGeometry(1,.018,4,48);ringGeo.rotateX(-Math.PI/2);
+  const fxAssets={
+    glow:[new THREE.IcosahedronGeometry(1,0),glowMat,1600],
+    smoke:[new THREE.IcosahedronGeometry(1,1),smokeMat,1000],
+    solid:[new THREE.IcosahedronGeometry(1,1),solidFxMat,220],
+    shaft:[new THREE.CylinderGeometry(1,1,1,6),solidFxMat,360],
+    shard:[new THREE.ConeGeometry(1,1,6),glowMat,450],
+    fletch:[new THREE.BoxGeometry(1,1,1),solidFxMat,360],
+    electric:[new THREE.CylinderGeometry(1,1,1,5),glowMat,1200],
+    glowRod:[new THREE.CylinderGeometry(1,1,1,5),glowMat,250],
+    ring:[ringGeo,ringMat,250]
+  };
+  const fxPools={};for(let [key,[geo,material,max]] of Object.entries(fxAssets)){
+    let m=new THREE.InstancedMesh(geo,material,max);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.renderOrder=key==='smoke'?3:key==='ring'?2:1;effectsGroup.add(m);fxPools[key]={mesh:m,max,n:0};
+  }
+  const fxDummy=new THREE.Object3D(),fxColor=new THREE.Color(),fxDirection=new THREE.Vector3(),fxUp=new THREE.Vector3(0,1,0);
+  function syncEffects(){
+    for(let pool of Object.values(fxPools))pool.n=0;
+    battleEffects((kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{
+      const pool=fxPools[kind];if(!pool||pool.n>=pool.max)return;
+      fxDummy.position.set(x-WX,z,y-WY);
+      fxDummy.scale.set(Math.max(.02,sx),Math.max(.02,sy),Math.max(.02,sz));
+      fxDirection.set(dx,dz,dy);if(fxDirection.lengthSq()<1e-8)fxDirection.set(0,1,0);
+      fxDummy.quaternion.setFromUnitVectors(fxUp,fxDirection.normalize());fxDummy.updateMatrix();
+      pool.mesh.setMatrixAt(pool.n,fxDummy.matrix);pool.mesh.setColorAt(pool.n,fxColor.set(c));pool.n++;
+    });
+    for(let pool of Object.values(fxPools)){pool.mesh.count=pool.n;pool.mesh.instanceMatrix.needsUpdate=true;if(pool.mesh.instanceColor)pool.mesh.instanceColor.needsUpdate=true}
+  }
+
+  function render(){terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
+  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
+ }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
+}

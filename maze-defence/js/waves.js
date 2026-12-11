@@ -1,0 +1,5 @@
+function makeQueue(n){let counts={...waves[n-1]},q=[];while(Object.entries(counts).some(([k,v])=>k!=='boss'&&v>0)){for(const k of Object.keys(counts))if(k!=='boss'&&counts[k]>0){q.push(k);counts[k]--}}if(counts.boss)q.push('boss');return q}
+function startWave(){if(active||over)return;wave++;active=true;spawned=0;queue=makeQueue(wave);spawnClock=0;grid.forEach(t=>{if(t)t.cool=0});hud();preview();say(waves[wave-1].boss?'Boss wave! Defend both keeps.':'Wave '+wave+' incoming!')}
+$('reset').onclick=reset;$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;hud()};$('start').onclick=startWave;
+function enemyPosition(e){const route=routes[e.lane];let j=Math.min(route.length-2,Math.floor(e.progress)),f=Math.min(1,e.progress-j);let a=center(route[j]),b=center(route[j+1]);e.x=a[0]+(b[0]-a[0])*f;e.y=a[1]+(b[1]-a[1])*f;e.heading=Math.atan2(b[1]-a[1],b[0]-a[0])}
+function createEnemy(k,lane=0){const d=species[k],hp=(32+wave*12+wave*wave*.85)*d.hp;let e={kind:k,lane,progress:0,hp,max:hp,velocity:(.85+wave*.025)*d.vel,burn:null,poison:null,slow:null,stun:0};enemyPosition(e);return e}

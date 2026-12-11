@@ -1,0 +1,32 @@
+// Geometry instructions: [assembly, primitive, ...arguments].
+// Shared primitives and materials are defined in builder.js.
+towerModels["ice:3:1"]=[
+  ["base","foundation"],
+  ["base","octBase",7,17,8,"frozenStone"],
+  ["base","C",12,0,15,4.3,3,"silver",4,6],
+  ["base","crystal",12,0,18,4,21,"iceCrystal",5,0.12],
+  ["base","buttress",16.799999999999997,0,8,14,"frozenStone"],
+  ["base","C",7.347880794884119e-16,12,15,4.3,3,"silver",4,6],
+  ["base","crystal",7.347880794884119e-16,12,18,4,21,"iceCrystal",5,0.12],
+  ["base","buttress",1.0287033112837766e-15,16.799999999999997,8,14,"frozenStone"],
+  ["base","C",-12,1.4695761589768238e-15,15,4.3,3,"silver",4,6],
+  ["base","crystal",-12,1.4695761589768238e-15,18,4,21,"iceCrystal",5,0.12],
+  ["base","buttress",-16.799999999999997,2.057406622567553e-15,8,14,"frozenStone"],
+  ["base","C",-2.204364238465236e-15,-12,15,4.3,3,"silver",4,6],
+  ["base","crystal",-2.204364238465236e-15,-12,18,4,21,"iceCrystal",5,0.12],
+  ["base","buttress",-3.08610993385133e-15,-16.799999999999997,8,14,"frozenStone"],
+  ["base","C",0,0,15,10,4,"silver",8,8],
+  ["base","C",0,0,19,8,30,"iceCrystal",6,6],
+  ["base","crystal",0,0,49,6,19,"iceCore",6],
+  ["base","roofRing",23,9,"silver"],
+  ["base","roofRing",34,9,"silver"],
+  ["base","roofRing",47,9,"silver"],
+  ["idle","orbitRing",21,17,"iceCore",0.8],
+  ["idle","orbitRing",36,12,"silver",0.65],
+  ["idle","faceted",15,0,25,1.8,"iceCore"],
+  ["idle","faceted",7.500000000000002,12.990381056766578,25,1.8,"iceCore"],
+  ["idle","faceted",-7.4999999999999964,12.99038105676658,25,1.8,"iceCore"],
+  ["idle","faceted",-15,1.83697019872103e-15,25,1.8,"iceCore"],
+  ["idle","faceted",-7.500000000000007,-12.990381056766577,25,1.8,"iceCore"],
+  ["idle","faceted",7.500000000000002,-12.990381056766578,25,1.8,"iceCore"]
+];

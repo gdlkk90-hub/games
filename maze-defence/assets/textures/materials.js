@@ -1,0 +1,31 @@
+function createCraftedMaterials(THREE){
+  function makeMaterialTexture(kind){
+   const N=128, data=new Uint8Array(N*N*4);let seed=2718;
+   const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+   for(let y=0;y<N;y++)for(let x=0;x<N;x++){let n=random(),v;
+    if(kind==='wood'){let grain=Math.sin(x*.34+Math.sin(y*.067)*1.7)+.4*Math.sin(x*.91+y*.026);v=203+grain*17+n*20;if(x%32===0)v*=.71}
+    else if(kind==='stone'){v=205+n*32+Math.sin(x*.14+y*.17)*8;if(n<.035)v-=34}
+    else {v=215+n*30+Math.sin(y*.7)*3;if(n<.025)v-=35}
+    let i=(y*N+x)*4;data[i]=data[i+1]=data[i+2]=Math.max(0,Math.min(255,v));data[i+3]=255;
+   }
+   const tex=new THREE.DataTexture(data,N,N,THREE.RGBAFormat);tex.colorSpace=THREE.SRGBColorSpace;tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.magFilter=THREE.LinearFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true;return tex;
+  }
+  const textures={stone:makeMaterialTexture('stone'),wood:makeMaterialTexture('wood'),metal:makeMaterialTexture('metal')};
+  const craftedMaterials={};
+  function craftMat(name,c,kind,metalness,roughness){craftedMaterials[name]=new THREE.MeshStandardMaterial({color:c,map:textures[kind],roughness,metalness});}
+  craftMat('stone','#969081','stone',.04,.93);craftMat('stoneLight','#b7ad95','stone',.02,.91);craftMat('stoneDark','#65665e','stone',.04,.95);
+  craftMat('mortar','#454b45','stone',0,1);craftMat('wood','#8c5d38','wood',0,.87);craftMat('woodLight','#b18353','wood',0,.78);craftMat('woodDark','#503a2c','wood',0,.94);
+  craftMat('iron','#46565f','metal',.67,.48);craftMat('steel','#8b9ba1','metal',.62,.39);craftMat('bronze','#b18249','metal',.64,.47);craftMat('copper','#a16a46','metal',.54,.48);craftMat('black','#202a2d','metal',.25,.8);craftMat('red','#854332','metal',.23,.68);
+  craftMat('rope','#d1b58b','wood',0,.97);craftMat('cloth','#783e30','wood',0,1);
+  craftedMaterials.glow=new THREE.MeshStandardMaterial({color:'#ffb74b',emissive:'#ff6a19',emissiveIntensity:1.1,roughness:.55});
+  craftMat('basalt','#50464a','stone',.04,.88);craftMat('sandstone','#b1926c','stone',.02,.9);craftMat('frozenStone','#7997a4','stone',.08,.86);
+  craftMat('verdigris','#48685b','metal',.45,.62);craftMat('gold','#d6ae59','metal',.55,.38);craftMat('silver','#c3ccd1','metal',.5,.38);
+  craftMat('ceramic','#6a4b65','stone',.06,.62);craftMat('obsidian','#3b444e','stone',.3,.56);
+  function arcMat(name,color,emissive,energy,roughness=.34,metalness=.12){craftedMaterials[name]=new THREE.MeshStandardMaterial({color,emissive,emissiveIntensity:energy,roughness,metalness});}
+  arcMat('ember','#df542b','#a6290c',.48);arcMat('fireCore','#ffb253','#ff590b',1.25,.49);arcMat('sunCore','#ffe0a0','#ff9e26',1.45);
+  arcMat('iceCrystal','#74b6d2','#327b9f',.23,.23,.18);arcMat('iceCore','#c1ecfa','#6bb7e6',.65,.2,.12);
+  arcMat('venomGlass','#669b42','#497a19',.24,.24,.1);arcMat('venomCore','#b9e861','#83ad2f',.67,.27);arcMat('electric','#c3baff','#7c64e6',1.0,.28);
+  arcMat('electricCore','#e9dcff','#b398ff',1.5,.22);
+
+return craftedMaterials;
+}

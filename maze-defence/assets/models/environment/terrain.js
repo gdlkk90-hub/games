@@ -1,0 +1,140 @@
+function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth){
+  // Original procedural ground texture; no third-party artwork.
+  const texCanvas=document.createElement('canvas');texCanvas.width=texCanvas.height=128;
+  const tx=texCanvas.getContext('2d');let pixels=tx.createImageData(128,128),seed=717;
+  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  for(let i=0;i<pixels.data.length;i+=4){let v=174+Math.floor(rand()*65);pixels.data[i]=v;pixels.data[i+1]=v;pixels.data[i+2]=v;pixels.data[i+3]=255}tx.putImageData(pixels,0,0);
+  for(let i=0;i<155;i++){let x=rand()*128,y=rand()*128;tx.fillStyle=rand()>.5?'#b3b3b3':'#e4e4e4';tx.fillRect(x,y,1+rand()*3,2+rand()*5)}
+  const groundTexture=new THREE.CanvasTexture(texCanvas);groundTexture.colorSpace=THREE.SRGBColorSpace;groundTexture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const tileMat=new THREE.MeshStandardMaterial({map:groundTexture,roughness:1});
+  const tiles=new THREE.InstancedMesh(new THREE.BoxGeometry(S-.30,2,S-.30),tileMat,C*R);tiles.receiveShadow=true;staticGroup.add(tiles);
+  const matrix=new THREE.Matrix4(), color=new THREE.Color();
+  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
+  tiles.instanceMatrix.needsUpdate=true;
+  // Seamless meadow floor, with stone paths that follow the player's current maze.
+  const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=128;const rc=roadCanvas.getContext('2d');
+  rc.fillStyle='#827d69';rc.fillRect(0,0,128,128);
+  for(let row=0;row<8;row++){let yy=row*16,off=row%2*13;for(let col=-1;col<6;col++){let xx=col*26+off,ww=24+(col+row+12)%3;let n=161+Math.floor(rand()*30);rc.fillStyle='rgb('+n+','+(n-5)+','+(n-20)+')';rc.fillRect(xx+1,yy+1,ww-1,14);rc.fillStyle='#d0c5a6';rc.fillRect(xx+1,yy+1,ww-1,1);rc.fillStyle='#99917b';rc.fillRect(xx+2,yy+13,ww-3,1)}}
+  for(let j=0;j<260;j++){rc.fillStyle=rand()>.5?'#79766255':'#e3d7b94a';rc.fillRect(rand()*128,rand()*128,1.5,1.5)}
+  const roadTex=new THREE.CanvasTexture(roadCanvas);roadTex.colorSpace=THREE.SRGBColorSpace;roadTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const roadGeo=new THREE.PlaneGeometry(S-.6,S-.6);roadGeo.rotateX(-Math.PI/2);
+  const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:'#d9ccb0',roughness:.95}),C*R);
+  roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
+  const grassPalette=['#527343','#5b7b46','#617c49','#587344','#657f4c'];
+  let lastRoutes=null;
+  function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
+    let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
+    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);tiles.setColorAt(i,color);
+    if(paths.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
+  }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
+
+  // Original scenery, entirely outside the construction grid except for the four reserved endpoints.
+  const scenery=new THREE.Group();staticGroup.add(scenery);
+  const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
+  // Continuous terrain instead of a floating rectangular board.
+  const halfField=tileWidth/2,worldHalf=2600,riverLevel=-3.5;
+  const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
+  // One shared landscape function for the river channel, trees, grass and both cave slopes.
+  function riverY(x){return -halfField-420+60*Math.sin(x*.0032)+35*Math.sin(x*.0067+.9)}
+  function riverWidth(x){return 36+8*Math.sin(x*.0042+1.3)}
+  function riverDistance(x,y){return Math.abs(y-riverY(x))}
+  function riverClear(x,y,pad=0){return riverDistance(x,y)>riverWidth(x)+pad}
+  function baseLand(x,y){
+    let edge=Math.max(Math.abs(x),Math.abs(y))-halfField,blend=smooth(65,360,edge);
+    return -2.2+blend*(15+21*Math.sin(x*.0065)*Math.cos(y*.006)+12*Math.sin((x-y)*.009));
+  }
+  // Local coordinates measured from the cave origins, in world units.
+  function caveLocal(x,y,k){let origin=halfField-24+60;return k?[y,x-origin]:[x,-y-origin]}
+  function caveSlope(x,y,k){
+    let [u,v]=caveLocal(x,y,k);
+    // The rock facade and entrance remain exposed. The grass behind and beside it is real terrain.
+    let flank=Math.exp(-Math.pow(u/145,2)*1.6-Math.pow((v-105)/155,2)*1.6);
+    let rise=smooth(5,70,v)*(1-smooth(200,320,v));
+    let h=(k?76:84)*flank*rise;
+    // Keep terrain out of the hollow tunnel itself; the rock roof spans this notch.
+    h*=1-(1-smooth(30,66,Math.abs(u)))*(1-smooth(62,100,v));
+    return h<.02?0:h;
+  }
+  function landHeight(x,y){
+    let base=baseLand(x,y),h=base+Math.max(caveSlope(x,y,0),caveSlope(x,y,1));
+    for(let k of [0,1]){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
+    let d=riverDistance(x,y),w=riverWidth(x);
+    // River is recessed into the terrain, with a continuous low bed and smooth banks.
+    let bank=smooth(w-5,w+28,d);
+    let dry=Math.max(h,riverLevel+4.5);
+    if(d<w+28)h=(riverLevel-5.5)*(1-bank)+dry*bank;
+    if(Math.max(Math.abs(x),Math.abs(y))<halfField+25)h=-2.2;
+    return h;
+  }
+  const landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,240,240);landscapeGeo.rotateX(-Math.PI/2);
+  const landPos=landscapeGeo.getAttribute('position'),landCols=[];
+  const landPalette=['#405e3d','#527046','#68824e','#788853'].map(c=>new THREE.Color(c));
+  const bankSoil=new THREE.Color('#898a68');
+  for(let q=0;q<landPos.count;q++){
+    let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);landPos.setY(q,h);
+    let v=Math.sin(x*.006)*Math.cos(y*.009)+Math.sin((x+y)*.013)*.4;
+    let f=Math.max(0,Math.min(2.999,1.45+v*1.15)),idx=Math.floor(f);
+    let c=landPalette[idx].clone().lerp(landPalette[idx+1],f-idx);
+    let bank=1-smooth(riverWidth(x)+2,riverWidth(x)+26,riverDistance(x,y));
+    c.lerp(bankSoil,bank*.72);landCols.push(c.r,c.g,c.b);
+  }
+  landscapeGeo.setAttribute('color',new THREE.Float32BufferAttribute(landCols,3));landscapeGeo.computeVertexNormals();
+  const forestGround=new THREE.Mesh(landscapeGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));forestGround.receiveShadow=true;scenery.add(forestGround);
+  // Distant terrain sits below the buildable grid; paths and tile clicking remain flat.
+  const meadow=new THREE.Mesh(new THREE.BoxGeometry(tileWidth+1,2,tileDepth+1),mat('#465d3d'));meadow.position.y=-2.05;meadow.receiveShadow=true;scenery.add(meadow);
+  // Reusable rock/wood parts keep the environment consistent with the crafted towers.
+  function cylinderAt(g,x,y,z,r,h,c,top=r,n=12){return meshPart(g,new THREE.CylinderGeometry(top,r,h,n),x,y,z+h/2,1,1,1,mat(c))}
+  function rock(g,x,y,z,w,h,d,c,rotation=0){let m=meshPart(g,rockGeo,x,y,z,w,h,d,mat(c));m.rotation.set(.08,rotation,.13);return m}
+  function stoneWall(g,x,y,z,w,d,h,c='#a09c89'){
+    box(g,x,y,z,w,d,h,'#51574e');
+    for(let row=0;row<Math.ceil(h/6);row++){let hh=Math.min(5.65,h-row*6);if(hh<=0)continue;let n=Math.max(2,Math.round(w/8));for(let j=0;j<n;j++){
+      let len=w/n-.35,xx=x-w/2+(j+.5)*w/n;let cc=(row*3+j)%6===0?'#bbb19a':(row+j)%7===0?'#797e73':c;
+      for(let side of [-1,1])box(g,xx,y+side*d/2,z+row*6,len,.95,hh,cc);
+    }let n2=Math.max(2,Math.round(d/8));for(let j=0;j<n2;j++){let yy=y-d/2+(j+.5)*d/n2;for(let side of [-1,1])box(g,x+side*w/2,yy,z+row*6,.95,d/n2-.35,hh,(row+j)%5===0?'#8d8d7d':c)}}
+  }
+  function banner(g,x,y,z,c){box(g,x,y,z,10,.7,19,c);box(g,x,y-.55,z+7,2,.35,7,'#e1c38a');box(g,x,y-.55,z+9,6,.35,2,'#e1c38a');box(g,x,y,z+19,13,1.3,1.5,'#72553e')}
+  function torchAt(g,x,y,z){box(g,x,y,z,2,3,5,'#503d31');cylinderAt(g,x,y,z+4,2.3,3,'#a47e4c',3,8);let flame=meshPart(g,sphereGeo,x,y,z+9,2.3,4.2,2.3,mat('#ff9c43',0,.5,true));flame.rotation.z=.2;meshPart(g,sphereGeo,x,y,z+8,1.1,2.5,1.1,mat('#fff0ab',0,.4,true))}
+  function roof(g,x,y,z,r,h,c){let m=meshPart(g,coneGeo,x,y,z+h/2,r,h,r,mat(c));m.rotation.y=Math.PI/12;for(let q of [0,.33,.66]){let rr=r*(1-q);cylinderAt(g,x,y,z+h*q-.4,rr+.2,.8,'#465666',rr,12)}cylinderAt(g,x,y,z+h,1,4,'#c4a66e',.15,8)}
+  function turretKeep(g,x,y,r,h,roofColor,roofed){
+    cylinderAt(g,x,y,0,r+2,5,'#777b70',r+1,12);cylinderAt(g,x,y,5,r,h-5,'#a39d8b',r-.5,12);
+    for(let z=11;z<h-1;z+=7){cylinderAt(g,x,y,z,r-.25,.65,'#797e74',r-.25,12);for(let j=0;j<8;j++){let a=(j+(z%2)*.5)*Math.PI/4;let m=box(g,x+Math.cos(a)*(r-.2),y+Math.sin(a)*(r-.2),z+1,.65,1.2,5,'#858678');m.rotation.y=-a}}
+    for(let a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){let m=box(g,x+Math.cos(a)*(r-.25),y+Math.sin(a)*(r-.25),h*.55,2.8,1,9,'#333d3c');m.rotation.y=Math.PI/2-a}
+    cylinderAt(g,x,y,h,r+2,4,'#b6ac95',r+2,12);cylinderAt(g,x,y,h+4,r+1.5,2,'#696e65',r+1.5,12);
+    if(roofed){roof(g,x,y,h+6,r+2,20,roofColor)}else{for(let j=0;j<8;j++){let a=j*Math.PI/4;let m=box(g,x+Math.cos(a)*r,y+Math.sin(a)*r,h+6,6,5,5,'#b8b09c');m.rotation.y=-a}}
+  }
+  function crenels(g,x,y,z,w,d){
+    box(g,x,y,z,w+2,d+2,2.5,'#b6b09e');
+    for(let side of [-1,1]){
+      let nx=Math.max(2,Math.round(w/8));for(let q=0;q<nx;q++)box(g,x-w/2+(q+.5)*w/nx,y+side*d/2,z+2.5,4.7,4.5,5.8,'#b9b4a0');
+      let ny=Math.max(2,Math.round(d/8));for(let q=0;q<ny;q++)box(g,x+side*w/2,y-d/2+(q+.5)*d/ny,z+2.5,4.5,4.7,5.8,'#b9b4a0');
+    }
+  }
+  function gate3D(lane,keep,k){
+    let i=keep?lane.exit:lane.entry,[x,y]=center(i);
+    // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
+    const orientation=k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI);
+    const g=new THREE.Group();let offset=keep?74:60;
+    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.30:1.24);scenery.add(g);
+    if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
+    // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
+    const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;scenery.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
+  }
+  lanes.forEach((l,k)=>{gate3D(l,false,k);gate3D(l,true,k)});
+const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,caveLocal,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
+createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});
+  // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
+  function batchScenery(root){
+    root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
+    root.traverse(obj=>{if(!obj.isMesh||obj.isInstancedMesh||!obj.geometry||Array.isArray(obj.material))return;if(obj===forestGround||obj===meadow||obj.geometry===landscapeGeo||obj.material.vertexColors)return;
+      let geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone();geo.applyMatrix4(obj.matrixWorld);
+      const p=geo.getAttribute('position'),n=geo.getAttribute('normal'),uv=geo.getAttribute('uv');if(!p||!n){geo.dispose();return}
+      let key=obj.material,buf=buckets.get(key);if(!buf){buf={p:[],n:[],uv:[],shadow:false};buckets.set(key,buf)}buf.shadow ||= obj.castShadow;
+      for(let j=0;j<p.count;j++){buf.p.push(p.getX(j),p.getY(j),p.getZ(j));buf.n.push(n.getX(j),n.getY(j),n.getZ(j));buf.uv.push(uv?uv.getX(j):0,uv?uv.getY(j):0)}geo.dispose();remove.push(obj)
+    });
+    for(let obj of remove)obj.parent.remove(obj);
+    for(let [material,buf] of buckets){let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(buf.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(buf.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(buf.uv,2));geo.computeBoundingSphere();let m=new THREE.Mesh(geo,material);m.castShadow=buf.shadow;m.receiveShadow=true;root.add(m)}
+  }
+  batchScenery(scenery);
+
+return terrain;
+}

@@ -1,0 +1,31 @@
+# Maze Defence 2.0 — Asset Foundry
+
+A static Three.js game served directly by GitHub Pages. No build step.
+
+## Layout
+
+- `index.html` — page markup and ordered deferred scripts.
+- `styles.css` — all interface styling.
+- `js/` — game state, data, pathfinding, construction, combat, controls, rendering and startup.
+- `assets/models/tower/<family>/<variant>.js` — individual geometry instructions, with shared builder and materials.
+- `assets/models/enemy/<species>.js` — individual articulated meshes and joint hierarchy.
+- `assets/models/buildings/` — castle and cave geometry.
+- `assets/models/environment/` — terrain, forest and river.
+- `assets/animations/tower/<family>/<variant>.js` — muzzle location, flight timing, recoil and effect parameters.
+- `assets/animations/enemy/<species>.js` — gait, turning and floating parameters.
+- `assets/animations/effects.js` and `enemy/motion.js` — shared animation algorithms.
+- `assets/textures/materials.js` — generated material textures.
+
+All 28 combat towers and all 10 enemy species are individually editable. Assets are procedural JavaScript, not exported GLB files. Shared builders intentionally avoid duplicate geometry and animation code. Classic fallback models remain grouped separately.
+
+## Run
+
+Open the GitHub Pages URL or serve this folder with a local HTTP server. Three.js loads from its pinned CDN URL; the classic renderer is available if WebGL fails.
+
+## Edit a model
+
+Each tower file contains assembly/primitive/argument instructions. The builder dispatches these instructions into the existing Three.js geometry kit. Enemy files contain their joint hierarchy and model parts. To tune an attack, edit its matching animation file; gameplay damage and rates are in `js/data.js`. Add new script references in index.html when adding assets.
+
+## Rollback
+
+The original standalone V1.9 source remains in Git history at commit 5c04e21a7ff117e18765e9075cbbb43b2f215f5f.
