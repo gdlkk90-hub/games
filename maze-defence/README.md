@@ -35,3 +35,6 @@ Every variant, wall, trap and enemy has an authoritative file under assets/stats
 
 ## Command Deck (2.2)
 The build palette and contextual inspector are HTML HUD overlays within the battlefield, not world-space meshes. Tap an empty tile to select it and open the palette, or use Build to arm a structure for repeat placement. Existing structures always take precedence when selected; tap them to inspect, upgrade or sell. Cancel/Escape clears the mode. Construction is locked during waves; inspection remains available. All camera gestures and both renderers remain supported.
+
+## Iron Vanguard (2.3)
+Four human rigs have tapered bodies, separate knees and ankles, distinct armour and weapon meshes. Their movement is driven by distance-based leg IK. Other species and combat stats remain unchanged.

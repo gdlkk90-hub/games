@@ -1,6 +1,10 @@
 function createEnemyFactory(THREE,enemyGroup){
   const enemyRigs=new Map(),rigMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.77,metalness:.08,flatShading:true});
-  const enemyPrimitives={box:new THREE.BoxGeometry(1,1,1),round:new THREE.SphereGeometry(1,10,7),gem:new THREE.IcosahedronGeometry(1,0),cyl:new THREE.CylinderGeometry(1,1,1,8),cone:new THREE.ConeGeometry(1,1,7)};
+  const enemyPrimitives={box:new THREE.BoxGeometry(1,1,1),round:new THREE.SphereGeometry(1,10,7),gem:new THREE.IcosahedronGeometry(1,0),cyl:new THREE.CylinderGeometry(1,1,1,8),cone:new THREE.ConeGeometry(1,1,7),taper:new THREE.CylinderGeometry(1,.68,1,8)};
+  function shaped(points,depth=.15){const s=new THREE.Shape();points.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();const g=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false,steps:1,curveSegments:1});g.translate(0,0,-depth/2);return g}
+  enemyPrimitives.blade=shaped([[-1,-.5],[1,-.5],[.78,.32],[0,.5],[-.78,.32]],.42);
+  enemyPrimitives.kite=shaped([[-1,.40],[0,.5],[1,.40],[.86,-.08],[0,-.5],[-.86,-.08]],1);enemyPrimitives.kite.rotateY(Math.PI/2);
+  enemyPrimitives.cape=shaped([[-.69,.5],[.69,.5],[1,-.5],[-1,-.5]],1);enemyPrimitives.cape.rotateY(Math.PI/2);
 function makeEnemyRig(kind){const {specs,isBug,floating}=JSON.parse(JSON.stringify(enemyModels[kind]));
     // Bake each joint's parts once; clones share geometry and material across every enemy.
     const dummy=new THREE.Object3D();
