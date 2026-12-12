@@ -1,0 +1,1 @@
+const practiceModes={freeplay:{label:'Freeplay',description:'Unlimited lives',group:'Practice',endless:true,unlimited:true},sandbox:{label:'Sandbox',description:'Test builds',group:'Practice',endless:true,fixedLives:999,fixedGold:100000,test:true}};
