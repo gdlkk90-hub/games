@@ -53,3 +53,6 @@ body.in-lobby{background:radial-gradient(ellipse at 50% 4%,#332719 0%,#151315 36
 
 /* V6.3 — Aetheris heraldic menu artwork. */
 .main-menu-grid>details>summary{min-height:108px;gap:15px}.main-menu-grid>details>summary .menu-symbol,#quickLobby>summary .menu-symbol{width:70px;height:70px;background:none;border:0;box-shadow:none;flex:0 0 70px}.menu-symbol img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 3px 5px #0008);transition:transform .18s ease}.main-menu-grid>details>summary:hover .menu-symbol img{transform:translateY(-2px)}@media(max-width:600px){.main-menu-grid>details>summary{min-height:80px;gap:11px}.main-menu-grid>details>summary .menu-symbol,#quickLobby>summary .menu-symbol{width:55px;height:55px;flex-basis:55px}}@media(prefers-reduced-motion:reduce){.menu-symbol img{transition:none}.main-menu-grid>details>summary:hover .menu-symbol img{transform:none}}
+
+/* V6.4 split solo and online battle setup. */
+#skirmishLobby .lobby-grid{padding:12px}#leaderboardMenu:last-child{grid-column:1/-1}

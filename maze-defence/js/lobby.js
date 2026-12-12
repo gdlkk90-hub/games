@@ -10,9 +10,29 @@ function initLobby(){
  const modes=Object.fromEntries(Object.entries(gameModeRegistry).map(([k,v])=>[k,v.label]));
  const select=(id,attr,val)=>{for(const b of $(id).querySelectorAll('button['+attr+']'))b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val))};
  const refreshAdvanced=initAdvancedLobby(draft,render);
+ // One shared form, two independent entry points. Moving existing nodes preserves handlers.
+ const customDrawer=$('customLobby'),skirmishDrawer=$('skirmishLobby'),setupForm=$('battleSetupForm');
+ let lastSkirmishKind='coop';
+ function openSetup(drawer){
+  if(!drawer.open)return;
+  const online=drawer===skirmishDrawer,other=online?customDrawer:skirmishDrawer;
+  if(draft.kind!=='solo')lastSkirmishKind=draft.kind;
+  other.open=false;
+  if(setupForm.parentNode!==drawer)drawer.append(setupForm);
+  draft.kind=online?lastSkirmishKind:'solo';
+  render();
+ }
+ customDrawer.addEventListener('toggle',()=>openSetup(customDrawer));
+ skirmishDrawer.addEventListener('toggle',()=>openSetup(skirmishDrawer));
+
  for(const folder of $('lobbyModes').querySelectorAll('details'))if(folder.querySelector('[data-mode="'+draft.mode+'"]'))folder.open=true;
  function render(){
-  $('lobbyLoadSettings').hidden=draft.kind!=='solo';$('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
+  const online=draft.kind!=='solo';
+  $('lobbyKinds').hidden=!online;
+  $('lobbyPlayLabel').hidden=!online;
+  $('lobbyOnlineNote').hidden=!online;
+  $('lobbyKinds').querySelector('[data-kind="solo"]').hidden=true;
+  $('lobbyLoadSettings').hidden=online;$('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
   $('lobbyModes').hidden=draft.kind!=='solo';$('lobbySetup').hidden=draft.kind==='join';$('lobbyJoinPanel').hidden=draft.kind!=='join';
   $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').checked=draft.random;
