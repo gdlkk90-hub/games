@@ -91,7 +91,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     enemyStudio={canvas,render};return enemyStudio;
   }
   function syncEnemies(){
-    let all=enemies.concat(fallen),current=new Set(all);
+    let all=enemies.concat(fallen.filter(e=>!deathStyle(e)||fxTime-e.deadAt<.18)),current=new Set(all);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
     for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o)}
   }
@@ -113,7 +113,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     fletch:[new THREE.BoxGeometry(1,1,1),solidFxMat,360],
     electric:[new THREE.CylinderGeometry(1,1,1,5),glowMat,1200],
     glowRod:[new THREE.CylinderGeometry(1,1,1,5),glowMat,250],
-    ring:[ringGeo,ringMat,250]
+    ring:[ringGeo,ringMat,250],chain:[new THREE.TorusGeometry(1,.19,5,10),glowMat,1200]
   };
   const fxPools={};for(let [key,[geo,material,max]] of Object.entries(fxAssets)){
     let m=new THREE.InstancedMesh(geo,material,max);m.count=0;m.frustumCulled=false;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.renderOrder=key==='smoke'?3:key==='ring'?2:1;effectsGroup.add(m);fxPools[key]={mesh:m,max,n:0};

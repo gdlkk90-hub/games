@@ -17,7 +17,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    if(d.trap||d.areaPulse){
      let r=d.areaPulse?Math.max(2,d.range*p):10+24*p;ringFX(s.x,s.y,3,r,Math.max(.35,1.6*(1-p)),d.color);
      for(let j=0;j<(d.areaPulse?12:8);j++){let a=j*TAU/(d.areaPulse?12:8)+seed;let x=s.x+Math.cos(a)*r,y=s.y+Math.sin(a)*r;particle('glow',x,y,4+8*Math.sin(p*PI),Math.max(.4,2.1*(1-p)),d.color)}
-     if(d.areaPulse)for(let j=0;j<6;j++){let a=j*TAU/6+seed;segment('electric',[s.x,s.y,5],[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,5+7*Math.sin(p*PI)],.8*(1-p)+.15,'#d8cbff')}
+     if(d.areaPulse&&s.type==='burning'){for(let j=0;j<12;j++){let a=j*TAU/12+seed;particle('glow',s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,5+12*Math.sin(p*PI),Math.max(.5,3*(1-p)),'#ff8734')}}else if(d.areaPulse&&s.type==='blade'){for(let j=0;j<4;j++){let a=j*TAU/4+time*5;segment('shaft',[s.x+Math.cos(a)*r*.55,s.y+Math.sin(a)*r*.55,5],[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,5],.8,'#d8e3e4')}}else if(d.areaPulse)for(let j=0;j<6;j++){let a=j*TAU/6+seed;segment('electric',[s.x,s.y,5],[s.x+Math.cos(a)*r,s.y+Math.sin(a)*r,5+7*Math.sin(p*PI)],.8*(1-p)+.15,'#d8cbff')}
      else if(s.type==='flameTrap'||s.type==='poisonTrap')for(let j=0;j<6;j++){let a=j*2.4; puff(s.x+Math.cos(a)*r*.5,s.y+Math.sin(a)*r*.5,4+13*p,3+6*p,d.color)}
      else if(s.type==='iceTrap')for(let j=0;j<8;j++){let a=j*TAU/8;emit('shard',s.x+Math.cos(a)*r*.6,s.y+Math.sin(a)*r*.6,4,1.6,8*(1-p)+1,1.6,'#b7eeff',Math.cos(a)*.4,Math.sin(a)*.4,1)}
      continue;
@@ -74,18 +74,19 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  }
  // Status and death effects follow the moving model rather than only appearing at the attack origin.
  for(let e of enemies){if(e.hp<=0)continue;let r=enemyScale(e),seed=e.lane*8+e.progress*2;
+   if(e.groundedUntil>time){const radius=Math.max(6,enemyRadius(e)*1.15),h=species[e.kind].hitbox.height*.43;for(let j=0;j<12;j++){const a=j*TAU/12;emit('chain',e.x+Math.cos(a)*radius,e.y+Math.sin(a)*radius,h+Math.sin(a*2)*3,2.6,1.7,2.6,'#c0a4ff',Math.cos(a),Math.sin(a),j%2?.8:0)}for(let sign of [-1,1]){const a=sign*PI*.25;segment('electric',[e.x+Math.cos(a)*radius,e.y+Math.sin(a)*radius,h],[e.x+Math.cos(a)*radius*1.55,e.y+Math.sin(a)*radius*1.55,2],.7,'#cdbbff')}}
    if(e.burn)for(let j=0;j<4;j++){let p=(time*1.9+j*.25)%1,a=j*2.4+time;particle('glow',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,(8+p*22)*r,Math.max(.3,2.4*(1-p))*r,j%2?'#ffb047':'#f05b28')}
    if(e.poison)for(let j=0;j<3;j++){let a=time*1.3+j*2.1;puff(e.x+Math.cos(a)*6*r,e.y+Math.sin(a)*6*r,(7+j*3)*r,3.1*r,'#9bb957')}
    if(e.slow||e.auraSlow)for(let j=0;j<3;j++){let a=j*2.1+time;emit('shard',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,3*r,1.2*r,4*r,1.2*r,'#b8edff',0,0,1)}
    if(e.stun>0)for(let j=0;j<3;j++){let a=j*2.1+time*5;particle('glow',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,32*r,1.3*r,'#e5cfff')}
    if(e.kind==='troll'&&e.hp<e.max&&Math.sin(time*2+seed)>.5)particle('glow',e.x,e.y,23*r,1.8*r,'#b1de83');
  }
- for(let e of fallen){let age=time-e.deadAt;if(age<0||age>1.45)continue;let p=Math.min(1,age/.65),c=e.kind==='fire'?'#ff8e38':e.kind==='frost'?'#b3e5ff':e.kind==='storm'?'#d9c7ff':e.lastHit==='poison'?'#a6c86b':'#b9aa8b';
+ for(let e of fallen){let age=time-e.deadAt;if(age<0||age>1.45)continue;deathPieces(e,time,emit);let p=Math.min(1,age/.65),c=e.kind==='fire'?'#ff8e38':e.kind==='frost'?'#b3e5ff':e.kind==='storm'?'#d9c7ff':e.lastHit==='poison'?'#a6c86b':'#b9aa8b';
    if(age<.65)sparks(e.x,e.y,5,p,e.progress*9,c,e.kind==='boss'?14:6,e.kind==='boss'?24:12);
    if(age<.9&&(e.kind==='fire'||e.kind==='storm'||e.kind==='frost'))for(let j=0;j<4;j++){let a=j*2.4;puff(e.x+Math.cos(a)*p*8,e.y+Math.sin(a)*p*8,5+age*10,2.4+age*3,c)}
  }
  // Continuous area effects: the original aura ranges remain unchanged.
- if(auraGrid)for(let i=0;i<auraGrid.length;i++){let tower=auraGrid[i];if(!tower||tower.tier!==3)continue;let ice=tower.type==='ice'&&tower.branch===1,poison=tower.type==='poison'&&tower.branch===0;if(!ice&&!poison)continue;
+ if(auraGrid)for(let i=0;i<auraGrid.length;i++){let tower=auraGrid[i];if(!tower)continue;if(tower.promotedAt!==undefined&&time-tower.promotedAt<1.5){let [x,y]=center(i),p=Math.max(0,(time-tower.promotedAt)/1.5);ringFX(x,y,3,10+22*p,1.2*(1-p)+.3,'#ffdb84');for(let j=0;j<6;j++){let a=j*TAU/6+time*2;particle('glow',x+Math.cos(a)*16,y+Math.sin(a)*16,5+45*p,Math.max(.3,2.3*(1-p)),'#ffe2a0')}}if(tower.tier!==3)continue;let ice=tower.type==='ice'&&tower.branch===1,poison=tower.type==='poison'&&tower.branch===0;if(!ice&&!poison)continue;
    let d=stats(tower),[x,y]=center(i);if(active){let pulse=(time*.45+i*.07)%1;ringFX(x,y,2,Math.max(3,d.range*pulse),.6,ice?'#b1e7ff':'#9bd35a')}
    for(let j=0;j<8;j++){let a=j*TAU/8+time*.28,r=d.range*(.35+.26*Math.sin(time*.8+j*2.3));let z=4+5*(.5+.5*Math.sin(time*2+j));if(ice)particle('glow',x+Math.cos(a)*r,y+Math.sin(a)*r,z,1.15,'#b8eaff');else puff(x+Math.cos(a)*r,y+Math.sin(a)*r,z+3,4.5,'#8fb64b')}
  }
