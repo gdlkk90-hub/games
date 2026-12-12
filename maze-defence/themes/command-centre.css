@@ -1,0 +1,52 @@
+/* V6.1 Command Centre: visual polish and unobstructed battlefield. */
+:root{--gold-bright:#efcf88;--gold-dark:#8c6834;--quiet:#aaa297;--line:#53442d}
+body.in-lobby{background:radial-gradient(ellipse at 50% 4%,#332719 0%,#151315 36%,#08090a 78%);min-height:100dvh}
+.game-lobby{max-width:1050px;padding:32px 24px}
+.lobby-brand{isolation:isolate;min-height:220px;padding:20px 0 30px;gap:10px;margin-bottom:25px}
+.lobby-brand:before{content:"";position:absolute;inset:0 0 1px;z-index:-1;pointer-events:none;opacity:.19;background:repeating-linear-gradient(0deg,transparent 0 30px,#b98e4930 30px 31px),repeating-linear-gradient(90deg,transparent 0 30px,#b98e4930 30px 31px);mask-image:radial-gradient(ellipse at center,#000 0%,transparent 70%)}
+.lobby-brand .lobby-emblem{width:95px;height:102px;flex:0 0 auto;filter:drop-shadow(0 0 22px #bf8a3644)}
+.lobby-brand h1{letter-spacing:.085em;font-size:clamp(33px,5.5vw,58px);color:#f5dea3;text-shadow:0 3px 18px #d6a54b30}
+.lobby-brand .eyebrow{font-size:10px;letter-spacing:.3em}.lobby-brand p{font-size:13px;color:#b9b0a3}
+.menu-intro{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px}.menu-intro span{font-size:10px;letter-spacing:.19em;color:#cfad6c;font-weight:700}.menu-intro small{font-size:11px;color:var(--quiet)}
+.main-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.main-menu-grid>details{margin:0;min-width:0;box-shadow:0 6px 20px #0005;border-radius:11px;overflow:clip}
+.main-menu-grid>details[open]{grid-column:1/-1}
+.main-menu-grid>details>summary{min-height:95px;gap:16px;padding:18px 45px 18px 17px;position:relative;background:linear-gradient(125deg,#221f1c,#141416 74%);transition:background .18s,border-color .18s}
+.main-menu-grid>details>summary:hover{background:linear-gradient(120deg,#33271a,#191719)}
+.main-menu-grid>details>summary:after{content:"";width:7px;height:7px;right:20px;top:50%;margin-top:-6px;border:solid #d4af6a;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.main-menu-grid>details[open]>summary:after{transform:rotate(225deg);margin-top:-1px}
+.main-menu-grid>details>summary .menu-symbol{width:49px;height:49px;display:grid;place-items:center;background:linear-gradient(135deg,#3a2d1b,#1d1915);border:1px solid #7e6237;border-radius:9px;box-shadow:inset 0 1px 1px #e6bf7625;color:#e6c47e}
+.menu-symbol svg{width:26px;height:26px}
+.main-menu-grid>details>summary>div>span{font:700 20px/1.22 Georgia,serif;color:#efdaab;letter-spacing:.01em}
+.main-menu-grid>details>summary small{font:400 12px/1.45 system-ui,sans-serif;color:#aaa298;margin-top:5px}
+#quickLobby{border-color:#a17e42}#quickLobby>summary{background:linear-gradient(120deg,#392a17,#1c1916 74%)}#quickLobby>summary .menu-symbol{color:#19120a;background:linear-gradient(145deg,#f5d58d,#bd9146);border-color:#f0cf83}
+.lobby-footer{padding:13px 2px 0;border-top:1px solid #30271e;margin-top:23px;color:#93897a;font-size:10px;letter-spacing:.05em}
+.quick-play,.menu-content{padding:20px}.quick-setup .option-kicker{margin-bottom:10px}
+.quick-difficulty button,.quick-sides button{border-radius:9px;min-height:82px}.quick-launch .primary{min-height:48px}
+.challenge-folder>summary,.mode-folder>summary{font-weight:700;padding:14px}.challenge-grid article{border-radius:9px}
+.battle-top{margin:0 0 10px}.battle-top h1{font-size:clamp(21px,3.8vw,32px);letter-spacing:.02em}.battle-header-actions{display:flex;gap:6px;flex:none}.battle-header-actions .action{font-size:12px;padding:8px 11px}
+#gameShell{max-width:1500px;padding:18px 16px}.battle-settings{padding:7px 10px}#mapDescription{font-size:12px;margin:5px 0 9px}
+.stats{gap:8px;margin:12px 0}.stat{background:linear-gradient(135deg,#24211d,#161517);min-width:0;padding:10px 12px;box-shadow:inset 0 1px #d6aa5520}.stat small{font-size:10px;letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat strong{display:block;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px}.stat-symbol{color:#d6af66;font-size:12px}.stats .stat:nth-child(2) .stat-symbol{color:#e58e7e}.route-stat strong{font-size:clamp(12px,2vw,22px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.battle-console{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);grid-template-areas:"field side" "actions side";gap:9px 13px;align-items:start}
+.battle-console>.battlefield{grid-area:field;position:relative;min-width:0;border-radius:10px;overflow:hidden;box-shadow:0 6px 24px #0007}
+.battle-console>#battleActions{grid-area:actions;margin:0}.battle-side{grid-area:side;min-width:0;display:grid;gap:10px;align-content:start}.battle-side #beginnerDockSlot:empty{display:none}
+#beginnerDockSlot:has(>#buildDock[hidden]):has(>#inspect[hidden]){display:none}
+#beginnerDockSlot .field-dock,#beginnerDockSlot .field-inspector{position:relative;inset:auto;width:100%;max-width:none;max-height:none;overflow:visible;box-shadow:none;margin:0;padding:11px;border-radius:9px;background:#191719}
+#beginnerDockSlot [hidden],#battleActions [hidden],.battle-header-actions [hidden]{display:none!important}
+#beginnerDockSlot .dock-heading{margin-bottom:8px}#beginnerDockSlot .dock-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#beginnerDockSlot .dock-tabs button{padding:6px 3px;font-size:10px;min-height:34px}
+#beginnerDockSlot .dock-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible;padding:3px 0}
+#beginnerDockSlot .dock-list .tower{width:100%;min-width:0;min-height:64px;padding:6px 2px;border-radius:6px}
+#beginnerDockSlot .dock-list .tower .build-icon{font-size:20px}#beginnerDockSlot .dock-list .tower b{font-size:10px}
+#beginnerDockSlot .build-stats{max-height:160px;overflow:auto}
+#battleActions{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:6px;align-items:stretch}#battleActions .action{min-height:43px;padding:9px 8px;font-size:13px}#battleActions #start{font-size:14px}
+#battleActions:has(#rush[hidden]){grid-template-columns:minmax(0,1fr) auto}
+.battle-side .preview{margin:0;padding:12px}.battle-side .preview h2{color:#ead29a;font-size:14px}.battle-side .chips{gap:5px}.battle-side .chip{font-size:11px;padding:5px 7px}
+.battle-side .beginner-extras{margin:0;padding:10px}.battle-side .beginner-extras>summary{font-weight:650;color:#d7b776}.battle-side #beginnerExtraActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.battle-side #beginnerExtraActions .action,.battle-side .camera-tools .action{font-size:11px;padding:7px 5px}
+.battle-side .camera-tools{display:flex!important}.battle-side .camera-tools+.legend{display:block!important;font-size:10px;line-height:1.5}
+.field-hud{gap:5px}.field-hud .field-button{box-shadow:0 2px 6px #0007}.field-hud #buildToggle{border-color:#c9a35c;color:#f3d8a1}
+#fieldHint{font-size:11px;max-width:45%;background:#111114da}.field-notice{max-width:90%}
+#renderStatus{font-size:10px;opacity:.75}#mapLegend{font-size:11px;line-height:1.5}#message{min-height:0;font-size:12px;margin-top:8px}
+.beginner-mode #battleActions{position:static;box-shadow:none;background:none;padding:0}.beginner-mode #beginnerDockSlot .dock-list{max-width:none}
+@media(max-width:850px){.battle-console{display:flex;flex-direction:column;gap:8px}.battle-console>.battlefield,.battle-console>#battleActions,.battle-side{width:100%}.battle-side{display:grid;gap:8px}#beginnerDockSlot .dock-list{display:flex;overflow-x:auto;touch-action:pan-x;padding:3px 1px 6px;scroll-snap-type:x proximity}#beginnerDockSlot .dock-list .tower{flex:0 0 84px;scroll-snap-align:start;min-height:60px}#beginnerDockSlot .dock-tabs button{font-size:12px}#beginnerDockSlot .build-stats{max-height:120px}.battle-side #beginnerExtraActions{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.game-lobby{padding:16px 13px}.lobby-brand{min-height:0;padding:17px 0 20px;margin-bottom:19px}.lobby-brand .lobby-emblem{width:74px;height:80px}.lobby-brand h1{font-size:32px;letter-spacing:.045em}.lobby-brand p{font-size:11px}.lobby-brand .eyebrow{font-size:9px}.main-menu-grid{grid-template-columns:1fr;gap:9px}.main-menu-grid>details>summary{min-height:77px;gap:12px;padding:13px 35px 13px 12px}.main-menu-grid>details>summary .menu-symbol{width:42px;height:42px}.menu-symbol svg{width:23px;height:23px}.main-menu-grid>details>summary>div>span{font-size:17px}.main-menu-grid>details>summary small{font-size:11px}.main-menu-grid>details>summary:after{right:15px}.quick-play,.menu-content{padding:12px}.quick-difficulty button,.quick-sides button{min-height:62px}.lobby-footer{margin-top:17px}#gameShell{padding:10px 7px}.battle-header-actions .action{font-size:11px;padding:7px}.battle-top .eyebrow{font-size:9px}.stats{gap:4px;margin:8px 0}.stat{padding:7px 5px}.stat small{font-size:9px;letter-spacing:0}.stat strong{font-size:18px}.route-stat strong{font-size:13px}.stat-symbol{font-size:10px}#fieldHint{font-size:9px;max-width:37%}.field-hud .field-button{padding:5px 8px;min-height:32px;font-size:11px}#battleActions .action{min-height:42px;font-size:11px;padding:7px 4px}#battleActions #start{font-size:12px}#beginnerDockSlot .field-dock,#beginnerDockSlot .field-inspector{padding:8px}#beginnerDockSlot .dock-list .tower{flex-basis:73px}.battle-side .preview{padding:9px}}
+@media(prefers-reduced-motion:reduce){.main-menu-grid>details>summary{transition:none}}
