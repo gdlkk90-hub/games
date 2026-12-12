@@ -1,4 +1,4 @@
-initExpansionModels();initExpansionUI();initFieldUI();initEnemyGallery();
+initExpansionModels();initExpansionUI();initFieldUI();initUndoUI();initEnemyGallery();
 $('guide').innerHTML='<ul>'+Object.entries(species).map(([k,d])=>`<li><b style="color:${d.color}">${d.name}:</b> ${d.desc}<br><small>${enemyStatSummary(k,1)}</small></li>`).join('')+'</ul>';reset();
 $('galleryOpen').onclick=()=>{gallerySelect(galleryCategory);$('gallery').showModal()};for(const b of $('galleryTabs').querySelectorAll('button'))b.onclick=()=>gallerySelect(b.dataset.category);$('galleryClose').onclick=()=>$('gallery').close();
 $('view').onclick=()=>{view=view==='iso'?'flat':'iso';$('view').textContent=view==='iso'?'View: 3D':'View: Top-down';resetCamera()};

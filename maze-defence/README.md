@@ -81,3 +81,5 @@ Selectable second 21×21 battlefield: four cardinal spawn caves, one central 3×
 
 ## V3.4 — The Labyrinth
 Map definitions now live in maps/crossroads, maps/citadel and maps/labyrinth; map-specific scenery is separate from shared assets. maps/siege documents the planned destructive-combat map (not playable yet). Labyrinth: 31×31, four corner spawns, central sanctuary, permanent ruins and 24 random rune tiles (four of each type, one per quadrant), fixed until reset. Blade and Burning families now have a fixed two-tile radius at all tiers; no range buffs extend it. Costs and damage otherwise unchanged.
+
+3.4.1 — Multi-step construction Undo button and Ctrl/Cmd+Z. Reverses successful builds, upgrades and sales in reverse order, restoring exact gold deltas, tower state and paths. History clears when starting a wave or resetting; unavailable during combat or blessing selection. Other gold changes are not undone.
