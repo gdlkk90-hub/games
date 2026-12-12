@@ -15,16 +15,14 @@ function beginnerGuide(){ $('beginnerGuide').showModal() }
 function initBeginner(){
  initQuickPlay();$('quickGuide').onclick=beginnerGuide;$('beginnerGuideClose').onclick=()=>$('beginnerGuide').close();
  if(!beginnerBattle)return;
- const root=$('gameShell'),dock=$('buildDock'),board=$('battlefield'),controls=$('battleActions'),extra=$('beginnerExtras'),extraContent=$('beginnerExtraActions');
- const originalButtons=[...controls.children];const basic=['start','speed','rush'];
+ const root=$('gameShell');
  $('beginnerBar').hidden=false;$('beginnerHelp').onclick=beginnerGuide;
  function layout(){
   root.classList.toggle('beginner-mode',beginnerEnabled);
   $('beginnerFull').textContent=beginnerEnabled?'Full controls':'Beginner controls';
   $('beginnerTip').hidden=!beginnerEnabled||!beginnerTips;
   $('beginnerTowerFilter').hidden=!beginnerEnabled;
-  if(beginnerEnabled){$('beginnerDockSlot').append(dock);for(const b of originalButtons)if(!basic.includes(b.id))extraContent.append(b);extra.hidden=false;}
-  else{board.insertBefore(dock,$('inspect'));for(const b of originalButtons)controls.append(b);extra.hidden=true;}
+  // Both interfaces use the same unobstructed build panel and expandable controls.
   beginnerUpdate();
  }
  $('beginnerFull').onclick=()=>{beginnerEnabled=!beginnerEnabled;layout()};
