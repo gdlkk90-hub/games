@@ -7,9 +7,10 @@ function initLobby(){
  if(!lobbyVisible)return;
  const draft={map:mapId,mode:gameMode,difficulty,enemyPercent:gameOptions.enemyPercent,resourcePercent:gameOptions.resourcePercent,random:mapParams.get('random')!=='0',randomTrials:gameOptions.randomTrials,kind:'solo'};
  const names={frontier:'The Frontier',crossroads:'The Crossroads',triad:'The Triad',citadel:'The Citadel',labyrinth:'The Labyrinth',siege:'The Siege'};
- const modes={campaign:'Campaign',endless:'Endless',freeplay:'Freeplay',sandbox:'Sandbox',hardcore:'Hardcore',challenge:'Challenge'};
+ const modes=Object.fromEntries(Object.entries(gameModeRegistry).map(([k,v])=>[k,v.label]));
  const select=(id,attr,val)=>{for(const b of $(id).querySelectorAll('button['+attr+']'))b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val))};
  const refreshAdvanced=initAdvancedLobby(draft,render);
+ for(const folder of $('lobbyModes').querySelectorAll('details'))if(folder.querySelector('[data-mode="'+draft.mode+'"]'))folder.open=true;
  function render(){
   $('lobbyLoadSettings').hidden=draft.kind!=='solo';$('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
