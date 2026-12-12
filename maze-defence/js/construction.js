@@ -1,14 +1,14 @@
-function build(i,k){if(!defs[k]||!canBuildKind(k)||i<0||i>=grid.length||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};initStructureHP(grid[i]);const p=findRoutes();if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;routes=p;rememberUndo('Build '+defs[k].name,i,null,-cost);return true}
-function upgrade(i,branch=0){const t=grid[i];if(active||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);return true}
+function build(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||i<0||i>=grid.length||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};initStructureHP(grid[i]);const p=findRoutes();if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;routes=p;rememberUndo('Build '+defs[k].name,i,null,-cost);return true}
+function upgrade(i,branch=0){const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);return true}
 function refundRate(t){return t.builtWave===wave&&!active?1:.7}
 function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
 function sellStructure(i){
- const t=grid[i];if(active||over||pendingBlessing||!t)return false;
+ const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t)return false;
  const oldRoutes=routes;grid[i]=null;const next=findRoutes();
  if(!next){grid[i]=t;routes=oldRoutes;return false}
  const refund=sellRefund(t);gold+=refund;routes=next;rememberUndo('Sell '+defs[t.type].name,i,{...t},refund);return true
 }
-function placeSelected(i,k){if(!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
+function placeSelected(i,k){if(!vsPrep()||!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
  if(active||over){say('Construction is available between waves.',true);return false}
  if(i<0||i>=grid.length||endpoints.has(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
  if(!canBuildKind(k)){say(gameMode==='challenge'?'Markets are disabled in Challenge mode.':'Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}

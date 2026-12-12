@@ -3,9 +3,9 @@ const blessingPool=[
  ['precision','Marksman’s Instinct','+10 percentage points critical chance',.10],['poison','Alchemist’s Secret','+25% poison damage',.25],['winter','Endless Winter','+15% slow duration',.15],['wealth','Royal Wealth','+15% bounty income',.15],['splash','Siege Engineering','+25% splash radius',.25],['ward','Reinforced Defences','50% less tower stun duration',.5],['arcane','Arcane Overload','+15 percentage points magic penetration',.15],['architect','Master Architect','15% cheaper construction and upgrades',.15]
 ];
 function buildCost(k){return Math.ceil(defs[k].cost*(1-(blessings.architect||0)))}
-function canBuildKind(k){if(gameMode==='challenge'&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
+function canBuildKind(k){if((gameMode==='challenge'||versus)&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
 function bountyMultiplier(){return (currentTrial?.[0]==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function incomeReward(){return Math.floor(grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(currentTrial?.[0]==='famine'?.5:1))}
+function incomeReward(){if(versus)return vsIncome();return Math.floor(grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(currentTrial?.[0]==='famine'?.5:1))}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
 function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
@@ -49,7 +49,7 @@ function switchFlight(e,flying){ // Project onto the new route while preserving 
 }
 function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:(e.path||routes[e.lane]).length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
-function offerBlessing(){
+function offerBlessing(){if(versus)return;
  if(gameMode==='sandbox'||wave%5!==0||over)return;
  pendingBlessing=true;const root=$('blessingChoices');root.innerHTML='';const choices=blessingPool.filter(a=>!blessings[a[0]]).sort(()=>Math.random()-.5).slice(0,3);
  if(!choices.length){pendingBlessing=false;return}
