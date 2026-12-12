@@ -8,6 +8,6 @@ function damageMultiplier(e,element,penetration=0){
  if(element==='physical')return 1-Math.min(.95,e.kind==='archlich'&&e.phaseArmor?.85+(e.trialArmor||0):d.armor+(e.trialArmor||0))*(1-p)*(1-(e.corrode?.value||0));
  return (1-Math.min(.95,e.kind==='archlich'&&!e.phaseArmor?.85+(e.trialMagic||0):d.magicResistance+(e.trialMagic||0))*(1-p))*(1-(d.elementResistance[element]||0)*(1-p));
 }
-function enemyHealth(kind,w){return enemyStats[kind].baseHP*(32+12*w+.85*Math.min(w,10)**2+Math.max(0,w-10)*15)/32*difficultySettings[difficulty].hp}
-function enemySpeed(kind,w){return enemyStats[kind].movementSpeed*(.85+.025*Math.min(w,30))/.85*difficultySettings[difficulty].speed}
+function enemyHealth(kind,w){return enemyStats[kind].baseHP*(32+12*w+.85*Math.min(w,10)**2+Math.max(0,w-10)*15)/32*difficultySettings[difficulty].hp*advScale(enemyStats[kind].boss?'bossHP':'mobHP')}
+function enemySpeed(kind,w){return enemyStats[kind].movementSpeed*(.85+.025*Math.min(w,30))/.85*difficultySettings[difficulty].speed*advScale('mobSpeed')}
 function criticalMultiplier(d,roll=Math.random()){return roll<d.criticalRate?d.criticalStrike:1}
