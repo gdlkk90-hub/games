@@ -5,9 +5,9 @@ function enemyRadius(e){return enemyStats[e.kind].hitbox.radius}
 function inEnemyRange(x,y,e,r){return Math.hypot(e.x-x,e.y-y)<=r+enemyRadius(e)}
 function damageMultiplier(e,element,penetration=0){
  const d=enemyStats[e.kind],p=Math.max(0,Math.min(1,penetration));
- if(element==='physical')return 1-d.armor*(1-p)*(1-(e.corrode?.value||0));
- return (1-d.magicResistance*(1-p))*(1-(d.elementResistance[element]||0)*(1-p));
+ if(element==='physical')return 1-Math.min(.95,e.kind==='archlich'&&e.phaseArmor?.85:d.armor)*(1-p)*(1-(e.corrode?.value||0));
+ return (1-Math.min(.95,e.kind==='archlich'&&!e.phaseArmor?.85:d.magicResistance)*(1-p))*(1-(d.elementResistance[element]||0)*(1-p));
 }
-function enemyHealth(kind,w){return enemyStats[kind].baseHP*(32+12*w+.85*w*w)/32}
-function enemySpeed(kind,w){return enemyStats[kind].movementSpeed*(.85+.025*w)/.85}
+function enemyHealth(kind,w){return enemyStats[kind].baseHP*(32+12*w+.85*Math.min(w,10)**2+Math.max(0,w-10)*15)/32*difficultySettings[difficulty].hp}
+function enemySpeed(kind,w){return enemyStats[kind].movementSpeed*(.85+.025*Math.min(w,30))/.85*difficultySettings[difficulty].speed}
 function criticalMultiplier(d,roll=Math.random()){return roll<d.criticalRate?d.criticalStrike:1}

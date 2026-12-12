@@ -1,4 +1,4 @@
-function build(i,k){if(i<0||endpoints.has(i)||grid[i]||gold<defs[k].cost||active||over)return false;grid[i]={type:k,cool:0,angle:0,tier:1,invested:defs[k].cost};const p=findRoutes();if(!p){grid[i]=null;return false}gold-=defs[k].cost;routes=p;return true}
+function build(i,k){if(!defs[k]||!canBuildKind(k)||i<0||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over)return false;grid[i]={type:k,cool:0,angle:0,tier:1,invested:buildCost(k)};const p=findRoutes();if(!p){grid[i]=null;return false}gold-=buildCost(k);routes=p;return true}
 function upgrade(i,branch=0){const t=grid[i];if(active||over||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;return true}
 function sellStructure(i){
  const t=grid[i];if(active||over||!t)return false;
@@ -9,7 +9,7 @@ function sellStructure(i){
 function placeSelected(i,k){
  if(active||over){say('Construction is available between waves.',true);return false}
  if(i<0||i>=grid.length||endpoints.has(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
- if(!defs[k]||gold<defs[k].cost){say('Not enough gold.',true);return false}
+ if(!canBuildKind(k)){say('Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  if(!build(i,k)){say('Blocked! Both routes must stay open.',true);return false}
  selected=-1;choice=k;showBuildDock();
  say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true

@@ -1,4 +1,4 @@
-function enemyGeometry(kind,phase){
+function enemyGeometry(kind,phase){if(expansionEnemies[kind])kind=expansionEnemies[kind][1];
  const faces=[];let moving=false;
   function face(v,c){faces.push({v,c,moving});}
  function prism(x,y,z,rings,c,n=8,rot=Math.PI/4){const rr=rings.map(([rx,ry,h])=>Array.from({length:n},(_,i)=>[x+Math.cos(rot+i*2*Math.PI/n)*rx,y+Math.sin(rot+i*2*Math.PI/n)*ry,z+h]));for(let k=0;k<rr.length-1;k++)for(let i=0;i<n;i++){let j=(i+1)%n;face([rr[k][i],rr[k][j],rr[k+1][j],rr[k+1][i]],c)}face(rr.at(-1),c);face([...rr[0]].reverse(),c);}
@@ -62,4 +62,4 @@ function enemyGeometry(kind,phase){
  }
  return faces;
 }
-function enemyScale(e){return e.kind==='boss'?1.48:e.kind==='swarm'?.78:e.kind==='runner'?.88:e.kind==='frost'?1.15:1}
+function enemyScale(e){if(expansionEnemies[e.kind])return expansionEnemies[e.kind][8]*(expansionEnemies[e.kind][1]==='boss'?1.48:1);return e.kind==='boss'?1.48:e.kind==='swarm'?.78:e.kind==='runner'?.88:e.kind==='frost'?1.15:1}

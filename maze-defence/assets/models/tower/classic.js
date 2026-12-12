@@ -1,6 +1,7 @@
 // Procedural low-poly tower meshes. World-space faces are projected by the free camera.
 const modelCache=new Map();
 function towerGeometry(type,tier=1,branch=0){
+ if(type==='market'||supportBuildings[type]){const c=stats({type,tier,branch}).color,h=type==='market'?20+tier*8:32;const faces=[];function cube(x,y,z,w,d,h,c){let a=[x-w/2,y-d/2,z],b=[x+w/2,y-d/2,z],e=[x+w/2,y+d/2,z],f=[x-w/2,y+d/2,z],A=[a[0],a[1],z+h],B=[b[0],b[1],z+h],E=[e[0],e[1],z+h],F=[f[0],f[1],z+h];for(const v of [[a,b,B,A],[b,e,E,B],[e,f,F,E],[f,a,A,F],[A,B,E,F]])faces.push({v,c,moving:false})}cube(0,0,0,42,42,5,'#707c70');cube(0,0,5,31,31,h-5,c);cube(0,0,h,37,37,4,'#776c52');cube(0,0,h+4,12,12,9,c);return faces}
  const key=[type,tier,branch].join(':');if(modelCache.has(key))return modelCache.get(key);
  const faces=[];let moving=false;const stone='#81877d',dark='#414d4d',trim='#a5a28d',wood='#906445',iron='#53666b',bronze='#a87c46',gold='#e5b76a';
  function face(v,c){faces.push({v,c,moving});}

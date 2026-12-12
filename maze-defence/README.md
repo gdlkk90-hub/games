@@ -44,3 +44,6 @@ Enemy Gallery shows every species using the battlefield geometry cache, separate
 
 ## Sculpted Legion (2.5)
 Humanoids use custom cross-section geometry with smooth normals, sculpted body and limb contours, detailed helmets, separate cloth and metal materials, bevelled equipment and a folded articulated boss cape. The same assets are used in the battlefield and Bestiary. Existing hitboxes and stats are unchanged. Human gait hip height is adjusted for leg reach.
+
+## Age of Siege (3.0)
+50-wave campaign with boss encounters every five waves, endless and sandbox modes, four difficulties, eight special enemy types, ten bosses, summoned minions, market upgrades, six nonstacking support buffs, commander powers, and eight permanent blessings. New enemy visuals reuse tinted existing rigs; economic buildings have simple original geometry. The original closest-to-exit targeting remains. The dragon uses continuous flight to avoid path teleporting. Balance is provisional.
