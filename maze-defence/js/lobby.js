@@ -3,7 +3,7 @@ const lobbyVisible=!mapParams.has('mp')&&!mapParams.has('battle')&&(!mapParams.h
 function initLobby(){
  const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible;game.hidden=lobbyVisible;
  document.body.classList.toggle('in-lobby',lobbyVisible);
- $('mainMenu').onclick=()=>{if(!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner'])u.searchParams.delete(k);u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
+ $('mainMenu').onclick=()=>{if(!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge'])u.searchParams.delete(k);u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
  if(!lobbyVisible)return;
  const draft={map:mapId,mode:gameMode,difficulty,enemyPercent:gameOptions.enemyPercent,resourcePercent:gameOptions.resourcePercent,random:mapParams.get('random')!=='0',randomTrials:gameOptions.randomTrials,kind:'solo'};
  const names={frontier:'The Frontier',crossroads:'The Crossroads',triad:'The Triad',citadel:'The Citadel',labyrinth:'The Labyrinth',siege:'The Siege'};
@@ -32,7 +32,7 @@ function initLobby(){
    const room=mpDecodeRoom(mpRoomCode(draft.map,draft.difficulty,undefined,draft.kind,{enemyPercent:draft.enemyPercent,resourcePercent:draft.resourcePercent,randomTrials:draft.randomTrials,baseDirection}));
    const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');location.assign(u.href);return;
   }
-  const u=new URL(location.href);for(const k of ['mp','room','lobby','base','beginner'])u.searchParams.delete(k);
+  const u=new URL(location.href);for(const k of ['mp','room','lobby','base','beginner','challenge'])u.searchParams.delete(k);
   for(const [k,v] of Object.entries({battle:'1',map:draft.map,mode:draft.mode,difficulty:draft.difficulty,enemies:draft.enemyPercent,resources:draft.resourcePercent,random:draft.random?'1':'0',trials:draft.randomTrials?'1':'0'}))u.searchParams.set(k,v);
   writeAdvanced(u,draft.advanced);if(['frontier','crossroads','triad'].includes(draft.map))u.searchParams.set('base',baseDirection);location.assign(u.href);
  }
