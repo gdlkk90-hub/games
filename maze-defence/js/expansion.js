@@ -21,7 +21,7 @@ function buffedStats(t,i){
 function recalcSupport(){const sources=[];grid.forEach((t,i)=>{if(!t)return;t._buff={};const d=stats(t);if(d.buff&&!(t.disabledUntil>fxTime))sources.push({i,d})});for(const {i,d} of sources){const [x,y]=center(i),r=Math.ceil(d.rangeTiles);for(let a=Math.max(0,i%C-r);a<=Math.min(C-1,i%C+r);a++)for(let b=Math.max(0,Math.floor(i/C)-r);b<=Math.min(R-1,Math.floor(i/C)+r);b++){const j=b*C+a,t=grid[j];if(!t)continue;const [u,v]=center(j);if(Math.hypot(u-x,v-y)<=d.range)t._buff[d.buff]=Math.max(t._buff[d.buff]||0,d.value)}}}
 function nearby(e,r){return enemies.filter(a=>a!==e&&a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<=r*S)}
 function disableTowers(e,r,seconds){grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;const [x,y]=center(i);if(Math.hypot(x-e.x,y-e.y)<=r*S){const resist=Math.max(t._buff?.ward||0,blessings.ward||0);t.disabledUntil=Math.max(t.disabledUntil||0,fxTime+seconds*(1-resist));}});e.pulseAt=fxTime;e.pulseRadius=r}
-function summon(parent,k,count){if(enemies.length>=180)return;for(let j=0;j<count&&enemies.length<180;j++){const e=createEnemy(k,parent.lane);e.progress=Math.max(0,parent.progress-j*.16);e.summoned=true;enemyPosition(e);enemies.push(e)}}
+function summon(parent,k,count){if(enemies.length>=180)return;for(let j=0;j<count&&enemies.length<180;j++){const e=createEnemy(k,parent.lane);siegeInheritPath(e,parent);e.progress=Math.max(0,parent.progress-j*.16);e.summoned=true;enemyPosition(e);enemies.push(e)}}
 function shieldAll(e,r){for(const a of nearby(e,r))a.shield=Math.max(a.shield||0,a.max*.25);e.shield=Math.max(e.shield||0,e.max*.25)}
 function enemyAbilities(dt){
  for(const e of enemies){e.speedBuff=1;e.hiddenTarget=false}for(const t of grid)if(t)t.frostSlow=false;
@@ -35,7 +35,7 @@ function enemyAbilities(dt){
  e.abilityTimer=(e.abilityTimer??period)-dt;if(e.abilityTimer>0)continue;e.abilityTimer+=period;
  if(k==='electro')disableTowers(e,3,.5);
  if(k==='cleric'){for(const a of nearby(e,4))a.hp=Math.min(a.max,a.hp+a.max*.05);e.pulseAt=fxTime;e.pulseRadius=4}
- if(k==='necromancer'){summon(e,'skeleton',4);let corpses=fallen.filter(a=>!a.revived&&!a.summoned&&Math.hypot(a.x-e.x,a.y-e.y)<4*S).slice(0,2);for(const c of corpses){c.revived=true;const a=createEnemy(c.kind,c.lane);a.progress=c.progress;a.hp=a.max*.4;a.summoned=true;enemyPosition(a);enemies.push(a)}}
+ if(k==='necromancer'){summon(e,'skeleton',4);let corpses=fallen.filter(a=>!a.revived&&!a.summoned&&Math.hypot(a.x-e.x,a.y-e.y)<4*S).slice(0,2);for(const c of corpses){c.revived=true;const a=createEnemy(c.kind,c.lane);siegeInheritPath(a,c);a.progress=c.progress;a.hp=a.max*.4;a.summoned=true;enemyPosition(a);enemies.push(a)}}
  if(k==='guardian')shieldAll(e,4);
  if(k==='queen'){disableTowers(e,5,2);summon(e,'electro',2)}
  if(k==='brood')summon(e,'venom',3);
@@ -47,7 +47,7 @@ function enemyAbilities(dt){
 function switchFlight(e,flying){ // Project onto the new route while preserving the closest position, rather than restarting.
  const points=flying?[lanes[e.lane].entry,lanes[e.lane].exit]:routes[e.lane];let best=Infinity,progress=0;for(let j=0;j<points.length-1;j++){let a=center(points[j]),b=center(points[j+1]),dx=b[0]-a[0],dy=b[1]-a[1],f=Math.max(0,Math.min(1,((e.x-a[0])*dx+(e.y-a[1])*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(e.x-a[0]-f*dx,e.y-a[1]-f*dy);if(dist<best){best=dist;progress=flying?f*Math.hypot(dx,dy)/S:j+f}}e.flying=flying;e.progress=progress;enemyPosition(e)
 }
-function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:routes[e.lane].length-1}
+function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:(e.path||routes[e.lane]).length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
 function offerBlessing(){
  if(gameMode==='sandbox'||wave%5!==0||over)return;
@@ -66,7 +66,7 @@ function initExpansionUI(){
  $('mapSelect').onchange=()=>{if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};
  $('modeSelect').onchange=()=>{gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{difficulty=$('difficultySelect').value;reset()};
  $('blessingDialog').addEventListener('cancel',e=>e.preventDefault());
- for(const [k,d] of Object.entries(species)){const o=document.createElement('option');o.value=k;o.textContent=d.name;$('sandboxEnemy').appendChild(o)}
+ for(const [k,d] of Object.entries(species)){if(d.siegeOnly&&mapId!=='siege')continue;const o=document.createElement('option');o.value=k;o.textContent=d.name;$('sandboxEnemy').appendChild(o)}
  $('sandboxSpawn').onclick=()=>{if(gameMode!=='sandbox'||active)return;sandboxKind=$('sandboxEnemy').value;sandboxCount=Math.max(1,Math.min(100,Number($('sandboxCount').value)||1));startWave()};
  $('sandboxGold').onclick=()=>{if(gameMode==='sandbox'){gold+=10000;hud()}};
 }
