@@ -1,10 +1,12 @@
-function build(i,k){if(!defs[k]||!canBuildKind(k)||i<0||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over)return false;grid[i]={type:k,cool:0,angle:0,tier:1,invested:buildCost(k)};const p=findRoutes();if(!p){grid[i]=null;return false}gold-=buildCost(k);routes=p;return true}
+function build(i,k){if(!defs[k]||!canBuildKind(k)||i<0||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over)return false;grid[i]={type:k,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};const p=findRoutes();if(!p){grid[i]=null;return false}gold-=buildCost(k);routes=p;return true}
 function upgrade(i,branch=0){const t=grid[i];if(active||over||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;return true}
+function refundRate(t){return t.builtWave===wave&&!active?1:.7}
+function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
 function sellStructure(i){
  const t=grid[i];if(active||over||!t)return false;
  const oldRoutes=routes;grid[i]=null;const next=findRoutes();
  if(!next){grid[i]=t;routes=oldRoutes;return false}
- gold+=Math.floor((t.invested||defs[t.type].cost)*.7);routes=next;return true
+ gold+=sellRefund(t);routes=next;return true
 }
 function placeSelected(i,k){
  if(active||over){say('Construction is available between waves.',true);return false}

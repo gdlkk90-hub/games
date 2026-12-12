@@ -56,3 +56,5 @@ Humanoids use custom cross-section geometry with smooth normals, sculpted body a
 Ten independent architecture assets: market, trading house, royal treasury, merchant guild and six support buildings. Same merged, textured Three.js tower asset system and gallery, plus animated arcane shrine, clockwork mechanism and sacred shrine. Combat and economy statistics unchanged. Classic fallback retains simplified geometry.
 
 3.0.4: Woven fabric and staggered roof-tile textures, GPU-waved War Banner anchored at its crossbar, separate Combat/Economy/Support gallery tabs with larger clickable model previews, responsive support cards, colored selected support radius and paused battle simulation while the tower gallery is open. No gameplay balancing changes.
+
+3.0.5: Structures constructed during the current build phase refund 100% of actual invested gold (including same-phase upgrades) until the next wave starts. Existing structures retain the 70% refund, including any upgrades. The inspector shows the live refund rate and value.
