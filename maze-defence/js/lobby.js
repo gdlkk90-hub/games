@@ -11,7 +11,7 @@ function initLobby(){
  const select=(id,attr,val)=>{for(const b of $(id).querySelectorAll('button['+attr+']'))b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val))};
  const refreshAdvanced=initAdvancedLobby(draft,render);
  function render(){
-  $('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
+  $('lobbyLoadSettings').hidden=draft.kind!=='solo';$('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
   $('lobbyModes').hidden=draft.kind!=='solo';$('lobbySetup').hidden=draft.kind==='join';$('lobbyJoinPanel').hidden=draft.kind!=='join';
   $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').checked=draft.random;
