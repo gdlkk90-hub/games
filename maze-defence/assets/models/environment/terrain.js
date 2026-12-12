@@ -121,10 +121,13 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }
   // Both layouts share the landscape and tile meshes, but not their gate/castle scenery.
   const crossroadsScenery=new THREE.Group(),citadelScenery=new THREE.Group();staticGroup.add(crossroadsScenery,citadelScenery);
-  crossroadsLanes.forEach((l,k)=>{gate3D(l,false,k,crossroadsScenery);gate3D(l,true,k,crossroadsScenery)});
-  citadelLanes.forEach((l,k)=>gate3D(l,false,k%2,citadelScenery,[Math.PI,Math.PI/2,0,-Math.PI/2][k]));
-  const citadel=new THREE.Group();let [cx,cy]=center(castleCenter);citadel.position.set(cx-WX,0,cy-WY);citadelScenery.add(citadel);
-  buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},citadel,citadelLanes);
+  if(mapId==='crossroads')crossroadsLanes.forEach((l,k)=>{gate3D(l,false,k,crossroadsScenery);gate3D(l,true,k,crossroadsScenery)});
+  else{
+   citadelLanes.forEach((l,k)=>gate3D(l,false,k%2,citadelScenery,[Math.PI,Math.PI/2,0,-Math.PI/2][k]));
+   const citadel=new THREE.Group();let [cx,cy]=center(castleCenter);citadel.position.set(cx-WX,0,cy-WY);
+   citadel.scale.set(.85,.80,.85);citadelScenery.add(citadel);
+   buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},citadel,citadelLanes);
+  }
   crossroadsScenery.visible=mapId==='crossroads';citadelScenery.visible=mapId==='citadel';
 const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,caveLocal,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});

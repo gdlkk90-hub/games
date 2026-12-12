@@ -76,3 +76,5 @@ Ten independent architecture assets: market, trading house, royal treasury, merc
 
 ## V3.3 — The Citadel
 Selectable second 21×21 battlefield: four cardinal spawn caves, one central 3×3 fortified castle with four reserved gates and shared lives. All four ground paths must remain open; flying units follow direct paths. Spawns rotate through lanes; boss approach rotates every fifth wave. Separate static 3D scenery groups and flat/classic representations. Original Crossroads retains its routes and economy. Map selection is available before wave 1 (reset first after starting). Same wave sizes, starting resources and enemy statistics; Citadel has shorter initial routes and is not fully balance-tested.
+
+3.3.1 — Citadel enlarged to 31×31; Crossroads remains 21×21. Four symmetric 14-tile direct approaches and a compact central castle (85% width/depth, 80% height, same protected 3×3 footprint). Map changes reload page to rebuild dimension-dependent GPU buffers and camera, preserving mode/difficulty. Default camera fits both grids; combat stats and starting resources unchanged.

@@ -58,7 +58,12 @@ function offerBlessing(){
 }
 function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=active||wave>0;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
 function initExpansionUI(){
- $('mapSelect').onchange=()=>{if(active||wave>0){$('mapSelect').value=mapId;return}if(setMapLayout($('mapSelect').value)){reset();resetCamera()}};
+ // Reload dimension-dependent grid and GPU scenery while retaining setup preferences.
+ const requestedMode=mapParams.get('mode'),requestedDifficulty=mapParams.get('difficulty');
+ if(['campaign','endless','sandbox','hardcore','challenge'].includes(requestedMode))gameMode=requestedMode;
+ if(Object.hasOwn(difficultySettings,requestedDifficulty))difficulty=requestedDifficulty;
+ $('modeSelect').value=gameMode;$('difficultySelect').value=difficulty;
+ $('mapSelect').onchange=()=>{if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};
  $('modeSelect').onchange=()=>{gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{difficulty=$('difficultySelect').value;reset()};
  $('blessingDialog').addEventListener('cancel',e=>e.preventDefault());
  for(const [k,d] of Object.entries(species)){const o=document.createElement('option');o.value=k;o.textContent=d.name;$('sandboxEnemy').appendChild(o)}
