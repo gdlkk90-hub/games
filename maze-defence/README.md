@@ -64,3 +64,5 @@ Ten independent architecture assets: market, trading house, royal treasury, merc
 3.0.7: Unique procedural silhouettes for all expansion enemies, including true winged dragon/gargoyle, slime, scorpion, spiders, golems, robed spirits, skeleton and distinctive human equipment. Distinct creature movement and rebuilt fire, storm and venom models. Combat stats unchanged. Classic fallback retains legacy silhouettes.
 
 3.0.8: Infantry renamed Skeleton Warrior and rebuilt as an armoured skeletal swordsman; Runner replaced by four-legged Grave Hound with canine muzzle, pointed ears, tail and gallop. Original enemy IDs, health, speed, resistances, reward and wave composition preserved. Grave Hound hitbox height reduced to match its low profile; summoned Skeleton remains an unarmoured minion. Classic fallback retains old silhouettes.
+
+3.1.2: Removed the entire Flak Cannon family (all four variants). Shackle Tower renamed Binding Totem, with existing upgrades, grounding mechanics, costs and stats unchanged. Skyward Crossbow remains the dedicated damage-dealing aerial defence.

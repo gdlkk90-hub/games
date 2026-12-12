@@ -29,7 +29,7 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   function towerKey(t){return [t.type,t.tier||1,t.branch||0].join(':')}
 
   // Ironworks: original modular assets, UV-mapped materials and batched meshes.
-  const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','flak','shackle','market',...Object.keys(supportBuildings)]);
+  const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','shackle','market',...Object.keys(supportBuildings)]);
   const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','shrine','clock','sacred']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);

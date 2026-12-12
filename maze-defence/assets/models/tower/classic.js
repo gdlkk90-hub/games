@@ -22,7 +22,7 @@ function towerGeometry(type,tier=1,branch=0){
  const T=tier===3, B=T&&branch===1, H=tier===1?0:tier===2?7:13;
  floor(type==='ice'?'#799ba6':type==='poison'?'#68745c':stone);
  if(type==='wall'){masonry(6,21,34);deck(27,39);battlements(33,35)}
- else if(['antiair','flak','shackle'].includes(type)){masonry(7,25+tier*5,28);deck(32+tier*5,36);moving=true;if(type==='shackle'){gem(0,0,39+tier*5,6,14,'#b3a3e1')}else{for(let y of (tier===1?[0]:[-5,5]))rod([-9,y,39+tier*5],[18,y,52+tier*5],type==='flak'?3:1.6,iron);box(0,0,37+tier*5,18,18,3,bronze)}moving=false}
+ else if(['antiair','shackle'].includes(type)){masonry(7,25+tier*5,28);deck(32+tier*5,36);moving=true;if(type==='shackle'){gem(0,0,39+tier*5,6,14,'#b3a3e1')}else{for(let y of (tier===1?[0]:[-5,5]))rod([-9,y,39+tier*5],[18,y,52+tier*5],1.6,iron);box(0,0,37+tier*5,18,18,3,bronze)}moving=false}
  else if(type==='arrow'){
   if(T&&B){masonry(6,23,29);deck(29,39);for(let a of [-12,12])box(a,0,35,5,25,4,wood);moving=true;prism(0,0,35,[[10,10,0],[8,8,7]],iron);bow(45,21,20);rod([-12,0,46],[26,0,46],1.6,'#d5d8ca');rod([23,0,46],[29,0,46],2.5,iron,5,.1);}
   else{let h=24+H;for(let a of [-11,11])for(let b of [-11,11]){box(a,b,6,5,5,h,wood);rod([a,b,9],[-a,b,h+3],1.5,wood,5)}box(0,0,6,20,20,10,stone);deck(h+6,35,wood);for(let a of [-15,15]){box(a,0,h+12,3,28,6,wood);box(0,a,h+12,28,3,6,wood)}moving=true;prism(0,0,h+12,[[7,7,0],[7,7,4]],iron);bow(h+20,T?16:12,T?19:15,T);if(T){for(let y of [-5,5])bow(h+24,9,17,true)}}
