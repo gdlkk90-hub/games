@@ -17,9 +17,9 @@ const advanced=advancedFromURL();
 function advScale(k){return advanced[k]/100}
 function isBossWave(n){return advanced.bosses&&n>=Number(advanced.bossEvery)&&n%Number(advanced.bossEvery)===0}
 function advancedMapSize(id,normal){return ['frontier','crossroads','triad','citadel'].includes(id)?({Small:21,Medium:27,Large:31}[advanced.mapSize]||normal):normal}
-function unlimitedLives(){return gameMode==='freeplay'||(gameMode!=='hardcore'&&advanced.lives==='Unlimited')}
-function startingLives(){return gameMode==='sandbox'?999:gameMode==='hardcore'?1:advanced.lives==='Default'||advanced.lives==='Unlimited'?difficultySettings[difficulty].lives:Number(advanced.lives)}
-function startingGold(){return resourceGold(difficultySettings[difficulty].gold*advScale('startGold'))}
+function unlimitedLives(){return modeUnlimitedLives()}
+function startingLives(){return modeStartingLives()}
+function startingGold(){return modeStartingGold()}
 let advancedSeed=Math.floor(Math.random()*2147483647);
 function advRoll(n,salt=0){let x=(advancedSeed^Math.imul(n+1,2654435761)^Math.imul(salt+1,1597334677))|0;x=Math.imul(x^(x>>>16),2246822507);x=Math.imul(x^(x>>>13),3266489909);return ((x^(x>>>16))>>>0)/4294967296}
 function advancedCounts(c,n){let out={...c};if(advanced.randomMobs&&n>1){const keys=Object.keys(out).filter(k=>!enemyStats[k].boss&&!enemyStats[k].siegeOnly&&(advanced.flying||!enemyStats[k].flying));let total=keys.reduce((a,k)=>a+out[k],0);for(const k of keys)delete out[k];for(let i=0;i<total;i++){const k=keys[Math.floor(advRoll(n,i)*keys.length)];if(k)out[k]=(out[k]||0)+1}}
