@@ -220,3 +220,12 @@ body.in-lobby{background:radial-gradient(ellipse at top,#30432e,#14241c 55%,#101
 .result-breakdown summary{color:#d9c18b;cursor:pointer}.result-breakdown ul{padding:0;list-style:none}.result-breakdown li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #415640;padding:7px;font-size:12px}#resultNote{font-size:12px;margin-top:14px}
 #battleResultsOpen[hidden],#leaderEmpty[hidden]{display:none!important}
 @media(max-width:720px){.challenge-grid{grid-template-columns:1fr}.leader-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.result-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.menu-drawer>summary,.custom-lobby>summary{padding:14px}.menu-drawer>summary span,.custom-lobby>summary span{font-size:16px}.menu-content{padding:11px}.leader-table td,.leader-table th{padding:8px 4px}.leader-table{font-size:12px}.result-grid strong{font-size:16px}}
+
+/* V5.8 challenge cards, achievements and active rules */
+.challenge-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+.challenge-tools label{font-size:12px;color:#d9c18a}.challenge-tools select{background:#203429;color:#e9e6d4;border:1px solid #657252;border-radius:6px;padding:8px;font:inherit}.challenge-tools small{flex:1 0 100%;font-size:11px;line-height:1.5;color:#b7c7b0}
+.challenge-grid article>small{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#d0b37c}.challenge-grid article[data-category=Featured]{border-color:#aa9057;background:#30402b}
+.challenge-medal{font-size:11px;color:#b6c5b0;margin-bottom:4px;display:block}
+[data-medal=bronze]{color:#dca479!important}[data-medal=silver]{color:#c9d6e5!important}[data-medal=gold]{color:#f5d26e!important}[data-medal=platinum]{color:#a8e3f0!important}
+.result-medal{font-size:18px;font-weight:700;text-align:center;border:1px solid currentColor;border-radius:8px;padding:10px;background:#253a2d;margin:12px 0}.result-medal[hidden],.challenge-banner[hidden]{display:none!important}
+.challenge-banner{border:1px solid #9a8552;background:#293c2b;padding:11px;border-radius:9px;margin:10px 0}.challenge-banner strong{color:#f1dcaa;font-size:17px}.challenge-banner p{font-size:12px;margin:5px 0}.challenge-banner b{font-size:12px;color:#e5c47e}
