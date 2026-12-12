@@ -21,7 +21,7 @@ function initLobby(){
   $('lobbyStart').textContent=draft.kind==='coop'?'Create co-op room':draft.kind==='versus'?'Create 1v1 room':'Enter battlefield';
   $('lobbyModeNote').textContent=draft.kind==='coop'?'2–4 players share one battlefield and team gold.':draft.kind==='versus'?'Two separate battlefields. Build barracks to send enemies to your opponent.':'Choose your preferred solo game mode.';
  }
- for(const [id,attr,key] of [['lobbyKinds','data-kind','kind'],['lobbyModes','data-mode','mode'],['lobbyMaps','data-map','map'],['lobbyDifficulty','data-difficulty','difficulty']])for(const b of $(id).querySelectorAll('button['+attr+']'))b.onclick=()=>{draft[key]=b.getAttribute(attr);render()};
+ for(const [id,attr,key] of [['lobbyKinds','data-kind','kind'],['lobbyModes','data-mode','mode'],['lobbyMaps','data-map','map'],['lobbyDifficulty','data-difficulty','difficulty']])for(const b of $(id).querySelectorAll('button['+attr+']'))b.onclick=()=>{draft[key]=b.getAttribute(attr);if(key==='difficulty'){draft.enemyPercent=difficultyDefaultPercent(draft.difficulty);draft.advanced.mobHP=draft.enemyPercent}render()};
  $('lobbyTrials').onchange=e=>{draft.randomTrials=e.target.value==='1';render()};
  $('lobbyRandom').onchange=e=>{draft.random=e.target.checked;render()};
  for(const [id,k] of [['lobbyEnemies','enemyPercent'],['lobbyResources','resourcePercent']])$(id).oninput=e=>{draft[k]=Number(e.target.value);render()};
