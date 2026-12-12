@@ -66,3 +66,5 @@ Ten independent architecture assets: market, trading house, royal treasury, merc
 3.0.8: Infantry renamed Skeleton Warrior and rebuilt as an armoured skeletal swordsman; Runner replaced by four-legged Grave Hound with canine muzzle, pointed ears, tail and gallop. Original enemy IDs, health, speed, resistances, reward and wave composition preserved. Grave Hound hitbox height reduced to match its low profile; summoned Skeleton remains an unarmoured minion. Classic fallback retains old silhouettes.
 
 3.1.2: Removed the entire Flak Cannon family (all four variants). Shackle Tower renamed Binding Totem, with existing upgrades, grounding mechanics, costs and stats unchanged. Skyward Crossbow remains the dedicated damage-dealing aerial defence.
+
+3.1.3: Enlarged and differentiated the Skyward Crossbow and Binding Totem families. Crossbow limbs span 26/30/34/38 world units against a 38-unit roof; stock length 30/34/36/46. Binding rings and crystals grow with tier; reinforced anchors, chain links, secondary rings and a multi-target cage for Prison of Chains. Projectile origins updated; gameplay stats unchanged. Classic fallback scaled to match.
