@@ -1,0 +1,35 @@
+/* Obsidian and antique gold; the game terrain retains its natural colours. */
+:root{color-scheme:dark;--obsidian:#0a0a0b;--panel:#171618;--raised:#211e1a;--border:#5e4c31;--gold:#d8b36a;--pale:#f2dfab;--muted:#c0b8a9}
+body{background:var(--obsidian);color:#eee9de}body.in-lobby{background:radial-gradient(ellipse at 50% 0%,#292117 0%,#100f11 42%,#08080a 82%)}
+p,.legend,.help,.guide,.renderer-status,#camReadout,.stat small,.group-title,.lobby-note,.lobby-footer{color:var(--muted)}
+.game-lobby{max-width:1040px;color:#eee9de}
+.lobby-brand{position:relative;justify-content:center;text-align:center;flex-direction:column;gap:10px;padding:24px 0 25px;border-bottom:1px solid #685231;margin-bottom:20px}
+.lobby-brand:after{content:'◆';position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);background:#100e10;color:#c6a15b;font-size:11px;padding:0 10px}
+.lobby-emblem{width:100px;filter:drop-shadow(0 4px 14px #0008)}.lobby-emblem img{display:block;width:100%;height:auto}
+.lobby-brand h1{font:700 clamp(32px,6vw,54px)/1.05 Georgia,serif;letter-spacing:.05em;text-transform:uppercase;color:#f0d59c;text-shadow:0 2px 2px #000}
+.lobby-brand .eyebrow{letter-spacing:.24em;color:#bfa06a;font-size:10px;margin-bottom:9px}.lobby-brand p{color:var(--muted);font-size:13px;margin-top:10px}
+.lobby-version{position:absolute;top:5px;right:0;border-color:#5f4c2f;color:#c2a36c;background:#16120e}
+.menu-drawer,.custom-lobby{background:linear-gradient(110deg,#1c1a1b,#121214);border-color:#685231;border-radius:9px;margin-bottom:10px;box-shadow:0 4px 14px #0003}
+.menu-drawer>summary,.custom-lobby>summary{color:#e8cb8c;padding:17px 48px 17px 18px;display:flex;align-items:center;gap:13px;min-height:72px}
+.menu-drawer>summary>div,.custom-lobby>summary>div{min-width:0;flex:1}
+.menu-drawer>summary span,.custom-lobby>summary span{font-family:Georgia,serif;font-size:19px;letter-spacing:.025em}
+.menu-drawer>summary small,.custom-lobby>summary small{color:var(--muted);margin:4px 0 0;font-size:11px}
+.menu-drawer>summary .menu-symbol,.custom-lobby>summary .menu-symbol{display:grid;place-items:center;border:1px solid #66512f;background:#211b14;color:#d6b16a;width:40px;height:40px;flex:none;border-radius:6px;font:23px Georgia,serif}
+.menu-drawer[open]>summary,.custom-lobby[open]>summary{background:linear-gradient(90deg,#2b2217,#1a1715);border-bottom-color:#685231}
+.menu-drawer>summary:hover,.custom-lobby>summary:hover{background:#292118}
+.quick-play{background:linear-gradient(145deg,#211b16,#131214);border-color:#685231}.quick-head h2,.lobby-section-head h2,#lobbyJoinPanel h2,.lobby-load-card h2{color:var(--pale)}
+.lobby-nav,.lobby-content,.lobby-load-card,.lobby-advanced,.challenge-folder,.mode-folder,.stat,.panel,.preview,.battle-settings,.mp-panel,.vs-view-panel,.beginner-extras,.challenge-banner,.beginner-tip,.result-grid>div,.result-best,.result-medal,.gallery-card,.build-stats,.selection-stats div{background:var(--panel);border-color:var(--border)}
+.game-lobby button[data-kind],.game-lobby button[data-mode],.game-lobby button[data-map],.lobby-diff button,.quick-difficulty button,.quick-sides button,.advanced-tabs button,.range-nudge,.lobby-link,.lobby-toggle,.advanced-field,.advanced-toggle,.challenge-grid article,.lobby-sliders>div:not([hidden]),.field-button,.tower,.dock-list .tower,button.action{background:#211e1c;border-color:#604d31;color:#eee9db}
+.game-lobby button[aria-pressed=true],.advanced-tabs button[aria-pressed=true],.field-button.active,#buildToggle[aria-expanded=true],.tower.active,.dock-list .tower.active{background:#42331d;border-color:#dbb76b;color:#ffe3a4}
+button.primary,.action.primary{background:linear-gradient(135deg,#f1d18d,#b88b43);border-color:#e2be76;color:#15110b;font-weight:700}
+button.action:hover:not(:disabled),.field-button:hover:not(:disabled){border-color:#e1bd77}
+.lobby-kind-list small,.lobby-mode-grid small,.lobby-map-grid small,.quick-difficulty button small,.quick-sides button small,.lobby-toggle small,.advanced-presets small,.lobby-trial-note,.quick-checks label,.quick-launch label,.challenge-grid article p,.challenge-medal,.result-grid small,.result-best small,.leader-table td small,.challenge-tools small,.tower small,.field-inspector .detail,.dock-heading small,.selection-stats small{color:var(--muted)}
+.lobby-section,.advanced-section,.advanced-presets,.quick-modifiers,.quick-launch,.lobby-launch,.advanced-preset-drawer,.challenge-folder[open]>summary,.mode-folder[open]>summary,.leader-table td,.leader-table th,.result-breakdown li,.branch-option{border-color:#55452f}
+.lobby-launch,.beginner-mode #battleActions{background:#131214;box-shadow:0 -10px 18px #09090b88}
+.advanced-select select,.advanced-preset-row input,.advanced-preset-row select,.lobby-join-row input,.leader-filters select,.challenge-tools select,.expansion-settings select,.expansion-settings input,.mp-actions input{background:#171517;border-color:#635034;color:#eee6d7}
+.challenge-grid article[data-category=Featured],.result-best{background:linear-gradient(135deg,#33291b,#1e1915);border-color:#9e7d44}
+.field-dock,.field-inspector,.field-notice,#fieldHint{background:#121113f5;border-color:#75603c}
+dialog,.gallery-head{background:#171517;color:#eee9dd;border-color:#7a603a}dialog::backdrop{background:#050506db}
+.battle-top h1{font-family:Georgia,serif;color:#efd39a}.stat strong{color:#f0d9a4}.battlefield{border-color:#75623e}
+#gameLobby input[type=range],#gameLobby input[type=checkbox]{accent-color:#d6b16a}
+@media(max-width:480px){.lobby-brand{padding:17px 0 20px;gap:8px}.lobby-emblem{width:78px}.lobby-brand h1{font-size:32px}.lobby-brand p{font-size:11px}.menu-drawer>summary,.custom-lobby>summary{padding:13px 38px 13px 12px;gap:10px;min-height:64px}.menu-drawer>summary .menu-symbol,.custom-lobby>summary .menu-symbol{width:34px;height:34px;font-size:20px}.menu-drawer>summary span,.custom-lobby>summary span{font-size:16px}}
