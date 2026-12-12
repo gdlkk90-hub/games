@@ -40,5 +40,6 @@ function initLobby(){
  function join(){const room=mpDecodeRoom($('lobbyRoomCode').value);if(!room){$('lobbyJoinStatus').textContent='Enter a valid room code.';return}const u=new URL(mpUrl('join',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');location.assign(u.href)}
  $('lobbyJoin').onclick=join;$('lobbyRoomCode').onkeydown=e=>{if(e.key==='Enter')join()};
  $('lobbyTowerGallery').onclick=()=>$('galleryOpen').click();$('lobbyEnemyGallery').onclick=()=>$('enemyGalleryOpen').click();
+ for(const input of l.querySelectorAll('input[type=range]')){const row=document.createElement('div');row.className='range-stepper';input.before(row);const step=delta=>{input.value=Math.max(Number(input.min),Math.min(Number(input.max),Number(input.value)+delta*Number(input.step)));input.dispatchEvent(new Event('input',{bubbles:true}))};for(const [symbol,delta] of [['−',-1],['+',1]]){const b=document.createElement('button');b.type='button';b.className='range-nudge';b.textContent=symbol;b.setAttribute('aria-label',(delta<0?'Decrease ':'Increase ')+(input.labels?.[0]?.textContent||'value'));b.onclick=()=>step(delta);if(delta<0)row.append(b,input);else row.append(b)}}
  render();
 }
