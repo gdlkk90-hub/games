@@ -6,7 +6,7 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
     const add=(k,x,y,z,w,h,d,rot=0,tilt=0)=>list[k].push([x,y,z,w,h,d,rot,tilt]);
     const positions=[];
     function clearOfStructures(x,y,pad=0){
-      let e=halfField-24+60;
+      let e=halfField-24+60;if(mapId==='labyrinth'&&Math.abs(Math.abs(x)-halfField)<285+pad&&Math.abs(Math.abs(y)-halfField)<285+pad)return false;
       // Keep the cave fronts and compound footprints clear, but let woodland grow up their hills.
       for(let k of [0,1]){let [u,v]=caveLocal(x,y,k);if(Math.abs(u)<100+pad&&v>-55-pad&&v<100+pad)return false}
       if(Math.abs(x)<85+pad&&y>halfField-10&&y<halfField+275+pad)return false;

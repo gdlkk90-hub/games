@@ -1,4 +1,4 @@
-function build(i,k){if(!defs[k]||!canBuildKind(k)||i<0||i>=grid.length||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over)return false;grid[i]={type:k,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};const p=findRoutes();if(!p){grid[i]=null;return false}gold-=buildCost(k);routes=p;return true}
+function build(i,k){if(!defs[k]||!canBuildKind(k)||i<0||i>=grid.length||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};const p=findRoutes();if(!p){grid[i]=null;return false}gold-=buildCost(k);routes=p;return true}
 function upgrade(i,branch=0){const t=grid[i];if(active||over||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;return true}
 function refundRate(t){return t.builtWave===wave&&!active?1:.7}
 function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
@@ -20,7 +20,7 @@ function interact(e){
  const i=tile(e);
  if(i<0){clearFieldSelection();return}
  if(grid[i]){choice=null;inspect(i);return}
- if(endpoints.has(i)){clearFieldSelection();say('Spawn, gate and castle tiles cannot be built on.',true);return}
+ if(endpoints.has(i)){clearFieldSelection();say('Spawn, gate, objective and permanent ruin tiles cannot be built on.',true);return}
  if(active||over){clearFieldSelection();say('Construction is available between waves.',true);return}
  if(choice&&defs[choice]){placeSelected(i,choice);return}
  selected=i;choice=null;showBuildDock();

@@ -22,9 +22,9 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
   const grassPalette=['#527343','#5b7b46','#617c49','#587344','#657f4c'];
   let lastRoutes=null;
-  function terrain(){crossroadsScenery.visible=mapId==='crossroads';citadelScenery.visible=mapId==='citadel';if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
+  function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);tiles.setColorAt(i,color);
+    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);tiles.setColorAt(i,color);
     if(paths.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
   }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
 
@@ -119,16 +119,16 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
-  // Both layouts share the landscape and tile meshes, but not their gate/castle scenery.
-  const crossroadsScenery=new THREE.Group(),citadelScenery=new THREE.Group();staticGroup.add(crossroadsScenery,citadelScenery);
-  if(mapId==='crossroads')crossroadsLanes.forEach((l,k)=>{gate3D(l,false,k,crossroadsScenery);gate3D(l,true,k,crossroadsScenery)});
+  const battlefieldScenery=new THREE.Group();staticGroup.add(battlefieldScenery);
+  const layout=mapLayouts[mapId];
+  if(!layout.central)lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery);gate3D(l,true,k,battlefieldScenery)});
   else{
-   citadelLanes.forEach((l,k)=>gate3D(l,false,k%2,citadelScenery,[Math.PI,Math.PI/2,0,-Math.PI/2][k]));
-   const citadel=new THREE.Group();let [cx,cy]=center(castleCenter);citadel.position.set(cx-WX,0,cy-WY);
-   citadel.scale.set(.85,.80,.85);citadelScenery.add(citadel);
-   buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},citadel,citadelLanes);
+   lanes.forEach((l,k)=>gate3D(l,false,k%2,battlefieldScenery,l.rotation));
+   const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(objective);
+   if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
+    for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
+   }else{objective.scale.set(.85,.80,.85);buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }
-  crossroadsScenery.visible=mapId==='crossroads';citadelScenery.visible=mapId==='citadel';
 const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,caveLocal,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
@@ -143,7 +143,7 @@ createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scener
     for(let obj of remove)obj.parent.remove(obj);
     for(let [material,buf] of buckets){let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(buf.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(buf.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(buf.uv,2));geo.computeBoundingSphere();let m=new THREE.Mesh(geo,material);m.castShadow=buf.shadow;m.receiveShadow=true;root.add(m)}
   }
-  batchScenery(scenery);batchScenery(crossroadsScenery);batchScenery(citadelScenery);
+  batchScenery(scenery);batchScenery(battlefieldScenery);
 
 return terrain;
 }
