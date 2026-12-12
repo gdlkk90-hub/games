@@ -97,3 +97,6 @@ Separate host-authoritative battlefields, independent gold/lives, same map and i
 
 ## V4.2 — Live rival view
 Versus players can toggle their own and opponent's 3D/top-down battlefield and click the live minimap. Both simulations stay on the host; guest receives a separate rival snapshot and interpolates enemy positions. Rendering swaps board references synchronously and restores them in finally; spectator clicks cannot construct, upgrade, sell or repair. Own gold, lives, readiness and barracks remain visible and independent. All four maps supported. Multiplayer protocol v3; both clients need the updated version. No live internet/browser test yet.
+
+## V4.3 — Field intelligence and early waves
+Click a build card for a persistent inline stat panel, including unaffordable structures. The early-wave button starts the next ordinary wave immediately while the original wave's unspawned enemies keep spawning at original scaling. At most two waves overlap; both must clear before their combined base/income rewards are paid. No skipping past boss waves or across special trials, no early waves in Sandbox or Versus, co-op host controls early waves. No enemy deletion or free income. Multiplayer protocol v4.

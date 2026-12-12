@@ -5,3 +5,6 @@ let blessings={},pendingBlessing=false,sandboxKind='infantry',sandboxCount=5,dam
 
 // LIFO construction history, scoped to the current preparation phase.
 const undoHistory=[];
+
+// At most two ordinary overlapping waves. Old spawn queue retains its original wave scaling.
+let rushFrom=0,rushBatch=null;
