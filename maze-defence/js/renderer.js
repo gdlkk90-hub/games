@@ -29,8 +29,8 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   function towerKey(t){return [t.type,t.tier||1,t.branch||0].join(':')}
 
   // Ironworks: original modular assets, UV-mapped materials and batched meshes.
-  const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock']);
-  const arcaneKinds=new Set(['flame','ice','poison','shock']);
+  const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','market',...Object.keys(supportBuildings)]);
+  const arcaneKinds=new Set(['flame','ice','poison','shock','shrine','clock','sacred']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
@@ -54,7 +54,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
    return {root,moving,recoil,idle,key:towerKey(t)};
   }
-  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:0}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=Math.sin(time*2+phase)*.65}})}
+  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=t.type==='clock'?0:Math.sin(time*2+phase)*.65}})}
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Gallery shares the exact battlefield mesh cache, but has a separate scene and clock.
   let enemyStudio=null;

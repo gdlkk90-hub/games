@@ -27,5 +27,6 @@ function createCraftedMaterials(THREE){
   arcMat('venomGlass','#669b42','#497a19',.24,.24,.1);arcMat('venomCore','#b9e861','#83ad2f',.67,.27);arcMat('electric','#c3baff','#7c64e6',1.0,.28);
   arcMat('electricCore','#e9dcff','#b398ff',1.5,.22);
 
+craftMat('roofRed','#944c3f','stone',.03,.86);craftMat('roofBlue','#3f6577','stone',.05,.83);craftMat('roofGreen','#416459','stone',.04,.87);craftMat('roofEdge','#60443a','wood',0,.86);craftMat('plaster','#d5c5a6','stone',0,.95);craftMat('linen','#e7d8b5','wood',0,1);craftMat('clothRed','#a04438','wood',0,1);craftMat('clothGreen','#47794e','wood',0,1);craftMat('clothPurple','#67517b','wood',0,1);craftMat('clothBlue','#4b7191','wood',0,1);craftMat('clothBlack','#303740','wood',0,1);craftMat('glassBlue','#4c798c','metal',.12,.3);craftMat('glassGold','#c6a55e','metal',.16,.35);
 return craftedMaterials;
 }

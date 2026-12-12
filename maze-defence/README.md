@@ -51,3 +51,6 @@ Humanoids use custom cross-section geometry with smooth normals, sculpted body a
 3.0.1: adds Hardcore and no-market Challenge modes, actual damage dealt tracking (including direct hits, status damage and shield absorption), and alternating dragon flight. Flight transition projects to the closest valid route point; this can cause a short position correction. No-target meteor cannot spend its cooldown. New maps and bespoke expansion rigs are not included in this release.
 
 3.0.2: Removes all commander abilities, their controls, cooldowns and combat effects. Support structures, boss abilities and blessings remain.
+
+## 3.0.3 — Guilds & Kingdoms
+Ten independent architecture assets: market, trading house, royal treasury, merchant guild and six support buildings. Same merged, textured Three.js tower asset system and gallery, plus animated arcane shrine, clockwork mechanism and sacred shrine. Combat and economy statistics unchanged. Classic fallback retains simplified geometry.
