@@ -3,14 +3,14 @@ function say(s,bad=false){if(vsSilent())return;$('message').textContent=s;$('mes
 function clearFieldSelection(){selected=-1;choice=null;hover=-1;$('inspect').hidden=true;$('buildDock').hidden=true;$('fieldClose').hidden=true;$('buildToggle').setAttribute('aria-expanded','false');$('fieldHint').textContent='Tap a tile or tower';syncBuildButtons()}
 function selectBuildTab(tab){buildTab=tab;$('towers').hidden=tab!=='towers';$('traps').hidden=tab!=='traps';$('economy').hidden=tab!=='economy';for(const [id,on] of [['towerTab',tab==='towers'],['trapTab',tab==='traps'],['economyTab',tab==='economy']]){$(id).classList.toggle('active',on);$(id).setAttribute('aria-pressed',String(on))}}
 function syncBuildButtons(){for(const b of document.querySelectorAll('#buildDock button[data-type]')){const k=b.dataset.type;b.disabled=active||over||pendingBlessing||gold<buildCost(k)||!canBuildKind(k);const price=b.querySelector('small');if(price)price.textContent=buildCost(k)+'G';b.classList.toggle('active',choice===k);b.setAttribute('aria-pressed',String(choice===k))}}
-function showBuildDock(){
+function showBuildDock(){if(vsViewingOpponent())return;
  if(active||over){clearFieldSelection();say('Construction is available between waves.',true);return}
  $('inspect').hidden=true;$('buildDock').hidden=false;$('buildToggle').setAttribute('aria-expanded','true');$('fieldClose').hidden=false;
  $('buildTitle').textContent=choice?defs[choice].name:'Build a structure';
  $('buildTarget').textContent=selected>=0&&!grid[selected]?'Selected tile '+(selected%C+1)+', '+(Math.floor(selected/C)+1)+(runeText(selected)?' · '+runeText(selected):''):'Choose a structure, then tap a tile';
  $('fieldHint').textContent=choice?'Tap empty tiles to build':'Choose a structure';syncBuildButtons()
 }
-function chooseBuild(k){if(!vsPrep()||!mpCanAct())return;
+function chooseBuild(k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return;
  if(active||over||!defs[k])return;
  if(gold<buildCost(k)||!canBuildKind(k)){say('Not enough gold.',true);return}
  const i=selected;choice=k;if(i>=0&&!grid[i]){placeSelected(i,k);return}
@@ -42,7 +42,7 @@ function statSummary(d){if(d.income)return 'Income '+d.income+'G / wave'+(d.boun
  return a.join(' · ')
 }
 function enemyStatSummary(k,w=Math.max(1,wave||1)){const d=species[k];let a=[`HP ${Math.round(enemyHealth(k,w))} (wave ${w})`,`Speed ${fmt(enemySpeed(k,w))} tiles/s`,`Armor ${pct(d.armor)}`,`Magic resistance ${pct(d.magicResistance)}`];for(const [element,v] of Object.entries(d.elementResistance))a.push(element+' resistance '+pct(v));if(d.regen)a.push('Regen '+fmt(d.regen*100)+'%/s');return a.join(' · ')}
-function inspect(i){
+function inspect(i){if(vsViewingOpponent())return;
  const t=grid[i];if(!t){clearFieldSelection();return}
  selected=i;choice=null;$('buildDock').hidden=true;$('buildToggle').setAttribute('aria-expanded','false');$('fieldClose').hidden=false;$('fieldHint').textContent='Selected structure';syncBuildButtons();
  const p=$('inspect'),d=stats(t),tier=t.tier||1,up=upgrades[t.type],choices=up&&tier<3?(tier===1?[up[0]]:up[1]):[],refund=sellRefund(t);

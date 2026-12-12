@@ -1,4 +1,4 @@
-// 1v1: the host runs two isolated boards; only its own board is rendered locally.
+// 1v1: the host runs two isolated boards; either can be rendered read-only.
 const versus=mpRoom?.mode==='versus'&&mpSession();
 const vs={side:0,opponent:null,ready:[false,false],round:false,result:null,barracks:[{},{}],guestOther:null,guestSelf:null,roundSends:[[],[]]};
 const vsUnits={
@@ -27,8 +27,8 @@ function vsInitialize(){if(!versus||mpGuest()||vs.opponent)return;
 function vsOther(fn){if(!vs.opponent)throw Error('Versus board missing');const own=vsCapture();vs.side=1;vsRestore(vs.opponent);try{return fn()}finally{vs.opponent=vsCapture();vsRestore(own);vs.side=0}}
 function vsSummary(b){return {gold:b.gold,lives:b.lives,wave:b.wave,active:b.active,over:b.over}}
 function vsMeta(){return {ready:vs.ready.slice(),round:vs.round,result:vs.result,barracks:vs.barracks.map(b=>({...b})),other:vsSummary(vsCapture())}}
-function vsGuestMeta(v){if(!versus||!v.vs)return;vs.ready=v.vs.ready;vs.round=v.vs.round;vs.result=v.vs.result;vs.barracks=v.vs.barracks;vs.guestOther=v.vs.other}
-function vsSnapshot(){const own=vsSummary(vsCapture()),v=vsOther(()=>mpSnapshot());v.vs={ready:vs.ready.slice(),round:vs.round,result:vs.result,barracks:vs.barracks.map(b=>({...b})),other:own};return v}
+function vsGuestMeta(v){if(!versus||!v.vs)return;vs.ready=v.vs.ready;vs.round=v.vs.round;vs.result=v.vs.result;vs.barracks=v.vs.barracks;vs.guestOther=v.vs.other;vsAcceptField(v.vs.field)}
+function vsSnapshot(){const own=vsSummary(vsCapture()),field=mpSnapshot(),v=vsOther(()=>mpSnapshot());v.vs={ready:vs.ready.slice(),round:vs.round,result:vs.result,barracks:vs.barracks.map(b=>({...b})),other:own,field};return v}
 function vsStartReady(side){if(!versus||mpGuest()||!mpCanAct()||mp.roster!==2||vs.round||vs.result||vs.ready[side])return false;const board=side===0?vsCapture():vs.opponent;if(board.active||board.over)return false;vs.ready[side]=true;
  if(vs.ready.every(Boolean)){vs.round=true;vs.roundSends=[vsIncoming(0),vsIncoming(1)];startWave(true);vsOther(()=>startWave(true));}
  hud();mpBroadcast(true);return true}
@@ -52,5 +52,6 @@ function vsHUD(){if(!versus||vsSilent())return;const el=$('vsPanel');el.hidden=f
  $('speed').disabled=true;$('blessReadout').textContent='Versus · No blessings';
  if(!vsPrep()){$('buildToggle').disabled=true;for(const b of $('buildDock').querySelectorAll('button[data-type]'))b.disabled=true;for(const b of $('inspect').querySelectorAll('button'))b.disabled=true}
  for(const b of $('vsBarracks').querySelectorAll('button')){const k=b.dataset.kind,d=vsUnits[k];b.disabled=!vsPrep()||!vsAvailable(k)||gold<d.cost||vsCount()>=20;b.querySelector('small').textContent=d.cost+'G · +'+d.income+'G/round · Owned '+(vsOwn()[k]||0)+(wave+1<d.first?' · Wave '+d.first:'')}
+ vsViewHUD();
 }
-function vsInitUI(){if(!versus)return;const panel=$('vsPanel');panel.hidden=false;for(const [k,d] of Object.entries(vsUnits)){if(d.siege&&mapId!=='siege')continue;const b=document.createElement('button');b.className='action';b.dataset.kind=k;const title=document.createElement('b'),detail=document.createElement('small');title.textContent=d.name+' → '+d.desc;detail.textContent=d.cost+'G · +'+d.income+'G/round';b.append(title,detail);b.onclick=()=>vsBuyClick(k);$('vsBarracks').appendChild(b)}const market=$('buildDock').querySelector('button[data-type="market"]');if(market)market.hidden=true;if(!mpGuest())vsInitialize();$('start').onclick=vsReadyClick;hud()}
+function vsInitUI(){if(!versus)return;const panel=$('vsPanel');panel.hidden=false;for(const [k,d] of Object.entries(vsUnits)){if(d.siege&&mapId!=='siege')continue;const b=document.createElement('button');b.className='action';b.dataset.kind=k;const title=document.createElement('b'),detail=document.createElement('small');title.textContent=d.name+' → '+d.desc;detail.textContent=d.cost+'G · +'+d.income+'G/round';b.append(title,detail);b.onclick=()=>vsBuyClick(k);$('vsBarracks').appendChild(b)}const market=$('buildDock').querySelector('button[data-type="market"]');if(market)market.hidden=true;if(!mpGuest())vsInitialize();$('start').onclick=vsReadyClick;vsInitSpectator();hud()}

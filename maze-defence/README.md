@@ -94,3 +94,6 @@ Host or join a fresh 2–4 player campaign on any of the four maps. Room codes e
 
 ## V4.1 — 1v1 Versus
 Separate host-authoritative battlefields, independent gold/lives, same map and initial rune locations, shared wave trials, ready check. No markets or blessings. Barracks are off-board permanent purchases; one additional enemy per owned barracks per round, with +1 to +7G income upon clearing a round, 20 total cap, no bounty for sent enemies. Match ends when either side falls; both clearing wave 50 compares remaining lives, equal lives draws. PeerJS connection unchanged; protocol v2. No reconnect or migration.
+
+## V4.2 — Live rival view
+Versus players can toggle their own and opponent's 3D/top-down battlefield and click the live minimap. Both simulations stay on the host; guest receives a separate rival snapshot and interpolates enemy positions. Rendering swaps board references synchronously and restores them in finally; spectator clicks cannot construct, upgrade, sell or repair. Own gold, lives, readiness and barracks remain visible and independent. All four maps supported. Multiplayer protocol v3; both clients need the updated version. No live internet/browser test yet.

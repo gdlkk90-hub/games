@@ -35,7 +35,7 @@ function mpApply(c){
  if(ok){recalcSupport();if(!vsSilent()&&selected===c.tile&&!$('inspect').hidden){if(grid[selected])inspect(selected);else clearFieldSelection()}hud()}return ok;
 }
 function mpCommand(action,tile,extra={}){
- if(!mpGuest()||!mpCanAct()||mp.pending)return false;
+ if(!mpGuest()||!mpCanAct()||mp.pending||vsViewingOpponent()&&action!=='barracks')return false;
  const c={id:++mp.nextId,action,tile,...extra};if(!mpCommandValid(c,grid.length,defs))return false;
  if(!mpSend(mp.conn,{type:'command',command:c})){mpFail('Connection lost');return false}
  mp.pending=c.id;mp.pendingAt=performance.now();say('Request sent to host…');return true;
@@ -81,7 +81,7 @@ function mpRenderStep(dt){
  if(now-mp.lastReceive>12000){mpFail('No updates from host');return}
  const f=1-Math.exp(-dt*16);
  for(const e of enemies){const t=e._target;if(!t)continue;e.x+=(t.x-e.x)*f;e.y+=(t.y-e.y)*f;e.progress+=(t.progress-e.progress)*f;e.heading+=Math.atan2(Math.sin(t.heading-e.heading),Math.cos(t.heading-e.heading))*f}
- fxTime=Math.min(mp.serverTime+.22,fxTime+dt*speed);for(const shot of shots)shot.ttl-=dt*speed;shots=shots.filter(s=>s.ttl>0);
+ fxTime=Math.min(mp.serverTime+.22,fxTime+dt*speed);for(const shot of shots)shot.ttl-=dt*speed;shots=shots.filter(s=>s.ttl>0);vsSpectatorStep(dt);
 }
 function mpHUD(){
  if(!mpSession())return;
