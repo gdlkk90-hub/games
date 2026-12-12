@@ -1,5 +1,5 @@
-// Original architecture: cached geometry, shared tower materials and assemblies.
-towerModels["banner:1:0"]=[
+// Textured waving banner; top edge remains anchored to the crossbar.
+towerModels['banner:1:0']=[
  [
   "base",
   "slab",
@@ -89,13 +89,12 @@ towerModels["banner:1:0"]=[
  ],
  [
   "base",
-  "flag",
+  "hangingBanner",
   -11,
   0,
   26,
   22,
-  20,
-  "clothRed"
+  20
  ],
  [
   "base",

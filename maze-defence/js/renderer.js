@@ -41,7 +41,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
-   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.62,aspect=w/h;
+   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53,aspect=w/h;
    const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    // Render to the existing canvas synchronously, then copy the preview before the next frame.
    let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
@@ -132,7 +132,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let pool of Object.values(fxPools)){pool.mesh.count=pool.n;pool.mesh.instanceMatrix.needsUpdate=true;if(pool.mesh.instanceColor)pool.mesh.instanceColor.needsUpdate=true}
   }
 
-  function render(){terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
+  function render(){craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
   web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}

@@ -65,7 +65,8 @@ const v3=(x,y,z)=>new THREE.Vector3(x,z,y);
    function crate(x,y,z,w=5,h=5){B(x,y,z,w,w,h,'wood');for(let s of [-1,1]){B(x+s*(w/2-.35),y,z,.7,w+.2,h,'woodDark');B(x,y+s*(w/2-.35),z,w+.2,.7,h,'woodDark')}B(x,y,z+h-.5,w+.3,w+.3,.5,'woodLight')}
    function window(x,y,z,w,h,axis=0,k='glassBlue'){if(axis===0){B(x,y,z,w+2,.9,h+2,'woodDark');B(x,y+.52,z+1,w,.55,h,k);B(x,y+.9,z+h*.48,w,.6,.65,'woodLight');B(x,y+.9,z+1,.65,.6,h,'woodLight')}else{B(x,y,z,.9,w+2,h+2,'woodDark');B(x+.52,y,z+1,.55,w,h,k);B(x+.9,y,z+h*.48,.6,w,.65,'woodLight');B(x+.9,y,z+1,.6,.65,h,'woodLight')}}
    function flag(x,y,z,w,h,k='clothRed'){B(x+w/2,y,z,w,.8,h,k);B(x+w/2,y,z+h-1,w,1,1,'gold');B(x+w/2,y,z,w,1,.8,'gold');B(x+w/2,y-.5,z+h*.25,1.5,.5,h*.55,'gold');B(x+w/2,y-.5,z+h*.49,w*.55,.5,1.3,'gold')}
-    const kit={gable,awning,crate,window,flag,B,C,R,ball,torus,lathe,slab,masonry,foundation,deck,railing,barrel,gear,tank,bow,crystal,faceted,orbitRing,column,socket,bowl,inscription,pipe,coilColumn,vessel,angledBox,arch,pillar,octBase,buttress,roofRing,flameAt,jewel,bracedTank,gauge,strutRing,floatingRing};
+    function hangingBanner(x,y,z,w,h){const g=new THREE.PlaneGeometry(w,h,18,14);part(g,'bannerFabric',x+w/2,y,z+h/2)}
+    const kit={hangingBanner,gable,awning,crate,window,flag,B,C,R,ball,torus,lathe,slab,masonry,foundation,deck,railing,barrel,gear,tank,bow,crystal,faceted,orbitRing,column,socket,bowl,inscription,pipe,coilColumn,vessel,angledBox,arch,pillar,octBase,buttress,roofRing,flameAt,jewel,bracedTank,gauge,strutRing,floatingRing};
     const ops=towerModels[modelKey(type,tier,branch)];if(!ops)throw Error('Missing tower asset '+type);
     for(const [assembly,primitive,...args] of ops){stage=assembly;kit[primitive](...args)}
    const result={};
