@@ -96,7 +96,7 @@ async function mpInit(){
  $('mpJoinCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpLaunch('join')});
  if(!mpSession())return;
  vsInitUI();$('mpSetup').hidden=true;$('mpRoomPanel').hidden=false;$('mpLeave').onclick=()=>location.assign(mpUrl(null,null));
- if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||mapId==='triad'&&mpRoom.baseDirection!==mapLayouts.triad.baseDirection||gameMode!=='campaign'){mpFail('Invalid room settings');return}
+ if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||['frontier','crossroads','triad'].includes(mapId)&&mpRoom.baseDirection!==mapLayouts[mapId].baseDirection||gameMode!=='campaign'){mpFail('Invalid room settings');return}
  $('mpCode').textContent=mpRoom.code;
  $('mpInvite').hidden=mpGuest();$('mpInvite').onclick=async()=>{try{await navigator.clipboard.writeText(mpUrl('join',mpRoom));say('Invitation link copied.')}catch(_){$('mpLink').hidden=false;$('mpLink').value=mpUrl('join',mpRoom);$('mpLink').select()}};
  mp.phase='connecting';mpStatus(mpGuest()?'Connecting to host…':'Opening room…');hud();
