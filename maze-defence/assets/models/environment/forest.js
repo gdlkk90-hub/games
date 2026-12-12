@@ -9,8 +9,8 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
       let e=halfField-24+60;
       // Keep the cave fronts and compound footprints clear, but let woodland grow up their hills.
       for(let k of [0,1]){let [u,v]=caveLocal(x,y,k);if(Math.abs(u)<100+pad&&v>-55-pad&&v<100+pad)return false}
-      if(Math.abs(x)<85+pad&&y>halfField-10&&y<halfField+205+pad)return false;
-      if(Math.abs(y)<85+pad&&x<-halfField+10&&x>-halfField-205-pad)return false;
+      if(Math.abs(x)<85+pad&&y>halfField-10&&y<halfField+275+pad)return false;
+      if(Math.abs(y)<85+pad&&x<-halfField+10&&x>-halfField-275-pad)return false;
       return Math.max(Math.abs(x),Math.abs(y))>halfField+20+pad&&riverClear(x,y,15+pad);
     }
     function plant(x,y,far=false){

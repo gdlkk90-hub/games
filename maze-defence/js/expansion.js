@@ -56,8 +56,9 @@ function offerBlessing(){
  for(const [key,name,desc,value] of choices){let b=document.createElement('button');b.className='action blessing-option';b.innerHTML='<b>'+name+'</b><small>'+desc+'</small>';b.onclick=()=>{blessings[key]=value;pendingBlessing=false;$('blessingDialog').close();hud();say(name+' unlocked!')};root.appendChild(b)}
  $('blessingDialog').showModal();hud()
 }
-function expansionHUD(){if(!$('modeSelect'))return;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
+function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=active||wave>0;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
 function initExpansionUI(){
+ $('mapSelect').onchange=()=>{if(active||wave>0){$('mapSelect').value=mapId;return}if(setMapLayout($('mapSelect').value)){reset();resetCamera()}};
  $('modeSelect').onchange=()=>{gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{difficulty=$('difficultySelect').value;reset()};
  $('blessingDialog').addEventListener('cancel',e=>e.preventDefault());
  for(const [k,d] of Object.entries(species)){const o=document.createElement('option');o.value=k;o.textContent=d.name;$('sandboxEnemy').appendChild(o)}
@@ -73,3 +74,5 @@ function initExpansionModels(){
   enemyAnimations[k]={...original,shield:false,staff:true,stride:6.5,arm:.12,lift:1.25};
  }
 }
+
+function updateMapUI(){const m=mapLayouts[mapId];$('mapSelect').value=mapId;$('mapDescription').textContent=m.description;$('routeHeading').textContent=m.routeHeading;const legend=$('mapLegend');legend.replaceChildren();for(let i=0;i<lanes.length;i++){const l=lanes[i],span=document.createElement('span');span.style.color=l.color;span.textContent='● '+(mapId==='citadel'?l.direction+' → Castle':i===0?'North → South':'East → West');if(i)legend.append(' · ');legend.append(span)}legend.append(' · Floor traps are single-use · All '+lanes.length+' routes must remain open · Tap empty tiles to build · Tap towers to manage · Drag to move · Pinch or scroll to zoom')}
