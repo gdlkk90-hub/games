@@ -27,7 +27,7 @@ function trap(t,i){let[x,y]=center(i),d=defs[t.type];block(x,y,37,37,0,3,'#53625
 function gate(i,keep,label,color){let[x,y]=center(i);shadow(x,y,24);if(keep){block(x,y,43,43,0,4,'#717b70');for(let a of [-14,14]){cyl(x+a,y,9,4,37,'#a29d8d',10);cyl(x+a,y,11,41,4,'#c5b9a1',10);crystal(x+a,y,45,12,16,'#506981')}block(x,y,17,20,27,12,'#a7a18e');block(x,y,10,5,4,23,'#4b382a')}else{for(let a of [-1,1]){crystal(x+a*15,y,0,15,34,'#74786d');block(x+a*11,y,10,24,0,24,'#666f62')}block(x,y,23,24,24,8,'#77796c');block(x,y,14,3,1,20,'#19221e')}let[a,b]=P(x,y,keep?68:42);text(label,a,b,color,'bold 11px system-ui')}
 
 function enemyModel(e){
- let x=e.x,y=e.y,r=e.kind==='boss'?1.48:e.kind==='swarm'?.78:e.kind==='runner'?.88:e.kind==='frost'?1.15:1;
+ let x=e.x,y=e.y,r=enemyScale(e);
  let phase=e.progress*(e.kind==='swarm'||e.kind==='venom'?20:13);
  // Quantised animation poses are cached; movement controls the gait, so stuns stop it.
  const frame=Math.floor(((phase%(Math.PI*2)+Math.PI*2)%(Math.PI*2))/(Math.PI*2)*12);
@@ -36,7 +36,7 @@ function enemyModel(e){
  shadow(x,y,11*r);
  if(e.slow||e.auraSlow)ring(x,y,12*r,1,'#8de6ff29','#a1e7ff');
  paintTower(ctx,{angle:0},(a,b,c)=>{let h=e.heading||0;return P(x+(a*Math.cos(h)-b*Math.sin(h))*r,y+(a*Math.sin(h)+b*Math.cos(h))*r,c*r)},cam.yaw+(e.heading||0),cam.pitch,.15,enemyMeshCache.get(key));
- let height=(e.kind==='swarm'||e.kind==='venom'?24:e.kind==='fire'||e.kind==='storm'?46:e.kind==='boss'?49:42)*r;
+ let height=species[e.kind].hitbox.height+6;
  let [a,b]=P(x,y,height);rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');
  if(e.burn)orb(x-8*r,y,12*r,3,'#ff873c');if(e.poison)orb(x+8*r,y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')
 }
@@ -55,7 +55,7 @@ function webGLOverlay(){
  for(let lane of lanes)for(let [i,label] of [[lane.entry,lane.spawn],[lane.exit,lane.keep]]){let [x,y]=center(i),[a,b]=P(x,y,i===lane.exit?140:108);text(i===lane.entry?label.replace('SPAWN','CAVE'):label,a,b,lane.color,'bold 13px system-ui')}
  for(let i=0;i<grid.length;i++){let t=grid[i];if(!t)continue;let d=stats(t),[x,y]=center(i);if(d.trap){let [a,b]=P(x,y,5);text(d.icon,a,b+4,d.color,'bold 15px system-ui')}if(d.auraSlow||d.auraDps)ring(x,y,d.range,1,d.color+'15',d.color+'77');if(t.tier>1){let [a,b]=P(x+16,y+16,4);text(t.tier===2?'II':t.branch===0?'III-A':'III-B',a,b,'#ffe7ab','bold 9px system-ui')}}
  for(let i of new Set([hover,selected])){if(i<0||i>=grid.length||(i===hover&&(active||over)))continue;let[x,y]=center(i),d=grid[i]?stats(grid[i]):defs[choice];if(d?.range)ring(x,y,d.range,1,d.buff?d.color+'19':'#e7dab110',d.buff?d.color+'bb':'#efda8777');poly(square(x,y,S-3,S-3,2),'#f3d48d16','#f3d48d',2)}
- for(let e of enemies){let r=enemyScale(e),[a,b]=P(e.x,e.y,(e.kind==='swarm'||e.kind==='venom'?19:e.kind==='fire'||e.kind==='storm'?34:39)*r);rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');if(e.slow||e.auraSlow)ring(e.x,e.y,12*r,1,'#8de6ff29','#a1e7ff');if(e.burn)orb(e.x-8*r,e.y,12*r,3,'#ff873c');if(e.poison)orb(e.x+8*r,e.y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')}
+ for(let e of enemies){let r=enemyScale(e),[a,b]=P(e.x,e.y,species[e.kind].hitbox.height+5);rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');if(e.slow||e.auraSlow)ring(e.x,e.y,12*r,1,'#8de6ff29','#a1e7ff');if(e.burn)orb(e.x-8*r,e.y,12*r,3,'#ff873c');if(e.poison)orb(e.x+8*r,e.y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')}
  for(const e of enemies){if(e.shield>0)ring(e.x,e.y,enemyRadius(e)+3,2,'#b1dfff22','#9fd9ff');if(e.pulseAt!==undefined&&fxTime-e.pulseAt<.65)ring(e.x,e.y,(e.pulseRadius||3)*S*Math.min(1,(fxTime-e.pulseAt)/.4),2,null,'#a3dcff')}for(let i=0;i<grid.length;i++){const t=grid[i];if(t?.disabledUntil>fxTime){let [x,y]=center(i),[a,b]=P(x,y,modelHeight(t)+6);text('ϟ',a,b,'#c0dcff','bold 18px system-ui')}}
  for(const e of enemies.concat(fallen)){let age=fxTime-(e.critAt??-10);if(age>=0&&age<.6){let [a,b]=P(e.x,e.y,enemyStats[e.kind].hitbox.height+10+age*20);ctx.globalAlpha=1-age/.6;text('CRIT '+e.critValue,a,b,'#ffd16a','bold 13px system-ui');ctx.globalAlpha=1}}
 }

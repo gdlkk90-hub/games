@@ -10,16 +10,16 @@ const expansionEnemies={
  gargoyle:['Gargoyle','storm',65,.83,.22,.12,'#8d9ba7','Flies directly to the keep; ignores traps.',17,2,1.15],
  arcane:['Arcane Golem','frost',84,.62,.08,.8,'#9a76d7','80% magic resistance; weak to physical damage.',18,1,1],
  skeleton:['Skeleton','infantry',25,.88,.06,.06,'#d4d1bd','Summoned by necromancers.',0,1,.85],
- cleric:['High Cleric','infantry',220,.57,.12,.25,'#eee0a2','Heals allies for 5% max HP within 4 tiles every 3s.',90,4,1.5],
- necromancer:['Necromancer','storm',280,.54,.12,.35,'#6bb992','Summons 4 skeletons every 6s; revives up to 2 slain enemies per cast.',125,5,1.65],
- guardian:['Iron Guardian','armored',430,.47,.55,.20,'#a2b6c4','Refreshes shields equal to 25% max HP within 4 tiles every 4s.',150,5,1.65],
- queen:['Storm Queen','venom',390,.55,.15,.38,'#6dbdff','Stuns towers within 5 tiles for 2s every 8s; summons Electro Bugs.',175,5,1.8],
- titan:['Frost Titan','frost',490,.43,.25,.30,'#a6e2f7','Halves attack speed within 4 tiles; immune to slow.',200,6,1.85],
- brood:['Broodmother','venom',520,.5,.22,.18,'#75b556','Summons venom beasts every 5s; releases a final swarm.',225,6,1.9],
- breaker:['Siege Breaker','troll',620,.48,.4,.12,'#bb906c','Disables towers within 2 tiles for 2s every 5s.',250,7,1.75],
- archlich:['Archlich','storm',590,.52,.18,.32,'#a88be8','Alternates physical and magic resistance every 8s.',275,7,1.8],
- dragon:['Infernal Dragon','fire',700,.54,.27,.3,'#e66b42','Alternates flight and ground movement; scorches nearby towers.',300,8,2],
- fallenking:['Fallen King','boss',950,.46,.35,.30,'#d9b36a','Summons, shields, then disables towers as HP falls.',400,10,1.15]
+ cleric:['High Cleric','infantry',220,.57,.12,.25,'#eee0a2','Heals allies for 5% max HP within 4 tiles every 3s.',90,4,1],
+ necromancer:['Necromancer','infantry',280,.54,.12,.35,'#6bb992','Summons 4 skeletons every 6s; revives up to 2 slain enemies per cast.',125,5,1.02],
+ guardian:['Iron Guardian','armored',430,.47,.55,.20,'#a2b6c4','Refreshes shields equal to 25% max HP within 4 tiles every 4s.',150,5,1.16],
+ queen:['Storm Queen','venom',390,.55,.15,.38,'#6dbdff','Stuns towers within 5 tiles for 2s every 8s; summons Electro Bugs.',175,5,1.48],
+ titan:['Frost Titan','frost',490,.43,.25,.30,'#a6e2f7','Halves attack speed within 4 tiles; immune to slow.',200,6,1.4],
+ brood:['Broodmother','venom',520,.5,.22,.18,'#75b556','Summons venom beasts every 5s; releases a final swarm.',225,6,1.53],
+ breaker:['Siege Breaker','troll',620,.48,.4,.12,'#bb906c','Disables towers within 2 tiles for 2s every 5s.',250,7,1.32],
+ archlich:['Archlich','storm',590,.52,.18,.32,'#a88be8','Alternates physical and magic resistance every 8s.',275,7,1.15],
+ dragon:['Infernal Dragon','fire',700,.54,.27,.3,'#e66b42','Alternates flight and ground movement; scorches nearby towers.',300,8,1.55],
+ fallenking:['Fallen King','boss',950,.46,.35,.30,'#d9b36a','Summons, shields, then disables towers as HP falls.',400,10,0.89]
 };
 const bossOrder=['cleric','necromancer','guardian','queen','titan','brood','breaker','archlich','dragon','fallenking'];
 for(const [k,[name,model,baseHP,movementSpeed,armor,magicResistance,color,desc,reward,leak,scale]] of Object.entries(expansionEnemies)){const d=enemyStats[model];enemyStats[k]={...d,name,model,baseHP,movementSpeed,armor,magicResistance,color,desc,reward,leak,scale,boss:bossOrder.includes(k),slowRes:k==='titan'?1:bossOrder.includes(k)?.55:d.slowRes,stunRes:bossOrder.includes(k)?.65:d.stunRes,regen:0,hitbox:{...d.hitbox,radius:d.hitbox.radius*scale,height:d.hitbox.height*scale}}}

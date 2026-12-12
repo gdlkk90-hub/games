@@ -58,4 +58,4 @@ function initExpansionUI(){
  $('sandboxGold').onclick=()=>{if(gameMode==='sandbox'){gold+=10000;hud()}};
 }
  // Reuse existing rig layouts and animations, tinting each variant for visual distinction.
-function initExpansionModels(){for(const [k,info] of Object.entries(expansionEnemies)){const original=info[1],model=JSON.parse(JSON.stringify(enemyModels[original]));const color=info[6];for(const g of model.specs)for(const p of g.parts){if(!p.metal&&p.c!=='#be9677'&&p.c!=='#4d3b30')p.c=color}enemyModels[k]=model;enemyAnimations[k]={...enemyAnimations[original]}}}
+function initExpansionModels(){for(const [k,info] of Object.entries(expansionEnemies)){const original=info[1];if(enemyModels[k]){enemyAnimations[k]={...enemyAnimations[original],shield:false,staff:true,stride:6.5,arm:.12,lift:1.25};continue}const model=JSON.parse(JSON.stringify(enemyModels[original]));const color=info[6];for(const g of model.specs)for(const p of g.parts){if(!p.metal&&p.c!=='#be9677'&&p.c!=='#4d3b30')p.c=color}enemyModels[k]=model;enemyAnimations[k]={...enemyAnimations[original]}}}

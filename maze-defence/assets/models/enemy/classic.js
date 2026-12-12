@@ -62,4 +62,4 @@ function enemyGeometry(kind,phase){if(expansionEnemies[kind])kind=expansionEnemi
  }
  return faces;
 }
-function enemyScale(e){if(expansionEnemies[e.kind])return expansionEnemies[e.kind][8]*(expansionEnemies[e.kind][1]==='boss'?1.48:1);return e.kind==='boss'?1.48:e.kind==='swarm'?.78:e.kind==='runner'?.88:e.kind==='frost'?1.15:1}
+function enemyScale(e){if(expansionEnemies[e.kind]){const d=enemyStats[e.kind];return d.scale*enemyScale({kind:d.model})}return e.kind==='boss'?1.48:e.kind==='swarm'?.78:e.kind==='runner'?.88:e.kind==='frost'?1.15:1}

@@ -15,9 +15,9 @@ function animateHuman(e,o,p,dead,age,impact){
   j['leg'+side].rotation.set(0,0,hip);j['shin'+side].rotation.set(0,0,knee);j['foot'+side].rotation.set(0,0,-hip-knee+(lift?(p.runner?.13:.06):0));
   const arm=j['arm'+side],fore=j['fore'+side],carry=p.shield&&side==='R';
   arm.rotation.set(-sign*(carry?.055:.12),0,dead?sign*.23+fall*.32:carry?.24+swing*.05:-Math.cos(q*Math.PI*2)*p.arm+(p.boss?.15:0)+impact*.10);
-  fore.rotation.set(0,0,dead?.28:carry?.83:p.runner?.90:p.boss?.35:.25+Math.max(0,Math.sin(q*Math.PI*2))*.16);
+  fore.rotation.set(0,0,dead?.28:carry?.83:p.staff&&side==='L'?.68:p.runner?.90:p.boss?.35:.25+Math.max(0,Math.sin(q*Math.PI*2))*.16);if(p.staff&&side==='L'&&!dead)arm.rotation.z=.18+swing*.06;
  }
- if(j.shield){j.shield.rotation.y=-.15;j.shield.rotation.z=dead?0:-(j.armR.rotation.z+j.foreR.rotation.z+p.lean)}if(j.weapon)j.weapon.rotation.z=p.boss?.18:0;
+ if(j.shield){j.shield.rotation.y=-.15;j.shield.rotation.z=dead?0:-(j.armR.rotation.z+j.foreR.rotation.z+p.lean)}if(j.weapon){j.weapon.rotation.z=p.staff&&!dead?-(j.armL.rotation.z+j.foreL.rotation.z+j.torso.rotation.z):p.boss?.18:0;if(p.staff)j.weapon.rotation.x=dead?0:-j.armL.rotation.x}
  if(j.cape){j.cape.rotation.x=dead?0:swing*.035;j.cape.rotation.z=dead?.08:-.055-Math.abs(swing)*.035}
 }
 function animateEnemy(e,o,clock=fxTime){
