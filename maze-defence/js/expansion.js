@@ -2,10 +2,10 @@
 const blessingPool=[
  ['precision','Marksman’s Instinct','+10 percentage points critical chance',.10],['poison','Alchemist’s Secret','+25% poison damage',.25],['winter','Endless Winter','+15% slow duration',.15],['wealth','Royal Wealth','+15% bounty income',.15],['splash','Siege Engineering','+25% splash radius',.25],['ward','Reinforced Defences','50% less tower stun duration',.5],['arcane','Arcane Overload','+15 percentage points magic penetration',.15],['architect','Master Architect','15% cheaper construction and upgrades',.15]
 ];
-function buildCost(k){return Math.ceil(defs[k].cost*(1-(blessings.architect||0)))}
-function canBuildKind(k){if((gameMode==='challenge'||versus)&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
-function bountyMultiplier(trialKind=currentTrial?.[0]){return gameOptions.resourcePercent/100*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold(grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
+function buildCost(k){return Math.ceil(defs[k].cost*advScale('buildPrice')*(1-(blessings.architect||0)))}
+function canBuildKind(k){if(!advanced.economy&&k==='market')return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;if((gameMode==='challenge'||versus)&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
+function bountyMultiplier(trialKind=currentTrial?.[0]){return gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
+function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold(advScale('incomeGold')*grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
 function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
@@ -49,9 +49,9 @@ function switchFlight(e,flying){ // Project onto the new route while preserving 
 }
 function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:(e.path||routes[e.lane]).length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
-function offerNextBlessing(){if(versus||gameMode==='sandbox'||over){blessingBacklog=[];return}if(blessingBacklog.length)offerBlessing(blessingBacklog.shift())}
+function offerNextBlessing(){if(!advanced.divine||versus||gameMode==='sandbox'||over){blessingBacklog=[];return}if(blessingBacklog.length)offerBlessing(blessingBacklog.shift())}
 function offerBlessing(n=wave){if(versus)return;
- if(gameMode==='sandbox'||n%5!==0||over)return;
+ if(!advanced.divine||gameMode==='sandbox'||!isBossWave(n)||over)return;
  pendingBlessing=true;const root=$('blessingChoices');root.innerHTML='';const choices=blessingPool.filter(a=>!blessings[a[0]]).sort(()=>Math.random()-.5).slice(0,3);
  if(!choices.length){pendingBlessing=false;blessingBacklog=[];return}
  for(const [key,name,desc,value] of choices){let b=document.createElement('button');b.className='action blessing-option';b.innerHTML='<b>'+name+'</b><small>'+desc+'</small>';b.onclick=()=>{blessings[key]=value;pendingBlessing=false;$('blessingDialog').close();hud();say(name+' unlocked!');offerNextBlessing()};root.appendChild(b)}
@@ -81,4 +81,4 @@ function initExpansionModels(){
  }
 }
 
-function updateMapUI(){const m=mapLayouts[mapId];$('mapSelect').value=mapId;$('mapDescription').textContent=m.description;$('routeHeading').textContent=m.routeHeading;const legend=$('mapLegend');legend.replaceChildren();for(let i=0;i<lanes.length;i++){const l=lanes[i],span=document.createElement('span');span.style.color=l.color;span.textContent='● '+(mapLayouts[mapId].central?l.direction+' → '+(mapId==='labyrinth'?'Sanctuary':mapId==='siege'?'Ironhold':mapId==='triad'?'Bastion':'Castle'):l.shortSpawn.replace(' SPAWN','')+' → '+l.shortKeep.replace(' KEEP',''));if(i)legend.append(' · ');legend.append(span)}const runes=$('runeLegend');runes.hidden=mapId!=='labyrinth';runes.replaceChildren();if(mapId==='labyrinth')for(const r of Object.values(runeTypes)){const span=document.createElement('span');span.style.color=r.color;span.textContent=r.icon+' · '+r.name+' ('+r.desc+')';span.style.marginRight='14px';runes.append(span)}legend.append(' · Floor traps are single-use · All '+lanes.length+' routes must remain open · Tap empty tiles to build · Tap towers to manage · Drag to move · Pinch or scroll to zoom')}
+function updateMapUI(){const m=mapLayouts[mapId];$('mapSelect').value=mapId;$('mapDescription').textContent=m.description.replace(/\d+\s*×\s*\d+/,C+' × '+R);$('routeHeading').textContent=m.routeHeading;const legend=$('mapLegend');legend.replaceChildren();for(let i=0;i<lanes.length;i++){const l=lanes[i],span=document.createElement('span');span.style.color=l.color;span.textContent='● '+(mapLayouts[mapId].central?l.direction+' → '+(mapId==='labyrinth'?'Sanctuary':mapId==='siege'?'Ironhold':mapId==='triad'?'Bastion':'Castle'):l.shortSpawn.replace(' SPAWN','')+' → '+l.shortKeep.replace(' KEEP',''));if(i)legend.append(' · ');legend.append(span)}const runes=$('runeLegend');runes.hidden=mapId!=='labyrinth';runes.replaceChildren();if(mapId==='labyrinth')for(const r of Object.values(runeTypes)){const span=document.createElement('span');span.style.color=r.color;span.textContent=r.icon+' · '+r.name+' ('+r.desc+')';span.style.marginRight='14px';runes.append(span)}legend.append(' · Floor traps are single-use · All '+lanes.length+' routes must remain open · Tap empty tiles to build · Tap towers to manage · Drag to move · Pinch or scroll to zoom')}
