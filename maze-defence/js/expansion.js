@@ -3,7 +3,7 @@ const blessingPool=[
  ['precision','Marksman’s Instinct','+10 percentage points critical chance',.10],['poison','Alchemist’s Secret','+25% poison damage',.25],['winter','Endless Winter','+15% slow duration',.15],['wealth','Royal Wealth','+15% bounty income',.15],['splash','Siege Engineering','+25% splash radius',.25],['ward','Reinforced Defences','50% less tower stun duration',.5],['arcane','Arcane Overload','+15 percentage points magic penetration',.15],['architect','Master Architect','15% cheaper construction and upgrades',.15]
 ];
 function buildCost(k){return Math.ceil(defs[k].cost*challengeCost(k)*advScale('buildPrice')*(1-(blessings.architect||0)))}
-function canBuildKind(k){if(!challengeCanBuild(k))return false;if(!advanced.economy&&k==='market')return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;if((gameMode==='challenge'||versus)&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
+function canBuildKind(k){if(!challengeCanBuild(k))return false;if(!advanced.economy&&k==='market')return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;if(!modeAllowsMarket()&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
 function bountyMultiplier(trialKind=currentTrial?.[0]){return gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
 function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold(advScale('incomeGold')*grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
@@ -61,7 +61,7 @@ function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=chall
 function initExpansionUI(){
  // Reload dimension-dependent grid and GPU scenery while retaining setup preferences.
  const requestedMode=mapParams.get('mode'),requestedDifficulty=mapParams.get('difficulty');
- if(['campaign','endless','freeplay','sandbox','hardcore','challenge'].includes(requestedMode))gameMode=requestedMode;
+ if(Object.hasOwn(gameModeRegistry,requestedMode))gameMode=requestedMode;
  if(Object.hasOwn(difficultySettings,requestedDifficulty))difficulty=requestedDifficulty;
  $('modeSelect').value=gameMode;$('difficultySelect').value=difficulty;initGameOptions();
  $('mapSelect').onchange=()=>{if(challengeActive()||mpSession()){ $('mapSelect').value=mapId;return}if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.delete('base');url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};
