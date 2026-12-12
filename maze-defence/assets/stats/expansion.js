@@ -7,6 +7,9 @@ const expansionEnemies={
  slimelet:['Small Slime','swarm',13,.94,0,.05,'#a9de79','Spawned by splitting slimes.',0,1,.65],
  berserker:['Berserker','troll',68,.78,.18,.08,'#bb624b','Moves 75% faster below 30% HP.',15,1,1],
  drummer:['War Drummer','infantry',57,.76,.12,.1,'#d1a35d','Nearby enemies move 25% faster within 3 tiles.',17,1,1.1],
+ duskbat:['Dusk Bat','swarm',22,1.28,.02,.08,'#988fb6','Fast flying bat; bypasses maze and ground traps.',10,1,1.05],
+ harpy:['Harpy','storm',54,1.04,.10,.15,'#bd9c83','Winged hunter; bypasses maze and ground traps.',17,2,.85],
+ wyvern:['Bone Wyvern','fire',100,.88,.24,.16,'#c9c4aa','Armoured undead flyer; bypasses maze and ground traps.',24,2,1.15],
  gargoyle:['Gargoyle','storm',65,.83,.22,.12,'#8d9ba7','Flies directly to the keep; ignores traps.',17,2,1.15],
  arcane:['Arcane Golem','frost',84,.62,.08,.8,'#9a76d7','80% magic resistance; weak to physical damage.',18,1,1],
  skeleton:['Skeleton','infantry',25,.88,.06,.06,'#d4d1bd','Summoned by necromancers.',0,1,.85],
@@ -18,11 +21,11 @@ const expansionEnemies={
  brood:['Broodmother','venom',520,.5,.22,.18,'#75b556','Summons venom beasts every 5s; releases a final swarm.',225,6,1.53],
  breaker:['Siege Breaker','troll',620,.48,.4,.12,'#bb906c','Disables towers within 2 tiles for 2s every 5s.',250,7,1.32],
  archlich:['Archlich','storm',590,.52,.18,.32,'#a88be8','Alternates physical and magic resistance every 8s.',275,7,1.15],
- dragon:['Infernal Dragon','fire',700,.54,.27,.3,'#e66b42','Alternates flight and ground movement; scorches nearby towers.',300,8,1.55],
+ dragon:['Infernal Dragon','fire',700,.54,.27,.3,'#e66b42','Flies over the maze; scorches nearby towers. Can be temporarily grounded.',300,8,1.55],
  fallenking:['Fallen King','boss',950,.46,.35,.30,'#d9b36a','Summons, shields, then disables towers as HP falls.',400,10,0.89]
 };
 const bossOrder=['cleric','necromancer','guardian','queen','titan','brood','breaker','archlich','dragon','fallenking'];
-for(const [k,[name,model,baseHP,movementSpeed,armor,magicResistance,color,desc,reward,leak,scale]] of Object.entries(expansionEnemies)){const d=enemyStats[model];enemyStats[k]={...d,name,model,baseHP,movementSpeed,armor,magicResistance,color,desc,reward,leak,scale,boss:bossOrder.includes(k),slowRes:k==='titan'?1:bossOrder.includes(k)?.55:d.slowRes,stunRes:bossOrder.includes(k)?.65:d.stunRes,regen:0,hitbox:{...d.hitbox,radius:d.hitbox.radius*scale,height:d.hitbox.height*scale}}}
+for(const [k,[name,model,baseHP,movementSpeed,armor,magicResistance,color,desc,reward,leak,scale]] of Object.entries(expansionEnemies)){const d=enemyStats[model];enemyStats[k]={...d,name,model,baseHP,movementSpeed,armor,magicResistance,color,desc,reward,leak,scale,flying:['duskbat','harpy','wyvern','gargoyle','dragon'].includes(k),boss:bossOrder.includes(k),slowRes:k==='titan'?1:bossOrder.includes(k)?.55:d.slowRes,stunRes:bossOrder.includes(k)?.65:d.stunRes,regen:0,hitbox:{...d.hitbox,radius:d.hitbox.radius*scale,height:d.hitbox.height*scale}}}
 const supportBuildings={
  banner:['War Banner',100,'#d9a36b','⚑',3,'Physical damage +15%', 'physical',.15],
  shrine:['Arcane Shrine',110,'#aa98de','✦',3,'Magic damage +15%','magic',.15],
@@ -45,5 +48,6 @@ function campaignCounts(n){
  const pool=['infantry','runner','swarm','armored','fire','frost','electro','venom','iron','storm','troll','shadow','slime','berserker','drummer','arcane','gargoyle'];
  const available=pool.slice(0,Math.min(pool.length,5+Math.floor(n/2))),counts={};let count=Math.min(45,10+Math.floor(n*.70));
  for(let j=0;j<count;j++){let k=available[(j*7+n*3+Math.floor(j/available.length))%available.length];counts[k]=(counts[k]||0)+1}
+ if(n>=6&&n%3===0)counts.duskbat=2+Math.floor(n/10);if(n>=12&&n%4===0)counts.harpy=2+Math.floor(n/15);if(n>=21&&n%5===1)counts.wyvern=2+Math.floor(n/20);
  if(n%5===0)counts[bossOrder[(Math.floor(n/5)-1)%bossOrder.length]]=1;return counts
 }

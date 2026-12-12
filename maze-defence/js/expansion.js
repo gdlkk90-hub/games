@@ -7,9 +7,16 @@ function canBuildKind(k){if(gameMode==='challenge'&&k==='market')return false;re
 function bountyMultiplier(){return 1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0)}
 function incomeReward(){return grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
+const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
+function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
+function towerRank(t){return veteranRanks[veteranEligible(t)?(t.damageDone>=3000?2:t.damageDone>=600?1:0):0]}
+function veteranLabel(t){if(!veteranEligible(t))return '';const r=towerRank(t),next=veteranRanks[veteranRanks.indexOf(r)+1];return r.name+' · '+(next?Math.floor(t.damageDone||0).toLocaleString()+' / '+next.xp.toLocaleString()+' damage':'Maximum rank')+' · +'+Math.round(r.damage*100)+'% damage'+(r.haste?' · +5% attack speed':'')}
+function airborne(e){return !!e.flying&&!(e.groundedUntil>fxTime)}
+function canHitLayer(t,d,e){if(d.airOnly)return airborne(e);if(!airborne(e))return true;return ['arrow','shock','flame','ice'].includes(t.type)&&!d.auraSlow&&!d.auraDps}
+function bindFlyer(e,d){if(!airborne(e)||e.bindImmuneUntil>fxTime)return false;const duration=d.groundTime*(species[e.kind].boss?.5:1);e.groundedUntil=fxTime+duration;e.bindImmuneUntil=e.groundedUntil+2;e.pulseAt=fxTime;e.pulseRadius=.5;return true}
 function buffedStats(t,i){
- const d=stats(t);if(!d.damage&&!d.auraSlow&&!d.auraDps)return d;
- const b=t._buff||{};return {...d,physicalDamage:d.physicalDamage*(1+(b.physical||0)),magicDamage:d.magicDamage*(1+(b.magic||0)),range:d.range+(b.range||0)*S,rangeTiles:d.rangeTiles+(b.range||0),splash:d.splash*(1+(blessings.splash||0)),rate:d.rate/((1+(b.haste||0))*(t.frostSlow?.5:1)),criticalRate:Math.min(1,d.criticalRate+(b.crit||0)+(blessings.precision||0)),magicPierce:Math.min(1,d.magicPierce+(blessings.arcane||0)),poison:d.poison?[d.poison[0]*(1+(blessings.poison||0)),d.poison[1]]:undefined,auraDps:d.auraDps*(1+(blessings.poison||0)),slow:d.slow?[d.slow[0],d.slow[1]*(1+(blessings.winter||0))]:undefined}
+ const d=stats(t);if(!d.damage&&!d.auraSlow&&!d.auraDps&&!d.groundTime)return d;
+ const b=t._buff||{},rank=towerRank(t),mult=1+rank.damage;return {...d,physicalDamage:d.physicalDamage*(1+(b.physical||0))*mult,magicDamage:d.magicDamage*(1+(b.magic||0))*mult,range:d.range+(b.range||0)*S,rangeTiles:d.rangeTiles+(b.range||0),splash:d.splash*(1+(blessings.splash||0)),rate:d.rate/((1+(b.haste||0)+rank.haste)*(t.frostSlow?.5:1)),criticalRate:Math.min(1,d.criticalRate+(b.crit||0)+(blessings.precision||0)),magicPierce:Math.min(1,d.magicPierce+(blessings.arcane||0)),poison:d.poison?[d.poison[0]*(1+(blessings.poison||0))*mult,d.poison[1]]:undefined,burn:d.burn?[d.burn[0]*mult,d.burn[1]]:undefined,auraDps:d.auraDps*(1+(blessings.poison||0))*mult,slow:d.slow?[d.slow[0],d.slow[1]*(1+(blessings.winter||0))]:undefined}
 }
 function recalcSupport(){const sources=[];grid.forEach((t,i)=>{if(!t)return;t._buff={};const d=stats(t);if(d.buff&&!(t.disabledUntil>fxTime))sources.push({i,d})});for(const {i,d} of sources){const [x,y]=center(i),r=Math.ceil(d.rangeTiles);for(let a=Math.max(0,i%C-r);a<=Math.min(C-1,i%C+r);a++)for(let b=Math.max(0,Math.floor(i/C)-r);b<=Math.min(R-1,Math.floor(i/C)+r);b++){const j=b*C+a,t=grid[j];if(!t)continue;const [u,v]=center(j);if(Math.hypot(u-x,v-y)<=d.range)t._buff[d.buff]=Math.max(t._buff[d.buff]||0,d.value)}}}
 function nearby(e,r){return enemies.filter(a=>a!==e&&a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<=r*S)}
@@ -22,7 +29,7 @@ function enemyAbilities(dt){
  if(k==='shadow')e.hiddenTarget=age%6>=4.5;if(k==='berserker'&&e.hp/e.max<.3)e.speedBuff=Math.max(e.speedBuff,1.75);
  if(k==='drummer')for(const a of nearby(e,3))a.speedBuff=Math.max(a.speedBuff,1.25);
  if(k==='archlich')e.phaseArmor=Math.floor(age/8)%2===0;
- if(k==='dragon'){const flying=Math.floor(age/8)%2===0;if(flying!==e.flying)switchFlight(e,flying)}
+ // Flyers always follow their direct route; binding temporarily stops movement.
  if(k==='titan')grid.forEach((t,i)=>{if(t){const [x,y]=center(i);if(Math.hypot(x-e.x,y-e.y)<=4*S)t.frostSlow=true}});
  let period={electro:4,cleric:3,necromancer:6,guardian:4,queen:8,brood:5,breaker:5,dragon:7,fallenking:6}[k];if(!period)continue;
  e.abilityTimer=(e.abilityTimer??period)-dt;if(e.abilityTimer>0)continue;e.abilityTimer+=period;

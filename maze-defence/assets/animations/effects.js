@@ -30,6 +30,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
      }
      if(p<.6)particle('glow',ax,ay,az,4*(1-p)+1,'#fff0a0');continue;
    }
+   if(s.type==='shackle'){for(let j=0;j<9;j++){const u=j/8;particle('glow',ax+(bx-ax)*u,ay+(by-ay)*u,az+(bz-az)*u,1.3,'#c4b3ff')}continue}
    if(s.type==='shock'){
      const segments=7,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let previous=[ax,ay,az];
      for(let j=1;j<=segments;j++){let u=j/segments,jitter=j===segments?0:Math.sin(j*4.77+seed*3.2+Math.floor(time*28)*2.1)*Math.min(10,l*.12);let next=[mix(ax,bx,u)-dy/l*jitter,mix(ay,by,u)+dx/l*jitter,mix(az,bz,u)+(j===segments?0:Math.cos(j*2.4+seed)*5)];
@@ -38,11 +39,11 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    }
    if(t<1){
      let pos=point(t),ahead=point(Math.min(1,t+.025)),back=point(Math.max(0,t-.12)),dir=ahead.map((v,i)=>v-pos[i]);
-     if(s.type==='arrow'){
+     if(s.type==='arrow'||s.type==='antiair'){
        let len=anim.arrowLength,unit=Math.hypot(...dir)||1,tip=pos.map((v,i)=>v+dir[i]/unit*len*.45),tail=pos.map((v,i)=>v-dir[i]/unit*len*.55);
        segment('shaft',tail,tip,anim.shaftRadius,'#b38a56');emit('shard',...tip,1.0,len*.23,1.0,'#dce2d9',...dir);
        emit('fletch',...tail,1.4,2.7,1.4,'#e7c99b',...dir);
-     }else if(s.type==='cannon'){
+     }else if((s.type==='cannon'||s.type==='flak')){
        particle('solid',...pos,anim.shotRadius,'#333b3c');segment('glowRod',back,pos,.65,'#ffd28a');
        for(let j=1;j<=4;j++){let q=point(Math.max(0,t-j*.035));puff(q[0],q[1],q[2],1.5+j*.65,'#b3a391')}
      }else if(s.type==='ice'){
@@ -52,10 +53,10 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
      }else if(s.type==='poison'){
        particle('glow',...pos,3.1,'#a2dd45');for(let j=1;j<=5;j++){let q=point(Math.max(0,t-j*.06));puff(q[0],q[1],q[2],2+j*.65,'#81b84e')}
      }
-     if(age<.12&&['arrow','cannon','flame','poison'].includes(s.type)){let r=(s.type==='cannon'?7:2.4)*(1-age/.12);particle('glow',ax,ay,az,r,s.type==='poison'?'#c1ed63':'#ffe1a0');if(s.type==='cannon')puff(ax,ay,az+5,4+age*30,'#a69880')}
+     if(age<.12&&['arrow','cannon','flame','poison'].includes(s.type)){let r=((s.type==='cannon'||s.type==='flak')?7:2.4)*(1-age/.12);particle('glow',ax,ay,az,r,s.type==='poison'?'#c1ed63':'#ffe1a0');if((s.type==='cannon'||s.type==='flak'))puff(ax,ay,az+5,4+age*30,'#a69880')}
    }else{
      let q=impact,fade=1-q;
-     if(s.type==='cannon'){
+     if((s.type==='cannon'||s.type==='flak')){
        particle('glow',bx,by,Math.max(5,bz*.6),Math.max(.4,9*fade),'#ffb34f');ringFX(bx,by,3,Math.max(2,(d.splash||35)*(.25+.75*q)),Math.max(.3,2*fade),'#efad62');
        for(let j=0;j<9;j++){let a=j*2.4+seed,r=(d.splash||35)*q*.65;puff(bx+Math.cos(a)*r,by+Math.sin(a)*r,5+Math.sin(q*PI)*16+j%3*3,4+q*5,'#776b5e')}
        sparks(bx,by,5,q,seed,'#ffcf78',12,d.splash||35);

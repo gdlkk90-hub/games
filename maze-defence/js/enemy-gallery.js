@@ -7,7 +7,7 @@ function bestiaryStats(){
  const data=[['HP',Math.round(enemyHealth(k,w))],['Body height vs Skeleton Warrior',Math.round(d.hitbox.height/species.infantry.hitbox.height*100)+'%'],['Speed',fmt(enemySpeed(k,w))+' tiles/s'],['Armor',pct(d.armor)],['Magic resistance',pct(d.magicResistance)],['Gold reward',d.reward+'G'],['Lives lost',d.leak||1]];
  $('enemyStats').innerHTML=data.map(([name,v])=>`<div class="bestiary-stat"><small>${name}</small><strong>${v}</strong></div>`).join('');
  const traits=Object.entries(d.elementResistance||{}).map(([name,v])=>name[0].toUpperCase()+name.slice(1)+' resist '+pct(v));
- if(d.slowRes)traits.push('Slow resistance '+pct(d.slowRes));if(d.stunRes)traits.push('Stun resistance '+pct(d.stunRes));if(d.regen)traits.push('Regeneration '+fmt(d.regen*100)+'%/s');
+ if(d.flying)traits.push('Flying · bypasses maze','Immune to ground traps while airborne');if(d.slowRes)traits.push('Slow resistance '+pct(d.slowRes));if(d.stunRes)traits.push('Stun resistance '+pct(d.stunRes));if(d.regen)traits.push('Regeneration '+fmt(d.regen*100)+'%/s');
  traits.push('Hitbox radius '+fmt(d.hitbox.radius/S)+' tiles','Hitbox height '+fmt(d.hitbox.height/S)+' tiles');
  $('enemyTraits').innerHTML=traits.map(s=>`<span class="chip">${s}</span>`).join('');
  for(const b of $('enemyRoster').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.kind===k));

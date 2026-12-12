@@ -36,9 +36,9 @@ function enemyModel(e){
  shadow(x,y,11*r);
  if(e.slow||e.auraSlow)ring(x,y,12*r,1,'#8de6ff29','#a1e7ff');
  paintTower(ctx,{angle:0},(a,b,c)=>{let h=e.heading||0;return P(x+(a*Math.cos(h)-b*Math.sin(h))*r,y+(a*Math.sin(h)+b*Math.cos(h))*r,c*r)},cam.yaw+(e.heading||0),cam.pitch,.15,enemyMeshCache.get(key));
- let height=species[e.kind].hitbox.height+6;
+ let height=species[e.kind].hitbox.height+6+(airborne(e)?9*enemyScale(e):0);
  let [a,b]=P(x,y,height);rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');
- if(e.burn)orb(x-8*r,y,12*r,3,'#ff873c');if(e.poison)orb(x+8*r,y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')
+ if(e.burn)orb(x-8*r,y,12*r,3,'#ff873c');if(e.poison)orb(x+8*r,y,12*r,3,'#a4e65a');if(e.groundedUntil>fxTime)text('⛓',a,b-8,'#cab8ff','bold 16px system-ui');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')
 }
 const enemyMeshCache=new Map();
 
@@ -53,9 +53,9 @@ for(let s of shots){let d=s.profile||defs[s.type],f=1-s.ttl/s.max;ctx.globalAlph
 function webGLOverlay(){
  for(const [k,route] of routes.entries()){ctx.setLineDash([5,7]);ctx.lineDashOffset=k*6;for(let j=1;j<route.length;j++)line([P(...center(route[j-1]),1),P(...center(route[j]),1)],lanes[k].color,2);ctx.setLineDash([]);ctx.lineDashOffset=0}
  for(let lane of lanes)for(let [i,label] of [[lane.entry,lane.spawn],[lane.exit,lane.keep]]){let [x,y]=center(i),[a,b]=P(x,y,i===lane.exit?140:108);text(i===lane.entry?label.replace('SPAWN','CAVE'):label,a,b,lane.color,'bold 13px system-ui')}
- for(let i=0;i<grid.length;i++){let t=grid[i];if(!t)continue;let d=stats(t),[x,y]=center(i);if(d.trap){let [a,b]=P(x,y,5);text(d.icon,a,b+4,d.color,'bold 15px system-ui')}if(d.auraSlow||d.auraDps)ring(x,y,d.range,1,d.color+'15',d.color+'77');if(t.tier>1){let [a,b]=P(x+16,y+16,4);text(t.tier===2?'II':t.branch===0?'III-A':'III-B',a,b,'#ffe7ab','bold 9px system-ui')}}
+ for(let i=0;i<grid.length;i++){let t=grid[i];if(!t)continue;let d=stats(t),[x,y]=center(i);if(d.trap){let [a,b]=P(x,y,5);text(d.icon,a,b+4,d.color,'bold 15px system-ui')}if(d.auraSlow||d.auraDps)ring(x,y,d.range,1,d.color+'15',d.color+'77');if(veteranEligible(t)&&towerRank(t).xp){let [a,b]=P(x-15,y+14,5);text(towerRank(t).name==='Elite'?'★★':'★',a,b,'#f5d68b','bold 12px system-ui')}if(t.tier>1){let [a,b]=P(x+16,y+16,4);text(t.tier===2?'II':t.branch===0?'III-A':'III-B',a,b,'#ffe7ab','bold 9px system-ui')}}
  for(let i of new Set([hover,selected])){if(i<0||i>=grid.length||(i===hover&&(active||over)))continue;let[x,y]=center(i),d=grid[i]?stats(grid[i]):defs[choice];if(d?.range)ring(x,y,d.range,1,d.buff?d.color+'19':'#e7dab110',d.buff?d.color+'bb':'#efda8777');poly(square(x,y,S-3,S-3,2),'#f3d48d16','#f3d48d',2)}
- for(let e of enemies){let r=enemyScale(e),[a,b]=P(e.x,e.y,species[e.kind].hitbox.height+5);rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');if(e.slow||e.auraSlow)ring(e.x,e.y,12*r,1,'#8de6ff29','#a1e7ff');if(e.burn)orb(e.x-8*r,e.y,12*r,3,'#ff873c');if(e.poison)orb(e.x+8*r,e.y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')}
+ for(let e of enemies){let r=enemyScale(e),[a,b]=P(e.x,e.y,species[e.kind].hitbox.height+5+(airborne(e)?9*enemyScale(e):0));rect(a-11*r,b,22*r,4,'#111c19');rect(a-11*r,b,22*r*Math.max(0,e.hp/e.max),4,'#a4d88e');if(e.slow||e.auraSlow)ring(e.x,e.y,12*r,1,'#8de6ff29','#a1e7ff');if(e.burn)orb(e.x-8*r,e.y,12*r,3,'#ff873c');if(e.poison)orb(e.x+8*r,e.y,12*r,3,'#a4e65a');if(e.stun>0)text('ϟ',a,b-5,'#eee0ff','bold 15px system-ui');if(e.corrode)text('↓',a+16,b,'#c2e06c','bold 13px system-ui')}
  for(const e of enemies){if(e.shield>0)ring(e.x,e.y,enemyRadius(e)+3,2,'#b1dfff22','#9fd9ff');if(e.pulseAt!==undefined&&fxTime-e.pulseAt<.65)ring(e.x,e.y,(e.pulseRadius||3)*S*Math.min(1,(fxTime-e.pulseAt)/.4),2,null,'#a3dcff')}for(let i=0;i<grid.length;i++){const t=grid[i];if(t?.disabledUntil>fxTime){let [x,y]=center(i),[a,b]=P(x,y,modelHeight(t)+6);text('ϟ',a,b,'#c0dcff','bold 18px system-ui')}}
  for(const e of enemies.concat(fallen)){let age=fxTime-(e.critAt??-10);if(age>=0&&age<.6){let [a,b]=P(e.x,e.y,enemyStats[e.kind].hitbox.height+10+age*20);ctx.globalAlpha=1-age/.6;text('CRIT '+e.critValue,a,b,'#ffd16a','bold 13px system-ui');ctx.globalAlpha=1}}
 }
