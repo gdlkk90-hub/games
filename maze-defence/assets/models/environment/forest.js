@@ -1,4 +1,4 @@
-function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight,caveLocal,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery}=kit;
+function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery}=kit;
   // Forest belt: instancing keeps the dozens of trees and their shadows affordable.
   function buildForest(){
     let state=94013;const rng=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
@@ -7,10 +7,8 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
     const positions=[];
     function clearOfStructures(x,y,pad=0){
       let e=halfField-24+60;if(mapId==='labyrinth'&&Math.abs(Math.abs(x)-halfField)<285+pad&&Math.abs(Math.abs(y)-halfField)<285+pad)return false;
-      // Keep the cave fronts and compound footprints clear, but let woodland grow up their hills.
-      for(let k of [0,1]){let [u,v]=caveLocal(x,y,k);if(Math.abs(u)<100+pad&&v>-55-pad&&v<100+pad)return false}
-      if(Math.abs(x)<85+pad&&y>halfField-10&&y<halfField+275+pad)return false;
-      if(Math.abs(y)<85+pad&&x<-halfField+10&&x>-halfField-275-pad)return false;
+      // Clear the actual cave and keep footprints on every compass side.
+      if(!clearOfEndpoints(x,y,pad))return false;
       return Math.max(Math.abs(x),Math.abs(y))>halfField+20+pad&&riverClear(x,y,15+pad);
     }
     function plant(x,y,far=false){

@@ -43,8 +43,15 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     let edge=Math.max(Math.abs(x),Math.abs(y))-halfField,blend=smooth(65,360,edge);
     return -2.2+blend*(15+21*Math.sin(x*.0065)*Math.cos(y*.006)+12*Math.sin((x-y)*.009));
   }
-  // Local coordinates measured from the cave origins, in world units.
-  function caveLocal(x,y,k){let origin=halfField-24+60;return k?[y,x-origin]:[x,-y-origin]}
+  // Scenery follows the actual lane endpoints, including randomized north/west keeps.
+  const layout=mapLayouts[mapId],caveSides=lanes.map(l=>l.direction),keepSides=layout.central?(mapId==='triad'?[layout.baseDirection]:[]):lanes.map(l=>optionDirections[(optionDirections.indexOf(l.direction)+2)%4]);
+  function sideLocal(x,y,side,offset=0){const origin=halfField-S/2+offset;switch(side){case 'N':return [-x,-y-origin];case 'E':return [-y,x-origin];case 'S':return [x,y-origin];case 'W':return [y,-x-origin]}}
+  function caveLocal(x,y,k){return sideLocal(x,y,caveSides[k],60)}
+  function clearOfEndpoints(x,y,pad=0){
+    for(let k=0;k<caveSides.length;k++){const [u,v]=caveLocal(x,y,k);if(Math.abs(u)<110+pad&&v>-70-pad&&v<200+pad)return false}
+    for(const side of keepSides){const [u,v]=sideLocal(x,y,side);if(Math.abs(u)<95+pad&&v>-35-pad&&v<270+pad)return false}
+    return true;
+  }
   function caveSlope(x,y,k){
     let [u,v]=caveLocal(x,y,k);
     // The rock facade and entrance remain exposed. The grass behind and beside it is real terrain.
@@ -56,8 +63,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     return h<.02?0:h;
   }
   function landHeight(x,y){
-    let base=baseLand(x,y),h=base+Math.max(caveSlope(x,y,0),caveSlope(x,y,1));
-    for(let k of [0,1]){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
+    let base=baseLand(x,y),h=base+Math.max(0,...caveSides.map((_,k)=>caveSlope(x,y,k)));
+    for(let k=0;k<caveSides.length;k++){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
     let d=riverDistance(x,y),w=riverWidth(x);
     // River is recessed into the terrain, with a continuous low bed and smooth banks.
     let bank=smooth(w-5,w+28,d);
@@ -120,8 +127,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
   const battlefieldScenery=new THREE.Group();staticGroup.add(battlefieldScenery);
-  const layout=mapLayouts[mapId];
-  if(!layout.central)lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery);gate3D(l,true,k,battlefieldScenery)});
+  if(!layout.central)lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery,l.rotation);gate3D(l,true,k,battlefieldScenery,l.rotation+Math.PI)});
   else{
    lanes.forEach((l,k)=>gate3D(l,false,k%2,battlefieldScenery,l.rotation));
    const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(objective);
@@ -129,7 +135,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
    }else{objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }
-const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,caveLocal,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
+const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
