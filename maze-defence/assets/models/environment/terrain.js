@@ -122,7 +122,11 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const orientation=rotation??(k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI));
     const g=new THREE.Group();let offset=keep?74:60;
     g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.30:1.24);parent.add(g);
-    if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
+    if(keep&&layout.bastion){
+      // Identical keep origin and approach, with the larger Bastion model outside the grid.
+      g.scale.set(.85,.80,.85);
+      buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
+    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
