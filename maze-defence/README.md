@@ -86,3 +86,5 @@ Map definitions now live in maps/crossroads, maps/citadel and maps/labyrinth; ma
 
 ## V3.5 — The Siege
 Fourth playable 31×31 map: Ironhold, three approaches. Siege enemies replace a few normal units from waves 6, 11, 16, 26 and 36. Fixed structural damage; wave-scaled enemy HP initially tuned lower than proposals. Walls 500 HP, towers 750/1250/2000, supports 650, markets 550/900/1400; traps untargetable. Repair price up to 40% invested cost proportional to damage, min 1G. Upgrade retains health fraction; repairs undoable. Destruction removes structures and recomputes enemy future route suffix without teleportation. Five rigs, structural HP, smoke, hit feedback, rubble. Siege units exclusive to Siege campaigns and sandbox spawning. Logic tested with fixtures, full browser playtest outstanding.
+
+3.5.1 — Ironhold moved to the southern edge (column 16, row 30 of 31; protected 3×3 footprint). North, east and west spawn positions unchanged, with equal 28-tile initial ground routes. All renderers use the registered objective tile; other maps unchanged.

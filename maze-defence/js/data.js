@@ -2,9 +2,11 @@
 // Load one registered battlefield; dimensions stay fixed until a map switch reloads the page.
 const requestedMap=mapParams.get('map'),initialMap=Object.hasOwn(mapFactories,requestedMap)?requestedMap:'crossroads';
 const C=mapFactories[initialMap].size,R=C,S=48,MAX=50;
-const mid=Math.floor(C/2),castleCenter=mid*C+mid;
+const mid=Math.floor(C/2);
 const mapLayouts=Object.fromEntries(Object.entries(mapFactories).map(([id,v])=>[id,v.factory(v.size)]));
 let mapId=initialMap,lanes=mapLayouts[initialMap].lanes;
+// All renderers and gate logic use the active map's objective tile.
+const castleCenter=mapLayouts[mapId].objectiveTile??(mid*C+mid);
 const endpoints=new Set([...mapLayouts[mapId].reserved,...lanes.flatMap(l=>[l.entry,l.exit])]);
 const mapRuins=mapLayouts[mapId].ruins;
 function mapStructures(){const m=mapLayouts[mapId];return [...lanes.map(l=>({i:l.entry,k:0,label:l.spawn,shortLabel:l.shortSpawn,color:l.color})),...(m.central?[{i:castleCenter,k:2,label:m.objective,shortLabel:m.shortObjective,color:'#ecd9ab'}]:lanes.map(l=>({i:l.exit,k:1,label:l.keep,shortLabel:l.shortKeep,color:l.color}))),...[...mapRuins].map(i=>({i,k:3,color:'#96968a'}))]}
