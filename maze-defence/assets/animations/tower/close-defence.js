@@ -1,0 +1,8 @@
+towerAnimations["blade:1:0"]={"z":25,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":3,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["blade:2:0"]={"z":28,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":3.65,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["blade:3:0"]={"z":31,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":4.3,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["blade:3:1"]={"z":34,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":4.95,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["burning:1:0"]={"z":25,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":0.6,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["burning:2:0"]={"z":28,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":0.6,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["burning:3:0"]={"z":31,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":0.6,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};
+towerAnimations["burning:3:1"]={"z":34,"reach":0,"travel":0,"speed":0,"total":0.35,"tail":0,"arc":0,"recoil":0,"idleSpeed":0.6,"streams":1,"arrowLength":10,"shaftRadius":0.5,"shotRadius":2,"flameColor":"#ff9a44"};

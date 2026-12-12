@@ -1,0 +1,20 @@
+// Modifiers are rolled once per wave, then cached for preview and combat.
+const trialDefs=[
+ ['blood','Blood Moon','Enemies have 25% more health.',.20],
+ ['horde','Relentless Horde','50% more enemies.',.25],
+ ['iron','Iron Legion','Enemies gain 20 percentage points armor.',.20],
+ ['arcane','Arcane Eclipse','Enemies gain 20 percentage points magic resistance.',.20],
+ ['frenzy','Frenzy','Enemies move 30% faster.',.25],
+ ['skies','Dark Skies','Extra flying enemies.',.25],
+ ['undying','Undying Horde','20% chance to revive once at 40% HP.',.30],
+ ['regen','Regeneration','Enemies regenerate 2% max HP per second.',.25],
+ ['golden','Golden Horde','Double enemy bounties.',0],
+ ['famine','Famine','Income buildings earn half their usual gold.',0],
+ ['spell','Spellstorm','Tower attack speed reduced by 15%.',.25],
+ ['fragile','Fragile Horde','Enemies have 25% less health.',0]
+];
+let trialRolls=new Map(),currentTrial=null;
+function waveTrial(n){if(gameMode==='sandbox'||n<6||n%5===0)return null;if(!trialRolls.has(n))trialRolls.set(n,Math.random()<.30?trialDefs[Math.floor(Math.random()*trialDefs.length)]:null);return trialRolls.get(n)}
+function trialCounts(n){const c=campaignCounts(n),k=waveTrial(n)?.[0];if(k==='horde')for(const e of Object.keys(c))c[e]=Math.ceil(c[e]*1.5);if(k==='skies'){c.duskbat=(c.duskbat||0)+4;if(n>=12)c.harpy=(c.harpy||0)+2;if(n>=21)c.wyvern=(c.wyvern||0)+1}return c}
+function trialHUD(n){const el=$('waveTrial');if(!el)return;const t=over?null:waveTrial(n);el.hidden=!t;el.textContent=t?t[1]+' · '+t[2]+(t[3]?' +'+Math.round(t[3]*100)+'% wave-clear gold.':''):''}
+function trialRevive(e){if(currentTrial?.[0]!=='undying'||e.summoned||e.revived||species[e.kind].boss||Math.random()>=.2)return false;e.revived=true;e.hp=e.max*.4;e.shield=0;e.burn=null;e.poison=null;e.stun=0;return true}
