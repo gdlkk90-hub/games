@@ -71,3 +71,5 @@ Ten independent architecture assets: market, trading house, royal treasury, merc
 
 ## V3.2 — Trials of the Horde
 12 announced, cached random wave modifiers on eligible non-boss waves from wave 6; sandbox excluded. Two new 1-tile fixed-range ground area tower families (Blade and Burning), four models each. Floating effective damage (batched for readability), actual gold rewards, bone collapse and golem fragments, persistent magical grounding links, Veteran/Elite promotion rings and labels. Existing targeting retained. Modifiers and new tower values are provisional; browser playtesting outstanding.
+
+3.2.1 — Economy balance: higher construction and upgrade prices, support costs increased, market tiers yield 15/40/100 or 60G plus 5% bounty. Wall/trap prices, initial gold, refunds, enemy combat stats and all tower damage unchanged. Initial tuning, not full campaign playtested.
