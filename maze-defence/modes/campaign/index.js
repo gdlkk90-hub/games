@@ -1,0 +1,1 @@
+const campaignModes={campaign:{label:'Campaign',description:'50 waves',group:'Progression'},endless:{label:'Endless',description:'Survival',group:'Progression',endless:true},hardcore:{label:'Hardcore',description:'One life',group:'Progression',fixedLives:1},challenge:{label:'No Markets',description:'No markets',group:'Progression',noMarket:true}};
