@@ -106,3 +106,6 @@ Singleplayer Freeplay is an unlimited-wave, unlimited-life mode with ordinary st
 
 ## V4.5 — Wave Rush
 Repeatedly click Send Wave while combat is active to launch every successive wave up to the mode's limit, including boss and trial rounds. Earlier spawn queues keep their original stats, lane assignment and modifiers. Gold for all launched rounds is paid once the field clears, with one blessing selection per cleared boss round (unless campaign ends). A Spellstorm affects towers for the overlapping combat period. Normal spawns wait at 220 live enemies to protect performance; queued enemies are not discarded. Singleplayer and host-controlled co-op; Versus retains its synchronized ready checks. Protocol v5.
+
+## V4.6 — Custom Battle
+Options before wave one: Frontier (1 side), Crossroads (2), Triad (3, random cardinal edge fortress), Citadel (4). Labyrinth and Siege remain available. Enemy count and gold sliders 20–300% in 20-point steps. Regular enemy counts rounded proportionally; bosses retained. Resources scale initial gold, kill bounty, round rewards and income, not prices. Sandbox manual spawning and extra gold unchanged. Multiplayer codes encode options and castle orientation (11 characters or 12 for Versus). Protocol v6; apply before hosting. Settings locked mid-match.

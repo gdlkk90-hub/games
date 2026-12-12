@@ -23,7 +23,7 @@ function vsIncoming(side=vsIndex()){return Object.entries(vs.barracks[1-side]).f
 function vsCapture(){return {grid,gold,lives,wave,routes,active,over,enemies,shots,queue,spawned,spawnClock,speed,blessings,pendingBlessing,damageTotals,fxTime,fxSerial,fallen,currentTrial,trialRolls,mapRunes,floatingNotices,siegeRubble,siegeStrikes}}
 function vsRestore(b){({grid,gold,lives,wave,routes,active,over,enemies,shots,queue,spawned,spawnClock,speed,blessings,pendingBlessing,damageTotals,fxTime,fxSerial,fallen,currentTrial,trialRolls,mapRunes,floatingNotices,siegeRubble,siegeStrikes}=b)}
 function vsInitialize(){if(!versus||mpGuest()||vs.opponent)return;
- const b=vsCapture();const blank=Array(C*R).fill(null);grid=blank;const initialRoutes=findRoutes();grid=b.grid;vs.opponent={...b,grid:blank,routes:initialRoutes,gold:difficultySettings[difficulty].gold,lives:difficultySettings[difficulty].lives,wave:0,active:false,over:false,spawned:0,spawnClock:0,fxTime:0,fxSerial:0,enemies:[],shots:[],queue:[],blessings:{},damageTotals:{},fallen:[],floatingNotices:[],siegeRubble:[],siegeStrikes:[],mapRunes:new Map(b.mapRunes)};}
+ const b=vsCapture();const blank=Array(C*R).fill(null);grid=blank;const initialRoutes=findRoutes();grid=b.grid;vs.opponent={...b,grid:blank,routes:initialRoutes,gold:resourceGold(difficultySettings[difficulty].gold),lives:difficultySettings[difficulty].lives,wave:0,active:false,over:false,spawned:0,spawnClock:0,fxTime:0,fxSerial:0,enemies:[],shots:[],queue:[],blessings:{},damageTotals:{},fallen:[],floatingNotices:[],siegeRubble:[],siegeStrikes:[],mapRunes:new Map(b.mapRunes)};}
 function vsOther(fn){if(!vs.opponent)throw Error('Versus board missing');const own=vsCapture();vs.side=1;vsRestore(vs.opponent);try{return fn()}finally{vs.opponent=vsCapture();vsRestore(own);vs.side=0}}
 function vsSummary(b){return {gold:b.gold,lives:b.lives,wave:b.wave,active:b.active,over:b.over}}
 function vsMeta(){return {ready:vs.ready.slice(),round:vs.round,result:vs.result,barracks:vs.barracks.map(b=>({...b})),other:vsSummary(vsCapture())}}
@@ -44,7 +44,7 @@ function vsDisconnected(){if(!versus||mpGuest())return;if(vs.round||wave>0){vs.r
 function vsBuyClick(k){if(!vsPrep())return;if(mpGuest()){mpCommand('barracks',0,{kind:k});return}if(vsBuy(k)){hud();mpBroadcast(true);say(vsUnits[k].name+' purchased.')}else say('Cannot purchase barracks.',true)}
 function vsHUD(){if(!versus||vsSilent())return;const el=$('vsPanel');el.hidden=false;const i=vsIndex(),other=mpGuest()?vs.guestOther:vs.opponent;
  $('vsOpponent').textContent=other?'Opponent · '+other.lives+' lives · Wave '+other.wave+' · '+other.gold+'G':'Waiting for opponent';
- $('vsIncome').textContent='Barracks income +'+vsIncome()+'G / round · '+vsCount()+'/20 barracks';
+ $('vsIncome').textContent='Barracks income +'+resourceGold(vsIncome())+'G / round · '+vsCount()+'/20 barracks';
  $('vsIncoming').textContent='Incoming next round: '+(vsIncoming().map(k=>species[k]?.name||k).join(', ')||'None');
  const readyText=vs.ready[i]?'Ready — waiting for opponent':vs.ready[1-i]?'Opponent ready':'Both players prepare';
  $('vsState').textContent=vs.result?(vs.result==='draw'?'Draw':vs.result===(mpGuest()?'guest':'host')?'Victory!':'Defeat'):vs.round?'Round in progress':readyText;

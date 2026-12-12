@@ -2,7 +2,7 @@
 function buildCitadel(kit,g,lanes){const {THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels}=kit;
  box(g,0,0,0,140,140,3,'#555d55');box(g,0,0,3,136,136,2,'#a39d88');
  for(const x of [-49,49])for(const y of [-49,49])turretKeep(g,x,y,14,64,'#536d89',true);
- for(let k=0;k<4;k++){const face=new THREE.Group();face.rotation.y=[0,-Math.PI/2,Math.PI,Math.PI/2][k];g.add(face);const l=lanes[k];
+ for(let k=0;k<4;k++){const face=new THREE.Group();face.rotation.y=[0,-Math.PI/2,Math.PI,Math.PI/2][k];g.add(face);const l=lanes.find(l=>l.direction===['N','E','S','W'][k])||{color:'#77766b'};
   for(const sign of [-1,1]){stoneWall(face,sign*35,-60,5,43,8,28,'#999b88');crenels(face,sign*35,-60,33,43,8);stoneWall(face,sign*19,-57,5,11,17,39,'#a9a491');crenels(face,sign*19,-57,44,11,17);torchAt(face,sign*18,-65,15);banner(face,sign*20,-66,27,l.color)}
   stoneWall(face,0,-57,29,28,17,16,'#ada593');crenels(face,0,-57,45,30,17);
   for(let n=0;n<11;n++){const a=Math.PI*(n+.5)/11;let m=box(face,Math.cos(a)*13,-66,18+Math.sin(a)*13-2,4.2,3,4.5,n===5?'#e0ceb0':'#c2b69d');m.rotation.z=a-Math.PI/2}
