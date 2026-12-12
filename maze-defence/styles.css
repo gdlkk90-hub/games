@@ -148,3 +148,18 @@ body.in-lobby{background:radial-gradient(ellipse at top,#30432e,#14241c 55%,#101
  .advanced-select{font-size:13px}
 }
 @media(max-width:480px){.advanced-tabs button{font-size:11px;padding:8px 3px}}
+
+/* Quick-load card between Play and War Room. */
+.lobby-side{display:grid;gap:16px;min-width:0}
+.lobby-load-card{background:#1b2b23;border:1px solid #52664e;border-radius:12px;padding:14px;min-width:0;box-shadow:0 10px 30px #080f0c33}
+.lobby-load-card h2{font:700 19px Georgia,serif;color:#eedcb2;margin:4px 0 6px}
+.lobby-load-card p{font-size:11px;margin:0 0 10px}
+.lobby-load-card .advanced-presets{border:0;padding:0;margin:0}
+.lobby-load-card .advanced-preset-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.lobby-load-card select,.lobby-load-card input{width:100%;min-width:0;font-size:12px}
+.lobby-load-card .advanced-preset-row .action{min-height:36px}
+.lobby-load-card #lobbyPresetDelete{grid-column:1/-1}
+.lobby-load-card details{margin-top:8px}
+.lobby-load-card summary{font-size:12px;color:#d8c18c;cursor:pointer}
+.lobby-load-card #lobbyPresetStatus{display:block;margin-top:6px}
+@media(max-width:820px){.lobby-side{gap:12px}.lobby-load-card{padding:12px}.lobby-load-card .advanced-preset-row{grid-template-columns:minmax(0,1fr) auto}.lobby-load-card select,.lobby-load-card input{font-size:14px}}
