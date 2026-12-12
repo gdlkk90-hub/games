@@ -99,6 +99,13 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   const ray=new THREE.Raycaster();
   function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){let node=hit.object;while(node&&node!==towerGroup){if(Number.isInteger(node.userData.tile))return node.userData.tile;node=node.parent}}return null}
 
+  function pickEnemy(sx,sy,list){
+    updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);
+    const active=new Set(list),byRoot=new Map();for(const [e,o] of enemyObjects)if(active.has(e)&&e.hp>0)byRoot.set(o.root,e);
+    const hits=ray.intersectObjects([...byRoot.keys()],true);
+    for(const hit of hits){let node=hit.object;while(node&&node!==enemyGroup){if(byRoot.has(node))return byRoot.get(node);node=node.parent}}
+    return null;
+  }
   const effectsGroup=new THREE.Group();scene.add(effectsGroup);
   const glowMat=new THREE.MeshBasicMaterial({color:0xffffff}),solidFxMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.65,metalness:.2});
   const smokeMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.24,depthWrite:false});
@@ -133,7 +140,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   }
 
   function render(){craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio};$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }

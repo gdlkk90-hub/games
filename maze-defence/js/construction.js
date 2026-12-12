@@ -16,7 +16,7 @@ function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())retur
  selected=-1;choice=k;showBuildDock();
  say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
 }
-function interact(e){if(vsViewingOpponent()||!mpCanAct())return;
+function interact(e){if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(vsViewingOpponent()){clearMobSelection();return}if(!mpCanAct())return;clearMobSelection();
  const i=tile(e);
  if(i<0){clearFieldSelection();return}
  if(grid[i]){choice=null;inspect(i);return}
