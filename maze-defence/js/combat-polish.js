@@ -7,7 +7,7 @@ function floatNotice(x,y,z,label,color,kind='damage'){
 function noticeDamage(e,n){if(n<=0)return;e.floatDamage=(e.floatDamage||0)+n}
 function flushDamage(e,force=false){if(!e.floatDamage||(!force&&fxTime-(e.floatLast??-1)<.23))return;const n=Math.round(e.floatDamage);if(n>0){floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),String(n),'#f6e6d1');e.floatDamage=0;e.floatLast=fxTime}else if(force)e.floatDamage=0}
 function rankPromotion(t,before){const after=towerRank(t);if(after===before)return;const i=grid.indexOf(t);if(i<0)return;const [x,y]=center(i);t.promotedAt=fxTime;floatNotice(x,y,Math.max(30,modelHeight(t))+8,after.name.toUpperCase(),after.name==='Elite'?'#ffe49c':'#e5bd79','promotion')}
-function deathStyle(e){return ['infantry','skeleton'].includes(e.kind)?'bones':['frost','arcane','titan'].includes(e.kind)?'stone':null}
+function deathStyle(e){return ['infantry','skeleton'].includes(e.kind)?'bones':['frost','arcane','titan','siegegolem'].includes(e.kind)?'stone':null}
 function deathPieces(e,time,emit){
  const kind=deathStyle(e),age=time-e.deadAt;if(!kind||age<.14||age>1.45)return;
  const p=Math.max(0,age-.14),scale=enemyScale(e),color=kind==='bones'?'#ddd2b4':species[e.kind].color,fade=Math.max(.05,1-Math.max(0,p-.85)/.46),count=kind==='bones'?9:12;

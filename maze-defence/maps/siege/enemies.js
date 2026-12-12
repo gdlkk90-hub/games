@@ -8,4 +8,4 @@ const siegeEnemies={
 };
 for(const [k,d] of Object.entries(siegeEnemies))enemyStats[k]={...d,elementResistance:{},slowRes:k==='siegegolem'?.35:0,stunRes:k==='siegegolem'?.35:0,regen:0,scale:1,model:k,flying:false,boss:false,siegeOnly:true,hitbox:{radius:d.radius,height:d.height}};
 function siegeCounts(c,n){if(mapId!=='siege'||n<6)return c;const eligible=Object.entries(siegeEnemies).filter(([,d])=>n>=d.first),count=Math.min(4,1+Math.floor((n-6)/12));
- for(let j=0;j<count;j++){const normal=Object.keys(c).filter(k=>!enemyStats[k]?.boss&&!enemyStats[k]?.siegeOnly&&c[k]>0).sort((a,b)=>c[b]-c[a])[0];if(!normal)break;const key=eligible[(n+j)%eligible.length][0];if(--c[normal]===0)delete c[normal];c[key]=(c[key]||0)+1}return c}
+ for(let j=0;j<count;j++){const normal=Object.keys(c).filter(k=>!enemyStats[k]?.boss&&!enemyStats[k]?.siegeOnly&&c[k]>0).sort((a,b)=>c[b]-c[a])[0];if(!normal)break;const key=(j===0&&eligible.find(([,d])=>d.first===n)||eligible[(n+j)%eligible.length])[0];if(--c[normal]===0)delete c[normal];c[key]=(c[key]||0)+1}return c}

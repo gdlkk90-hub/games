@@ -1,5 +1,2 @@
-# The Siege — planned battlefield
-
-This folder is reserved for the Siege-exclusive map definition, enemy stats/models, structure HP, repairs and rerouting logic. It is intentionally not registered as a playable map until destruction and repair mechanics are implemented and tested.
-
-Planned: 31×31, three spawn points, one fortress. Battering Ram (wall breaker), Demolition Goblin (splash), Siege Troll (melee structure damage), Siege Catapult (ranged), Siege Golem (late-game heavy). Normal enemies follow the maze; structure destruction must update paths without teleporting enemies. Shared tower assets remain outside map folders.
+# The Siege — V3.5
+Playable fourth map. `layout.js` defines Ironhold; `enemies.js` registers siege-only units and wave composition; `structures.js` implements HP, damage, repairs and rerouting; `models.js` defines distinct rigs; `scenery.js` builds the fortress; `visuals.js` draws structural damage and rubble. Shared combat and assets remain outside this folder.

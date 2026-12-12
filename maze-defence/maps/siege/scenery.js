@@ -1,0 +1,1 @@
+function buildSiegeFortress(kit,g,lanes){const faces=['N','E','S','W'].map(d=>lanes.find(l=>l.direction===d)||{color:'#77766b'});buildCitadel(kit,g,faces);kit.box(g,0,56,5,27,9,28,'#929080');kit.crenels(g,0,56,33,27,9)}

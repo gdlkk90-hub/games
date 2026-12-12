@@ -127,7 +127,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
    const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(objective);
    if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
-   }else{objective.scale.set(.85,.80,.85);buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
+   }else{objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }
 const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,caveLocal,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});

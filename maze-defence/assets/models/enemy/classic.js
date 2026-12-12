@@ -38,7 +38,11 @@ function enemyGeometry(kind,phase){if(expansionEnemies[kind])kind=expansionEnemi
    if(element==='ice'){for(let side of [-1,1])gem(-1,side*6,shoulder-1,3.2,8,'#b3e6f5');gem(-4,0,shoulder-2,3,9,'#81cfe9')}
    if(boss){for(let side of [-1,1])gem(-1,side*8,shoulder-1,2.7,5,'#dbb36e');box(-4.6,0,hip+1,1,9,10,'#793a42')}
  }
- if(kind==='infantry')humanoid();
+ if(kind==='ram'||kind==='catapult'){box(0,0,4,30,16,4,'#876340');for(let x of [-11,11])for(let y of [-9,9])rod([x,y-1.5,5],[x,y+1.5,5],5.5,'#646e70',12);if(kind==='ram'){for(let x of [-10,10])for(let y of [-6,6])box(x,y,8,3,3,15,'#8d6948');box(0,0,22,30,18,3,'#8b6543');rod([-16,0,14],[20,0,14],3.6,'#a6a294',8)}else{box(-4,0,8,8,10,13,'#785d42');rod([8,0,13],[-15,0,27],2.5,'#85633d');sphere(-15,0,28,4,'#99988c')}}
+ else if(kind==='demolition'){humanoid({body:'#77704a',faceColor:'#92a15f',fast:true});prism(-5,0,15,[[3.7,3.7,0],[4,4,3],[3.7,3.7,8]],'#86613b');gem(-5,0,23,1,2,'#ffb55d')}
+ else if(kind==='siegetroll')humanoid({body:'#846b49',faceColor:'#8e9b64',large:true});
+ else if(kind==='siegegolem')humanoid({armor:true,large:true,faceColor:'#87988d'});
+ else if(kind==='infantry')humanoid();
  else if(kind==='runner')humanoid({body:'#b39a57',fast:true});
  else if(kind==='armored')humanoid({armor:true});
  else if(kind==='boss')humanoid({armor:true,large:true,boss:true});
