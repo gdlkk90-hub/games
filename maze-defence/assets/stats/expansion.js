@@ -42,14 +42,14 @@ towerStats['market:3:1']=economicStat('Merchant Guild',300,'#b9c98b','¤','80G p
 for(const [k,[name,cost,color,icon,rangeTiles,desc,buff,value]] of Object.entries(supportBuildings))towerStats[k+':1:0']=economicStat(name,cost,color,icon,desc,{rangeTiles,buff,value});
 const difficultySettings={easy:{gold:500,lives:30,hp:.8,speed:.9},normal:{gold:350,lives:20,hp:1,speed:1},hard:{gold:300,lives:15,hp:1.3,speed:1.1},nightmare:{gold:250,lives:10,hp:1.7,speed:1.25}};
 let difficulty='normal',gameMode='campaign';
-const campaignLimit=()=>['endless','sandbox','freeplay'].includes(gameMode)?Infinity:50;
+const campaignLimit=()=>['endless','sandbox','freeplay'].includes(gameMode)||advanced.waveLimit==='Endless'?Infinity:advanced.waveLimit==='Default'?50:Number(advanced.waveLimit);
 // Freeplay uses normal enemies and economy, but leaks never end the game.
-function applyLeak(amount){if(gameMode==='freeplay'){freeplayLeaks+=amount;return}if(gameMode!=='sandbox')lives=Math.max(0,lives-amount)}
+function applyLeak(amount){if(unlimitedLives()){freeplayLeaks+=amount;return}if(gameMode!=='sandbox')lives=Math.max(0,lives-amount)}
 function campaignCounts(n){
  if(n===1)return {infantry:9};if(n===2)return {infantry:7,runner:5};if(n===3)return {swarm:16,infantry:4};if(n===4)return {armored:6,runner:6};
  const pool=['infantry','runner','swarm','armored','fire','frost','electro','venom','iron','storm','troll','shadow','slime','berserker','drummer','arcane','gargoyle'];
  const available=pool.slice(0,Math.min(pool.length,5+Math.floor(n/2))),counts={};let count=Math.min(45,10+Math.floor(n*.70));
  for(let j=0;j<count;j++){let k=available[(j*7+n*3+Math.floor(j/available.length))%available.length];counts[k]=(counts[k]||0)+1}
  if(n>=6&&n%3===0)counts.duskbat=2+Math.floor(n/10);if(n>=12&&n%4===0)counts.harpy=2+Math.floor(n/15);if(n>=21&&n%5===1)counts.wyvern=2+Math.floor(n/20);
- if(n%5===0)counts[bossOrder[(Math.floor(n/5)-1)%bossOrder.length]]=1;return counts
+ if(isBossWave(n)){const candidates=bossOrder.filter(k=>advanced.flying||!enemyStats[k].flying);counts[candidates[advanced.randomBoss?Math.floor(advRoll(n,999)*candidates.length):(Math.floor(n/Number(advanced.bossEvery))-1)%candidates.length]]=1;}return counts
 }
