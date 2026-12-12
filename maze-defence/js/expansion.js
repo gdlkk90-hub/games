@@ -56,11 +56,11 @@ function offerBlessing(){if(versus)return;
  for(const [key,name,desc,value] of choices){let b=document.createElement('button');b.className='action blessing-option';b.innerHTML='<b>'+name+'</b><small>'+desc+'</small>';b.onclick=()=>{blessings[key]=value;pendingBlessing=false;$('blessingDialog').close();hud();say(name+' unlocked!')};root.appendChild(b)}
  $('blessingDialog').showModal();hud()
 }
-function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=active||wave>0;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
+function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=active||wave>0;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('freeplayNotice').hidden=gameMode!=='freeplay';$('freeplayLeaks').textContent=freeplayLeaks;$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
 function initExpansionUI(){
  // Reload dimension-dependent grid and GPU scenery while retaining setup preferences.
  const requestedMode=mapParams.get('mode'),requestedDifficulty=mapParams.get('difficulty');
- if(['campaign','endless','sandbox','hardcore','challenge'].includes(requestedMode))gameMode=requestedMode;
+ if(['campaign','endless','freeplay','sandbox','hardcore','challenge'].includes(requestedMode))gameMode=requestedMode;
  if(Object.hasOwn(difficultySettings,requestedDifficulty))difficulty=requestedDifficulty;
  $('modeSelect').value=gameMode;$('difficultySelect').value=difficulty;
  $('mapSelect').onchange=()=>{if(mpSession()){ $('mapSelect').value=mapId;return}if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};

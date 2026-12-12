@@ -8,3 +8,5 @@ const undoHistory=[];
 
 // At most two ordinary overlapping waves. Old spawn queue retains its original wave scaling.
 let rushFrom=0,rushBatch=null;
+
+let freeplayLeaks=0;

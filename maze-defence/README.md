@@ -100,3 +100,6 @@ Versus players can toggle their own and opponent's 3D/top-down battlefield and c
 
 ## V4.3 — Field intelligence and early waves
 Click a build card for a persistent inline stat panel, including unaffordable structures. The early-wave button starts the next ordinary wave immediately while the original wave's unspawned enemies keep spawning at original scaling. At most two waves overlap; both must clear before their combined base/income rewards are paid. No skipping past boss waves or across special trials, no early waves in Sandbox or Versus, co-op host controls early waves. No enemy deletion or free income. Multiplayer protocol v4.
+
+## V4.4 — Freeplay
+Singleplayer Freeplay is an unlimited-wave, unlimited-life mode with ordinary starting gold, construction costs, income, blessings, enemy scaling and boss rounds. Leaks are recorded but never decrease lives or end a run; escaped enemies pay no bounty. Supports all four maps and all four difficulties. Endless remains a survival challenge with finite lives, Sandbox retains custom enemy spawning and extra gold. Online rooms remain campaign-based; no protocol change.
