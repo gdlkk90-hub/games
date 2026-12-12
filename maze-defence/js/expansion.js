@@ -63,8 +63,8 @@ function initExpansionUI(){
  if(['campaign','endless','sandbox','hardcore','challenge'].includes(requestedMode))gameMode=requestedMode;
  if(Object.hasOwn(difficultySettings,requestedDifficulty))difficulty=requestedDifficulty;
  $('modeSelect').value=gameMode;$('difficultySelect').value=difficulty;
- $('mapSelect').onchange=()=>{if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};
- $('modeSelect').onchange=()=>{gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{difficulty=$('difficultySelect').value;reset()};
+ $('mapSelect').onchange=()=>{if(mpSession()){ $('mapSelect').value=mapId;return}if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};
+ $('modeSelect').onchange=()=>{if(mpSession())return;gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{if(mpSession())return;difficulty=$('difficultySelect').value;reset()};
  $('blessingDialog').addEventListener('cancel',e=>e.preventDefault());
  for(const [k,d] of Object.entries(species)){if(d.siegeOnly&&mapId!=='siege')continue;const o=document.createElement('option');o.value=k;o.textContent=d.name;$('sandboxEnemy').appendChild(o)}
  $('sandboxSpawn').onclick=()=>{if(gameMode!=='sandbox'||active)return;sandboxKind=$('sandboxEnemy').value;sandboxCount=Math.max(1,Math.min(100,Number($('sandboxCount').value)||1));startWave()};
