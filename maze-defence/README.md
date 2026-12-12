@@ -60,3 +60,5 @@ Ten independent architecture assets: market, trading house, royal treasury, merc
 3.0.5: Structures constructed during the current build phase refund 100% of actual invested gold (including same-phase upgrades) until the next wave starts. Existing structures retain the 70% refund, including any upgrades. The inspector shows the live refund rate and value.
 
 3.0.6: Fixes reward mistakenly used as render scale for expansion enemies. Named model/scale properties now drive size. Human-sized Cleric and Necromancer with unique robed Three.js rigs and staffs; adjusts oversized bosses and hitboxes. Original HP, abilities and rewards unchanged; classic fallback retains base silhouettes. Other expansion bosses retain existing recolored rigs.
+
+3.0.7: Unique procedural silhouettes for all expansion enemies, including true winged dragon/gargoyle, slime, scorpion, spiders, golems, robed spirits, skeleton and distinctive human equipment. Distinct creature movement and rebuilt fire, storm and venom models. Combat stats unchanged. Classic fallback retains legacy silhouettes.

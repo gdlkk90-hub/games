@@ -18,6 +18,8 @@ function createEnemyFactory(THREE,enemyGroup){
     return g;
   }
   const sections={
+    blob:[[-.50,0,0],[-.49,.8,.82],[-.37,1,1],[-.12,.98,.98],[.12,.87,.88],[.33,.62,.63],[.46,.30,.30],[.50,0,0]],
+    wraithRobe:[[-.50,0,0,-.2],[-.45,.35,.65,-.3],[-.30,.75,.95,-.15],[-.08,1,1],[.20,.8,.78],[.46,.55,.63],[.50,0,0]],
     robe:[[-.50,0,0],[-.49,.96,1],[-.40,1,1],[-.20,.89,.90],[.03,.76,.78],[.25,.62,.65],[.47,.60,.63],[.50,0,0]],
     mitre:[[-.50,0,0],[-.48,.94,.93],[-.22,1,1],[.03,.90,.77],[.27,.70,.49],[.45,.26,.16],[.50,0,0]],
     tunic:[[-.50,0,0],[-.48,.75,.70],[-.30,.80,.74],[-.10,.89,.86],[.15,1,.99,.04],[.32,.95,1,.02],[.45,.64,.80],[.50,0,0]],
@@ -33,6 +35,10 @@ function createEnemyFactory(THREE,enemyGroup){
     boot:[[-.50,0,0,.18],[-.47,.95,.90,.18],[-.18,1,1,.14],[.08,.91,.86,.04],[.33,.66,.79,-.17],[.50,0,0,-.22]]
   };
   for(const [key,rings] of Object.entries(sections))enemyPrimitives[key]=contour(rings);
+  enemyPrimitives.towerShield=shaped([[-1,.45],[0,.50],[1,.45],[1,-.36],[.7,-.5],[-.7,-.5],[-1,-.36]],1);enemyPrimitives.towerShield.rotateY(Math.PI/2);
+  enemyPrimitives.axe=shaped([[-.15,-.36],[.8,-.5],[1,-.30],[1,.35],[.72,.5],[-.15,.22],[-.45,.28],[-.45,-.28]],.7);
+  enemyPrimitives.rib=new THREE.TorusGeometry(1,.105,6,18);enemyPrimitives.rib.rotateX(Math.PI/2);
+  enemyPrimitives.batwing=shaped([[.3,0],[.35,.24],[.12,.61],[-.33,1],[-.64,.75],[-.49,.63],[-.92,.48],[-.68,.35],[-1,.16],[-.42,.12]],.48);enemyPrimitives.batwing.rotateX(Math.PI/2);
   // Broad beveled armour details, sharp decorative corners, and cloth folds.
   function bevelBox(){let s=new THREE.Shape();s.moveTo(-.41,-.41);s.lineTo(.41,-.41);s.lineTo(.41,.41);s.lineTo(-.41,.41);s.closePath();let g=new THREE.ExtrudeGeometry(s,{depth:.82,bevelEnabled:true,bevelThickness:.09,bevelSize:.09,bevelSegments:1,steps:1});g.translate(0,0,-.41);return g}
   enemyPrimitives.bevel=bevelBox();

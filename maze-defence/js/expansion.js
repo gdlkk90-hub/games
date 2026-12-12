@@ -58,4 +58,11 @@ function initExpansionUI(){
  $('sandboxGold').onclick=()=>{if(gameMode==='sandbox'){gold+=10000;hud()}};
 }
  // Reuse existing rig layouts and animations, tinting each variant for visual distinction.
-function initExpansionModels(){for(const [k,info] of Object.entries(expansionEnemies)){const original=info[1];if(enemyModels[k]){enemyAnimations[k]={...enemyAnimations[original],shield:false,staff:true,stride:6.5,arm:.12,lift:1.25};continue}const model=JSON.parse(JSON.stringify(enemyModels[original]));const color=info[6];for(const g of model.specs)for(const p of g.parts){if(!p.metal&&p.c!=='#be9677'&&p.c!=='#4d3b30')p.c=color}enemyModels[k]=model;enemyAnimations[k]={...enemyAnimations[original]}}}
+function initExpansionModels(){
+ for(const k of [...Object.keys(expansionEnemies),'fire','storm','venom']){
+  const d=enemyModels[k],base=expansionEnemies[k]?.[1]||k,original=enemyAnimations[base];if(!d)throw Error('Missing model '+k);
+  if(d.style==='human'){enemyAnimations[k]={...original,human:true,shield:k==='guardian'||k==='skeleton',staff:false,arm:k==='drummer'?.12:original.arm};continue}
+  if(d.style){enemyAnimations[k]={...original,human:false,style:d.style,legs:d.legs||0,phase:d.style==='slime'?15:d.style==='insect'?20:d.style==='flyer'?12:13,turn:.24};continue}
+  enemyAnimations[k]={...original,shield:false,staff:true,stride:6.5,arm:.12,lift:1.25};
+ }
+}

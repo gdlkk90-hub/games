@@ -25,7 +25,8 @@ function animateEnemy(e,o,clock=fxTime){
     const motion=enemyAnimations[e.kind];let scale=enemyScale(e),phase=e.progress*motion.phase,sw=Math.sin(phase),co=Math.cos(phase),impact=Math.max(0,1-(clock-(e.hitAt??-10))/.19)*(e.hitPower||0);
     if(!dead){let delta=Math.atan2(Math.sin(e.heading-o.heading),Math.cos(e.heading-o.heading));o.heading+=delta*motion.turn}
     root.position.set(e.x-WX,0,e.y-WY);root.rotation.set(0,-o.heading,0);root.scale.setScalar(scale*fade);
-    if(motion.human){animateHuman(e,o,motion,dead,age,impact);return}
+    if(motion.human){animateHuman(e,o,motion,dead,age,impact);if(j.malletR&&!dead){j.armL.rotation.z=.43+Math.sin(phase*2)*.17;j.armR.rotation.z=.43-Math.sin(phase*2)*.17;j.foreL.rotation.z=.68;j.foreR.rotation.z=.68}return}
+    if(motion.style){animateDistinct(e,o,motion,dead,fall,impact,clock,phase);return}
     j.body.position.y=def.floating?5+Math.sin(clock*4+e.progress)*2.2:Math.abs(co)*.65;
     j.body.rotation.set(0,0,-impact*.22);
     if(dead){j.body.rotation.x=def.isBug?fall*1.3:0;j.body.rotation.z=def.floating?fall*.35:-fall*1.45;j.body.position.y=def.floating?Math.max(0,6*(1-fall)):fall*3.5}
@@ -41,3 +42,13 @@ function animateEnemy(e,o,clock=fxTime){
       if(def.floating)for(let n=0;n<4;n++){j['orb'+n].rotation.y=clock*motion.orbitSpeed;j['orb'+n].position.y=Math.sin(clock*3+n)*2.4}
     }
   }
+
+function animateDistinct(e,o,m,dead,fall,impact,clock,phase){
+ const j=o.joints,body=j.body,sw=Math.sin(phase),co=Math.cos(phase),style=m.style;
+ body.rotation.set(dead?fall*.9:0,0,dead?-fall*1.1:-impact*.13);body.position.set(0,0,0);body.scale.set(1,1,1);
+ if(style==='slime'){const bounce=dead?0:(1-Math.cos(phase))*.5;body.scale.set(1+bounce*.10,1-bounce*.18,1+bounce*.10);body.position.y=dead?0:bounce*2.2;return}
+ if(style==='insect'){body.position.y=dead?0:Math.abs(co)*.3;j.head.rotation.y=sw*.07;for(let n=0;n<(m.legs||3);n++)for(const side of ['L','R']){const sign=side==='L'?-1:1,v=phase+n*1.7+(sign<0?Math.PI:0);j['leg'+side+n].rotation.set(sign*(.1*Math.cos(v)+fall*.4),Math.sin(v)*.3,0);j['foot'+side+n].rotation.x=sign*Math.max(0,Math.cos(v))*.38}for(const side of ['L','R']){const sign=side==='L'?-1:1;if(j['antenna'+side])j['antenna'+side].rotation.z=sw*.12;if(j['claw'+side])j['claw'+side].rotation.y=sign*(.1+co*.15)}if(j.tail0){j.tail0.rotation.z=.09*sw;j.tail1.rotation.z=-.14*co;j.tail2.rotation.z=.22*sw}return}
+ if(style==='flyer'){const fly=e.flying??true,flap=Math.sin(clock*(fly?6.2:3.1)+phase*.23);body.position.y=dead?Math.max(0,9*(1-fall)):fly?9+flap*1.4:0;body.rotation.z=dead?-fall*1.2:fly?.06*flap:sw*.035;for(const side of ['L','R']){const sign=side==='L'?-1:1;j['wing'+side].rotation.x=sign*(dead?.7:fly?flap*.67:.65+flap*.12);j['wing'+side].rotation.y=sign*(fly?.08:.58);for(let n=0;n<2;n++)j['leg'+side+n].rotation.z=dead?.3:fly?-.35:Math.sin(phase+n*Math.PI+(sign<0?Math.PI:0))*.36}j.neck.rotation.z=.05*sw;j.head.rotation.y=sw*.07;for(let n=0;n<3;n++)j['tail'+n].rotation.y=Math.sin(phase*.6+n*.9)*.18;return}
+ if(style==='spirit'){body.position.y=dead?Math.max(0,3*(1-fall)):3+Math.sin(clock*3+phase)*1.4;j.head.rotation.y=sw*.08;for(const side of ['L','R']){const sign=side==='L'?-1:1;j['arm'+side].rotation.x=sign*(.09+Math.sin(clock*2+sign)*.15);j['arm'+side].rotation.z=dead?.55:sw*.13;j['fore'+side].rotation.z=dead?.3:.38+co*.12}if(j.staff)j.staff.rotation.z=-(j.armL.rotation.z+j.foreL.rotation.z);for(let i=0;i<4;i++)if(j['orb'+i]){j['orb'+i].rotation.y=clock*1.6;j['orb'+i].position.y=Math.sin(clock*3+i)*1.8}return}
+ if(style==='heavy'){body.position.y=dead?fall*3:Math.abs(co)*.5;j.torso.rotation.y=sw*.045;j.head.rotation.y=-sw*.045;for(const side of ['L','R']){const sign=side==='L'?-1:1,q=phase+(sign<0?Math.PI:0),s=Math.sin(q);j['leg'+side].rotation.z=dead?.2:s*.35;j['foot'+side].rotation.z=dead?.25:Math.max(0,Math.cos(q))*.35;j['arm'+side].rotation.z=dead?.5:-s*.25;j['fore'+side].rotation.z=.35+Math.max(0,Math.cos(q))*.2}if(j.weapon)j.weapon.rotation.z=.15;if(j.axeR)j.axeR.rotation.z=.15}
+}
