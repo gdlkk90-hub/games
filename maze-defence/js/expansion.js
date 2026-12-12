@@ -4,8 +4,8 @@ const blessingPool=[
 ];
 function buildCost(k){return Math.ceil(defs[k].cost*(1-(blessings.architect||0)))}
 function canBuildKind(k){if((gameMode==='challenge'||versus)&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
-function bountyMultiplier(){return (currentTrial?.[0]==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function incomeReward(){if(versus)return vsIncome();return Math.floor(grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(currentTrial?.[0]==='famine'?.5:1))}
+function bountyMultiplier(trialKind=currentTrial?.[0]){return (trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
+function incomeReward(trial=currentTrial){if(versus)return vsIncome();return Math.floor(grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
 function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
@@ -16,12 +16,12 @@ function canHitLayer(t,d,e){if(d.airOnly)return airborne(e);if(!airborne(e))retu
 function bindFlyer(e,d){if(!airborne(e)||e.bindImmuneUntil>fxTime)return false;const duration=d.groundTime*(species[e.kind].boss?.5:1);e.groundedUntil=fxTime+duration;e.bindImmuneUntil=e.groundedUntil+2;e.pulseAt=fxTime;e.pulseRadius=.5;return true}
 function buffedStats(t,i){
  const d=stats(t);if(!d.damage&&!d.auraSlow&&!d.auraDps&&!d.groundTime)return d;
- const b=t._buff||{},rank=towerRank(t),mult=1+rank.damage;return {...d,physicalDamage:d.physicalDamage*(1+(b.physical||0))*mult,magicDamage:d.magicDamage*(1+(b.magic||0))*mult,range:d.range+(d.fixedRange?0:(b.range||0)*S),rangeTiles:d.rangeTiles+(d.fixedRange?0:(b.range||0)),splash:d.splash*(1+(blessings.splash||0)),rate:d.rate/((1+(b.haste||0)+rank.haste)*(t.frostSlow?.5:1)*(currentTrial?.[0]==='spell'?.85:1)),criticalRate:Math.min(1,d.criticalRate+(b.crit||0)+(blessings.precision||0)),magicPierce:Math.min(1,d.magicPierce+(blessings.arcane||0)),poison:d.poison?[d.poison[0]*(1+(blessings.poison||0))*mult,d.poison[1]]:undefined,burn:d.burn?[d.burn[0]*mult,d.burn[1]]:undefined,auraDps:d.auraDps*(1+(blessings.poison||0))*mult,slow:d.slow?[d.slow[0],d.slow[1]*(1+(blessings.winter||0))]:undefined}
+ const b=t._buff||{},rank=towerRank(t),mult=1+rank.damage;return {...d,physicalDamage:d.physicalDamage*(1+(b.physical||0))*mult,magicDamage:d.magicDamage*(1+(b.magic||0))*mult,range:d.range+(d.fixedRange?0:(b.range||0)*S),rangeTiles:d.rangeTiles+(d.fixedRange?0:(b.range||0)),splash:d.splash*(1+(blessings.splash||0)),rate:d.rate/((1+(b.haste||0)+rank.haste)*(t.frostSlow?.5:1)*(currentTrial?.[0]==='spell'||rushSpell?.85:1)),criticalRate:Math.min(1,d.criticalRate+(b.crit||0)+(blessings.precision||0)),magicPierce:Math.min(1,d.magicPierce+(blessings.arcane||0)),poison:d.poison?[d.poison[0]*(1+(blessings.poison||0))*mult,d.poison[1]]:undefined,burn:d.burn?[d.burn[0]*mult,d.burn[1]]:undefined,auraDps:d.auraDps*(1+(blessings.poison||0))*mult,slow:d.slow?[d.slow[0],d.slow[1]*(1+(blessings.winter||0))]:undefined}
 }
 function recalcSupport(){const sources=[];grid.forEach((t,i)=>{if(!t)return;t._buff={};const d=stats(t);if(d.buff&&!(t.disabledUntil>fxTime))sources.push({i,d})});for(const {i,d} of sources){const [x,y]=center(i),r=Math.ceil(d.rangeTiles);for(let a=Math.max(0,i%C-r);a<=Math.min(C-1,i%C+r);a++)for(let b=Math.max(0,Math.floor(i/C)-r);b<=Math.min(R-1,Math.floor(i/C)+r);b++){const j=b*C+a,t=grid[j];if(!t)continue;const [u,v]=center(j);if(Math.hypot(u-x,v-y)<=d.range)t._buff[d.buff]=Math.max(t._buff[d.buff]||0,d.value)}}}
 function nearby(e,r){return enemies.filter(a=>a!==e&&a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<=r*S)}
 function disableTowers(e,r,seconds){grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;const [x,y]=center(i);if(Math.hypot(x-e.x,y-e.y)<=r*S){const resist=Math.max(t._buff?.ward||0,blessings.ward||0);t.disabledUntil=Math.max(t.disabledUntil||0,fxTime+seconds*(1-resist));}});e.pulseAt=fxTime;e.pulseRadius=r}
-function summon(parent,k,count){if(enemies.length>=180)return;for(let j=0;j<count&&enemies.length<180;j++){const e=createEnemy(k,parent.lane);siegeInheritPath(e,parent);e.progress=Math.max(0,parent.progress-j*.16);e.summoned=true;enemyPosition(e);enemies.push(e)}}
+function summon(parent,k,count){if(enemies.length>=180)return;for(let j=0;j<count&&enemies.length<180;j++){const e=createEnemy(k,parent.lane,parent.waveOrigin??wave,parent.trialKind??null);siegeInheritPath(e,parent);e.progress=Math.max(0,parent.progress-j*.16);e.summoned=true;enemyPosition(e);enemies.push(e)}}
 function shieldAll(e,r){for(const a of nearby(e,r))a.shield=Math.max(a.shield||0,a.max*.25);e.shield=Math.max(e.shield||0,e.max*.25)}
 function enemyAbilities(dt){
  for(const e of enemies){e.speedBuff=1;e.hiddenTarget=false}for(const t of grid)if(t)t.frostSlow=false;
@@ -35,7 +35,7 @@ function enemyAbilities(dt){
  e.abilityTimer=(e.abilityTimer??period)-dt;if(e.abilityTimer>0)continue;e.abilityTimer+=period;
  if(k==='electro')disableTowers(e,3,.5);
  if(k==='cleric'){for(const a of nearby(e,4))a.hp=Math.min(a.max,a.hp+a.max*.05);e.pulseAt=fxTime;e.pulseRadius=4}
- if(k==='necromancer'){summon(e,'skeleton',4);let corpses=fallen.filter(a=>!a.revived&&!a.summoned&&Math.hypot(a.x-e.x,a.y-e.y)<4*S).slice(0,2);for(const c of corpses){c.revived=true;const a=createEnemy(c.kind,c.lane);siegeInheritPath(a,c);a.progress=c.progress;a.hp=a.max*.4;a.summoned=true;enemyPosition(a);enemies.push(a)}}
+ if(k==='necromancer'){summon(e,'skeleton',4);let corpses=fallen.filter(a=>!a.revived&&!a.summoned&&Math.hypot(a.x-e.x,a.y-e.y)<4*S).slice(0,2);for(const c of corpses){c.revived=true;const a=createEnemy(c.kind,c.lane,c.waveOrigin??wave,c.trialKind??null);siegeInheritPath(a,c);a.progress=c.progress;a.hp=a.max*.4;a.summoned=true;enemyPosition(a);enemies.push(a)}}
  if(k==='guardian')shieldAll(e,4);
  if(k==='queen'){disableTowers(e,5,2);summon(e,'electro',2)}
  if(k==='brood')summon(e,'venom',3);
@@ -49,11 +49,12 @@ function switchFlight(e,flying){ // Project onto the new route while preserving 
 }
 function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:(e.path||routes[e.lane]).length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
-function offerBlessing(){if(versus)return;
- if(gameMode==='sandbox'||wave%5!==0||over)return;
+function offerNextBlessing(){if(versus||gameMode==='sandbox'||over){blessingBacklog=[];return}if(blessingBacklog.length)offerBlessing(blessingBacklog.shift())}
+function offerBlessing(n=wave){if(versus)return;
+ if(gameMode==='sandbox'||n%5!==0||over)return;
  pendingBlessing=true;const root=$('blessingChoices');root.innerHTML='';const choices=blessingPool.filter(a=>!blessings[a[0]]).sort(()=>Math.random()-.5).slice(0,3);
- if(!choices.length){pendingBlessing=false;return}
- for(const [key,name,desc,value] of choices){let b=document.createElement('button');b.className='action blessing-option';b.innerHTML='<b>'+name+'</b><small>'+desc+'</small>';b.onclick=()=>{blessings[key]=value;pendingBlessing=false;$('blessingDialog').close();hud();say(name+' unlocked!')};root.appendChild(b)}
+ if(!choices.length){pendingBlessing=false;blessingBacklog=[];return}
+ for(const [key,name,desc,value] of choices){let b=document.createElement('button');b.className='action blessing-option';b.innerHTML='<b>'+name+'</b><small>'+desc+'</small>';b.onclick=()=>{blessings[key]=value;pendingBlessing=false;$('blessingDialog').close();hud();say(name+' unlocked!');offerNextBlessing()};root.appendChild(b)}
  $('blessingDialog').showModal();hud()
 }
 function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=active||wave>0;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('freeplayNotice').hidden=gameMode!=='freeplay';$('freeplayLeaks').textContent=freeplayLeaks;$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}

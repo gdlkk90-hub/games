@@ -103,3 +103,6 @@ Click a build card for a persistent inline stat panel, including unaffordable st
 
 ## V4.4 — Freeplay
 Singleplayer Freeplay is an unlimited-wave, unlimited-life mode with ordinary starting gold, construction costs, income, blessings, enemy scaling and boss rounds. Leaks are recorded but never decrease lives or end a run; escaped enemies pay no bounty. Supports all four maps and all four difficulties. Endless remains a survival challenge with finite lives, Sandbox retains custom enemy spawning and extra gold. Online rooms remain campaign-based; no protocol change.
+
+## V4.5 — Wave Rush
+Repeatedly click Send Wave while combat is active to launch every successive wave up to the mode's limit, including boss and trial rounds. Earlier spawn queues keep their original stats, lane assignment and modifiers. Gold for all launched rounds is paid once the field clears, with one blessing selection per cleared boss round (unless campaign ends). A Spellstorm affects towers for the overlapping combat period. Normal spawns wait at 220 live enemies to protect performance; queued enemies are not discarded. Singleplayer and host-controlled co-op; Versus retains its synchronized ready checks. Protocol v5.
