@@ -9,7 +9,7 @@ function sellStructure(i){
 function placeSelected(i,k){
  if(active||over){say('Construction is available between waves.',true);return false}
  if(i<0||i>=grid.length||endpoints.has(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
- if(!canBuildKind(k)){say('Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
+ if(!canBuildKind(k)){say(gameMode==='challenge'?'Markets are disabled in Challenge mode.':'Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  if(!build(i,k)){say('Blocked! Both routes must stay open.',true);return false}
  selected=-1;choice=k;showBuildDock();
  say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true

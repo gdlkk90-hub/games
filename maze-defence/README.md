@@ -47,3 +47,5 @@ Humanoids use custom cross-section geometry with smooth normals, sculpted body a
 
 ## Age of Siege (3.0)
 50-wave campaign with boss encounters every five waves, endless and sandbox modes, four difficulties, eight special enemy types, ten bosses, summoned minions, market upgrades, six nonstacking support buffs, commander powers, and eight permanent blessings. New enemy visuals reuse tinted existing rigs; economic buildings have simple original geometry. The original closest-to-exit targeting remains. The dragon uses continuous flight to avoid path teleporting. Balance is provisional.
+
+3.0.1: adds Hardcore and no-market Challenge modes, actual damage dealt tracking (including direct hits, status damage and shield absorption), and alternating dragon flight. Flight transition projects to the closest valid route point; this can cause a short position correction. No-target meteor cannot spend its cooldown. New maps and bespoke expansion rigs are not included in this release.

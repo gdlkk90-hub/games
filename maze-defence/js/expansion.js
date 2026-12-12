@@ -3,7 +3,7 @@ const blessingPool=[
  ['precision','Marksman’s Instinct','+10 percentage points critical chance',.10],['poison','Alchemist’s Secret','+25% poison damage',.25],['winter','Endless Winter','+15% slow duration',.15],['wealth','Royal Wealth','+15% bounty income',.15],['splash','Siege Engineering','+25% splash radius',.25],['ward','Reinforced Defences','50% less tower stun duration',.5],['arcane','Arcane Overload','+15 percentage points magic penetration',.15],['architect','Master Architect','15% cheaper construction and upgrades',.15]
 ];
 function buildCost(k){return Math.ceil(defs[k].cost*(1-(blessings.architect||0)))}
-function canBuildKind(k){return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
+function canBuildKind(k){if(gameMode==='challenge'&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
 function bountyMultiplier(){return 1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0)}
 function incomeReward(){return grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
@@ -22,7 +22,7 @@ function enemyAbilities(dt){
  if(k==='shadow')e.hiddenTarget=age%6>=4.5;if(k==='berserker'&&e.hp/e.max<.3)e.speedBuff=Math.max(e.speedBuff,1.75);
  if(k==='drummer')for(const a of nearby(e,3))a.speedBuff=Math.max(a.speedBuff,1.25);
  if(k==='archlich')e.phaseArmor=Math.floor(age/8)%2===0;
- if(k==='dragon')e.flying=true; // Continuous flight avoids route-progress teleportation.
+ if(k==='dragon'){const flying=Math.floor(age/8)%2===0;if(flying!==e.flying)switchFlight(e,flying)}
  if(k==='titan')grid.forEach((t,i)=>{if(t){const [x,y]=center(i);if(Math.hypot(x-e.x,y-e.y)<=4*S)t.frostSlow=true}});
  let period={electro:4,cleric:3,necromancer:6,guardian:4,queen:8,brood:5,breaker:5,dragon:7,fallenking:6}[k];if(!period)continue;
  e.abilityTimer=(e.abilityTimer??period)-dt;if(e.abilityTimer>0)continue;e.abilityTimer+=period;
@@ -37,6 +37,9 @@ function enemyAbilities(dt){
  if(k==='fallenking'){if(e.hp/e.max>.66)summon(e,'skeleton',5);else if(e.hp/e.max>.33)shieldAll(e,5);else{disableTowers(e,5,1.5);summon(e,'electro',2)}}
  }
 }
+function switchFlight(e,flying){ // Project onto the new route while preserving the closest position, rather than restarting.
+ const points=flying?[lanes[e.lane].entry,lanes[e.lane].exit]:routes[e.lane];let best=Infinity,progress=0;for(let j=0;j<points.length-1;j++){let a=center(points[j]),b=center(points[j+1]),dx=b[0]-a[0],dy=b[1]-a[1],f=Math.max(0,Math.min(1,((e.x-a[0])*dx+(e.y-a[1])*dy)/(dx*dx+dy*dy||1))),dist=Math.hypot(e.x-a[0]-f*dx,e.y-a[1]-f*dy);if(dist<best){best=dist;progress=flying?f*Math.hypot(dx,dy)/S:j+f}}e.flying=flying;e.progress=progress;enemyPosition(e)
+}
 function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:routes[e.lane].length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
 function offerBlessing(){
@@ -47,11 +50,11 @@ function offerBlessing(){
  $('blessingDialog').showModal();hud()
 }
 const commanderDefs={meteor:['Meteor',90],freeze:['Freeze',60],rally:['Rally',75],protect:['Protect',120]};
-function castCommander(k){if(!active||over||commander.cool[k]>fxTime)return;
+function castCommander(k){if(!active||over||commander.cool[k]>fxTime||(k==='meteor'&&!enemies.some(e=>e.hp>0)))return;
  commander.cool[k]=fxTime+commanderDefs[k][1];if(k==='meteor'){const target=enemies.filter(e=>e.hp>0).sort((a,b)=>enemyPathLength(a)-a.progress-(enemyPathLength(b)-b.progress))[0];if(target){for(const e of enemies)if(inEnemyRange(target.x,target.y,e,3*S))damage(e,120+wave*15,'fire',.3);target.pulseAt=fxTime;target.pulseRadius=3}}
  if(k==='freeze')for(const e of enemies)e.stun=Math.max(e.stun,3);if(k==='rally')commander.rally=fxTime+8;if(k==='protect')commander.protect=fxTime+8;say(commanderDefs[k][0]+' activated!');hud()
 }
-function expansionHUD(){if(!$('modeSelect'))return;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;for(const [k,[name]] of Object.entries(commanderDefs)){const b=$('cmd-'+k),seconds=Math.max(0,Math.ceil((commander.cool[k]||0)-fxTime));b.disabled=!active||!!seconds;b.textContent=name+(seconds?' · '+seconds+'s':'')}}
+function expansionHUD(){if(!$('modeSelect'))return;$('modeSelect').disabled=active||wave>0;$('difficultySelect').disabled=active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();for(const [k,[name]] of Object.entries(commanderDefs)){const b=$('cmd-'+k),seconds=Math.max(0,Math.ceil((commander.cool[k]||0)-fxTime));b.disabled=!active||!!seconds||(k==='meteor'&&!enemies.some(e=>e.hp>0));b.textContent=name+(seconds?' · '+seconds+'s':'')}}
 function initExpansionUI(){
  $('modeSelect').onchange=()=>{gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{difficulty=$('difficultySelect').value;reset()};
  for(const [k] of Object.entries(commanderDefs))$('cmd-'+k).onclick=()=>castCommander(k);
