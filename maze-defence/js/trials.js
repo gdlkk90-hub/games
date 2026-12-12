@@ -14,7 +14,7 @@ const trialDefs=[
  ['fragile','Fragile Horde','Enemies have 25% less health.',0]
 ];
 let trialRolls=new Map(),currentTrial=null;
-function waveTrial(n){if(gameMode==='sandbox'||n<6||n%5===0)return null;if(!trialRolls.has(n))trialRolls.set(n,Math.random()<.30?trialDefs[Math.floor(Math.random()*trialDefs.length)]:null);return trialRolls.get(n)}
+function waveTrial(n){if(!gameOptions.randomTrials||gameMode==='sandbox'||n<6||n%5===0)return null;if(!trialRolls.has(n))trialRolls.set(n,Math.random()<.30?trialDefs[Math.floor(Math.random()*trialDefs.length)]:null);return trialRolls.get(n)}
 function trialCounts(n){const c=siegeCounts(campaignCounts(n),n),k=waveTrial(n)?.[0];if(k==='horde')for(const e of Object.keys(c))c[e]=Math.ceil(c[e]*1.5);if(k==='skies'){c.duskbat=(c.duskbat||0)+4;if(n>=12)c.harpy=(c.harpy||0)+2;if(n>=21)c.wyvern=(c.wyvern||0)+1}return scaleEnemyCounts(c)}
 function trialHUD(n){const el=$('waveTrial');if(!el)return;const t=over?null:waveTrial(n);el.hidden=!t;el.textContent=t?t[1]+' · '+t[2]+(t[3]?' +'+Math.round(t[3]*100)+'% wave-clear gold.':''):''}
 function trialRevive(e){if(e.trialKind!=='undying'||e.summoned||e.revived||species[e.kind].boss||Math.random()>=.2)return false;e.revived=true;e.hp=e.max*.4;e.shield=0;e.burn=null;e.poison=null;e.stun=0;return true}
