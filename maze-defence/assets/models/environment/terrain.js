@@ -44,7 +44,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     return -2.2+blend*(15+21*Math.sin(x*.0065)*Math.cos(y*.006)+12*Math.sin((x-y)*.009));
   }
   // Scenery follows the actual lane endpoints, including randomized north/west keeps.
-  const layout=mapLayouts[mapId],caveSides=(layout.caves||lanes).map(l=>l.direction),keepSides=layout.edgeKeep?[layout.baseDirection]:layout.central?[]:lanes.map(l=>optionDirections[(optionDirections.indexOf(l.direction)+2)%4]);
+  const layout=mapLayouts[mapId],caveSides=(layout.caves||lanes).map(l=>l.direction),keepSides=layout.edgeKeep||mapId==='triad'?[layout.baseDirection]:layout.central?[]:lanes.map(l=>optionDirections[(optionDirections.indexOf(l.direction)+2)%4]);
   function sideLocal(x,y,side,offset=0){const origin=halfField-S/2+offset;switch(side){case 'N':return [-x,-y-origin];case 'E':return [-y,x-origin];case 'S':return [x,y-origin];case 'W':return [y,-x-origin]}}
   function caveLocal(x,y,k){return sideLocal(x,y,caveSides[k],60)}
   function clearOfEndpoints(x,y,pad=0){
@@ -132,7 +132,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
    gate3D({...lanes[0],exit:layout.keepTile,color:'#ecd9ab'},true,0,battlefieldScenery,layout.keepRotation);
   }else if(!layout.central)lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery,l.rotation);gate3D(l,true,k,battlefieldScenery,l.rotation+Math.PI)});
   else{
-   lanes.forEach((l,k)=>gate3D(l,false,k%2,battlefieldScenery,l.rotation));
+   lanes.forEach((l,k)=>gate3D(l,false,mapId==='triad'?0:k%2,battlefieldScenery,l.rotation));
    const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(objective);
    if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
