@@ -1,6 +1,6 @@
 // Hitbox radius and height in world units (48 per tile).
 enemyStats["infantry"]={
-  "name": "Infantry",
+  "name": "Skeleton Warrior",
   "baseHP": 32,
   "movementSpeed": 0.85,
   "armor": 0,
@@ -17,5 +17,5 @@ enemyStats["infantry"]={
     "height": 34
   },
   "color": "#c77b62",
-  "desc": "Standard enemy; no resistance."
+  "desc": "Undead sword-and-shield warrior; standard health and movement speed."
 };

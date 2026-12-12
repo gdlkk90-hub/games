@@ -1,6 +1,6 @@
 // Hitbox radius and height in world units (48 per tile).
 enemyStats["runner"]={
-  "name": "Runner",
+  "name": "Grave Hound",
   "baseHP": 20.8,
   "movementSpeed": 1.4875,
   "armor": 0,
@@ -14,8 +14,8 @@ enemyStats["runner"]={
   "hitbox": {
     "shape": "cylinder",
     "radius": 5,
-    "height": 32
+    "height": 17
   },
   "color": "#e5bd6a",
-  "desc": "Fast, low health."
+  "desc": "Swift undead hound with a low profile and low health."
 };

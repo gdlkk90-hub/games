@@ -59,10 +59,10 @@ function initExpansionUI(){
 }
  // Reuse existing rig layouts and animations, tinting each variant for visual distinction.
 function initExpansionModels(){
- for(const k of [...Object.keys(expansionEnemies),'fire','storm','venom']){
+ for(const k of [...Object.keys(expansionEnemies),'fire','storm','venom','infantry','runner']){
   const d=enemyModels[k],base=expansionEnemies[k]?.[1]||k,original=enemyAnimations[base];if(!d)throw Error('Missing model '+k);
-  if(d.style==='human'){enemyAnimations[k]={...original,human:true,shield:k==='guardian'||k==='skeleton',staff:false,arm:k==='drummer'?.12:original.arm};continue}
-  if(d.style){enemyAnimations[k]={...original,human:false,style:d.style,legs:d.legs||0,phase:d.style==='slime'?15:d.style==='insect'?20:d.style==='flyer'?12:13,turn:.24};continue}
+  if(d.style==='human'){enemyAnimations[k]={...original,human:true,shield:k==='guardian'||k==='infantry',staff:false,arm:k==='drummer'?.12:original.arm};continue}
+  if(d.style){enemyAnimations[k]={...original,human:false,style:d.style,legs:d.legs||0,phase:d.style==='slime'?15:d.style==='insect'?20:d.style==='flyer'?12:d.style==='hound'?18:13,turn:.24};continue}
   enemyAnimations[k]={...original,shield:false,staff:true,stride:6.5,arm:.12,lift:1.25};
  }
 }

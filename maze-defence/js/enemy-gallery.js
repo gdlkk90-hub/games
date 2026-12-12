@@ -1,10 +1,10 @@
 // The preview scene is lazily created and never advances campaign state.
 const bestiary={kind:'infantry',mode:'idle',yaw:Math.PI/3,zoom:1,elapsed:0,last:0,drag:null,error:false};
-const enemyTypes={infantry:'Human · Infantry',runner:'Human · Scout',swarm:'Creature · Swarm',armored:'Human · Heavy armor',fire:'Elemental · Fire',frost:'Golem · Frost',venom:'Creature · Poison',storm:'Elemental · Storm',troll:'Creature · Regeneration',boss:'Human · Boss'};
+const enemyTypes={infantry:'Undead · Warrior',runner:'Undead · Beast',swarm:'Creature · Swarm',armored:'Human · Heavy armor',fire:'Elemental · Fire',frost:'Golem · Frost',venom:'Creature · Poison',storm:'Elemental · Storm',troll:'Creature · Regeneration',boss:'Human · Boss'};
 function bestiaryStats(){
  const k=bestiary.kind,d=species[k],w=Number($('enemyWave').value)||1;
  $('enemyName').textContent=d.name;$('enemyClass').textContent=enemyTypes[k]||(d.boss?'Boss':'Special unit');$('enemyDescription').textContent=d.desc;$('enemyWaveValue').textContent=w;
- const data=[['HP',Math.round(enemyHealth(k,w))],['Body height vs infantry',Math.round(d.hitbox.height/species.infantry.hitbox.height*100)+'%'],['Speed',fmt(enemySpeed(k,w))+' tiles/s'],['Armor',pct(d.armor)],['Magic resistance',pct(d.magicResistance)],['Gold reward',d.reward+'G'],['Lives lost',d.leak||1]];
+ const data=[['HP',Math.round(enemyHealth(k,w))],['Body height vs Skeleton Warrior',Math.round(d.hitbox.height/species.infantry.hitbox.height*100)+'%'],['Speed',fmt(enemySpeed(k,w))+' tiles/s'],['Armor',pct(d.armor)],['Magic resistance',pct(d.magicResistance)],['Gold reward',d.reward+'G'],['Lives lost',d.leak||1]];
  $('enemyStats').innerHTML=data.map(([name,v])=>`<div class="bestiary-stat"><small>${name}</small><strong>${v}</strong></div>`).join('');
  const traits=Object.entries(d.elementResistance||{}).map(([name,v])=>name[0].toUpperCase()+name.slice(1)+' resist '+pct(v));
  if(d.slowRes)traits.push('Slow resistance '+pct(d.slowRes));if(d.stunRes)traits.push('Stun resistance '+pct(d.stunRes));if(d.regen)traits.push('Regeneration '+fmt(d.regen*100)+'%/s');

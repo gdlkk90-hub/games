@@ -46,6 +46,15 @@ function animateEnemy(e,o,clock=fxTime){
 function animateDistinct(e,o,m,dead,fall,impact,clock,phase){
  const j=o.joints,body=j.body,sw=Math.sin(phase),co=Math.cos(phase),style=m.style;
  body.rotation.set(dead?fall*.9:0,0,dead?-fall*1.1:-impact*.13);body.position.set(0,0,0);body.scale.set(1,1,1);
+ if(style==='hound'){
+  const gallop=phase*1.35;
+  body.position.y=dead?0:.35+Math.abs(Math.sin(gallop))*.55;
+  body.rotation.z=dead?-fall*1.1:Math.sin(gallop)*.055-impact*.08;
+  j.neck.rotation.z=-Math.sin(gallop)*.08;j.head.rotation.z=Math.cos(gallop)*.055;
+  for(const side of ['L','R'])for(let n=0;n<2;n++){const q=gallop+(n?Math.PI:0)+(side==='L'?.55:0),leg=j['leg'+side+n],shin=j['shin'+side+n];leg.rotation.z=dead?.32:Math.sin(q)*.62;shin.rotation.z=dead?-.45:-Math.max(0,Math.cos(q))*.65}
+  j.tail0.rotation.y=Math.sin(gallop*.6)*.24;j.tail1.rotation.y=Math.sin(gallop*.6+.8)*.31;
+  return
+ }
  if(style==='slime'){const bounce=dead?0:(1-Math.cos(phase))*.5;body.scale.set(1+bounce*.10,1-bounce*.18,1+bounce*.10);body.position.y=dead?0:bounce*2.2;return}
  if(style==='insect'){body.position.y=dead?0:Math.abs(co)*.3;j.head.rotation.y=sw*.07;for(let n=0;n<(m.legs||3);n++)for(const side of ['L','R']){const sign=side==='L'?-1:1,v=phase+n*1.7+(sign<0?Math.PI:0);j['leg'+side+n].rotation.set(sign*(.1*Math.cos(v)+fall*.4),Math.sin(v)*.3,0);j['foot'+side+n].rotation.x=sign*Math.max(0,Math.cos(v))*.38}for(const side of ['L','R']){const sign=side==='L'?-1:1;if(j['antenna'+side])j['antenna'+side].rotation.z=sw*.12;if(j['claw'+side])j['claw'+side].rotation.y=sign*(.1+co*.15)}if(j.tail0){j.tail0.rotation.z=.09*sw;j.tail1.rotation.z=-.14*co;j.tail2.rotation.z=.22*sw}return}
  if(style==='flyer'){const fly=e.flying??true,flap=Math.sin(clock*(fly?6.2:3.1)+phase*.23);body.position.y=dead?Math.max(0,9*(1-fall)):fly?9+flap*1.4:0;body.rotation.z=dead?-fall*1.2:fly?.06*flap:sw*.035;for(const side of ['L','R']){const sign=side==='L'?-1:1;j['wing'+side].rotation.x=sign*(dead?.7:fly?flap*.67:.65+flap*.12);j['wing'+side].rotation.y=sign*(fly?.08:.58);for(let n=0;n<2;n++)j['leg'+side+n].rotation.z=dead?.3:fly?-.35:Math.sin(phase+n*Math.PI+(sign<0?Math.PI:0))*.36}j.neck.rotation.z=.05*sw;j.head.rotation.y=sw*.07;for(let n=0;n<3;n++)j['tail'+n].rotation.y=Math.sin(phase*.6+n*.9)*.18;return}

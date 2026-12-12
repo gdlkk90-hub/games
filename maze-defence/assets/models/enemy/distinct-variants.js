@@ -104,4 +104,32 @@
   if(k==='fallenking'){for(const x of m.specs)for(const y of x.parts){if(y.c==='#5b656b')y.c='#373942';if(y.c==='#652d3a')y.c='#501d2d'}for(const s of signs)v.head.parts.push(t(-.2,s*2.1,6.6,.65,.65,4,'#c5a261',s*.3),o(2.7,s*.75,2.9,.25,.54,.24,'#f4a75f'));v.weapon.parts.push(g(3.5,0,-2.4,1.1,.85,1.5,'#d98f55'));v.torso.parts.push(g(4.1,0,8.2,.8,1.5,1.5,'#d98f55'))}
   save(k,'human',m.specs,{human:true});
  }
+// The original infantry slot is now an equipped skeleton warrior.
+// Apply after generating the other variants so the drummer retains its human anatomy.
+ const warrior=copy('skeleton'),w=by(warrior);
+ w.head.parts.push(p('helm',-.3,0,3.9,1.95,1.9,2.55,'#777c78',0,0,0,true),c(0,0,3.3,2.04,1.99,.35,'#a18a66'));
+ w.torso.parts.push(p('cuirass',-.4,0,6.6,1.8,3.35,5.6,'#73746b',0,0,0,true),b(2.3,0,5,.4,1.15,6.3,'#826348'));
+ w.pelvis.parts.push(p('foldedCape',2.05,0,-2.65,.65,1.2,5.2,'#75493e'));
+ for(const s of signs)w['arm'+side(s)].parts.push(p('pauldron',0,s*.22,-.45,1.35,1.55,2.3,'#8e8d80',0,0,0,true));
+ save('infantry','human',warrior.specs,{human:true});
+ // Necromancer summons remain visibly bare-boned, rather than equipped warriors.
+ const summoned=enemyModels.skeleton;
+ const sv=by(summoned);sv.shield.parts=[];sv.weapon.parts=[c(1.1,0,-.9,.35,.35,5,'#71604b',0,0,-1.9),p('blade',4.7,0,-2.9,.64,.34,7.6,'#a2a29a',0,0,-2.1)];
+ // Grave Hound: lean canine anatomy, long muzzle, ears, four articulated legs and tail.
+ const hide='#414348',ridge='#272d32',bone='#b9b8a3',eye='#94e6b2';
+ const hs=[body([o(-2.5,0,10.2,7.3,3.05,3.25,hide),o(3.8,0,11.3,4.8,3.6,4.6,ridge),o(-6.1,0,10,3.1,3.0,3.2,hide),o(.6,0,9,4.3,2.65,2.6,'#5c5d57')])];
+ for(let n=0;n<5;n++)hs[0].parts.push(g(-6+n*2.15,0,13.1,1.2,.68,.72,bone));
+ hs.push(j('neck','body',5.6,12,0,[p('taper',1.25,0,1.3,2.7,2.6,5.8,ridge,0,0,-.58),o(1.8,0,1.5,2.5,2.5,3.1,hide)]));
+ const hp=[o(1,0,.6,3.2,2.25,2.5,hide),o(4.2,0,-.7,3.05,1.7,1.25,ridge),o(6.5,0,-.5,.75,1.15,.72,'#1d2529'),b(3.9,0,-1.8,4.1,2.5,.6,'#66675e')];
+ for(const s of signs)hp.push(t(-.5,s*1.5,3.15,1.05,.9,3.5,ridge,s*.22,0,.3),o(2.25,s*1.75,.85,.6,.42,.58,eye),t(4.6,s*1.1,-1.75,.35,.35,1.5,bone,0,0,Math.PI),t(2.8,s*1.14,-1.7,.3,.3,1.1,bone,0,0,Math.PI));
+ hs.push(j('head','neck',3.7,3.1,0,hp));
+ for(const s of signs)for(let n=0;n<2;n++){
+  const id=side(s)+n,front=n===0;
+  hs.push(j('leg'+id,'body',front?4.3:-6.1,10.3,s*2.35,[o(front?0:-.7,0,-2,front?1.35:1.85,1.25,2.7,hide),o(0,0,-4,.95,.92,.95,ridge)]));
+  hs.push(j('shin'+id,'leg'+id,front?0:-.8,-4.1,0,[p('calf',front?0:.55,0,-2.2,.82,.84,4.4,ridge,0,0,front?0:.20),o(front?.65:1.15,0,-4.55,1.6,1.03,.69,hide)]));
+ }
+ hs.push(j('tail0','body',-8.6,11.1,0,[p('taper',-2.1,0,.9,.72,.72,4.8,ridge,0,0,1.13)]));
+ hs.push(j('tail1','tail0',-4,1.8,0,[p('taper',-1.6,0,.3,.46,.46,3.8,hide,0,0,1.39)]));
+ save('runner','hound',hs);
+
 })();
