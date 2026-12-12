@@ -1,13 +1,13 @@
 // Advanced singleplayer settings. Multiplayer keeps its existing shared room rules.
 const advancedSliders=[
  ['mobHP','Mob HP',20,500,5,100],['mobSpeed','Mob movement speed',50,200,10,100],['bossHP','Boss HP',50,500,25,100],['spawnRate','Enemy spawn rate',20,300,20,100],
- ['startGold','Starting gold',20,500,20,100],['killGold','Kill rewards',0,300,20,100],['waveGold','Wave rewards',0,300,20,100],['incomeGold','Passive income',0,300,20,100],['buildPrice','Building cost',20,200,20,100],
+ ['startGold','Starting gold',20,500,10,100],['killGold','Kill rewards',0,300,20,100],['waveGold','Wave rewards',0,300,20,100],['incomeGold','Passive income',0,300,20,100],['buildPrice','Building cost',20,200,20,100],
  ['towerDamage','Tower damage',20,300,20,100],['towerSpeed','Tower attack speed',20,300,20,100],['towerRange','Tower range',50,200,10,100],['refund','Sell refund (older buildings)',0,100,5,70]];
 const advancedChoices=[
  ['lives','Starting lives',['Default','1','10','20','50','100','Unlimited'],'Default'],
  ['waveLimit','Total waves',['Default','25','50','75','100','150','Endless'],'Default'],
- ['bossEvery','Boss frequency',['5','10','15'],'5'],
- ['towerLimit','Structure limit',['Unlimited','25','50','100','200'],'Unlimited'],
+ ['bossEvery','Boss frequency',['1','5','10','15'],'5'],
+ ['towerLimit','Structure limit',['Unlimited','20','25','50','100','200'],'Unlimited'],
  ['mapSize','Map size',['Default','Small','Medium','Large'],'Default']];
 const advancedChecks=[['bosses','Boss waves',true],['autoWave','Automatically launch next wave',false],['randomMobs','Random enemy composition',false],['randomBoss','Random bosses',false],['flying','Flying enemies',true],['siegeMobs','Siege enemies (Siege map)',true],['divine','Divine blessings',true],['fog','Fog of war (hide wave preview)',false],['economy','Economy buildings',true]];
 function advancedDefaults(){return Object.fromEntries([...advancedSliders.map(([k,l,min,max,step,d])=>[k,d]),...advancedChoices.map(([k,l,v,d])=>[k,d]),...advancedChecks.map(([k,l,d])=>[k,d])])}
