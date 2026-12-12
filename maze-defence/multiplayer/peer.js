@@ -5,7 +5,7 @@ function mpSession(){return mp.role!=='solo'}
 function mpGuest(){return mp.role==='join'}
 function mpCanAct(){return !mpSession()||mp.phase==='online'&&(!mpGuest()||mp.seen>=0)}
 function mpStatus(text){$('mpStatus').textContent=text}
-function mpUrl(role,room){const u=new URL(location.href);u.searchParams.delete('mp');u.searchParams.delete('room');if(role){u.searchParams.set('mp',role);u.searchParams.set('room',room.code);u.searchParams.set('map',room.map);u.searchParams.set('difficulty',room.difficulty);u.searchParams.set('mode','campaign');u.searchParams.set('enemies',room.enemyPercent);u.searchParams.set('resources',room.resourcePercent);u.searchParams.set('base',room.baseDirection)}return u.href}
+function mpUrl(role,room){const u=new URL(location.href);u.searchParams.delete('mp');u.searchParams.delete('room');if(role){u.searchParams.set('mp',role);u.searchParams.set('room',room.code);u.searchParams.set('map',room.map);u.searchParams.set('difficulty',room.difficulty);u.searchParams.set('mode','campaign');u.searchParams.set('enemies',room.enemyPercent);u.searchParams.set('resources',room.resourcePercent);u.searchParams.set('base',room.baseDirection);u.searchParams.set('trials',room.randomTrials?'1':'0')}return u.href}
 function mpLaunch(role,mode='coop'){const room=role==='host'?mpDecodeRoom(mpRoomCode(mapId,difficulty,undefined,mode,{...gameOptions,baseDirection:mapLayouts[mapId].baseDirection||'N'})):mpDecodeRoom($('mpJoinCode').value);if(!room){mpStatus('Enter a valid room code.');return}location.assign(mpUrl(role,room))}
 function mpLoad(){if(window.Peer)return Promise.resolve(window.Peer);return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';script.onload=()=>window.Peer?resolve(window.Peer):reject(Error('PeerJS unavailable'));script.onerror=()=>reject(Error('PeerJS could not load'));document.head.appendChild(script)})}
 function mpSend(conn,msg,skipIfBusy=false){if(!conn?.open)return false;try{if(skipIfBusy&&(conn.dataChannel?.bufferedAmount||0)>256000)return false;conn.send(msg);return true}catch(_){return false}}
@@ -96,7 +96,7 @@ async function mpInit(){
  $('mpJoinCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpLaunch('join')});
  if(!mpSession())return;
  vsInitUI();$('mpSetup').hidden=true;$('mpRoomPanel').hidden=false;$('mpLeave').onclick=()=>location.assign(mpUrl(null,null));
- if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||['frontier','crossroads','triad'].includes(mapId)&&mpRoom.baseDirection!==mapLayouts[mapId].baseDirection||gameMode!=='campaign'){mpFail('Invalid room settings');return}
+ if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||mpRoom.randomTrials!==gameOptions.randomTrials||['frontier','crossroads','triad'].includes(mapId)&&mpRoom.baseDirection!==mapLayouts[mapId].baseDirection||gameMode!=='campaign'){mpFail('Invalid room settings');return}
  $('mpCode').textContent=mpRoom.code;
  $('mpInvite').hidden=mpGuest();$('mpInvite').onclick=async()=>{try{await navigator.clipboard.writeText(mpUrl('join',mpRoom));say('Invitation link copied.')}catch(_){$('mpLink').hidden=false;$('mpLink').value=mpUrl('join',mpRoom);$('mpLink').select()}};
  mp.phase='connecting';mpStatus(mpGuest()?'Connecting to host…':'Opening room…');hud();
