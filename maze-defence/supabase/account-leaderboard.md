@@ -1,0 +1,7 @@
+# Account global leaderboard
+
+The production database contains two account leaderboards, Aetheris (normal) and Abyssal Ruins (abyss). Each authenticated account has at most one published personal best per realm. Ranking uses highest cleared wave, then higher floor (Abyss), then earliest achieved timestamp. Only the top 100 are displayed. A lower or equal score cannot replace a better result. Display names are obtained from account profiles, not supplied by score submissions. No email or account ID is returned.
+
+Clients may publish completed standard campaign, default endless/hardcore, and Abyss runs. These client-reported scores are NOT server-verified and a modified client can falsify them; mode eligibility in the browser is not a security boundary. Guests cannot read or publish the account board. Public name/score publication requires explicit consent by publishing a run or enabling auto-publish on the device. Casual cloud backups are not mined for public rankings. Existing local or cloud results are not automatically imported. The existing trusted verified-score tables and settlement procedures remain independent and must never consume these account scores.
+
+Ranked-session registration foundation and a read-only settled verified leaderboard RPC also exist in production. Actual deterministic server simulation and trusted run verification are still unimplemented; no new verified awards are produced.

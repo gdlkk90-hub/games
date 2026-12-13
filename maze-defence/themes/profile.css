@@ -48,3 +48,28 @@ body.in-abyss #playerProfileDialog,body.abyss-battle #playerProfileDialog{--jour
  #playerProfileDialog .profile-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  #playerProfileDialog .profile-stat{min-height:52px;padding:7px 8px}
 }
+
+/* Account leaderboard: one personal best per realm. */
+#globalLeaderboardDialog{--rank-accent:#e5c48a;--rank-panel:#211e22;--rank-line:#514334;width:min(650px,calc(100% - 16px));max-height:92dvh;box-sizing:border-box;background:#18161b;border:1px solid #8b704b;padding:14px;overflow:auto;overscroll-behavior:contain}
+#globalLeaderboardDialog[data-realm=abyss]{--rank-accent:#d0b5ee;--rank-panel:#292131;--rank-line:#51415f;background:#1b1621;border-color:#80669a}
+#globalLeaderboardDialog .profile-header{position:static;align-items:center;background:none;padding:0 0 10px;margin:0;border-bottom:1px solid var(--rank-line)}
+#globalLeaderboardDialog .profile-header h2{margin:4px 0 0;color:var(--rank-accent);font-size:clamp(20px,5vw,26px)}
+#globalLeaderboardDialog .profile-header small{color:var(--rank-accent)}
+#globalLeaderboardDialog .global-realm-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+#globalLeaderboardDialog .global-realm-tabs button{background:transparent;color:#c3b9c5;border:0;border-bottom:2px solid transparent;box-shadow:none;padding:10px 3px;border-radius:5px;font-size:14px}
+#globalLeaderboardDialog .global-realm-tabs button[aria-pressed=true]{color:var(--rank-accent);background:var(--rank-panel);border-bottom-color:var(--rank-accent)}
+#globalLeaderboardDialog .global-rank-copy,#globalLeaderboardDialog small{font-size:12px;line-height:1.45;color:#bfb6c0}
+#globalLeaderboardDialog .leader-auto{display:flex;align-items:center;gap:8px;font-size:13px;color:#e0d7e0}
+#globalLeaderboardDialog .leader-auto input{accent-color:var(--rank-accent);flex:0 0 auto;width:18px;height:18px}
+#globalLeaderboardDialog #leaderAccountTools{padding:9px;background:var(--rank-panel);border-radius:7px}
+#globalLeaderboardDialog #leaderAccountTools[hidden]{display:none}
+#globalLeaderboardDialog .global-rank-status{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+#globalLeaderboardDialog #leaderGlobalStatus{margin:0;color:#c9bec9}
+#globalLeaderboardDialog #leaderGlobalClose,#globalLeaderboardDialog #leaderGlobalRefresh{background:none;color:var(--rank-accent);border:0;box-shadow:none;font-size:23px;min-width:40px;min-height:40px;padding:4px}
+#globalLeaderboardDialog .leader-table{width:100%;font-size:12px}
+#globalLeaderboardDialog .leader-table th{color:var(--rank-accent);font-weight:600;white-space:nowrap}
+#globalLeaderboardDialog .leader-table td,#globalLeaderboardDialog .leader-table th{padding:9px 5px;border-bottom:1px solid var(--rank-line)}
+#globalLeaderboardDialog .leader-table td:nth-child(2){overflow-wrap:anywhere}
+#globalLeaderboardDialog .rank-you{background:var(--rank-panel);color:var(--rank-accent)}
+#abyssGlobalLeaderboardOpen{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0;color:#d0b5ee}
+#resultPublishStatus{font-size:12px;flex-basis:100%}
