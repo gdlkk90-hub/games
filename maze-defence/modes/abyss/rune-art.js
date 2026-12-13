@@ -56,8 +56,25 @@ function abyssRuneSVG(family,rarity){
  return '<svg viewBox="-4 -4 72 72" aria-hidden="true" class="abyss-rune-svg"><defs><linearGradient id="'+uid+'metal" x1="0" y1="0" x2=".8" y2="1"><stop stop-color="#fff5d9"/><stop offset=".18" stop-color="'+gold+'"/><stop offset=".42" stop-color="#4b4350"/><stop offset=".64" stop-color="'+c+'"/><stop offset=".86" stop-color="#22202b"/><stop offset="1" stop-color="'+gold+'"/></linearGradient><radialGradient id="'+uid+'stone" cx=".42" cy=".25" r=".85"><stop stop-color="'+c+'" stop-opacity=".65"/><stop offset=".55" stop-color="#282336"/><stop offset="1" stop-color="#08070e"/></radialGradient><linearGradient id="'+uid+'ink" x2=".2" y2="1"><stop stop-color="#fff8e5"/><stop offset=".28" stop-color="'+gold+'"/><stop offset=".49" stop-color="'+c+'"/><stop offset=".66" stop-color="#726579"/><stop offset=".82" stop-color="'+gold+'"/><stop offset="1" stop-color="#b7a58c"/></linearGradient></defs><path d="'+frame+'" transform="translate(0 2)" fill="#050409" stroke="#07060b" stroke-width="3"/><path d="'+frame+'" fill="url(#'+uid+'metal)" stroke="'+gold+'" stroke-width="1.05"/><path d="'+frame+'" transform="translate(2.4 2.4) scale(.925)" fill="#14101b" stroke="#eee5cb" stroke-opacity=".48" stroke-width=".6"/><path d="'+frame+'" transform="translate(4.8 4.8) scale(.85)" fill="url(#'+uid+'stone)" stroke="'+c+'" stroke-width="1.1"/><path d="M32 8L52 18 31 26 12 18ZM12 18L31 26 17 46 8 39ZM52 18L56 40 46 48 31 26Z" fill="#fff" opacity=".07"/><path d="M12 39l9-5-4-11M42 12l-3 8 8 5M30 49l7 4 4-6" fill="none" stroke="'+c+'" stroke-width=".65" opacity=".27"/>'+ornament+studs+(i>=2?'<circle cx="32" cy="32" r="22" fill="none" stroke="'+gold+'" stroke-dasharray="1 3" stroke-width=".7" opacity=".55"/>':'')+emblem+(i>=3?'<path d="M32 1l4 6-4 6-4-6zM32 51l4 6-4 6-4-6z" fill="'+c+'" stroke="#f4d9a5" stroke-width=".6"/>':'')+Array.from({length:i+1},(_,j)=>'<circle cx="'+(32+(j-i/2)*3.6)+'" cy="58" r="1" fill="'+c+'"/>').join('')+'</svg>';
 }
 // Standalone vector assets shared by collection, equipment, recipes and player journal.
+// Prefer the extracted PNG artwork when the complete upload pack is present.
+let abyssPNGManifestPromise;
+function abyssRunePNGManifest(){
+ if(!abyssPNGManifestPromise)abyssPNGManifestPromise=Promise.resolve().then(()=>fetch('assets/runes/png-manifest.json?v=7.17',{cache:'no-store'})).then(r=>r.ok?r.json():null).then(m=>{
+  if(m?.version!==1||!Array.isArray(m.files))return null;
+  const files=new Set(m.files),expected=Object.keys(abyssFamilies).flatMap(f=>abyssRarities.map(r=>f+'-'+r.toLowerCase()+'.png'));
+  return expected.every(n=>files.has(n))?files:null;
+ }).catch(()=>null);
+ return abyssPNGManifestPromise;
+}
 function abyssRuneAsset(family,rarity){return 'assets/runes/'+family+'-'+rarity.toLowerCase()+'.svg?v=7.16'}
-function abyssRuneArt(parent,family,rarity,size=''){const e=document.createElement('span');e.className='abyss-rune-art '+size;const img=document.createElement('img');img.className='abyss-rune-svg';img.alt='';img.decoding='async';img.draggable=false;img.src=abyssRuneAsset(family,rarity);img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity)};e.append(img);parent.append(e);return e}
+function abyssRuneArt(parent,family,rarity,size=''){
+ const e=document.createElement('span');e.className='abyss-rune-art '+size;
+ const img=document.createElement('img');img.className='abyss-rune-svg';img.alt='';img.decoding='async';img.draggable=false;e.append(img);parent.append(e);
+ const fallback=()=>{img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity)};img.src=abyssRuneAsset(family,rarity)};
+ const png=family+'-'+rarity.toLowerCase()+'.png';
+ abyssRunePNGManifest().then(files=>{if(files?.has(png)){img.onerror=fallback;img.src='assets/runes/'+png+'?v=7.17'}else fallback()});
+ return e;
+}
 function abyssRuneTitle(family,rarity){const i=abyssRarities.indexOf(rarity);return i>=3?abyssRunePowers[family][i-3][0]:['Faint','Tempered','Runed'][i]+' '+abyssFamilies[family][0].replace(' Tower','')+' Rune'}
 
 // Hand-drawn heraldry for each Runeword, with a suspended textile and gilded hardware.
