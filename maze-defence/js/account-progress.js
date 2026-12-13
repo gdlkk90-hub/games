@@ -28,7 +28,7 @@ async function accountProgressCycle(uid,choice){
    if(accountUser?.id!==uid)return;accountProgressMark(uid,rev,hash);accountProgressStatus('ready','Account progress synced');return
   }
  }
- const remote=guestValidateFull(row.snapshot),remoteHash=await accountProgressHash(remote);
+ const remote=guestValidateFull(row.snapshot);remote.abyss.chests=progressChestCounts(remote.abyss.chests);remote.abyss.favorites??=[];remote.abyss.coopMedals??={};remote.abyss.coopClaims??={};remote.abyss.ascension??=0;const remoteHash=await accountProgressHash(remote);
  if(accountUser?.id!==uid)return;
  if(choice){const c=accountProgressChoice;if(!c||c.uid!==uid||c.revision!==row.revision||c.hash!==hash){accountProgressConflict(uid,row,hash);return}}
  if(hash===remoteHash){accountProgressMark(uid,row.revision,hash);accountProgressChoice=null;accountProgressStatus('ready','Account progress synced');return}
