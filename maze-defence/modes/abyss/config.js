@@ -1,16 +1,16 @@
 // Abyss-only progression and loot
 const abyssFloors=[
  ['Forgotten Crypt',1.5,100,'#656672','#494956','#171820','#81b5e5','#c4d4f2','#3e414a'],
- ['Hollow Catacombs',2,120,'#555568','#353342','#100e19','#a881e9','#c0a5ed','#322d40'],
- ['Corrupted Depths',3,150,'#51435d','#372b43','#140c20','#d04de9','#d2a1e9','#392743'],
- ['Infernal Vault',4.5,180,'#5a393a','#43292e','#1d090c','#ff702e','#ffba83','#442626'],
- ['Heart of the Abyss',6,200,'#47313b','#281e2b','#100408','#ff343b','#ff8b88','#301b24'],
- ['Ashen Dominion',8,220,'#443034','#292024','#10080a','#ff8b31','#ffae80','#332025'],
- ['Obsidian Hell',11,240,'#302d38','#1d1b26','#09060e','#e34cff','#bd91e2','#221827'],
- ['Crimson Purgatory',15,260,'#492730','#27171e','#110306','#ff2546','#ff8690','#35151e'],
- ['The Devouring Void',20,280,'#332536','#1c1324','#09030d','#c321ff','#d57df4','#201025'],
- ['Eternal Damnation',27,300,'#3d2428','#211316','#0e0204','#ff371b','#ff947c','#2b1117']
-].map(([name,hp,count,floor,stone,voidColor,glow,light,ground])=>({name,hp,count,floor,stone,void:voidColor,glow,light,ground}));
+ ['Hollow Catacombs',2,110,'#555568','#353342','#100e19','#a881e9','#c0a5ed','#322d40'],
+ ['Corrupted Depths',2.7,120,'#51435d','#372b43','#140c20','#d04de9','#d2a1e9','#392743'],
+ ['Infernal Vault',3.4,130,'#5a393a','#43292e','#1d090c','#ff702e','#ffba83','#442626'],
+ ['Heart of the Abyss',4.2,140,'#47313b','#281e2b','#100408','#ff343b','#ff8b88','#301b24'],
+ ['Ashen Dominion',5,150,'#443034','#292024','#10080a','#ff8b31','#ffae80','#332025'],
+ ['Obsidian Hell',6,160,'#302d38','#1d1b26','#09060e','#e34cff','#bd91e2','#221827'],
+ ['Crimson Purgatory',7,170,'#492730','#27171e','#110306','#ff2546','#ff8690','#35151e'],
+ ['The Devouring Void',8,180,'#332536','#1c1324','#09030d','#c321ff','#d57df4','#201025'],
+ ['Eternal Damnation',9,190,'#3d2428','#211316','#0e0204','#ff371b','#ff947c','#2b1117']
+].map(([name,hp,count,floor,stone,voidColor,glow,light,ground],i)=>({name,hp,count,startingGold:500+50*i,bounty:1+.05*i,floor,stone,void:voidColor,glow,light,ground}));
 // Tower name and random rune affix pool (no permanent skill tree).
 const abyssFamilies={
  "arrow": [
@@ -128,7 +128,8 @@ function progressObject(x){return x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 function progressChestCounts(x){return Object.fromEntries(['normal','quality','high','legendary'].map(k=>[k,Math.max(0,Math.min(1000000,Math.floor(Number(x?.[k])||0)))]))}
 const abyssTier=Math.max(1,Math.min(abyssProfile.unlocked,Math.floor(Number(mapParams.get('abyssTier'))||1))),abyssFloor=abyssFloors[abyssTier-1];
 const abyssAscension=abyssTier===10?Math.max(0,Math.min(abyssProfile.ascension||0,Math.floor(Number(mapParams.get('ascension'))||0))):0;
-if(abyssActive()){gameOptions.enemyPercent=abyssFloor.count;gameOptions.resourcePercent=100;gameOptions.randomTrials=true}
+function abyssBattleFloor(){return coopTrialActive()?abyssFloors[coopTrialFloor-1]:abyssFloor}
+if(abyssCombatActive()){gameOptions.enemyPercent=abyssBattleFloor().count;gameOptions.resourcePercent=100;gameOptions.randomTrials=true}
 // Refund legacy purchases once, before removing the old skill field from storage.
 function abyssLegacySkillRefund(skills){let refund=0;for(const k of Object.keys(abyssFamilies)){const a=skills?.[k];if(!a)continue;const ranks=Array.from({length:3},(_,i)=>Math.max(0,Math.min(2,Math.floor(Number(a.ranks?.[i])||0))));refund+=ranks.reduce((s,r)=>s+(r===2?30:r===1?10:0),0);if(Number.isInteger(a.ultimate)&&a.ultimate>=0&&a.ultimate<6&&ranks[Math.floor(a.ultimate/2)]===2)refund+=40}return refund}
 function forgeNormalizeLoadouts(v){return Array.isArray(v)?v.slice(0,5).map(x=>x&&typeof x.name==='string'&&Array.isArray(x.ids)?{name:x.name.slice(0,32),ids:x.ids.filter(id=>typeof id==='string').slice(0,6)}:null):[]}

@@ -51,5 +51,5 @@ function campaignCounts(n){
  const available=pool.slice(0,Math.min(pool.length,5+Math.floor(n/2))),counts={};let count=Math.min(45,10+Math.floor(n*.70));
  for(let j=0;j<count;j++){let k=available[(j*7+n*3+Math.floor(j/available.length))%available.length];counts[k]=(counts[k]||0)+1}
  if(n>=6&&n%3===0)counts.duskbat=2+Math.floor(n/10);if(n>=12&&n%4===0)counts.harpy=2+Math.floor(n/15);if(n>=21&&n%5===1)counts.wyvern=2+Math.floor(n/20);
- if(isBossWave(n)){const candidates=bossOrder.filter(k=>advanced.flying||!enemyStats[k].flying);counts[candidates[advanced.randomBoss?Math.floor(advRoll(n,999)*candidates.length):(Math.floor(n/Number(advanced.bossEvery))-1)%candidates.length]]=1;}return counts
+ if(isBossWave(n)){const candidates=(abyssCombatActive()?bossOrder.slice(0,Math.min(bossOrder.length,2+Math.floor(n/5))):bossOrder).filter(k=>advanced.flying||!enemyStats[k].flying);counts[candidates[advanced.randomBoss?Math.floor(advRoll(n,999)*candidates.length):(Math.floor(n/Number(advanced.bossEvery))-1)%candidates.length]]=1;}return counts
 }
