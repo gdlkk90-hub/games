@@ -151,3 +151,26 @@ body.in-abyss #abyssHub{padding-top:10px}
 .abyss-save-actions{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
 .abyss-save-actions .action{min-height:42px}
 @media(max-width:600px){.realm-toolbar{padding-top:9px;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}.realm-switcher{gap:5px;padding:4px}.realm-choice{gap:6px;padding:6px 5px;min-height:51px}.realm-choice img{width:33px;height:33px}.realm-choice b{font-size:15px}.realm-choice small{font-size:10px}.realm-toolbar .account-bar{margin-top:7px}.game-lobby{padding-top:8px!important}body.in-abyss #abyssHub{padding-top:4px}.abyss-header .realm-version{top:4px}}
+
+/* V1.0 compact realm navigation: one quiet bar, no stacked cards. */
+#realmToolbar{--nav-accent:#e5c38b;display:flex;align-items:center;justify-content:space-between;gap:8px;width:calc(100% - 24px);max-width:1002px;padding:3px 0;margin:0 auto;border:0;border-bottom:1px solid #b99a6038;background:none;box-shadow:none;border-radius:0}
+body.in-abyss #realmToolbar{--nav-accent:#d6b2f5;border-bottom-color:#ac83cf44}
+#realmToolbar .realm-switcher{display:flex;align-items:center;gap:2px;flex:1;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#realmToolbar .realm-choice{position:relative;display:flex;align-items:center;justify-content:center;flex:none;gap:6px;min-width:0;min-height:44px;padding:6px 12px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;box-shadow:none;color:#b9b1bc;white-space:nowrap}
+#realmToolbar .realm-choice img{width:26px;height:26px;opacity:.6;object-fit:contain}
+#realmToolbar .realm-choice b{font:600 14px/1.2 system-ui,sans-serif}
+#realmToolbar .realm-choice[aria-pressed=true]{color:var(--nav-accent);background:none;box-shadow:none;border:0;border-bottom:2px solid var(--nav-accent)}
+#realmToolbar .realm-choice[aria-pressed=true] img{opacity:1}
+#realmToolbar .account-bar{display:flex;flex:none;align-items:center;justify-content:flex-end;gap:0;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+#realmToolbar #accountBarStatus{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#realmToolbar .account-bar-actions{display:flex;flex-wrap:nowrap;width:auto;gap:3px;align-items:center}
+#realmToolbar .account-bar-actions button.action{position:relative;display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;width:44px;height:44px;padding:0;font-size:0;line-height:0;border:0;background:transparent;box-shadow:none;border-radius:5px;color:var(--nav-accent)}
+#realmToolbar .account-bar-actions button.action:hover{background:#ffffff09}
+#realmToolbar .account-bar-actions button.action:focus-visible{outline:2px solid var(--nav-accent);outline-offset:-3px}
+#realmToolbar .account-bar-actions button.action::before{content:"";width:20px;height:20px;display:block;background:currentColor;mask-size:contain;mask-repeat:no-repeat;mask-position:center;-webkit-mask-size:contain;-webkit-mask-repeat:no-repeat;-webkit-mask-position:center}
+#realmToolbar #progressOpen::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19h16M6 15v-4m6 4V5m6 10V8'/%3E%3C/svg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 19h16M6 15v-4m6 4V5m6 10V8'/%3E%3C/svg%3E")}
+#realmToolbar #accountOpen::before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='3.4'/%3E%3Cpath d='M5 20v-2a7 7 0 0 1 14 0v2'/%3E%3C/svg%3E");-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round'%3E%3Ccircle cx='12' cy='8' r='3.4'/%3E%3Cpath d='M5 20v-2a7 7 0 0 1 14 0v2'/%3E%3C/svg%3E")}
+#realmToolbar #accountOpen.signed-in::after{content:"";position:absolute;right:8px;top:8px;width:6px;height:6px;background:#8ac896;border:1px solid #151119;border-radius:50%}
+body.in-abyss #abyssHub{padding-top:8px}
+@media(max-width:600px){#realmToolbar{width:calc(100% - 16px);gap:3px;padding-top:2px}#realmToolbar .realm-choice{gap:5px;padding:5px 8px}#realmToolbar .realm-choice img{width:23px;height:23px}#realmToolbar .realm-choice b{font-size:13px}#realmToolbar .account-bar-actions{gap:0}#realmToolbar .account-bar-actions button.action{width:40px;min-width:40px}body.in-abyss #abyssHub{padding-top:8px}.abyss-header h1{margin:4px 0 7px}.abyss-header p{margin:5px 0 10px}}
+@media(max-width:340px){#realmToolbar .realm-choice{padding:5px 4px;gap:3px}#realmToolbar .realm-choice img{width:20px;height:20px}#realmToolbar .realm-choice b{font-size:12px}}
