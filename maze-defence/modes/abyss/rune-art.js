@@ -70,9 +70,9 @@ function abyssRuneAsset(family,rarity){return 'assets/runes/'+family+'-'+rarity.
 function abyssRuneArt(parent,family,rarity,size=''){
  const e=document.createElement('span');e.className='abyss-rune-art '+size;
  const img=document.createElement('img');img.className='abyss-rune-svg';img.alt='';img.decoding='async';img.draggable=false;e.append(img);parent.append(e);
- const fallback=()=>{img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity)};img.src=abyssRuneAsset(family,rarity)};
+ const fallback=()=>{e.classList.remove('rune-png');img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity)};img.src=abyssRuneAsset(family,rarity)};
  const png=family+'-'+rarity.toLowerCase()+'.png';
- abyssRunePNGManifest().then(files=>{if(files?.has(png)){img.onerror=fallback;img.src='assets/runes/'+png+'?v=7.18'}else fallback()});
+ abyssRunePNGManifest().then(files=>{if(files?.has(png)){e.classList.add('rune-png');img.onerror=fallback;img.src='assets/runes/'+png+'?v=7.18'}else fallback()});
  return e;
 }
 function abyssRuneTitle(family,rarity){const i=abyssRarities.indexOf(rarity);return i>=3?abyssRunePowers[family][i-3][0]:['Faint','Tempered','Runed'][i]+' '+abyssFamilies[family][0].replace(' Tower','')+' Rune'}
