@@ -15,7 +15,7 @@ const expansionEnemies={
  skeleton:['Skeleton','infantry',25,.88,.06,.06,'#d4d1bd','Summoned by necromancers.',0,1,.85],
  cleric:['High Cleric','infantry',220,.57,.12,.25,'#eee0a2','Heals allies for 5% max HP within 4 tiles every 3s.',90,4,1],
  necromancer:['Necromancer','infantry',280,.54,.12,.35,'#6bb992','Summons 4 skeletons every 6s; revives up to 2 slain enemies per cast.',125,5,1.02],
- guardian:['Iron Guardian','armored',430,.47,.55,.20,'#a2b6c4','Refreshes shields equal to 25% max HP within 4 tiles every 4s.',150,5,1.16],
+ guardian:['Iron Guardian','armored',430,.47,.55,.20,'#a2b6c4','Refreshes shields equal to 25% max HP within 4 tiles every 4s (Wave 15: 20% every 5s).',150,5,1.16],
  queen:['Storm Queen','venom',390,.55,.15,.38,'#6dbdff','Stuns towers within 5 tiles for 2s every 8s; summons Electro Bugs.',175,5,1.48],
  titan:['Frost Titan','frost',490,.43,.25,.30,'#a6e2f7','Halves attack speed within 4 tiles; immune to slow.',200,6,1.4],
  brood:['Broodmother','venom',520,.5,.22,.18,'#75b556','Summons venom beasts every 5s; releases a final swarm.',225,6,1.53],
