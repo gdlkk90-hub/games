@@ -28,7 +28,7 @@ function refreshMobInspector(now,force=false){
  $('mobHPFill').style.width=hp*100+'%';$('mobHPText').textContent=mobFormat(Math.ceil(e.hp))+' / '+mobFormat(Math.ceil(e.max))+' HP';
  const stopped=e.stun>0||e.groundedUntil>t;const movement=stopped?0:e.velocity*(e.speedBuff||1)*(1-Math.max(e.slow?.value||0,e.auraSlow||0));
  const armor=1-damageMultiplier(e,'physical'),magic=1-damageMultiplier(e,'magic');
- const rows=[['Speed',Number.isFinite(movement)?movement.toFixed(2)+' tiles/s':'—'],['Armor',mobPct(armor)],['Magic resist',mobPct(magic)],['Life loss',d.leak||1],['Type',[d.boss?'Boss':'',e.flying?'Flying':'Ground'].filter(Boolean).join(' · ')],['Shield',mobFormat(e.shield||0)]];
+ const rows=[['Speed',Number.isFinite(movement)?movement.toFixed(2)+' tiles/s':'—'],['Armor',mobPct(armor)],['Magic resist',mobPct(magic)],['Life loss',d.leak||1],['Type',[d.boss?'Boss':'',e.flying?'Flying':'Ground',e.elite?'Elite: '+e.elite:''].filter(Boolean).join(' · ')],['Shield',mobFormat(e.shield||0)]];
  for(const [element,v] of Object.entries(d.elementResistance||{}))if(v)rows.push([element+' resist',mobPct(v)]);
  const regen=(d.regen||0)+(challengeRule('regen')?.02:0)+(e.trialKind==='regen'?.02:0);if(regen)rows.push(['Regen',mobPct(regen)+'/s']);
  if(e.raid||e.summoned)rows.push(['Kill bounty','0G']);else rows.push(['Base bounty',mobFormat(d.reward)+'G']);
