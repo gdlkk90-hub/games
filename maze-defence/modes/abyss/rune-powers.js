@@ -27,7 +27,7 @@ function abyssRunePulse(t,d,targets,x,y){
   case 'proc_prison':{const list=targets.slice(0,5);for(const e of list){stun(e,1);draw(e)}return !!list.length}
   case 'proc_winter':{const list=targets.slice(0,15);for(const e of list){stun(e,2);effect(e,'slow',.85*(1-(species[e.kind].slowRes||0)),3);draw(e)}return !!list.length}
   case 'proc_bloom':{if(!poisonDps)return false;const list=near(2.5,8);for(const e of list){poison(e,poisonDps*1.5,5);draw(e)}return !!list.length}
-  case 'proc_plague':{const a=targets.find(e=>e.poison?.value>0);if(!a)return false;const v=a.poison.value,list=area(a.x,a.y,3.5*S,15);for(const e of list){poison(e,Math.max(v,poisonDps)*2,6);effect(e,'corrode',.25,5);draw(e)}return !!list.length}
+  case 'proc_plague':{const a=targets.find(e=>e.poison?.value>0||e.plagueDps>0);if(!a||!poisonDps)return false;const list=area(a.x,a.y,3.5*S,15);for(const e of list){poison(e,poisonDps*2,6);effect(e,'corrode',.25,5);draw(e)}return !!list.length}
   case 'proc_fork':return strikes(targets.slice(0,5),1.25);
   case 'proc_storm':return strikes(near(4,14),2,e=>stun(e,.8));
   case 'proc_flak':return strikes(near(2.5,6),1.5);
