@@ -58,7 +58,7 @@ function accountMetricReport(r){
  const elapsed=Math.max(1,Math.ceil(r.seconds*1000));
  const report={mode:r.mode,map:r.map,difficulty:r.difficulty,rankFloor:r.rankFloor||0,wave:r.wave,won:!!r.won,elapsed_ms:elapsed,bestTower:r.bestTower||'—',topType:r.topType||'—',milestones:{}};
  for(const key of ['damage','bestDamage','kills','bossKills','built','upgraded','earned','gold','topTypeDamage','spent','income','lives','leaks','launched','initialGold','initialLives','killGold','waveGold','refunds'])report[key]=n(r[key]);
- report.combat=n(r.combat*1000);
+ report.combat=n(r.combat*1000);report.types=(r.types||[]).slice(0,40).map(t=>({name:String(t.name||'—').slice(0,100),value:n(t.value)}));
  for(const target of [30,50,100,150,300]){const time=r.milestones?.[target];if(Number.isSafeInteger(time)&&time>0&&time<=elapsed&&target<=r.wave)report.milestones[target]=time}
  return report;
 }
@@ -90,10 +90,10 @@ function accountRankFilters(){
 function accountRankValue(value,metric){if(accountTimeMetrics.has(metric))return recordDuration(value/1000)+'.'+String(value%1000).padStart(3,'0');if(metric==='floor')return 'B'+value;return recordNumber(value)}
 function showAccountRankReport(row){
  const q=row.report;if(!q)return;
- const r={...q,seconds:q.elapsed_ms/1000,combat:q.combat/1000,bestTower:q.bestTower||'—',topType:q.topType||'—',types:[],challenge:'',accountRankEligible:false};
+ const r={...q,seconds:q.elapsed_ms/1000,combat:q.combat/1000,bestTower:q.bestTower||'—',topType:q.topType||'—',types:Array.isArray(q.types)?q.types:[],challenge:'',accountRankEligible:false};
  $('globalLeaderboardDialog').close();
- showBattleResult(r,'Published account battle report · '+row.player_name+' · Unverified. Tower-type breakdown is not included in this leaderboard snapshot.');
- const list=$('resultDamageList');list.replaceChildren();const li=document.createElement('li');recordCell(li,'span','Published summary only');list.append(li);
+ showBattleResult(r,'Published account battle report · '+row.player_name+' · Unverified.');
+ if(!r.types.length){const list=$('resultDamageList');list.replaceChildren();const li=document.createElement('li');recordCell(li,'span','No damage breakdown available');list.append(li);}
  if(Object.keys(q.milestones||{}).length){const root=$('resultStats');for(const [target,time] of Object.entries(q.milestones)){const el=document.createElement('div');recordCell(el,'small','Wave '+target+' time');recordCell(el,'strong',accountRankValue(time,'wave'+target));root.append(el)}}
 }
 async function renderGlobalLeaderboard(){
@@ -103,7 +103,7 @@ async function renderGlobalLeaderboard(){
  if(!uid||!accountClient){status.textContent='Sign in to view and participate in the global leaderboard.';return}
  status.textContent='Loading account rankings…';
  try{const {data,error}=await accountClient.rpc('aetheris_account_metric_board',filters);if(error)throw error;if(request!==globalLeaderRequest||accountUser?.id!==uid)return;
- for(const r of data||[]){const tr=document.createElement('tr');if(r.is_you)tr.className='rank-you';recordCell(tr,'td',r.rank_no);const name=recordCell(tr,'td','');if(r.report){const link=recordCell(name,'button',r.player_name+(r.is_you?' · You':''));link.type='button';link.className='rank-report-link';link.title='View published battle report';link.onclick=()=>showAccountRankReport(r)}else name.textContent=r.player_name+(r.is_you?' · You':'');if(metric==='bestDamage'&&r.report)recordCell(name,'small',r.report.bestTower);if(metric==='topTypeDamage'&&r.report)recordCell(name,'small',r.report.topType);recordCell(tr,'td',accountRankValue(r.value,metric));const context=recordCell(tr,'td',globalRealm==='abyss'?'B'+r.floor+' · '+(recordMaps[r.map]||r.map):(recordMaps[r.map]||r.map)+' · '+(recordDiff[r.difficulty]||r.difficulty));recordCell(context,'small','Wave '+r.waves);rows.append(tr)}
+ for(const r of data||[]){const tr=document.createElement('tr');if(r.is_you)tr.className='rank-you';recordCell(tr,'td',r.rank_no);const name=recordCell(tr,'td','');if(r.report){const link=recordCell(name,'button',r.player_name+(r.is_you?' · You':''));link.type='button';link.className='rank-report-link';link.title='View published battle report';link.onclick=()=>showAccountRankReport(r)}else name.textContent=r.player_name+(r.is_you?' · You':'');if(metric==='bestDamage'&&r.report)recordCell(name,'small',r.report.bestTower);if(metric==='topTypeDamage'&&r.report)recordCell(name,'small',r.report.topType);recordCell(tr,'td',accountRankValue(r.value,metric));const context=recordCell(tr,'td',globalRealm==='abyss'?'B'+r.floor+' · '+(recordMaps[r.map]||r.map):(recordMaps[r.map]||r.map)+' · '+(recordDiff[r.difficulty]||r.difficulty));recordCell(context,'small','Wave '+r.waves+(r.report?.mode?' · '+r.report.mode:''));rows.append(tr)}
  status.textContent=data?.length?data.length+' players · '+(['victory','wave30','wave50','wave100','wave150','wave300'].includes(metric)?'fastest first':'highest first'):'No published scores yet. Finish a battle or descent and publish your result.';
  }catch(e){if(request===globalLeaderRequest)status.textContent='Rankings unavailable: '+(e.message||'Network error')}
 }
