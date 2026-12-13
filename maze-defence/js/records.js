@@ -26,8 +26,8 @@ function recordFinish(){
  const r=battleRecord;if(!recordSolo()||r.finished||wave<1||gameMode==='sandbox')return;r.finished=true;runForgetCompleted();
  const group=recordGroup(),types=Object.entries(damageTotals).sort((a,b)=>b[1]-a[1]);const won=lives>0&&over&&wave>=campaignLimit()&&challengeGoalMet();
  const result={...group,date:new Date().toISOString(),map:mapId,difficulty,mode:gameMode,won,wave:r.cleared,launched:wave,seconds:(performance.now()-r.started)/1000,combat:r.combat,damage:types.reduce((n,x)=>n+x[1],0),earned:r.killGold+r.waveGold+r.income,killGold:r.killGold,waveGold:r.waveGold,income:r.income,gold,lives,initialLives:r.initialLives,initialGold:r.initialGold,kills:r.kills,bossKills:r.bossKills,leaks:r.leaks,spent:r.spent,refunds:r.refunds,built:r.built,upgraded:r.upgraded,bestTower:r.bestTower,bestDamage:r.bestDamage,topType:types[0]?defs[types[0][0]]?.name||types[0][0]:'—',topTypeDamage:types[0]?.[1]||0,types:types.map(([k,v])=>({name:defs[k]?.name||k,value:v}))};
- if(abyssActive()){lastBattleResult=result;const note=abyssReward(result);$('battleResultsOpen').hidden=false;showBattleResult(result,note);return}
- lastBattleResult=result;let saved=true;try{localStorage.setItem(recordKey,JSON.stringify([result,...recordsRead()].slice(0,500)))}catch{saved=false}
+ if(abyssActive()){lastBattleResult=result;const note=abyssReward(result);profileRecordLocal(result);$('battleResultsOpen').hidden=false;showBattleResult(result,note);return}
+ lastBattleResult=result;profileRecordLocal(result);let saved=true;try{localStorage.setItem(recordKey,JSON.stringify([result,...recordsRead()].slice(0,500)))}catch{saved=false}
  $('battleResultsOpen').hidden=false;showBattleResult(result,saved?'Saved as a personal, unverified record on this browser.':'Result could not be saved in this browser.');
 }
 function recordStep(dt){if(!recordSolo()||battleRecord.finished)return;if(active)battleRecord.combat+=dt;if(over)recordFinish()}
