@@ -3,7 +3,7 @@ const lobbyVisible=!mapParams.has('mp')&&!mapParams.has('battle')&&(!mapParams.h
 function initLobby(){
  const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible;game.hidden=lobbyVisible;
  document.body.classList.toggle('in-lobby',lobbyVisible);
- $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.delete('realm');u.searchParams.set('realm',mpSession()?'aeternum':'aetheris');u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
+ $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','coopFloor','coopAsc','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.delete('realm');u.searchParams.set('realm',mpSession()?'aeternum':'aetheris');u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
  if(!lobbyVisible)return;
  // Keep the main menu focused: one expanded section at a time, without moving its controls.
  const menuDrawers=[...l.querySelectorAll('.main-menu-grid>details')];for(const drawer of menuDrawers)drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of menuDrawers)if(other!==drawer)other.open=false});
@@ -14,7 +14,7 @@ function initLobby(){
  const refreshAdvanced=initAdvancedLobby(draft,render);
  // One shared form, two independent entry points. Moving existing nodes preserves handlers.
  const customDrawer=$('customLobby'),skirmishDrawer=$('skirmishLobby'),setupForm=$('battleSetupForm');
- let lastSkirmishKind='coop';const coopModes={campaign:'Allied Defence · Campaign',endless:'Eternal Defence · Endless',descent:'Abyssal Descent',ascension:'Ascendant Trials'};for(let i=1;i<=abyssFloors.length;i++){const o=document.createElement('option');o.value=i;o.textContent='B'+i+' · '+abyssFloors[i-1].name;$('coopFloor').append(o)}
+ let lastSkirmishKind='coop';const coopModes={campaign:'Allied Defence · Campaign',endless:'Eternal Defence · Endless',descent:'Co-op Descent',ascension:'Co-op Ascension'};for(let i=1;i<=abyssFloors.length;i++){const o=document.createElement('option');o.value=i;o.textContent='B'+i+' · '+abyssFloors[i-1].name;$('coopFloor').append(o)}
  function openSetup(drawer){
   if(!drawer.open)return;
   const online=drawer===skirmishDrawer,other=online?customDrawer:skirmishDrawer;
@@ -32,7 +32,7 @@ function initLobby(){
   const online=draft.kind!=='solo';
   $('lobbyKinds').hidden=true;
   $('lobbyPlayLabel').hidden=true;
-  $('lobbyOnlineNote').hidden=!online;$('coopModeSetup').hidden=draft.kind!=='coop';if(draft.kind==='coop')renderCoopMode();
+  $('lobbyOnlineNote').hidden=!online;$('coopModeSetup').hidden=draft.kind!=='coop';if(draft.kind==='coop')renderCoopMode();else $('lobbyStart').disabled=false;
   $('lobbyKinds').querySelector('[data-kind="solo"]').hidden=true;
   $('lobbyLoadSettings').hidden=online;$('lobbyAdvanced').hidden=!['solo','coop'].includes(draft.kind);$('lobbyBasicHP').hidden=!['solo','coop'].includes(draft.kind);$('coopSettings').hidden=draft.kind!=='coop';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
