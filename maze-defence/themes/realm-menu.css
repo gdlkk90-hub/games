@@ -74,3 +74,6 @@ body.in-realm-home .realm-main-footer{color:#a69eac}
 #realmMainMenu .realm-entry:is(:focus-visible,:active,.realm-preview-active) .realm-entry-mode{color:var(--realm)}
 @media(hover:hover) and (pointer:fine){#realmMainMenu .realm-entry:hover{color:var(--realm)}#realmMainMenu .realm-entry:hover .realm-sigil{opacity:1}#realmMainMenu .realm-entry:hover img{filter:grayscale(0) brightness(1.1) drop-shadow(0 0 10px var(--glow));opacity:1}#realmMainMenu .realm-entry:hover .realm-entry-mode{color:var(--realm)}}
 @media(max-width:600px){.realm-main-menu{padding-top:38px}.realm-main-heading{margin-bottom:33px}.realm-preview{margin-top:25px;min-height:120px}.realm-main-footer{margin-top:12px}}
+
+/* Bring outer realm seals inward by 18% on wide screens; keep the full-width hall stage. */
+@media(min-width:1101px){body.in-realm-home .realm-entry-grid{width:82%;max-width:1700px;margin-inline:auto}}
