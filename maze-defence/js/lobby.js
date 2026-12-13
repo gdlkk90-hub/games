@@ -3,7 +3,7 @@ const lobbyVisible=!mapParams.has('mp')&&!mapParams.has('battle')&&(!mapParams.h
 function initLobby(){
  const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible;game.hidden=lobbyVisible;
  document.body.classList.toggle('in-lobby',lobbyVisible);
- $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.delete('realm');if(mpSession())u.searchParams.set('realm','aeternum');u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
+ $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.delete('realm');u.searchParams.set('realm',mpSession()?'aeternum':'aetheris');u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
  if(!lobbyVisible)return;
  // Keep the main menu focused: one expanded section at a time, without moving its controls.
  const menuDrawers=[...l.querySelectorAll('.main-menu-grid>details')];for(const drawer of menuDrawers)drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of menuDrawers)if(other!==drawer)other.open=false});

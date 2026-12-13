@@ -15,7 +15,7 @@ function runSaveAndExit(){
  if(!runSaveReady())return;const saves=savedRuns(),slot=runSaveSlot();
  if(saves[slot]&&saves[slot].id!==runCheckpointId&&!confirm('Replace the previous '+runSaveLabel(slot)+' save?'))return;
  saves[slot]=runSaveSnapshot();if(!writeSavedRuns(saves)){say('Unable to save: browser storage is full or disabled.',true);return}
- casualQueue(null);const u=new URL(location.pathname,location.href);if(abyssActive()){if(abyssAscension)u.searchParams.set('realm','ascension');else u.searchParams.set('abyss','1')}location.assign(u.href)
+ casualQueue(null);const u=new URL(location.pathname,location.href);if(abyssActive()){if(abyssAscension)u.searchParams.set('realm','ascension');else u.searchParams.set('abyss','1')}else u.searchParams.set('realm','aetheris');location.assign(u.href)
 }
 function runResume(slot){
  const s=savedRuns()[slot];if(!s||s.version!==runSaveVersion)return;

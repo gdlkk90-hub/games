@@ -1,0 +1,17 @@
+/* Entry hall with three destinations. */
+#realmMainMenu[hidden],#realmBackRow[hidden]{display:none!important}
+.realm-main-menu{width:min(1000px,100%);margin:0 auto;padding:clamp(24px,5vw,64px) 16px 30px;box-sizing:border-box}
+.realm-main-heading{text-align:center;margin:0 auto 28px;max-width:650px}
+.realm-main-kicker{color:#b99d71;font-size:11px;font-weight:700;letter-spacing:.2em}
+.realm-main-heading h1{font:700 clamp(30px,5vw,52px)/1.15 Georgia,serif;color:#f0dfbb;margin:14px 0 9px;text-shadow:0 3px 22px #000}
+.realm-main-heading p{color:#c0b6b0;font-size:14px;margin:0}
+.realm-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.realm-entry{--realm:#d5b574;--glow:#73522d;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:9px;min-width:0;padding:24px 12px 16px;background:radial-gradient(ellipse at 50% 10%,var(--glow),#17141c 65%);border:1px solid var(--realm);border-radius:12px;color:var(--realm);text-align:center;cursor:pointer;box-shadow:0 8px 24px #0005;min-height:295px;transition:transform .15s,box-shadow .15s}
+.realm-entry-abyssal{--realm:#bd8ce8;--glow:#4f2e6c}.realm-entry-aeternum{--realm:#8dbce8;--glow:#284763}
+.realm-entry:hover{transform:translateY(-3px);box-shadow:0 10px 24px #0009}.realm-entry:focus-visible{outline:2px solid var(--realm);outline-offset:3px}
+.realm-entry-art{display:grid;place-items:center;width:128px;height:128px}.realm-entry-art img{width:112px;height:112px;object-fit:contain;filter:drop-shadow(0 0 16px var(--glow))}
+.realm-entry-name{font:700 clamp(21px,3vw,32px)/1.15 Georgia,serif}.realm-entry-sub{font-size:12px;font-weight:650;letter-spacing:.03em}.realm-entry-desc{color:#d0c8c4;font-size:12px;line-height:1.5;min-height:36px}
+.realm-entry-action{width:100%;padding-top:10px;border-top:1px solid #ffffff22;font-size:12px;font-weight:700}.realm-main-footer{text-align:center;color:#9c9188;font-size:11px;margin-top:25px}
+.realm-back-row{display:flex;align-items:center;gap:12px;padding:4px 0 9px;color:#d4bea0;font-size:12px}.realm-back-row .action{min-height:38px}
+#abyssHub [data-abyss-panel="ascension"] label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}#abyssHub [data-abyss-panel="ascension"] input,#abyssHub [data-abyss-panel="ascension"] select{min-width:100px;max-width:52%;background:#18121f;color:#eee0ff;border:1px solid #76558c;border-radius:5px;padding:8px}#ascensionBaseRow[hidden]{display:none!important}
+@media(max-width:600px){.realm-main-menu{padding:22px 10px}.realm-main-heading{margin-bottom:18px}.realm-entry-grid{grid-template-columns:1fr;gap:10px}.realm-entry{display:grid;grid-template-columns:76px 1fr;grid-template-rows:auto auto auto auto;min-height:0;text-align:left;padding:12px;gap:3px 12px;align-items:center}.realm-entry-art{grid-row:1/5;width:76px;height:76px}.realm-entry-art img{width:70px;height:70px}.realm-entry-desc{min-height:0}.realm-entry-action{padding-top:4px;border:0}.realm-entry:hover{transform:none}}
