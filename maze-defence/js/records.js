@@ -4,13 +4,13 @@ let battleRecord=null,lastBattleResult=null;
 const recordMaps={frontier:'Frontier',crossroads:'Crossroads',triad:'Triad',citadel:'Citadel',labyrinth:'Labyrinth',siege:'Siege'};
 const recordDiff={easy:'Easy',normal:'Medium',hard:'Hard',nightmare:'Veteran'};
 function recordsRead(){try{const a=JSON.parse(localStorage.getItem(recordKey)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x==='object'):[]}catch{return []}}
-function recordReset(){battleRecord={snapshotId:globalThis.crypto?.randomUUID?.(),started:performance.now(),combat:0,kills:0,bossKills:0,leaks:0,killGold:0,waveGold:0,income:0,spent:0,refunds:0,built:0,upgraded:0,bestDamage:0,bestTower:'—',cleared:0,finished:false,initialGold:0,initialLives:0};lastBattleResult=null;if($('battleResultsOpen'))$('battleResultsOpen').hidden=true;if($('battleResults')?.open)$('battleResults').close()}
+function recordReset(){battleRecord={snapshotId:globalThis.crypto?.randomUUID?.(),started:performance.now(),combat:0,kills:0,bossKills:0,leaks:0,killGold:0,waveGold:0,income:0,spent:0,refunds:0,built:0,upgraded:0,bestDamage:0,bestTower:'—',cleared:0,milestones:{},finished:false,initialGold:0,initialLives:0};lastBattleResult=null;if($('battleResultsOpen'))$('battleResultsOpen').hidden=true;if($('battleResults')?.open)$('battleResults').close()}
 function recordInitial(){if(battleRecord){battleRecord.initialGold=gold;battleRecord.initialLives=lives}}
 function recordSolo(){return !!battleRecord&&!mapParams.has('mp')&&!lobbyVisible}
 function recordDamage(source){if(!recordSolo()||!source||!(source.damageDone>battleRecord.bestDamage))return;battleRecord.bestDamage=source.damageDone;battleRecord.bestTower=stats(source).name||defs[source.type].name}
 function recordKill(e,reward){if(!recordSolo())return;battleRecord.kills++;if(species[e.kind].boss)battleRecord.bossKills++;battleRecord.killGold+=reward}
 function recordLeak(){if(recordSolo())battleRecord.leaks++}
-function recordRewards(total,income){if(!recordSolo())return;battleRecord.waveGold+=total-income;battleRecord.income+=income;battleRecord.cleared=wave}
+function recordRewards(total,income){if(!recordSolo())return;battleRecord.waveGold+=total-income;battleRecord.income+=income;const previous=battleRecord.cleared||0;const times=battleRecord.milestones||(battleRecord.milestones={});for(const target of [30,50,100,150,300])if(previous<target&&wave>=target&&!Object.hasOwn(times,target))times[target]=Math.max(1,Math.ceil(performance.now()-battleRecord.started));battleRecord.cleared=wave}
 function recordConstruction(kind,amount){if(!recordSolo())return;const r=battleRecord;if(kind==='build'){r.built++;r.spent+=amount}if(kind==='upgrade'){r.upgraded++;r.spent+=amount}if(kind==='sell')r.refunds+=amount}
 function recordUndo(a){if(!recordSolo())return;const r=battleRecord;if(a.label.startsWith('Build ')){r.built--;r.spent+=a.goldDelta}else if(a.label.startsWith('Upgrade ')){r.upgraded--;r.spent+=a.goldDelta}else if(a.label.startsWith('Sell '))r.refunds-=a.goldDelta}
 function recordGroup(){
@@ -25,7 +25,7 @@ function recordNumber(n){return Math.floor(Number(n)||0).toLocaleString()}
 function recordFinish(){
  const r=battleRecord;if(!recordSolo()||r.finished||wave<1||gameMode==='sandbox')return;r.finished=true;runForgetCompleted();
  const group=recordGroup(),types=Object.entries(damageTotals).sort((a,b)=>b[1]-a[1]);const won=lives>0&&over&&wave>=campaignLimit()&&challengeGoalMet();
- const result={...group,rankFloor:abyssActive()?abyssTier:0,accountRankEligible:accountRankEligible(group),date:new Date().toISOString(),map:mapId,difficulty,mode:gameMode,won,wave:r.cleared,launched:wave,seconds:(performance.now()-r.started)/1000,combat:r.combat,damage:types.reduce((n,x)=>n+x[1],0),earned:r.killGold+r.waveGold+r.income,killGold:r.killGold,waveGold:r.waveGold,income:r.income,gold,lives,initialLives:r.initialLives,initialGold:r.initialGold,kills:r.kills,bossKills:r.bossKills,leaks:r.leaks,spent:r.spent,refunds:r.refunds,built:r.built,upgraded:r.upgraded,bestTower:r.bestTower,bestDamage:r.bestDamage,topType:types[0]?defs[types[0][0]]?.name||types[0][0]:'—',topTypeDamage:types[0]?.[1]||0,types:types.map(([k,v])=>({name:defs[k]?.name||k,value:v}))};
+ const result={...group,rankFloor:abyssActive()?abyssTier:0,milestones:{...r.milestones},accountRankEligible:accountRankEligible(group),date:new Date().toISOString(),map:mapId,difficulty,mode:gameMode,won,wave:r.cleared,launched:wave,seconds:(performance.now()-r.started)/1000,combat:r.combat,damage:types.reduce((n,x)=>n+x[1],0),earned:r.killGold+r.waveGold+r.income,killGold:r.killGold,waveGold:r.waveGold,income:r.income,gold,lives,initialLives:r.initialLives,initialGold:r.initialGold,kills:r.kills,bossKills:r.bossKills,leaks:r.leaks,spent:r.spent,refunds:r.refunds,built:r.built,upgraded:r.upgraded,bestTower:r.bestTower,bestDamage:r.bestDamage,topType:types[0]?defs[types[0][0]]?.name||types[0][0]:'—',topTypeDamage:types[0]?.[1]||0,types:types.map(([k,v])=>({name:defs[k]?.name||k,value:v}))};
  if(abyssActive()){lastBattleResult=result;const note=abyssReward(result);profileRecordLocal(result);$('battleResultsOpen').hidden=false;showBattleResult(result,note);if(casualQueue(result))$('resultNote').textContent+=' · Casual cloud sync queued.';accountRankAuto(result);return}
  lastBattleResult=result;profileRecordLocal(result);let saved=true;try{localStorage.setItem(recordKey,JSON.stringify([result,...recordsRead()].slice(0,500)))}catch{saved=false}
  $('battleResultsOpen').hidden=false;showBattleResult(result,saved?'Saved as a personal, unverified record on this browser.':'Result could not be saved in this browser.');if(casualQueue(result))$('resultNote').textContent+=' · Casual cloud sync queued.';accountRankAuto(result);
@@ -33,7 +33,7 @@ function recordFinish(){
 function recordStep(dt){if(!recordSolo()||battleRecord.finished)return;if(active)battleRecord.combat+=dt;if(over)recordFinish()}
 function recordCell(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 function showBattleResult(r,note='Saved battle record.'){
- $('resultTitle').textContent=r.won?'Victory!':'Battle ended';$('resultSubtitle').textContent=abyssActive()?'B'+abyssTier+' · '+abyssFloor.name+' · '+r.wave+' waves cleared':(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
+ $('resultTitle').textContent=r.won?'Victory!':'Battle ended';$('resultSubtitle').textContent=r.mode==='abyss'?'B'+(r.rankFloor||abyssTier)+' · '+r.wave+' waves cleared':(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
  const medal=challengeMedal(r);$('resultMedal').hidden=!medal;$('resultMedal').textContent=medal?medal+' medal earned':'';$('resultMedal').dataset.medal=medal.toLowerCase();const root=$('resultStats');root.replaceChildren();for(const [label,v] of [['Time taken',recordDuration(r.seconds)],['Combat time',recordDuration(r.combat)],['Waves cleared',r.wave],['Lives left',r.lives],['Enemies defeated',recordNumber(r.kills)],['Bosses defeated',r.bossKills],['Enemies leaked',r.leaks],['Total damage',recordNumber(r.damage)],['Gold earned',recordNumber(r.earned)+' G'],['Gold remaining',recordNumber(r.gold)+' G'],['Gold spent (build/upgrade)',recordNumber(r.spent)+' G'],['Kill rewards',recordNumber(r.killGold)+' G'],['Wave rewards',recordNumber(r.waveGold)+' G'],['Passive income',recordNumber(r.income)+' G'],['Sell refunds',recordNumber(r.refunds)+' G'],['Structures built',r.built],['Upgrades',r.upgraded]]){const el=document.createElement('div');recordCell(el,'small',label);recordCell(el,'strong',v);root.append(el)}
  $('resultBest').textContent=r.bestTower+' · '+recordNumber(r.bestDamage)+' damage';$('resultType').textContent=r.topType+' · '+recordNumber(r.topTypeDamage)+' combined damage';const list=$('resultDamageList');list.replaceChildren();for(const row of (r.types||[]).slice(0,8)){const el=document.createElement('li');recordCell(el,'span',row.name);recordCell(el,'b',recordNumber(row.value));list.append(el)}$('resultNote').textContent=note;const publish=$('resultPublishScore');publish.hidden=!(r===lastBattleResult&&r.accountRankEligible&&r.wave>0);publish.disabled=false;$('resultPublishStatus').textContent='';if(!$('battleResults').open)$('battleResults').showModal();
 }
@@ -42,7 +42,7 @@ function renderLeaderboard(){
  if(metric==='seconds')a=a.filter(r=>r.won);a.sort((x,y)=>metric==='seconds'?x.seconds-y.seconds:(Number(y[metric])||0)-(Number(x[metric])||0)||y.wave-x.wave||x.seconds-y.seconds);
  const rows=$('leaderRows');rows.replaceChildren();for(const [i,r] of a.slice(0,30).entries()){const tr=document.createElement('tr');recordCell(tr,'td',i+1);const cell=recordCell(tr,'td',challengeResolve(r.challenge)?.name||recordMaps[r.map]||r.map);recordCell(cell,'small',(recordDiff[r.difficulty]||r.difficulty)+' · '+r.group+' · '+(r.won?'Victory':'Ended')+' · '+r.wave+' waves');recordCell(tr,'td',metric==='seconds'?recordDuration(r.seconds):recordNumber(r[metric]));const td=document.createElement('td'),btn=document.createElement('button');btn.className='action';btn.type='button';btn.textContent='View';btn.onclick=()=>showBattleResult(r);td.append(btn);tr.append(td);rows.append(tr)}$('leaderEmpty').hidden=a.length>0;$('leaderCount').textContent=a.length+' recorded battles'+(metric==='seconds'?' · victories only':'');
 }
-// Public global board: read-only verified server output. No browser submission endpoint.
+// Signed-in account boards: client-reported, not server-verified.
 let globalLeaderRequest=0,globalRealm='normal',rankPublishing=false;
 function accountRankEligible(group){
  if(abyssActive())return true;
@@ -53,28 +53,58 @@ function accountRankEligible(group){
 }
 function accountRankAutoEnabled(uid=accountUser?.id){try{return !!uid&&localStorage.getItem('aetheris-public-score-opt-in:'+uid)==='1'}catch{return false}}
 function accountRankAuto(r){if(accountRankAutoEnabled()&&r.accountRankEligible&&r.wave>0)void publishAccountBest(r,true)}
+function accountMetricReport(r){
+ const n=x=>Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(x)||0)));
+ const elapsed=Math.max(1,Math.ceil(r.seconds*1000));
+ const report={mode:r.mode,map:r.map,difficulty:r.difficulty,rankFloor:r.rankFloor||0,wave:r.wave,won:!!r.won,elapsed_ms:elapsed,bestTower:r.bestTower||'—',topType:r.topType||'—',milestones:{}};
+ for(const key of ['damage','bestDamage','kills','bossKills','built','upgraded','earned','gold','topTypeDamage','spent','income','lives','leaks','launched','initialGold','initialLives','killGold','waveGold','refunds'])report[key]=n(r[key]);
+ report.combat=n(r.combat*1000);
+ for(const target of [30,50,100,150,300]){const time=r.milestones?.[target];if(Number.isSafeInteger(time)&&time>0&&time<=elapsed&&target<=r.wave)report.milestones[target]=time}
+ return report;
+}
 async function publishAccountBest(r,automatic=false){
  const status=$('resultPublishStatus'),button=$('resultPublishScore');
  if(!r||r!==lastBattleResult||!r.accountRankEligible||r.wave<1||rankPublishing)return;
  if(!accountUser||!accountClient){status.textContent='Sign in before publishing a score.';return}
- if(!automatic&&!accountRankAutoEnabled()&&!confirm('Publish your player name and best wave score to the account leaderboard? This result is not server-verified.'))return;
+ if(!automatic&&!accountRankAutoEnabled()&&!confirm('Publish your player name and battle statistics to the account leaderboard? This result is not server-verified.'))return;
  const uid=accountUser.id;rankPublishing=true;button.disabled=true;status.textContent='Publishing account score…';
  try{
-  const {data,error}=await accountClient.rpc('aetheris_publish_account_best',{p_realm:r.mode==='abyss'?'abyss':'normal',p_waves:r.wave,p_floor:r.rankFloor||0,p_map:r.map,p_difficulty:r.difficulty});
+  const {data,error}=await accountClient.rpc('aetheris_publish_account_metrics',{p_report:accountMetricReport(r)});
   if(error)throw error;if(accountUser?.id!==uid||lastBattleResult!==r)return;
-  status.textContent=data?'New global personal best published.':'Your existing global best is higher or equal.';
+  status.textContent=data?data+' category personal bests updated.':'Your existing personal bests are higher or equal.';
  }catch(e){if(accountUser?.id===uid&&lastBattleResult===r)status.textContent='Could not publish score. Retry: '+(e.message||'Network error')}
  finally{rankPublishing=false;if(lastBattleResult===r)button.disabled=false}
+}
+const accountTimeMetrics=new Set(['victory','wave30','wave50','wave100','wave150','wave300','combat']);
+function accountRankFilters(){
+ const metric=$('leaderRankMetric'),abyss=globalRealm==='abyss';
+ for(const option of metric.options){const disabled=abyss?option.value==='victory':['floor','wave30'].includes(option.value);option.hidden=disabled;option.disabled=disabled}
+ if(metric.selectedOptions[0]?.disabled)metric.value='wave';
+ $('leaderFloorLabel').hidden=!abyss;
+ const map=$('leaderRankMap');for(const option of map.options){option.disabled=abyss&&['labyrinth','siege'].includes(option.value);option.hidden=option.disabled}
+ if(map.selectedOptions[0]?.disabled)map.value='all';
+ const difficulty=$('leaderRankDifficulty');for(const option of difficulty.options){option.disabled=abyss&&!['all','normal'].includes(option.value);option.hidden=option.disabled}
+ if(difficulty.selectedOptions[0]?.disabled)difficulty.value='all';
+ return {p_realm:globalRealm,p_metric:metric.value,p_map:map.value,p_difficulty:difficulty.value,p_floor:abyss?Number($('leaderRankFloor').value):0};
+}
+function accountRankValue(value,metric){if(accountTimeMetrics.has(metric))return recordDuration(value/1000)+'.'+String(value%1000).padStart(3,'0');if(metric==='floor')return 'B'+value;return recordNumber(value)}
+function showAccountRankReport(row){
+ const q=row.report;if(!q)return;
+ const r={...q,seconds:q.elapsed_ms/1000,combat:q.combat/1000,bestTower:q.bestTower||'—',topType:q.topType||'—',types:[],challenge:'',accountRankEligible:false};
+ $('globalLeaderboardDialog').close();
+ showBattleResult(r,'Published account battle report · '+row.player_name+' · Unverified. Tower-type breakdown is not included in this leaderboard snapshot.');
+ const list=$('resultDamageList');list.replaceChildren();const li=document.createElement('li');recordCell(li,'span','Published summary only');list.append(li);
+ if(Object.keys(q.milestones||{}).length){const root=$('resultStats');for(const [target,time] of Object.entries(q.milestones)){const el=document.createElement('div');recordCell(el,'small','Wave '+target+' time');recordCell(el,'strong',accountRankValue(time,'wave'+target));root.append(el)}}
 }
 async function renderGlobalLeaderboard(){
  const request=++globalLeaderRequest,uid=accountUser?.id,rows=$('leaderGlobalRows'),status=$('leaderGlobalStatus');
  rows.replaceChildren();$('leaderNormalRealm').setAttribute('aria-pressed',String(globalRealm==='normal'));$('leaderAbyssRealm').setAttribute('aria-pressed',String(globalRealm==='abyss'));
- $('globalLeaderboardDialog').dataset.realm=globalRealm;$('leaderAccountTools').hidden=!uid;$('leaderGlobalLogin').hidden=!!uid;$('leaderAutoPublish').checked=accountRankAutoEnabled(uid);
+ $('globalLeaderboardDialog').dataset.realm=globalRealm;const filters=accountRankFilters(),metric=filters.p_metric;$('leaderRankValueHeading').textContent=accountTimeMetrics.has(metric)?'Time':'Record';$('leaderAccountTools').hidden=!uid;$('leaderGlobalLogin').hidden=!!uid;$('leaderAutoPublish').checked=accountRankAutoEnabled(uid);
  if(!uid||!accountClient){status.textContent='Sign in to view and participate in the global leaderboard.';return}
  status.textContent='Loading account rankings…';
- try{const {data,error}=await accountClient.rpc('aetheris_account_leaderboard',{p_realm:globalRealm});if(error)throw error;if(request!==globalLeaderRequest||accountUser?.id!==uid)return;
- for(const r of data||[]){const tr=document.createElement('tr');if(r.is_you)tr.className='rank-you';recordCell(tr,'td',r.rank_no);recordCell(tr,'td',r.player_name+(r.is_you?' · You':''));recordCell(tr,'td',recordNumber(r.waves));recordCell(tr,'td',globalRealm==='abyss'?'B'+r.floor+' · '+(recordMaps[r.map]||r.map):(recordMaps[r.map]||r.map)+' · '+(recordDiff[r.difficulty]||r.difficulty));rows.append(tr)}
- status.textContent=data?.length?data.length+' players · highest wave first':'No published scores yet. Finish a battle or descent and publish your result.';
+ try{const {data,error}=await accountClient.rpc('aetheris_account_metric_board',filters);if(error)throw error;if(request!==globalLeaderRequest||accountUser?.id!==uid)return;
+ for(const r of data||[]){const tr=document.createElement('tr');if(r.is_you)tr.className='rank-you';recordCell(tr,'td',r.rank_no);const name=recordCell(tr,'td','');if(r.report){const link=recordCell(name,'button',r.player_name+(r.is_you?' · You':''));link.type='button';link.className='rank-report-link';link.title='View published battle report';link.onclick=()=>showAccountRankReport(r)}else name.textContent=r.player_name+(r.is_you?' · You':'');if(metric==='bestDamage'&&r.report)recordCell(name,'small',r.report.bestTower);if(metric==='topTypeDamage'&&r.report)recordCell(name,'small',r.report.topType);recordCell(tr,'td',accountRankValue(r.value,metric));const context=recordCell(tr,'td',globalRealm==='abyss'?'B'+r.floor+' · '+(recordMaps[r.map]||r.map):(recordMaps[r.map]||r.map)+' · '+(recordDiff[r.difficulty]||r.difficulty));recordCell(context,'small','Wave '+r.waves);rows.append(tr)}
+ status.textContent=data?.length?data.length+' players · '+(['victory','wave30','wave50','wave100','wave150','wave300'].includes(metric)?'fastest first':'highest first'):'No published scores yet. Finish a battle or descent and publish your result.';
  }catch(e){if(request===globalLeaderRequest)status.textContent='Rankings unavailable: '+(e.message||'Network error')}
 }
 function openGlobalLeaderboard(realm){globalRealm=realm==='abyss'?'abyss':'normal';const d=$('globalLeaderboardDialog');if(!d.open)d.showModal();void renderGlobalLeaderboard();if(!accountUser&&accountBoot)accountBoot.then(()=>{if(d.open)void renderGlobalLeaderboard()}).catch(()=>{})}
@@ -92,7 +122,7 @@ function initRecords(){
  $('globalLeaderboardDialog').addEventListener('close',()=>{globalLeaderRequest++});
  $('leaderGlobalLogin').onclick=()=>{$('globalLeaderboardDialog').close();window.openAetherisAccount?.('login')};
  $('leaderAutoPublish').onchange=()=>{if(!accountUser)return;try{localStorage.setItem('aetheris-public-score-opt-in:'+accountUser.id,$('leaderAutoPublish').checked?'1':'0')}catch{$('leaderAutoPublish').checked=false;$('leaderGlobalStatus').textContent='Could not save your preference.'}};
- $('leaderGlobalRefresh').onclick=renderGlobalLeaderboard;
+ $('leaderGlobalRefresh').onclick=renderGlobalLeaderboard;for(const id of ['leaderRankMetric','leaderRankMap','leaderRankDifficulty','leaderRankFloor'])$(id).onchange=renderGlobalLeaderboard;
  $('resultPublishScore').onclick=()=>publishAccountBest(lastBattleResult);
  $('resultGlobalLeaderboard').onclick=()=>{$('battleResults').close();openGlobalLeaderboard(lastBattleResult?.mode==='abyss'?'abyss':'normal')};
  $('leaderboardMenu').addEventListener('toggle',()=>{if($('leaderboardMenu').open)renderLeaderboard()});

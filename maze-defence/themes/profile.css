@@ -73,3 +73,11 @@ body.in-abyss #playerProfileDialog,body.abyss-battle #playerProfileDialog{--jour
 #globalLeaderboardDialog .rank-you{background:var(--rank-panel);color:var(--rank-accent)}
 #abyssGlobalLeaderboardOpen{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:10px 0;color:#d0b5ee}
 #resultPublishStatus{font-size:12px;flex-basis:100%}
+
+#globalLeaderboardDialog .global-rank-filters{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0}
+#globalLeaderboardDialog .global-rank-filters label{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:11px;color:#bfb6c0}
+#globalLeaderboardDialog .global-rank-filters label[hidden]{display:none}
+#globalLeaderboardDialog .global-rank-filters .rank-metric{grid-column:1/-1}
+#globalLeaderboardDialog .global-rank-filters select{width:100%;min-width:0;background:var(--rank-panel);color:var(--rank-accent);border:1px solid var(--rank-line);border-radius:6px;min-height:38px;padding:6px;font-size:13px;color-scheme:dark}
+#globalLeaderboardDialog .rank-report-link{background:none;border:0;padding:0;box-shadow:none;color:inherit;text-align:left;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer;max-width:100%;overflow-wrap:anywhere}
+#globalLeaderboardDialog .leader-table td small{display:block;font-size:10px;line-height:1.3;margin-top:3px}
