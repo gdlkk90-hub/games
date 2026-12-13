@@ -89,3 +89,10 @@ dialog .gallery-head,.player-profile-dialog .profile-header{background:#251d25f5
 .abyss-word-card[data-state=ready] .word-crest{color:#f6d68d;--sigil-cloth:#65502b;filter:drop-shadow(0 2px 4px #000b) drop-shadow(0 0 5px #e5bc5c55)}
 .abyss-word-card[data-state=active] .word-crest{color:#fff0bf;--sigil-cloth:#704c90;filter:drop-shadow(0 2px 4px #000b) drop-shadow(0 0 8px #b18aff88)}
 @media(max-width:700px){.word-card-head{min-height:72px;gap:10px}.word-crest{width:49px;height:67px;flex-basis:49px}}
+
+/* Standalone high-contrast relic vectors. Missing runes remain uncollected. */
+.abyss-rune-art img{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none}
+.rune-tile.missing .abyss-rune-art{filter:grayscale(1) drop-shadow(0 2px 3px #0008)}
+.abyss-recipe-item .abyss-rune-art.mini{width:clamp(58px,9vw,82px);height:clamp(58px,9vw,82px)}
+@media(max-width:700px){.abyss-word-card .abyss-recipe-item .abyss-rune-art.mini{width:66px;height:66px}}
+@media(max-width:360px){.abyss-word-card .abyss-recipe-item .abyss-rune-art.mini{width:52px;height:52px}}
