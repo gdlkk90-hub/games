@@ -47,7 +47,7 @@ const abyssIntaglio={"arrow":["M17 15Q4 32 17 49Q27 36 17 15ZM17 15L17 49M10 32H
 let abyssArtSerial=0;
 function abyssRuneSVG(family,rarity){
  const i=Math.max(0,abyssRarities.indexOf(rarity)),c=abyssColors[i],power=i>=3?abyssRunePowers[family]?.[Math.min(1,i-3)]?.[1]:null,frame=abyssRuneFrames[Math.min(i,4)],uid='rune'+(++abyssArtSerial),gold=i>=3?'#f5d99e':c;
- const [main,detail]=abyssIntaglio[power||family]||abyssIntaglio.arrow;
+ const generalGlyphs={"prosperity":["M32 8L54 20V44L32 56 10 44V20Z M32 17V47M42 22H27Q18 22 18 29T32 34Q46 34 46 41T32 47H22","M12 13L18 9M46 55L52 51"],"artificer":["M17 15L42 15 49 23 41 31 32 22 15 47 9 41 26 17 M34 35L52 53M41 30L57 46","M18 49L23 44M45 15L50 19"],"command":["M14 54V10H48L41 24 48 38H14M24 17L35 28 24 36","M10 54H23M19 14H44"],"tactics":["M32 9L49 17V34Q49 47 32 56Q15 47 15 34V17Z M32 18V44M20 31H44M24 23L40 39M40 23L24 39","M10 27H14M50 27H54"]};const [main,detail]=generalGlyphs[family]||abyssIntaglio[power||family]||abyssIntaglio.arrow;
  const cut=(d,w)=>'<path d="'+d+'" transform="translate(.65 .9)" stroke="#e9dcca" stroke-opacity=".7" stroke-width="'+(w+.55)+'"/><path d="'+d+'" transform="translate(-.4 -.55)" stroke="#09070e" stroke-width="'+(w+1.5)+'"/><path d="'+d+'" stroke="url(#'+uid+'ink)" stroke-width="'+w+'"/><path d="'+d+'" transform="translate(-.3 -.35)" stroke="#fff2d6" stroke-opacity=".58" stroke-width=".55"/>';
  const flourish=i===0?'':i===1?'<path d="M15 17L18 14M46 50L49 47M14 46L17 49M47 18L50 15" stroke="'+c+'" stroke-width=".8" opacity=".65"/>':'<path d="M10 27l3-3 3 3-3 3zM48 37l3-3 3 3-3 3zM27 12l3-3 3 3-3 3zM31 52l3-3 3 3-3 3z" stroke="'+gold+'" stroke-width=".65" opacity=".65" fill="none"/>';
  const emblem='<g transform="translate(8 8) scale(.75)" fill="none" stroke-linecap="round" stroke-linejoin="round">'+cut(main,2.15)+cut(detail,1.15)+'</g>'+flourish;
@@ -61,14 +61,14 @@ let abyssPNGManifestPromise;
 function abyssRunePNGManifest(){
  if(!abyssPNGManifestPromise)abyssPNGManifestPromise=Promise.resolve().then(()=>fetch('assets/runes/png-manifest.json?v=7.20',{cache:'no-store'})).then(r=>r.ok?r.json():null).then(m=>{
   if(m?.version!==1||!Array.isArray(m.files))return null;
-  const files=new Set(m.files),expected=Object.keys(abyssFamilies).flatMap(f=>abyssRarities.slice(0,5).map(r=>f+'-'+r.toLowerCase()+'.png'));
+  const files=new Set(m.files),expected=Object.keys(abyssFamilies).flatMap(f=>(abyssGeneral(f)?[]:abyssRarities.slice(0,5)).map(r=>f+'-'+r.toLowerCase()+'.png'));
   return expected.every(n=>files.has(n))?files:null;
  }).catch(()=>null);
  return abyssPNGManifestPromise;
 }
 function abyssRuneAsset(family,rarity){return 'assets/runes/'+family+'-'+rarity.toLowerCase()+'.svg?v=7.16'}
 function abyssRuneArt(parent,family,rarity,size=''){
- const e=document.createElement('span');e.className='abyss-rune-art '+size;if(rarity==='Ascended'){e.innerHTML=abyssRuneSVG(family,rarity);parent.append(e);return e}
+ const e=document.createElement('span');e.className='abyss-rune-art '+size;if(rarity==='Ascended'||abyssGeneral(family)){e.innerHTML=abyssRuneSVG(family,rarity);parent.append(e);return e}
  const img=document.createElement('img');img.className='abyss-rune-svg';img.alt='';img.decoding='async';img.draggable=false;e.append(img);parent.append(e);
  const fallback=()=>{e.classList.remove('rune-png');img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity)};img.src=abyssRuneAsset(family,rarity)};
  const png=family+'-'+rarity.toLowerCase()+'.png';
