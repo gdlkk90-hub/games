@@ -7,35 +7,35 @@ function initAbyss(){const hub=$('abyssHub'),main=$('gameLobby');let tab=null,ru
  const panel=sharedRunePanels[0].panel,words=sharedRunePanels[1].panel,load=$('abyssLoadout');
  const original=[...panel.children],moved=[];
  const root=node('div',null,panel,'rune-dashboard');const header=node('header',null,root,'rune-dash-header'),heading=node('div',null,header);
- node('small','ABYSSAL SANCTUM',heading,'rune-dash-kicker');node('h2','Rune Reliquary',heading);node('small','Forge your descent. Master your runes.',heading,'rune-dash-subtitle');
- const wallet=node('div',null,header,'rune-dash-wallet');wallet.setAttribute('aria-live','polite');
+ node('h2','ABYSSAL RUINS',heading);node('small','RUNE RELIQUARY · THE ENDLESS DESCENT',heading,'rune-dash-kicker');
+ const crest=node('img',null,header,'rune-dash-crest');crest.src='assets/branding/abyss-purple-crest.webp?v=1.0';crest.alt='';header.prepend(crest);const wallet=node('div',null,header,'rune-dash-wallet');wallet.setAttribute('aria-live','polite');const close=button(header,'×',()=>{tab=null;render();hub.querySelector('[data-abyss-tab="runes"]').focus()});close.className='rune-dash-close';close.setAttribute('aria-label','Return to Abyssal Ruins');
  const nav=node('nav',null,root,'rune-dash-tabs');nav.setAttribute('aria-label','Rune dashboard pages');
  const buttons={};for(const [key,label,asset] of [['owned','Owned Runes','abyss-runes'],['words','Runewords','abyss-words'],['craft','Crafting & Salvage',''],['collection','Collection','abyss-records']]){
  const b=button(nav,'',()=>{runePage=key;if(key==='owned'||key==='collection')runeView=key;render()});b.className='rune-dash-tab';b.dataset.page=key;b.setAttribute('aria-pressed','false');if(asset){const img=node('img',null,b);img.src='assets/branding/menu/'+asset+'.svg?v=1.0';img.alt='';img.width=24;img.height=24}else node('span','◇',b,'rune-dash-tab-icon');node('span',label,b);buttons[key]=b}
  const grid=node('div',null,root,'rune-dash-grid'),main=node('div',null,grid,'rune-dash-main'),aside=node('aside',null,grid,'rune-dash-aside');
  const inventory=node('div',null,main,'rune-dash-pane'),craft=node('div',null,main,'rune-dash-pane'),recipe=node('div',null,main,'rune-dash-pane');
  const summary=node('details',null,aside,'rune-dash-summary');summary.open=!matchMedia('(max-width: 740px)').matches;node('summary','Your equipped build',summary);const summaryBody=node('div',null,summary,'rune-dash-summary-body');
- const active=node('div',null,summaryBody,'rune-dash-active'),bonuses=node('div',null,summaryBody,'rune-dash-bonuses');
+ const active=node('div',null,aside,'rune-dash-active'),bonuses=node('div',null,aside,'rune-dash-bonuses');
  const guide=node('details',null,craft,'loot-forge rune-dash-guide');node('summary','Rune rules & attribute reference',guide);
  const move=(el,to)=>{if(!el)return;const mark=document.createComment('rune-dashboard');el.before(mark);moved.push([el,mark]);to.append(el)};
  // Move existing live controls, not copies: preserve IDs, handlers and account data.
  move(original[0],guide);move(original[1],guide);move(original[2],guide);
- move(load,summaryBody);summaryBody.insertBefore(load,active);
+ move(load,summaryBody);summaryBody.prepend(load);
  move($('runeBalanceTable').closest('details'),guide);move($('forgePresets').closest('details'),summaryBody);
  const shop=$('abyssChestShop').closest('details');move(shop,craft);const shopWasOpen=shop.open;shop.open=true;
  for(const el of [panel.querySelector('.rune-collection-head'),panel.querySelector('.rune-progress'),$('abyssRuneFilter').closest('label'),$('abyssInventory'),$('abyssOddsBody').closest('details')])move(el,inventory);
  move(words,recipe);
- runeDashboard={root,moved,buttons,wallet,inventory,craft,recipe,active,bonuses,summary,shop,shopWasOpen};
+ const mark=document.createComment('rune-screen');panel.before(mark);moved.push([panel,mark]);hub.append(panel);runeDashboard={root,moved,buttons,wallet,inventory,craft,recipe,active,bonuses,summary,shop,shopWasOpen};
  }
- function unmountRuneDashboard(){if(!runeDashboard)return;const d=runeDashboard;for(const [el,mark] of d.moved)mark.replaceWith(el);d.shop.open=d.shopWasOpen;d.root.remove();runeDashboard=null}
+ function unmountRuneDashboard(){if(!runeDashboard)return;const d=runeDashboard;hub.classList.remove('rune-screen-open');document.body.classList.remove('rune-screen-open');for(const [el,mark] of d.moved)mark.replaceWith(el);d.shop.open=d.shopWasOpen;d.root.remove();runeDashboard=null}
  function updateRuneDashboard(eq,activeWords){
- if(!runeDashboard)return;const d=runeDashboard;
+ if(!runeDashboard)return;const d=runeDashboard;hub.classList.toggle('rune-screen-open',tab==='runes');document.body.classList.toggle('rune-screen-open',tab==='runes');
  d.wallet.textContent='◆ '+(abyssProfile.shards||0).toLocaleString()+' Shards  ·  '+(abyssProfile.runeDust||0).toLocaleString()+' Rune Dust';
  for(const [key,b] of Object.entries(d.buttons))b.setAttribute('aria-pressed',String(key===runePage));
  d.inventory.hidden=!['owned','collection'].includes(runePage);d.craft.hidden=runePage!=='craft';d.recipe.hidden=runePage!=='words';sharedRunePanels[1].panel.hidden=runePage!=='words'||tab!=='runes';
  const head=d.inventory.querySelector('.rune-collection-head h3');head.textContent=runePage==='collection'?'Rune Collection':'Owned Runes';
  // Keep the existing equipped cards, but show active words in their own summary.
- const load=$('abyssLoadout');for(const p of load.querySelectorAll(':scope > p'))p.remove();
+ const load=$('abyssLoadout');for(const p of load.querySelectorAll(':scope > p'))p.remove();const title=load.querySelector('h3');title.textContent='Equipped Runes ('+eq.length+'/6)';title.title='Unique: '+eq.filter(r=>r.rarity==='Unique').length+'/2 · Legendary: '+eq.filter(r=>r.rarity==='Legendary').length+'/2';for(const [i,slot] of [...load.querySelectorAll('.abyss-slots > .abyss-rune')].entries()){const r=eq[i];slot.classList.toggle('socket-empty',!r);slot.title=r?r.name+' · '+r.rarity+' · Lv.'+abyssRuneLevel(r):'Empty slot '+(i+1);if(r){const art=slot.querySelector('.abyss-rune-art');const badge=node('span',String(i+1),slot,'socket-number');const controls=node('div',null,slot,'socket-controls');for(const el of [...slot.children])if(el!==art&&el!==badge&&el!==controls)controls.append(el);const toggle=button(slot,'⋯',()=>{const open=slot.classList.toggle('socket-expanded');toggle.setAttribute('aria-expanded',String(open))});toggle.className='socket-edit';toggle.setAttribute('aria-label','Manage slot '+(i+1));toggle.setAttribute('aria-expanded','false')}else{slot.replaceChildren();node('span','+',slot,'socket-plus');node('small',String(i+1),slot,'socket-number')}}
  d.active.replaceChildren();node('h3','Active Runewords ('+activeWords.length+')',d.active);
  if(!activeWords.length)node('p','No active Runewords. Match a recipe in consecutive slots.',d.active);
  for(const {word,start,end} of activeWords){const item=node('details',null,d.active,'rune-dash-active-word');const h=node('summary',null,item);const icon=node('span',null,h,'rune-dash-word-icon');icon.innerHTML=abyssWordSigil(word.id);icon.setAttribute('aria-hidden','true');const t=node('span',null,h);node('b',word.name,t);node('small','Slots '+(start+1)+'–'+(end+1),t);node('p',word.desc,item)}
