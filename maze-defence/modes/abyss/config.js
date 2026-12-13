@@ -11,37 +11,116 @@ const abyssFloors=[
  ['The Devouring Void',20,280,'#332536','#1c1324','#09030d','#c321ff','#d57df4','#201025'],
  ['Eternal Damnation',27,300,'#3d2428','#211316','#0e0204','#ff371b','#ff947c','#2b1117']
 ].map(([name,hp,count,floor,stone,voidColor,glow,light,ground])=>({name,hp,count,floor,stone,void:voidColor,glow,light,ground}));
+// Tower name and random rune affix pool (no permanent skill tree).
 const abyssFamilies={
- arrow:['Arrow Tower',['Attack speed','haste',.10,.30,'Machine Gun','haste',.50,'Executioner','execute',3],['Critical chance','crit',.05,.15,'Deadeye','critDamage',.50,'Armour Breaker','critPierce',1],['Multishot','multi',1,2,'Arrow Storm','multi',2,'Piercing Volley','pierce',.45]],
- cannon:['Cannon',['Heavy shells','damage',.10,.30,'Earthshatter','damage',.55,'Armour Breaker','pierce',.50],['Blast radius','splash',.10,.30,'Siege Master','splash',.55,'Cluster Power','damage',.35],['Quick reload','haste',.10,.30,'Rapid Barrage','haste',.50,'Long Bombardment','range',.35]],
- flame:['Fire Tower',['Flame power','damage',.10,.30,'Hellfire','damage',.55,'Arcane Flame','magicPierce',.45],['Burn intensity','dot',.15,.45,'Eternal Flame','dot',.65,'Fire Reach','range',.35],['Casting speed','haste',.10,.30,'Firestorm','haste',.50,'Twin Flames','multi',1]],
- flamejet:['Flamethrower',['Intensity','damage',.10,.30,'Infernal Jet','damage',.55,'Melting Flame','magicPierce',.45],['Cone coverage','cone',.10,.30,'Wall of Fire','cone',.45,'Long Jet','range',.35],['Burn power','dot',.15,.45,'Incinerator','dot',.65,'Rapid Ignition','haste',.50]],
- ice:['Ice Tower',['Slow strength','slow',.05,.15,'Permafrost','slow',.20,'Deep Winter','duration',.60],['Ice power','damage',.10,.30,'Glacial Spike','damage',.55,'Brittle Armour','magicPierce',.45],['Frost reach','range',.05,.15,'Frozen Expanse','range',.35,'Rapid Freeze','haste',.50]],
- poison:['Poison Tower',['Toxin power','dot',.15,.45,'Pandemic','dot',.65,'Deadly Dose','damage',.55],['Magic pierce','magicPierce',.05,.15,'Corrosive Plague','magicPierce',.45,'Lingering Toxin','duration',.60],['Toxin reach','range',.05,.15,'Contagion','multi',2,'Plague Master','range',.35]],
- shock:['Lightning Tower',['Chain targets','chains',1,2,'Lightning Storm','chains',4,'Wide Arc','chainRange',.60],['Voltage','damage',.10,.30,'Thunder Master','damage',.55,'Overcharge','magicPierce',.45],['Discharge speed','haste',.10,.30,'Rapid Discharge','haste',.50,'Paralysis','stun',.35]],
- antiair:['Anti-air Tower',['Fire rate','haste',.10,.30,'Sky Shredder','haste',.50,'Air Executioner','execute',3],['Missile power','damage',.10,.30,'Skybreaker','damage',.55,'Penetrator','pierce',.50],['Tracking range','range',.05,.15,'Air Supremacy','range',.35,'Twin Missiles','multi',2]],
- blade:['Blade Tower',['Blade power','damage',.10,.30,'Bloodblade','damage',.55,'Razor Edge','pierce',.50],['Strike rate','haste',.10,.30,'Whirlwind','haste',.50,'Critical Blade','crit',.20],['Critical chance','crit',.05,.15,'Deadly Edge','critDamage',.50,'Relentless Blade','damage',.35]],
- burning:['Burning Tower',['Heat','damage',.10,.30,'Solar Core','damage',.55,'Magic Melt','magicPierce',.45],['Burn power','dot',.15,.45,'Wildfire','dot',.65,'Lingering Heat','duration',.60],['Pulse speed','haste',.10,.30,'Fast Burn','haste',.50,'Solar Flare','damage',.35]],
- shackle:['Shackle Tower',['Binding time','ground',.10,.30,'Eternal Chains','ground',.60,'Mass Shackles','bindCount',2],['Reach','range',.05,.15,'Sky Snare','range',.35,'Double Bind','bindCount',1],['Recovery','haste',.10,.30,'Rapid Binding','haste',.50,'Strong Chains','ground',.45]]
+ "arrow": [
+  "Arrow Tower",
+  [
+   "haste",
+   "crit",
+   "multi"
+  ]
+ ],
+ "cannon": [
+  "Cannon",
+  [
+   "damage",
+   "splash",
+   "haste"
+  ]
+ ],
+ "flame": [
+  "Fire Tower",
+  [
+   "damage",
+   "dot",
+   "haste"
+  ]
+ ],
+ "flamejet": [
+  "Flamethrower",
+  [
+   "damage",
+   "cone",
+   "dot",
+   "haste"
+  ]
+ ],
+ "ice": [
+  "Ice Tower",
+  [
+   "slow",
+   "damage",
+   "range",
+   "haste"
+  ]
+ ],
+ "poison": [
+  "Poison Tower",
+  [
+   "dot",
+   "magicPierce",
+   "range",
+   "haste"
+  ]
+ ],
+ "shock": [
+  "Lightning Tower",
+  [
+   "chains",
+   "damage",
+   "haste"
+  ]
+ ],
+ "antiair": [
+  "Anti-air Tower",
+  [
+   "haste",
+   "damage",
+   "range"
+  ]
+ ],
+ "blade": [
+  "Blade Tower",
+  [
+   "damage",
+   "haste",
+   "crit"
+  ]
+ ],
+ "burning": [
+  "Burning Tower",
+  [
+   "damage",
+   "dot",
+   "haste"
+  ]
+ ],
+ "shackle": [
+  "Shackle Tower",
+  [
+   "ground",
+   "range",
+   "haste"
+  ]
+ ]
 };
 const ABYSS_SIEGE_WAVE=300,ABYSS_LEGENDARY_FLOOR=5,ABYSS_UNIQUE_FLOOR=7;
 const abyssRarities=['Common','Uncommon','Rare','Legendary','Unique'],abyssColors=['#b7b5b2','#82bd88','#8baee9','#efb85d','#d4a0ff'],abyssKey='aetheris-abyss-v1';
-function abyssRead(){try{const p=JSON.parse(localStorage.getItem(abyssKey)||'{}');return {shards:Math.max(0,Math.floor(Number(p.shards)||0)),unlocked:Math.max(1,Math.min(abyssFloors.length,Math.floor(Number(p.unlocked)||1))),skills:p.skills||{},runes:Array.isArray(p.runes)?p.runes.filter(r=>r&&abyssFamilies[r.family]&&abyssRarities.includes(r.rarity)&&Array.isArray(r.affixes)):[],equipped:Array.isArray(p.equipped)?p.equipped:[],runs:Array.isArray(p.runs)?p.runs.slice(0,100):[]}}catch{return {shards:0,unlocked:1,skills:{},runes:[],equipped:[],runs:[]}}}
+function abyssRead(){try{const p=JSON.parse(localStorage.getItem(abyssKey)||'{}');const refund=abyssLegacySkillRefund(p.skills),out={shards:Math.max(0,Math.floor(Number(p.shards)||0))+refund,unlocked:Math.max(1,Math.min(abyssFloors.length,Math.floor(Number(p.unlocked)||1))),runes:Array.isArray(p.runes)?p.runes.filter(r=>r&&abyssFamilies[r.family]&&abyssRarities.includes(r.rarity)&&Array.isArray(r.affixes)):[],equipped:Array.isArray(p.equipped)?p.equipped:[],runs:Array.isArray(p.runs)?p.runs.slice(0,100):[]};if(Object.hasOwn(p,'skills')){try{localStorage.setItem(abyssKey,JSON.stringify(out))}catch{/* preserve old stored data if migration cannot save */}}return out}catch{return {shards:0,unlocked:1,runes:[],equipped:[],runs:[]}}}
 let abyssProfile=abyssRead();
 function abyssSave(){try{localStorage.setItem(abyssKey,JSON.stringify(abyssProfile));return true}catch{return false}}
 function abyssActive(){return mapParams.get('mode')==='abyss'&&mapParams.has('battle')&&!mapParams.has('mp')&&mapParams.get('lobby')!=='1'}
 const abyssTier=Math.max(1,Math.min(abyssProfile.unlocked,Math.floor(Number(mapParams.get('abyssTier'))||1))),abyssFloor=abyssFloors[abyssTier-1];
 if(abyssActive()){gameOptions.enemyPercent=abyssFloor.count;gameOptions.resourcePercent=100;gameOptions.randomTrials=true}
-function abyssSkill(k){const a=abyssProfile.skills[k]||{},ranks=Array.from({length:3},(_,i)=>Math.max(0,Math.min(2,Math.floor(Number(a.ranks?.[i])||0))));return {ranks,ultimate:Number.isInteger(a.ultimate)&&a.ultimate>=0&&a.ultimate<6&&ranks[Math.floor(a.ultimate/2)]===2?a.ultimate:-1}}
-function abyssBuy(k,i,t){if(!abyssFamilies[k]||!Number.isInteger(i)||i<0||i>2||![1,2].includes(t))return false;const a=abyssSkill(k),cost=t===1?10:20;if(a.ranks[i]!==t-1||abyssProfile.shards<cost)return false;a.ranks[i]=t;abyssProfile.shards-=cost;abyssProfile.skills[k]=a;return abyssSave()}
-function abyssChoose(k,i){if(!abyssFamilies[k]||!Number.isInteger(i)||i<0||i>=6)return false;const a=abyssSkill(k);if(a.ultimate!==-1||a.ranks[Math.floor(i/2)]!==2||abyssProfile.shards<40)return false;a.ultimate=i;abyssProfile.shards-=40;abyssProfile.skills[k]=a;return abyssSave()}
-function abyssRespec(k){const a=abyssSkill(k);abyssProfile.shards+=a.ranks.reduce((s,r)=>s+(r===2?30:r===1?10:0),0)+(a.ultimate!==-1?40:0);delete abyssProfile.skills[k];return abyssSave()}
+// Refund legacy purchases once, before removing the old skill field from storage.
+function abyssLegacySkillRefund(skills){let refund=0;for(const k of Object.keys(abyssFamilies)){const a=skills?.[k];if(!a)continue;const ranks=Array.from({length:3},(_,i)=>Math.max(0,Math.min(2,Math.floor(Number(a.ranks?.[i])||0))));refund+=ranks.reduce((s,r)=>s+(r===2?30:r===1?10:0),0);if(Number.isInteger(a.ultimate)&&a.ultimate>=0&&a.ultimate<6&&ranks[Math.floor(a.ultimate/2)]===2)refund+=40}return refund}
 function abyssEquipped(){const out=[],seen=new Set();for(const id of abyssProfile.equipped){const r=abyssProfile.runes.find(x=>x.id===id);if(!r||seen.has(id)||out.length>=6||(['Unique','Legendary'].includes(r.rarity)&&out.filter(x=>x.rarity===r.rarity).length>=2))continue;out.push(r);seen.add(id)}return out}
 abyssProfile.equipped=abyssEquipped().map(r=>r.id);
 function abyssEquipError(r){const a=abyssEquipped();if(!r)return 'Rune missing';if(a.some(x=>x.id===r.id))return '';if(a.length>=6)return 'Six slots full';if(['Unique','Legendary'].includes(r.rarity)&&a.filter(x=>x.rarity===r.rarity).length>=2)return 'Max two '+r.rarity;return ''}
 function abyssEquip(id){const r=abyssProfile.runes.find(x=>x.id===id);if(!r||abyssEquipError(r))return false;if(!abyssProfile.equipped.includes(id))abyssProfile.equipped.push(id);return abyssSave()}
 function abyssDescribe(k,v){if(abyssPowerByKey[k])return abyssPowerByKey[k][3];const n={haste:'attack speed',damage:'damage',crit:'crit chance (pp)',pierce:'armour penetration (pp)',magicPierce:'magic penetration (pp)',range:'range',splash:'blast radius',dot:'damage over time',duration:'effect duration',slow:'slow strength (pp)',cone:'cone width',chainRange:'chain range',ground:'binding duration',income:'income'};if(k==='multi')return '+'+v+' extra targets';if(k==='chains')return '+'+v+' chain targets';if(k==='bindCount')return '+'+v+' bound targets';if(k==='execute')return 'Every fifth attack deals '+v+'× damage';if(k==='critPierce')return 'Critical hits ignore armour';if(k==='stun')return '+'+v+'s stun';if(k==='critDamage')return '+'+v+'× critical multiplier';return '+'+Math.round(v*100)+'% '+(n[k]||k)}
-function abyssBonuses(k){const f=abyssFamilies[k];if(!f)return {};const a=abyssSkill(k),out={};const add=(key,v)=>out[key]=key.startsWith('proc_')?Math.max(out[key]||0,v):(out[key]||0)+v;f.slice(1).forEach((b,i)=>{if(a.ranks[i])add(b[1],a.ranks[i]===2?b[3]:b[2])});if(a.ultimate!==-1){const b=f[1+Math.floor(a.ultimate/2)],j=4+3*(a.ultimate%2);add(b[j+1],b[j+2])}for(const r of abyssEquipped())if(r.family===k)for(const [key,v] of r.affixes)if(typeof key==='string'&&Number.isFinite(v))add(key,v);for(const [key,v] of Object.entries(abyssWordBonus(k)))add(key,v);return out}
+function abyssBonuses(k){if(!abyssFamilies[k])return {};const out={};const add=(key,v)=>out[key]=key.startsWith('proc_')?Math.max(out[key]||0,v):(out[key]||0)+v;for(const r of abyssEquipped())if(r.family===k)for(const [key,v] of r.affixes)if(typeof key==='string'&&Number.isFinite(v))add(key,v);for(const [key,v] of Object.entries(abyssWordBonus(k)))add(key,v);return out}
 const abyssLootTable=[[0,72,23,5,0,0],[10,55,30,13,2,0],[20,38,35,20,7,0],[30,24,31,30,14,1],[50,10,20,38,28,4],[75,4,12,34,40,10],[100,1,6,28,48,17],[200,1,4,23,49,23],[300,1,3,16,50,30]];
 function abyssOdds(depth,tier=1){
  const d=Math.max(0,depth+(tier-1)*5),hi=abyssLootTable.findIndex(r=>r[0]>=d);
@@ -54,4 +133,4 @@ function abyssOdds(depth,tier=1){
 const abyssRunePowers={"arrow":[["Echo Volley","proc_echo",4,"Every 4s, fire bonus arrows at up to 3 additional targets in range, each dealing 100% attack damage."],["Eye of the Abyss","proc_ricochet",5,"Every 5s, a phantom arrow hits the target and ricochets to up to 7 other enemies within 3 tiles of it, dealing 150% attack damage per target."]],"cannon":[["Thunder Shell","proc_shell",5,"Every 5s, bombard the target area (2.5 tiles, up to 10 enemies) for 150% attack damage."],["Worldbreaker","proc_quake",8,"Every 8s, unleash an earthquake within 3.5 tiles of the target: up to 15 enemies take 200% attack damage and are stunned for 1.2s."]],"flame":[["Ember Covenant","proc_embers",4,"Every 4s, ignite up to 5 enemies around the target within 2.5 tiles for 100% of the tower's burn DPS over 4s."],["Eternal Ember","proc_combust",6,"Every 6s, detonate a burning enemy in range, dealing 4 seconds of its burn DPS as fire damage to up to 12 enemies within 3 tiles."]],"flamejet":[["Wildfire Jet","proc_wildfire",5,"Every 5s, unleash a 360° fire burst around the tower, dealing 150% attack damage and applying its burn to up to 12 enemies in range."],["Dragon Breath","proc_dragon",7,"Every 7s, breathe a wider, 1.75× range cone of dragon fire, hitting up to 16 enemies for 250% attack damage and applying double burn DPS."]],"ice":[["Glacial Prison","proc_prison",5,"Every 5s, freeze up to 5 enemies in range for 1s (resistance applies; bosses receive half the stun duration)."],["Heart of Winter","proc_winter",8,"Every 8s, freeze up to 15 enemies in range for 2s and apply 85% slow for 3s (resistance applies; bosses receive half the stun duration)."]],"poison":[["Venom Bloom","proc_bloom",5,"Every 5s, infect up to 8 enemies within 2.5 tiles of the target with poison for 5s, using 150% of the tower's poison DPS."],["Plagueheart","proc_plague",7,"Every 7s, an infected enemy in range spreads 200% of this tower's poison DPS to up to 15 enemies within 3.5 tiles for 6s, reducing their armour by 25% for 5s."]],"shock":[["Thunder Fork","proc_fork",4,"Every 4s, strike up to 5 enemies in range with lightning for 125% attack damage."],["Stormheart","proc_storm",7,"Every 7s, summon a lightning storm on up to 14 enemies within 4 tiles of the target, dealing 200% attack damage and stunning for 0.8s."]],"antiair":[["Flak Barrage","proc_flak",5,"Every 5s, blast up to 6 airborne enemies within 2.5 tiles of the target for 150% attack damage."],["Starfall","proc_starfall",8,"Every 8s, rain down 250% attack damage on up to 12 airborne enemies within 1.5× tower range."]],"blade":[["Reaper's Edge","proc_reaper",4,"Every 4s, strike up to 5 enemies below 50% HP in range for 250% attack damage."],["Bloodmoon Edge","proc_bloodmoon",7,"Every 7s, a bloodmoon slash strikes up to 12 enemies in range for 200% attack damage, ignoring physical armour."]],"burning":[["Cinder Nova","proc_cinder",5,"Every 5s, release a nova within 1.5× range, dealing 150% attack damage and applying burn to up to 12 enemies."],["Sun Eater","proc_sun",8,"Every 8s, detonate nearby burning enemies' flames: up to 15 enemies within 1.5× range take 5 seconds of their current burn DPS as fire damage."]],"shackle":[["Thunder Chains","proc_bindshock",5,"Every 5s, shock up to 4 airborne enemies in range for 5% of their maximum HP (1% for bosses, before resistance)."],["Chains of Oblivion","proc_oblivion",8,"Every 8s, bind up to 8 airborne enemies in 1.5× range for the tower's binding duration and deal 8% max HP as magic damage (2% for bosses, before resistance)."]]};
 const abyssPowerByKey=Object.fromEntries(Object.values(abyssRunePowers).flat().map(p=>[p[1],p]));
 const abyssUnique=Object.fromEntries(Object.entries(abyssRunePowers).map(([k,p])=>[k,[p[1][0],p[1][1],1]]));
-function abyssDrop(depth,tier,rng=Math.random){const odds=abyssOdds(depth,tier);let roll=Math.max(0,Math.min(1-Number.EPSILON,rng()))*100,i=0;for(let j=0;j<odds.length;j++){if(odds[j]<=0)continue;i=j;if(roll<odds[j])break;roll-=odds[j]}const ks=Object.keys(abyssFamilies),family=ks[Math.floor(rng()*ks.length)],f=abyssFamilies[family],pool=[...new Set(f.slice(1).map(b=>b[1]).concat('haste'))],affixes=[];for(let j=0;j<Math.min(i>=3?3:i+1,pool.length);j++){const k=pool.splice(Math.floor(rng()*pool.length),1)[0],v=['multi','chains','bindCount'].includes(k)?1+(i>=3?1:0):Math.round((.035+i*.035+rng()*.035)*100)/100;affixes.push([k,v])}if(i>=3){const p=abyssRunePowers[family][i-3];affixes.push([p[1],1])}return {id:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),family,rarity:abyssRarities[i],name:i>=3?abyssRunePowers[family][i-3][0]:['Faint','Tempered','Runed','Abyssal'][i]+' '+f[0].replace(' Tower','')+' Rune',affixes,depth,tier}}
+function abyssDrop(depth,tier,rng=Math.random){const odds=abyssOdds(depth,tier);let roll=Math.max(0,Math.min(1-Number.EPSILON,rng()))*100,i=0;for(let j=0;j<odds.length;j++){if(odds[j]<=0)continue;i=j;if(roll<odds[j])break;roll-=odds[j]}const ks=Object.keys(abyssFamilies),family=ks[Math.floor(rng()*ks.length)],f=abyssFamilies[family],pool=[...f[1]],affixes=[];for(let j=0;j<Math.min(i>=3?3:i+1,pool.length);j++){const k=pool.splice(Math.floor(rng()*pool.length),1)[0],v=['multi','chains','bindCount'].includes(k)?1+(i>=3?1:0):Math.round((.035+i*.035+rng()*.035)*100)/100;affixes.push([k,v])}if(i>=3){const p=abyssRunePowers[family][i-3];affixes.push([p[1],1])}return {id:globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random(),family,rarity:abyssRarities[i],name:i>=3?abyssRunePowers[family][i-3][0]:['Faint','Tempered','Runed','Abyssal'][i]+' '+f[0].replace(' Tower','')+' Rune',affixes,depth,tier}}

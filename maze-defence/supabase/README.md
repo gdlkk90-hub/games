@@ -20,3 +20,5 @@ This SQL is prepared for a dedicated Aetheris Supabase project; it is not deploy
 The SQL is a foundation, not yet a complete cloud gameplay integration. Rune values use the current game config; no gameplay balance change is intended.
 
 Runewords: read-only recipe catalogue (12 exact ordered recipes). Runtime derives matching words from the equipped inventory, with no overlapping slot use. Server-side run initialization must derive the same bonuses from verified owned equipment; do not trust a client-supplied bonus object. No separate crafted item is minted.
+
+V7.5: permanent tower skill trees retired. New descents derive permanent bonuses only from equipped runes and Runewords. Local legacy skill purchases are refunded once as shards; existing saved descents retain their frozen loadout so they can finish without a sudden mid-run nerf. No database migration needed for the undeployed rune schema. Shards remain reserved for future rune-related progression.
