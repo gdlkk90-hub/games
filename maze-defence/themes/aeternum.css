@@ -1,5 +1,5 @@
 /* Aeternum: steel and cyan, isolated from the gold and purple realms. */
-body.in-lobby.in-aeternum{background:#090f18 url('../assets/ui/aeternum-hall.svg?v=1') center top / cover no-repeat fixed}
+body.in-lobby.in-aeternum{background:#090f18 url('../assets/ui/aeternum-hall.svg?v=2') center top / cover no-repeat fixed}
 body.in-aeternum #realmToolbar{--nav-accent:#a3ddeb;border-bottom-color:#45798688}
 body.in-aeternum #realmBreadcrumb{color:#c0dbe4}
 body.in-aeternum #realmHome{color:#d2e8ef;border-color:#4f8196;background:linear-gradient(145deg,#1c3543,#101a27);box-shadow:inset 0 1px #86d3e51c}
@@ -23,4 +23,4 @@ body.in-aeternum #realmHome{color:#d2e8ef;border-color:#4f8196;background:linear
 #aeternumHub .action{background:linear-gradient(145deg,#213a48,#12212d)}
 #aeternumHub .action.primary,#aeternumHub button[aria-pressed=true]{background:linear-gradient(145deg,#285469,#173746);border-color:#8dc9da;color:#e0f7ff}
 #aeternumHub input[type=range],#aeternumHub input[type=checkbox]{accent-color:#80c8d9}
-@media(max-width:700px){body.in-lobby.in-aeternum{background-size:auto max(100dvh,850px);background-attachment:scroll}}
+@media(max-width:700px){body.in-lobby.in-aeternum{background-size:auto 100vh;background-attachment:scroll}}
