@@ -1,0 +1,83 @@
+/* Arcane Realm: ornamental fantasy interface; no changes to battle simulation. */
+:root{--realm-gold:#dab97e;--realm-line:#84613a;--realm-pale:#f4e2be;--realm-muted:#c7bba9;--realm-surface:#17151b;--realm-accent:#b48ad8}
+body,body.in-lobby{background:#0b0b10 url('../assets/ui/realm-hall.svg') center top / cover no-repeat fixed;color:#f1e7d5}
+body.in-abyss,body.abyss-battle{background:#0b0911 url('../assets/ui/abyss-hall.svg') center top / cover no-repeat fixed}
+.game-lobby,.abyss-hub,#gameShell{background:transparent}
+.lobby-brand,.abyss-header{position:relative;isolation:isolate;border-bottom:1px solid #9c7948;background:radial-gradient(ellipse at 50% 45%,#b6944d13,transparent 68%)}
+.lobby-brand h1,.abyss-header h1{color:#f8df9e;letter-spacing:.095em;text-shadow:0 2px 1px #27180c,0 0 26px #ba8b4a50;font-family:Georgia,serif}
+.lobby-brand .lobby-emblem,.abyss-header img{filter:drop-shadow(0 0 18px #d1a95955)}
+.abyss-header h1{color:#f5d8a1;text-shadow:0 2px 1px #251628,0 0 24px #a56eea66}
+.abyss-header{background:radial-gradient(ellipse at 50% 40%,#9872cb1c,transparent 70%);padding-bottom:18px}
+.abyss-header strong{color:#e5c68b}
+.abyss-header small{color:#d6bce7}
+.main-menu-grid>details,.account-bar,#savedRunMenu,.lobby-utilities .lobby-link,.battle-settings,.preview,.beginner-extras,.stat,.mp-panel,.vs-view-panel,.challenge-banner,.beginner-tip,.field-dock,.field-inspector,.mob-inspector,.lobby-nav,.lobby-content,.lobby-load-card,.lobby-advanced,.quick-play,.challenge-folder,.mode-folder,.profile-stat,.profile-achievement,.profile-medal-row,.result-grid>div,.result-best,.gallery-card{border:1px solid #715635;background:linear-gradient(145deg,#292329ed,#15131bf5 65%);box-shadow:inset 0 1px #e1be7820,0 4px 15px #0004}
+.main-menu-grid>details>summary{background:linear-gradient(110deg,#32291ff5,#17141df5 72%);box-shadow:inset 0 0 0 3px #0d0b1160}
+.main-menu-grid>details>summary::before,.abyss-word-card::before,.abyss-word-card::after{content:'';position:absolute;pointer-events:none;width:34px;height:34px;background:url('../assets/ui/gold-corner.svg') center / contain no-repeat;z-index:1}
+.main-menu-grid>details>summary::before{left:1px;top:1px}
+.main-menu-grid>details>summary>div>span{color:#f2d399}
+.main-menu-grid>details[open]>summary{background:linear-gradient(110deg,#49331e,#21192a)}
+#quickLobby>summary{background:radial-gradient(ellipse at 20% 20%,#70502750,transparent 65%),linear-gradient(115deg,#3d2c1b,#19151c)}
+.menu-symbol img{filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 5px #d6ab5a33)}
+.menu-intro span,.option-kicker,.profile-header small{color:#dab77a}
+button.action,.field-button,.lobby-link,.abyss-tabs button,.profile-tabs button,.profile-view button,.rune-view-tabs button{border:1px solid #8a6a42;background:linear-gradient(180deg,#39302c,#1d1920 50%,#17151b);box-shadow:inset 0 1px #f3d7a62b,inset 0 -2px #0b091280;color:#f0dfbc}
+button.action.primary,button.primary{background:linear-gradient(175deg,#f5d8a0,#c29a5b 55%,#94703e);color:#1a130c;border-color:#f0cf91;box-shadow:inset 0 1px #fff3d8aa,0 3px 9px #0007}
+button.action:not(:disabled):hover,.field-button:not(:disabled):hover{border-color:#ebc78a}
+button.action:disabled,.field-button:disabled{opacity:.55;box-shadow:none}
+.game-lobby button[aria-pressed=true],.profile-tabs button[aria-pressed=true],.profile-view button[aria-pressed=true],.advanced-tabs button[aria-pressed=true]{background:linear-gradient(145deg,#5a4328,#30231e);border-color:#e9c385;color:#ffe8ba}
+.quick-difficulty button,.quick-sides button,.lobby-mode-grid button,.lobby-map-grid button,.lobby-diff button,.lobby-kind-list button,.advanced-field,.lobby-sliders>div:not([hidden]),.challenge-grid article,.option-map-cards button{background:linear-gradient(145deg,#28232a,#17151c);border-color:#6c5439}
+.lobby-launch{background:#1b171e}
+.stat strong,.profile-stat b{color:#f1d49e}
+.stat small,.profile-stat small,.challenge-grid article p{color:#d2c6b3}
+.battle-console>.battlefield{border:1px solid #927346;box-shadow:0 0 0 3px #211b1b,0 8px 24px #0009}
+#beginnerDockSlot .field-dock,#beginnerDockSlot .field-inspector{background:linear-gradient(145deg,#29232a,#16141b);border-color:#8c6d43}
+#beginnerDockSlot .dock-list .tower,.chip,.build-stat-values span{background:linear-gradient(155deg,#302a2f,#19161d);border-color:#72593d}
+dialog,.account-dialog,.player-profile-dialog{background:linear-gradient(160deg,#30252b,#17141d 58%);border:1px solid #ac8551;box-shadow:0 0 0 3px #201817,0 16px 65px #000b}
+dialog::backdrop{background:#08070bde}
+dialog .gallery-head,.player-profile-dialog .profile-header{background:#251d25f5;border-bottom:1px solid #765a3a}
+.account-dialog input:not([type=checkbox]),select,.lobby-join-row input,.advanced-preset-row input{background:#151219;color:#f1e4ce;border:1px solid #80613e}
+.profile-achievement.unlocked{border-color:#b29153;background:linear-gradient(115deg,#42311e,#211b23)}
+.profile-progress,.rune-progress{background:#100d17;border:1px solid #594536;height:7px}
+.profile-progress span,.rune-progress span{background:linear-gradient(90deg,#a67c42,#f0d29b)}
+.abyss-tabs{gap:7px;margin:15px 0}
+.abyss-tabs button{border-color:#8a6a9b;background:linear-gradient(155deg,#362741,#1a1424);color:#dfc8ef}
+.abyss-tabs button[aria-pressed=true],.rune-view-tabs button[aria-pressed=true]{border-color:#e1bd81;background:linear-gradient(145deg,#5b385f,#2e1f39);color:#ffe5b6;box-shadow:inset 0 1px #f5d9aa44,0 0 12px #a46cc12a}
+.abyss-hub section[data-abyss-panel]{background:linear-gradient(145deg,#21182cee,#120f1cee);border:1px solid #7a5b8e;box-shadow:0 4px 20px #0005,inset 0 0 0 3px #0b081430}
+.abyss-hub h2,.abyss-hub h3{font-family:Georgia,serif;color:#f3d59c}
+.abyss-hub p{color:#d5c8e0}
+.abyss-floor{background:radial-gradient(ellipse at 70% 0,var(--floor),transparent 80%),linear-gradient(145deg,#261b2c,#110e19);box-shadow:inset 0 0 0 3px #0b091149}
+.abyss-floor:disabled{opacity:.58}
+.abyss-word-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.abyss-word-card{position:relative;isolation:isolate;min-width:0;display:flex;flex-direction:column;overflow:hidden;padding:13px;background:radial-gradient(ellipse at 80% 20%,#7541a02c,transparent 55%),linear-gradient(145deg,#2e203c,#14101d 78%);border:1px solid #ae8755;border-radius:10px;box-shadow:inset 0 0 0 3px #100c17,0 5px 16px #0007}
+.abyss-word-card::before{top:0;left:0}.abyss-word-card::after{bottom:0;right:0;transform:rotate(180deg)}
+.abyss-word-card[data-state=ready]{border-color:#e1ba79}.abyss-word-card[data-state=active]{border-color:#d8bb7d;box-shadow:0 0 15px #e8b85e3b,inset 0 0 0 3px #221b27}
+.word-card-head{display:flex;align-items:center;gap:10px;border-bottom:1px solid #8b68494d;padding:5px 0 9px;margin-bottom:9px}
+.word-card-head>div{min-width:0;flex:1}
+.word-crest{width:35px;height:42px;display:grid;place-items:center;flex:none;background:linear-gradient(140deg,#6d4a82,#291b39);border:1px solid #d1a86a;clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%);color:#f2cc87;font-size:20px;text-shadow:0 2px 4px #000}
+.word-card-head h3{font:700 clamp(18px,2.2vw,24px)/1.15 Georgia,serif;margin:0 0 4px;color:#f2d39a}
+.word-state{font-size:11px;color:#c9b4d6}.abyss-word-card[data-state=active] .word-state,.abyss-word-card[data-state=ready] .word-state{color:#f1d18a}
+.word-card-body{display:flex;flex-direction:column;gap:10px;flex:1}
+.abyss-word-card .abyss-recipe{display:grid;grid-template-columns:repeat(var(--recipe-count),minmax(0,1fr));gap:6px;margin:0}
+.abyss-recipe-item{position:relative;display:flex;flex-direction:column;align-items:center;max-width:none;min-width:0;background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--rarity) 12%,#201728),#110e18 80%);border:1px solid color-mix(in srgb,var(--rarity) 45%,#3d3047);border-radius:6px;padding:9px 4px 6px;text-align:center}
+.abyss-recipe-item .abyss-rune-art.mini{width:clamp(48px,9vw,74px);height:clamp(48px,9vw,74px);margin:0 auto 4px;filter:drop-shadow(0 3px 5px #0009) drop-shadow(0 0 6px color-mix(in srgb,var(--rarity) 35%,transparent))}
+.abyss-recipe-item b{font:600 12px/1.25 Georgia,serif;color:#f1e1cc;overflow-wrap:anywhere}
+.recipe-slot{position:absolute;top:4px;left:5px;color:#d1b585;font-size:10px}
+.abyss-recipe-item .recipe-rarity{color:var(--rarity);font-size:10px;margin-top:2px}
+.recipe-availability{font-size:10px;color:#b8a6c5;margin-top:4px}
+.recipe-owned .recipe-availability{color:#a8d4a6}.recipe-owned{border-color:var(--rarity)}
+.recipe-missing .abyss-rune-art{opacity:.8}
+.word-effect{border-left:2px solid #ad8857;padding:3px 0 3px 9px;font-size:13px!important;line-height:1.5!important;margin:0!important}
+.abyss-word-card .word-card-footer{display:flex;margin:11px 0 0;padding-top:9px;border-top:1px solid #795a433e}
+.word-card-footer .abyss-button{flex:1;margin:0;min-height:42px;border-color:#ad8751;font-family:Georgia,serif;font-weight:700;letter-spacing:.025em}
+.abyss-word-card[data-state=ready] .word-card-footer button{background:linear-gradient(155deg,#e8c98d,#ac8043);color:#1c130b}
+.abyss-word-card[data-state=locked] .word-card-footer button{opacity:.65}
+.rune-tile{background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--rarity) 16%,#2c2036),#100c18 77%);border:1px solid var(--rarity);box-shadow:inset 0 0 0 2px #09070e;padding:9px 5px}
+.rune-tile .abyss-rune-art{width:68px;height:68px}
+.rune-tile.missing{opacity:.7;filter:grayscale(.8);background:linear-gradient(145deg,#28232e,#15121d);border-color:#645a6a}
+.rune-tile b{font-family:Georgia,serif;font-size:12px}
+.abyss-slots .abyss-rune{background:linear-gradient(150deg,#30233d,#130f1e);box-shadow:inset 0 0 0 2px #0c0914}
+.abyss-slots .abyss-rune-art{width:58px;height:58px}
+.rune-detail-dialog{background:radial-gradient(ellipse at 50% 12%,#513568,#191322 50%,#110e19);border-color:#ad8759}
+.rune-detail-dialog .hero{width:120px;height:120px}
+@media(max-width:700px){body,body.in-lobby,body.in-abyss,body.abyss-battle{background-size:auto 100vh;background-attachment:scroll}.abyss-word-list{grid-template-columns:minmax(0,1fr);gap:11px}.abyss-word-card{padding:11px}.abyss-word-card .abyss-recipe-item .abyss-rune-art.mini{width:58px;height:58px}.word-card-head h3{font-size:20px}.word-effect{font-size:12px!important}.rune-tile .abyss-rune-art{width:56px;height:56px}.rune-tile b{font-size:11px}.abyss-slots .abyss-rune-art{width:50px;height:50px}.abyss-header h1{font-size:27px}.abyss-header img{width:65px;height:65px}.abyss-hub section[data-abyss-panel]{padding:10px}}
+@media(max-width:360px){.abyss-word-card .abyss-recipe-item .abyss-rune-art.mini{width:46px;height:46px}.abyss-recipe-item b{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
