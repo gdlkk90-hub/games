@@ -44,6 +44,22 @@ function statSummary(d){if(d.income)return 'Income '+d.income+'G / wave'+(d.boun
  return a.join(' · ')
 }
 function enemyStatSummary(k,w=Math.max(1,wave||1)){const d=species[k];let a=[`HP ${Math.round(enemyHealth(k,w))} (wave ${w})`,`Speed ${fmt(enemySpeed(k,w))} tiles/s`,`Armor ${pct(d.armor)}`,`Magic resistance ${pct(d.magicResistance)}`];for(const [element,v] of Object.entries(d.elementResistance))a.push(element+' resistance '+pct(v));if(d.regen)a.push('Regen '+fmt(d.regen*100)+'%/s');return a.join(' · ')}
+function abyssInspectRuneStats(t,d){
+ if(!abyssCombatActive())return '';
+ const load=abyssTowerLoadout(t),snapshot=abyssPlayerLoadout(t.owner??(coopTrialActive()?coop.actor??coop.slot:0));
+ if(!Object.values(load).some(v=>typeof v==='number'&&v!==0))return '';
+ const base=masteryStats(abyssStats(applyAdvancedStats(applyRune(profile(t.type,t.tier||1,t.branch||0),t)),t,{}),t);
+ const fields=[['Physical damage','physicalDamage'],['Magic damage','magicDamage'],['Attacks/s','attackSpeed'],['Range (tiles)','rangeTiles'],['Critical chance','criticalRate','pct'],['Critical strike','criticalStrike','mult'],['Armor pierce','armorPierce','pct'],['Magic pierce','magicPierce','pct'],['Chain range','chainRange'],['Chains','chains'],['Splash radius','splash'],['Bind duration','groundTime'],['Bind targets','bindCount'],['Freeze chance','freezeChance','pct'],['Freeze duration multiplier','freezeDuration','mult'],['Aura damage/s','auraDps'],['Aura slow','auraSlow','pct'],['Support strength','value'],['Armor reduction','armorReduction','pct'],['Burn spread','burnSpread','pct'],['Poison spread','poisonSpread','pct'],['Ground vulnerability','groundVulnerability','pct'],['Boss bind duration bonus','bossBindDuration','pct']];
+ const rows=[];
+ const number=n=>Number(n.toFixed(2)).toString(),display=(n,f)=>f==='pct'?number(n*100)+'%':f==='mult'?'×'+number(n):number(n);
+ const add=(label,b,v,f)=>{if(!Number.isFinite(b)||!Number.isFinite(v)||Math.abs(v-b)<1e-8)return;const delta=f==='pct'?(v-b)*100:b!==0?(v-b)/Math.abs(b)*100:null;const change=delta===null?'+'+display(v-b,f):(delta>0?'+':'')+number(delta)+(f==='pct'?' pp':'%');rows.push('<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;padding:4px 0;border-bottom:1px solid #ffffff12"><span>'+label+'</span><span style="text-align:right;white-space:nowrap"><span style="opacity:.65">'+display(b,f)+' → </span><b>'+display(v,f)+'</b> <small style="color:#8bdab1">'+change+'</small></span></div>')};
+ for(const [label,key,f] of fields){if((key==='chains'||key==='chainRange')&&t.type!=='shock')continue;if(key==='bindCount'&&!d.groundTime)continue;if(key.startsWith('freeze')&&t.type!=='ice')continue;add(label,base[key],d[key],f)}
+ for(const [key,label] of [['burn','Burn'],['poison','Poison'],['slow','Slow']])if(base[key]&&d[key]){add(label+(key==='slow'?' strength':' damage/s'),base[key][0],d[key][0],key==='slow'?'pct':undefined);add(label+' duration (s)',base[key][1],d[key][1])}
+ for(const [key,label] of [['bossDamage','Boss damage bonus'],['flyingDamage','Flying damage bonus']])add(label,0,load[key]||0,'pct');
+ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const names=Array.isArray(snapshot.__runes)?snapshot.__runes.filter(r=>r.family===t.type||abyssGeneral(r.family)):[]; 
+ return '<section style="margin:8px 0;padding:9px;border:1px solid #77618f;border-radius:7px;background:#21192e"><b style="color:#d9b9ff">Rune bonuses</b><div class="detail">Without runes → With runes · other modifiers retained</div>'+rows.join('')+(!rows.length?'<div class="detail">Equipped effects are conditional or not reflected in these stats.</div>':'')+(names.length?'<div class="detail" style="margin-top:7px;color:#b8a0db">Equipped tower / general runes: '+names.map(r=>esc(r.name)+' · Lv.'+esc(r.level)).join(' / ')+'</div>':'')+'</section>';
+}
 function inspect(i){if(vsViewingOpponent())return;clearMobSelection();
  const t=grid[i];if(!t){clearFieldSelection();return}
  selected=i;choice=null;$('buildDock').hidden=true;$('buildToggle').setAttribute('aria-expanded','false');$('fieldClose').hidden=false;$('fieldHint').textContent='Selected structure';syncBuildButtons();
@@ -51,6 +67,7 @@ function inspect(i){if(vsViewingOpponent())return;clearMobSelection();
  const entries=d.income||d.buff||d.trap||!up?[]:[['Physical',d.physicalDamage],['Magic',d.magicDamage],['Range',fmt(d.rangeTiles)+' tiles'],['Attacks/s',fmt(d.attackSpeed)],['Crit chance',pct(d.criticalRate)],['Crit strike','×'+d.criticalStrike],['Armor pierce',pct(d.armorPierce)],['Magic pierce',pct(d.magicPierce)]];
  p.innerHTML=`<div class="selection-head"><b style="color:${d.color}">${d.name}</b><small>${up?'Tier '+['','I','II','III'][tier]:d.trap?'Trap':d.buff?'Support':'Wall'}</small></div><div class="detail">${d.desc||''}</div>`+(runeAt(i)?`<div class="detail" style="color:${runeAt(i).color}">${runeText(i)}</div>`:'')+
  (entries.length?`<div class="selection-stats">${entries.map(([k,v])=>`<div><small>${k}</small><strong>${v}</strong></div>`).join('')}</div>`:'')+
+ abyssInspectRuneStats(t,d)+
  (d.income||d.buff?`<div class="detail">${statSummary(d)}</div>`:up?`<details><summary>Full combat stats</summary><div class="detail">${statSummary(d)}</div></details>`:'')+
  (choices.length?(tier===2?'<div class="branch-note">Choose one permanent specialisation</div>':'')+choices.map((next,j)=>`<div class="branch-option"><b>${next.name}</b><div class="detail">${next.desc||''}</div><details><summary>Upgrade stats</summary><div class="detail">${statSummary(next)}</div></details><button class="action primary" data-branch="${j}">${tier===2?'Choose':'Upgrade'} · ${upgradeCost(t)}G</button></div>`).join(''):up?'<div class="detail">Maximum tier reached.</div>':'')+
  (t.structureMax?`<div class="detail" id="structureHP">${structureHPText(t)}</div><button class="action" data-repair>Repair · ${repairCost(t)}G</button>`:'')+
