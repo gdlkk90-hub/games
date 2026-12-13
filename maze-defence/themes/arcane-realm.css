@@ -1,7 +1,8 @@
 /* Arcane Realm: ornamental fantasy interface; no changes to battle simulation. */
 :root{--realm-gold:#dab97e;--realm-line:#84613a;--realm-pale:#f4e2be;--realm-muted:#c7bba9;--realm-surface:#17151b;--realm-accent:#b48ad8}
-body,body.in-lobby{background:#0b0b10 url('../assets/ui/realm-hall.svg?v=1.0-sigil') center top / cover no-repeat fixed;color:#f1e7d5}
-body.in-abyss,body.abyss-battle{background:#0b0911 url('../assets/ui/abyss-hall.svg?v=1.0-sigil') center top / cover no-repeat fixed}
+body,body.in-lobby{--hall-image:url('../assets/ui/realm-hall.svg?v=1.0-sigil');--hall-base:#0b0b10;background:var(--hall-base) var(--hall-image) center top / cover no-repeat fixed;color:#f1e7d5}
+body.in-abyss,body.abyss-battle{--hall-image:url('../assets/ui/abyss-hall.svg?v=1.0-sigil');--hall-base:#0b0911;background-color:var(--hall-base);background-image:var(--hall-image)}
+body.in-lobby.in-aeternum{--hall-image:url('../assets/ui/aeternum-hall.svg?v=3');--hall-base:#090f15;background-color:var(--hall-base);background-image:var(--hall-image)}
 .game-lobby,.abyss-hub,#gameShell{background:transparent}
 .lobby-brand,.abyss-header{position:relative;isolation:isolate;border-bottom:1px solid #9c7948;background:radial-gradient(ellipse at 50% 45%,#b6944d13,transparent 68%)}
 .lobby-brand h1,.abyss-header h1{color:#f8df9e;letter-spacing:.095em;text-shadow:0 2px 1px #27180c,0 0 26px #ba8b4a50;font-family:Georgia,serif}
