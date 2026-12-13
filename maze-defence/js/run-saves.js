@@ -30,7 +30,7 @@ function runRestore(){
  const old=grid;grid=s.grid;const path=findRoutes();if(!path){grid=old;say('Saved maze is invalid. Return to the menu.',true);return false}
  runCheckpointId=s.id;routes=path;gold=s.gold;lives=s.lives;wave=s.wave;speed=Math.max(1,Math.min(5,Math.floor(s.speed)||1));fxTime=Number(s.fxTime)||0;freeplayLeaks=Number(s.freeplayLeaks)||0;blessings=s.blessings||{};damageTotals=s.damageTotals||{};advancedSeed=Number(s.advancedSeed)||0;
  mapRunes=new Map(s.runes||[]);trialRolls=new Map(s.trials||[]);currentTrial=null;undoHistory.length=0;for(const x of s.undo||[])undoHistory.push(x);
- if(abyssActive()){abyssBoons=s.boons||{};abyssCurses=s.curses||{};for(const k of Object.keys(abyssLoadout))abyssLoadout[k]=s.loadout?.[k]||{};if(wave>=200)activateAbyssSiege()}
+ if(abyssActive()){abyssBoons=s.boons||{};abyssCurses=s.curses||{};for(const k of Object.keys(abyssLoadout))abyssLoadout[k]=s.loadout?.[k]||{};if(wave>=ABYSS_SIEGE_WAVE)activateAbyssSiege()}
  if(s.record)battleRecord={...s.record,started:performance.now()-Math.max(0,Number(s.record.elapsed)||0),finished:false};
  active=false;over=false;pendingBlessing=false;enemies=[];queue=[];shots=[];fallen=[];spawned=0;spawnClock=0;recalcSupport();clearFieldSelection();hud();preview();updateMapUI();say('Resumed '+runSaveLabel(slot)+' · wave '+wave+' cleared.');return true
 }

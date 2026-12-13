@@ -1,7 +1,7 @@
 // Structural state belongs only to Siege. Traps cannot be targeted.
 let siegeRubble=[],siegeStrikes=[];
-function siegeBattleEnabled(){return mapId==='siege'||(abyssActive()&&wave>=200)}
-function activateAbyssSiege(){for(const t of grid)if(t&&!t.structureMax)initStructureHP(t);say('Depth 200: siege units can now damage and destroy your defences!',true)}
+function siegeBattleEnabled(){return mapId==='siege'||(abyssActive()&&wave>=ABYSS_SIEGE_WAVE)}
+function activateAbyssSiege(){for(const t of grid)if(t&&!t.structureMax)initStructureHP(t);say('Depth '+ABYSS_SIEGE_WAVE+': siege units can now damage and destroy your defences!',true)}
 function structureMax(t){if(!siegeBattleEnabled()||!t||defs[t.type].trap)return 0;if(t.type==='wall')return 500;if(t.type==='market')return [0,550,900,1400][t.tier||1];if(defs[t.type].buff)return 650;return [0,750,1250,2000][t.tier||1]}
 function initStructureHP(t,old=null){const m=structureMax(t);if(!m)return;t.structureMax=m;t.structureHP=old?.structureMax?Math.max(1,Math.round(m*old.structureHP/old.structureMax)):m}
 function repairCost(t){return t?.structureMax&&t.structureHP<t.structureMax?Math.max(1,Math.ceil((t.invested||defs[t.type].cost)*.4*(1-t.structureHP/t.structureMax))):0}
