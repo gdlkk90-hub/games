@@ -34,7 +34,7 @@ function initLobby(){
   $('lobbyPlayLabel').hidden=!online;
   $('lobbyOnlineNote').hidden=!online;
   $('lobbyKinds').querySelector('[data-kind="solo"]').hidden=true;
-  $('lobbyLoadSettings').hidden=online;$('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
+  $('lobbyLoadSettings').hidden=online;$('lobbyAdvanced').hidden=!['solo','coop'].includes(draft.kind);$('lobbyBasicHP').hidden=!['solo','coop'].includes(draft.kind);$('coopSettings').hidden=draft.kind!=='coop';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
   $('lobbyModes').hidden=draft.kind!=='solo';$('lobbySetup').hidden=draft.kind==='join';$('lobbyJoinPanel').hidden=draft.kind!=='join';
   $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').value=draft.random?'random':draft.basePreference||'N';
@@ -53,7 +53,7 @@ function initLobby(){
   const baseDirection=chooseKeepDirection(draft.random?'random':draft.basePreference||'N');
   if(draft.kind!=='solo'){
    const room=mpDecodeRoom(mpRoomCode(draft.map,draft.difficulty,undefined,draft.kind,{enemyPercent:draft.enemyPercent,resourcePercent:draft.resourcePercent,randomTrials:draft.randomTrials,baseDirection}));
-   const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');location.assign(u.href);return;
+   const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');if(draft.kind==='coop'){writeAdvanced(u,draft.advanced);u.searchParams.set('coopEconomy',$('coopEconomy').value);u.searchParams.set('coopOwnership',$('coopOwnership').value);u.searchParams.set('coopReady',$('coopReadyRule').checked?'1':'0');u.searchParams.set('coopSave',$('coopSaveRule').checked?'1':'0')}else{for(const k of [...u.searchParams.keys()])if(k.startsWith('adv_')||k.startsWith('coop'))u.searchParams.delete(k)}location.assign(u.href);return;
   }
   const u=new URL(location.href);for(const k of ['mp','room','lobby','base','beginner','challenge'])u.searchParams.delete(k);
   for(const [k,v] of Object.entries({battle:'1',map:draft.map,mode:draft.mode,difficulty:draft.difficulty,enemies:draft.enemyPercent,resources:draft.resourcePercent,random:draft.random?'1':'0',trials:draft.randomTrials?'1':'0'}))u.searchParams.set(k,v);
@@ -64,5 +64,5 @@ function initLobby(){
  $('lobbyJoin').onclick=join;$('lobbyRoomCode').onkeydown=e=>{if(e.key==='Enter')join()};
  $('lobbyTowerGallery').onclick=()=>$('galleryOpen').click();$('lobbyEnemyGallery').onclick=()=>$('enemyGalleryOpen').click();
  for(const input of l.querySelectorAll('input[type=range]')){const row=document.createElement('div');row.className='range-stepper';input.before(row);const step=delta=>{input.value=Math.max(Number(input.min),Math.min(Number(input.max),Number(input.value)+delta*Number(input.step)));input.dispatchEvent(new Event('input',{bubbles:true}))};for(const [symbol,delta] of [['−',-1],['+',1]]){const b=document.createElement('button');b.type='button';b.className='range-nudge';b.textContent=symbol;b.setAttribute('aria-label',(delta<0?'Decrease ':'Increase ')+(input.labels?.[0]?.textContent||'value'));b.onclick=()=>step(delta);if(delta<0)row.append(b,input);else row.append(b)}}
- render();
+ render();coopResumeMenu();
 }

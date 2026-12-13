@@ -5,7 +5,8 @@ function activateAbyssSiege(){for(const t of grid)if(t&&!t.structureMax)initStru
 function structureMax(t){if(!siegeBattleEnabled()||!t||defs[t.type].trap)return 0;if(t.type==='wall')return 500;if(t.type==='market')return [0,550,900,1400][t.tier||1];if(defs[t.type].buff)return 650;return [0,750,1250,2000][t.tier||1]}
 function initStructureHP(t,old=null){const m=structureMax(t);if(!m)return;t.structureMax=m;t.structureHP=old?.structureMax?Math.max(1,Math.round(m*old.structureHP/old.structureMax)):m}
 function repairCost(t){return t?.structureMax&&t.structureHP<t.structureMax?Math.max(1,Math.ceil((t.invested||defs[t.type].cost)*.4*(1-t.structureHP/t.structureMax))):0}
-function repairStructure(i){const t=grid[i],cost=repairCost(t);if(!vsPrep()||active||over||pendingBlessing||!cost||gold<cost)return false;const before={...t};gold-=cost;t.structureHP=t.structureMax;rememberUndo('Repair '+defs[t.type].name,i,before,-cost);return true}
+function repairStructure(i){return coopTransaction('repair',i,()=>repairStructureCore(i))}
+function repairStructureCore(i){const t=grid[i],cost=repairCost(t);if(!vsPrep()||active||over||pendingBlessing||!cost||gold<cost)return false;const before={...t};gold-=cost;t.structureHP=t.structureMax;rememberUndo('Repair '+defs[t.type].name,i,before,-cost);return true}
 function structureHPText(t){return t?.structureMax?Math.ceil(t.structureHP)+' / '+t.structureMax+' structural HP':''}
 function resetSiege(){siegeRubble=[];siegeStrikes=[]}
 function damageStructure(i,amount){const t=grid[i];if(!siegeBattleEnabled()||!t?.structureMax)return false;t.structureHP=Math.max(0,t.structureHP-amount);t.structureHitAt=fxTime;const [x,y]=center(i);floatNotice(x,y,30,'−'+Math.round(amount),'#ff9c80');if(t.structureHP>0)return false;grid[i]=null;siegeRubble.push({i,born:fxTime});if(siegeRubble.length>100)siegeRubble.shift();floatNotice(x,y,36,'DESTROYED','#ffc18d');return true}

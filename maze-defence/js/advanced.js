@@ -12,7 +12,7 @@ const advancedChoices=[
 const advancedChecks=[['bosses','Boss waves',true],['autoWave','Automatically launch next wave',false],['randomMobs','Random enemy composition',false],['randomBoss','Random bosses',false],['flying','Flying enemies',true],['siegeMobs','Siege enemies (Siege map)',true],['divine','Divine blessings',true],['fog','Fog of war (hide wave preview)',false],['economy','Economy buildings',true]];
 function advancedDefaults(){return Object.fromEntries([...advancedSliders.map(([k,l,min,max,step,d])=>[k,d]),...advancedChoices.map(([k,l,v,d])=>[k,d]),...advancedChecks.map(([k,l,d])=>[k,d])])}
 function sanitizeAdvanced(raw={}){const out=advancedDefaults();for(const [k,l,min,max,step,d] of advancedSliders){const v=Number(raw[k]);if(raw[k]!=null&&Number.isFinite(v))out[k]=Math.min(max,Math.max(min,min+Math.round((v-min)/step)*step))}for(const [k,l,values] of advancedChoices)if(values.includes(String(raw[k])))out[k]=String(raw[k]);for(const [k] of advancedChecks)if(raw[k]===true||raw[k]==='1'||raw[k]===false||raw[k]==='0')out[k]=raw[k]===true||raw[k]==='1';return out}
-function advancedFromURL(){if(abyssActive())return sanitizeAdvanced({mobHP:100,bossEvery:"5",randomMobs:true,randomBoss:true});return sanitizeAdvanced({mobHP:difficultyDefaultPercent(),...(mapParams.has('mp')?{}:Object.fromEntries([...mapParams].filter(([k])=>k.startsWith('adv_')).map(([k,v])=>[k.slice(4),v])))})}
+function advancedFromURL(){if(abyssActive())return sanitizeAdvanced({mobHP:100,bossEvery:"5",randomMobs:true,randomBoss:true});return sanitizeAdvanced({mobHP:difficultyDefaultPercent(),...((mapParams.has('mp')&&String(mapParams.get('room')||'').startsWith('V'))?{}:Object.fromEntries([...mapParams].filter(([k])=>k.startsWith('adv_')).map(([k,v])=>[k.slice(4),v])))})}
 const advanced=advancedFromURL();
 function advScale(k){return advanced[k]/100}
 function isBossWave(n){return advanced.bosses&&n>=Number(advanced.bossEvery)&&n%Number(advanced.bossEvery)===0}
@@ -27,7 +27,7 @@ function advancedCounts(c,n){let out={...c};if(advanced.randomMobs&&n>1){const k
 function writeAdvanced(url,a){for(const k of [...url.searchParams.keys()])if(k.startsWith('adv_'))url.searchParams.delete(k);const d=advancedDefaults();for(const [k,v] of Object.entries(a))if(k==='mobHP'||v!==d[k])url.searchParams.set('adv_'+k,typeof v==='boolean'?(v?'1':'0'):v)}
 function applyAdvancedStats(d){const m=advScale('towerDamage'),r=d.fixedRange?1:advScale('towerRange'),speed=advScale('towerSpeed');return {...d,physicalDamage:d.physicalDamage*m,magicDamage:d.magicDamage*m,damage:d.damage*m,range:d.range*r,rangeTiles:d.rangeTiles*r,rate:d.rate/speed,attackSpeed:d.attackSpeed*speed,burn:d.burn?[d.burn[0]*m,d.burn[1]]:undefined,poison:d.poison?[d.poison[0]*m,d.poison[1]]:undefined,auraDps:(d.auraDps||0)*m}}
 let autoWaveTimer=0;
-function advancedAutoStep(dt){if(!advanced.autoWave||mpSession()||active||over||pendingBlessing||gameMode==='sandbox'||wave>=campaignLimit()){autoWaveTimer=0;return}autoWaveTimer+=dt;if(autoWaveTimer>=5){autoWaveTimer=0;startWave()}}
+function advancedAutoStep(dt){if(!advanced.autoWave||(mpSession()&&(!coopActive()||coop.settings.ready||!coop.started))||active||over||pendingBlessing||gameMode==='sandbox'||wave>=campaignLimit()){autoWaveTimer=0;return}autoWaveTimer+=dt;if(autoWaveTimer>=5){autoWaveTimer=0;startWave()}}
 
 const battlePresets={Standard:[100,100,100], 'Horde Invasion':[300,75,160], 'Elite Army':[60,300,100], 'Last Stand':[200,150,60], 'Power Fantasy':[300,100,300], Apocalypse:[300,300,100]};
 function initAdvancedLobby(draft,render){

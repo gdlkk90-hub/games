@@ -58,6 +58,7 @@ function inspect(i){if(vsViewingOpponent())return;clearMobSelection();
  p.hidden=false;
  for(const b of p.querySelectorAll('button[data-branch]'))b.onclick=()=>{if(mpGuest()){mpCommand('upgrade',i,{branch:Number(b.dataset.branch)});return}if(upgrade(i,Number(b.dataset.branch))){inspect(i);say(stats(grid[i]).name+' upgraded!')}else say('Cannot upgrade now.',true)};
  const repair=p.querySelector('button[data-repair]');if(repair)repair.onclick=()=>{if(mpGuest()){mpCommand('repair',i);return}if(repairStructure(i)){inspect(i);say('Structure repaired.')}else say('Cannot repair now.',true)};
+ if(coopActive())coopInspect(p,t);
  const sell=p.querySelector('button[data-sell]');sell.onclick=()=>{if(mpGuest()){mpCommand('sell',i);return}const amount=sellRefund(t);if(sellStructure(i)){clearFieldSelection();hud();say(d.name+' sold. +'+amount+'G')}else say('Cannot sell now.',true)};
  hud()
 }

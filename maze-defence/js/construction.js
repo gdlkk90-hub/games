@@ -1,9 +1,12 @@
-function build(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||i<0||i>=grid.length||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};initStructureHP(grid[i]);const p=findRoutes();if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;routes=p;rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);return true}
-function upgrade(i,branch=0){if(!challengeCanEdit())return false;const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);recordConstruction('upgrade',cost);return true}
+function build(i,k){return coopTransaction('build',i,()=>buildCore(i,k))}
+function buildCore(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||i<0||i>=grid.length||endpoints.has(i)||grid[i]||gold<buildCost(k)||active||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave};initStructureHP(grid[i]);const p=findRoutes();if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;routes=p;rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);return true}
+function upgrade(i,branch=0){return coopTransaction('upgrade',i,()=>upgradeCore(i,branch))}
+function upgradeCore(i,branch=0){if(!challengeCanEdit())return false;const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3)t.branch=branch;initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);recordConstruction('upgrade',cost);return true}
 // Custom refund percentages apply to every sale; keep standard same-wave protection at 70%.
 function refundRate(t){return advanced.refund===70&&t.builtWave===wave&&!active?1:advScale('refund')}
 function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
-function sellStructure(i){if(!challengeCanEdit())return false;
+function sellStructure(i){return coopTransaction('sell',i,()=>sellStructureCore(i))}
+function sellStructureCore(i){if(!challengeCanEdit())return false;
  const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t)return false;
  const oldRoutes=routes;grid[i]=null;const next=findRoutes();
  if(!next){grid[i]=t;routes=oldRoutes;return false}
@@ -30,7 +33,7 @@ function interact(e){if(!choice){const mob=pickBattleMob(e);if(mob){selectBattle
 function rememberUndo(label,i,before,goldDelta){
  undoHistory.push({label,i,before,goldDelta});
 }
-function canUndo(){return challengeCanEdit()&&!mpSession()&&!active&&!over&&!pendingBlessing&&undoHistory.length>0}
+function canUndo(){if(coopActive())return coopCanUndo(coop.slot);return challengeCanEdit()&&!mpSession()&&!active&&!over&&!pendingBlessing&&undoHistory.length>0}
 function undoConstruction(){
  if(!canUndo())return false;
  const action=undoHistory.at(-1),current=grid[action.i],nextGold=gold-action.goldDelta;
@@ -41,6 +44,7 @@ function undoConstruction(){
  gold=nextGold;routes=next;undoHistory.pop();recordUndo(action);return action;
 }
 function undoLastAction(){
+ if(coopActive())return coopUndoClick();
  const action=undoConstruction();
  if(!action)return false;
  clearFieldSelection();recalcSupport();hud();say('Undone: '+action.label+'.');return true;

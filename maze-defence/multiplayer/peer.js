@@ -10,23 +10,23 @@ function mpLaunch(role,mode='coop'){const room=role==='host'?mpDecodeRoom(mpRoom
 function mpLoad(){if(window.Peer)return Promise.resolve(window.Peer);return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';script.onload=()=>window.Peer?resolve(window.Peer):reject(Error('PeerJS unavailable'));script.onerror=()=>reject(Error('PeerJS could not load'));document.head.appendChild(script)})}
 function mpSend(conn,msg,skipIfBusy=false){if(!conn?.open)return false;try{if(skipIfBusy&&(conn.dataChannel?.bufferedAmount||0)>256000)return false;conn.send(msg);return true}catch(_){return false}}
 function mpFail(text){if(mp.closing)return;mp.phase='failed';mp.pending=0;mpStatus(text+' · Leave room to return to solo.');hud()}
-function mpRoster(){const count=1+[...mp.connections.values()].filter(c=>c.open&&c._joined).length;mp.roster=count;for(const c of mp.connections.values())if(c._joined)mpSend(c,{type:'roster',count});mpStatus('Hosting '+mpRoom.code+' · '+count+'/'+(versus?2:4)+' players · '+(versus?'Versus':'Team gold'));}
+function mpRoster(){if(coopActive())coopRosterChanged();const count=1+[...mp.connections.values()].filter(c=>c.open&&c._joined).length;mp.roster=count;for(const c of mp.connections.values())if(c._joined)mpSend(c,{type:'roster',count});mpStatus('Hosting '+mpRoom.code+' · '+count+'/'+(versus?2:4)+' players · '+(versus?'Versus':'Team gold'));}
 function mpAttachHost(c){
  if(mp.connections.size>=(versus?1:3)||mp.connections.has(c.peer)||versus&&!!vs.result){c.on('open',()=>{mpSend(c,{type:'reject',reason:'Room full or duplicate connection'});setTimeout(()=>c.close(),500)});return}
  mp.connections.set(c.peer,c);c._joined=false;c._lastId=0;c._lastCommand=0;
  const timer=setTimeout(()=>{if(!c._joined)c.close()},10000);
  c.on('data',msg=>{
  if(!msg||typeof msg!=='object')return;
- if(!c._joined){if(msg.type!=='hello'||msg.protocol!==MP_PROTOCOL||msg.room!==mpRoom.code){mpSend(c,{type:'reject',reason:'Incompatible room or game version'});c.close();return}c._joined=true;clearTimeout(timer);mpRoster();mpSend(c,versus?vsSnapshot():mpSnapshot());hud();return}
- if(msg.type==='ready'&&versus){vsStartReady(1);return}if(msg.type!=='command')return;
+ if(!c._joined){if(msg.type!=='hello'||msg.protocol!==MP_PROTOCOL||msg.room!==mpRoom.code){mpSend(c,{type:'reject',reason:'Incompatible room or game version'});c.close();return}if(coopActive()&&!coopHello(c,msg)){clearTimeout(timer);return}c._joined=true;clearTimeout(timer);mpRoster();mpSend(c,versus?vsSnapshot():mpSnapshot());hud();return}
+ if(msg.type==='ready'&&versus){vsStartReady(1);return}if(coopActive()&&coopMessage(c,msg))return;if(msg.type!=='command')return;
  const now=performance.now(),cmd=msg.command;
  if(!mpCommandValid(cmd,grid.length,defs)||cmd.id<=c._lastId)return;
  c._lastId=cmd.id;if(now-c._lastCommand<100){mpSend(c,{type:'ack',id:cmd.id,ok:false,error:'Too many requests'});return}
- c._lastCommand=now;const ok=versus?vsOther(()=>mpApply(cmd)):mpApply(cmd);
+ c._lastCommand=now;const ok=versus?vsOther(()=>mpApply(cmd)):coopActive()?coopAs(c._slot,()=>mpApply(cmd)):mpApply(cmd);
  mpSend(c,{type:'ack',id:cmd.id,ok,error:ok?'':'Host rejected: insufficient gold, invalid tile, blocked route or wave active.'});
  if(ok){hud();mpBroadcast(true);}
  });
- const drop=()=>{clearTimeout(timer);if(mp.connections.get(c.peer)===c){mp.connections.delete(c.peer);mpRoster();if(versus&&c._joined)vsDisconnected()}};
+ const drop=()=>{clearTimeout(timer);if(mp.connections.get(c.peer)===c){mp.connections.delete(c.peer);if(coopActive())coopDrop(c);mpRoster();if(versus&&c._joined)vsDisconnected()}};
  c.on('close',drop);c.on('error',drop);
 }
 function mpApply(c){
@@ -44,10 +44,11 @@ function mpSnapshot(){
  const buildings=[];grid.forEach((t,i)=>{if(t)buildings.push([i,{...t}])});
  const encode=e=>{if(!e._networkId)e._networkId=++mp.enemyId;return mpCleanEnemy(e,e._networkId)};
  // No engine objects, functions, source references or local camera state cross the wire.
- return {type:'state',protocol:MP_PROTOCOL,map:mapId,seq:++mp.seq,time:fxTime,wave,gold,lives,active,over,speed,pendingBlessing,blessings:{...blessings},currentTrial,damageTotals:{...damageTotals},buildings,routes,runes:[...mapRunes],trials:[...trialRolls],enemies:enemies.map(encode),fallen:fallen.map(encode),shots:shots.slice(-80),notices:floatingNotices.slice(-60),rubble:siegeRubble.slice(-60),strikes:siegeStrikes.slice(-40)}
+ return {type:'state',protocol:MP_PROTOCOL,coop:coopActive()?coopMeta():null,map:mapId,seq:++mp.seq,time:fxTime,wave,gold,lives,active,over,speed,pendingBlessing,blessings:{...blessings},currentTrial,damageTotals:{...damageTotals},buildings,routes,runes:[...mapRunes],trials:[...trialRolls],enemies:enemies.map(encode),fallen:fallen.map(encode),shots:shots.slice(-80),notices:floatingNotices.slice(-60),rubble:siegeRubble.slice(-60),strikes:siegeStrikes.slice(-40)}
 }
 function mpBroadcast(force=false){
  if(mp.role!=='host'||mp.phase!=='online')return;
+ if(coopActive())coopCheckpoint(false);
  const now=performance.now();if(!force&&now-mp.lastSend<((active||versus&&vs.round)?150:450))return;
  const peers=[...mp.connections.values()].filter(c=>c.open&&c._joined);if(!peers.length)return;
  mp.lastSend=now;const state=versus?vsSnapshot():mpSnapshot();for(const c of peers)mpSend(c,state,!force);
@@ -59,7 +60,7 @@ function mpAccept(v){
  for(const pair of v.buildings){if(!Array.isArray(pair)||!Number.isInteger(pair[0])||pair[0]<0||pair[0]>=nextGrid.length||!pair[1]||!Object.hasOwn(defs,pair[1].type))return;nextGrid[pair[0]]=pair[1]}
  const routeSig=JSON.stringify(v.routes);
  if(routeSig!==mp.routeSig){routes=v.routes;mp.routeSig=routeSig}
- vsGuestMeta(v);grid=nextGrid;gold=v.gold;lives=v.lives;wave=v.wave;active=v.active;over=v.over;speed=v.speed||1;pendingBlessing=!!v.pendingBlessing;blessings=v.blessings||{};currentTrial=v.currentTrial;damageTotals=v.damageTotals||{};mapRunes=new Map(v.runes);trialRolls=new Map(v.trials);
+ vsGuestMeta(v);grid=nextGrid;if(coopActive())coopAccept(v.coop);gold=coopActive()?coopAvailable(coop.slot):v.gold;lives=v.lives;wave=v.wave;active=v.active;over=v.over;speed=v.speed||1;pendingBlessing=!!v.pendingBlessing;blessings=v.blessings||{};currentTrial=v.currentTrial;damageTotals=v.damageTotals||{};mapRunes=new Map(v.runes);trialRolls=new Map(v.trials);
  const current=new Set();
  function decode(list,dead){return list.filter(e=>e&&Number.isInteger(e.id)&&Object.hasOwn(species,e.kind)&&Number.isFinite(e.x)&&Number.isFinite(e.y)).map(e=>{
  current.add(e.id);let obj=mp.enemyObjects.get(e.id);if(!obj){obj={...e};mp.enemyObjects.set(e.id,obj)}
@@ -78,7 +79,7 @@ function mpAccept(v){
 function mpRenderStep(dt){
  if(!mpGuest()||mp.phase!=='online')return;
  const now=performance.now();if(mp.pending&&now-mp.pendingAt>5000){mp.pending=0;say('Request timed out; check connection.',true)}
- if(now-mp.lastReceive>12000){mpFail('No updates from host');return}
+ if(now-mp.lastReceive>12000){mpFail('No updates from host');if(coopActive()){try{mp.conn?.close()}catch{}coopRetry()}return}
  const f=1-Math.exp(-dt*16);
  for(const e of enemies){const t=e._target;if(!t)continue;e.x+=(t.x-e.x)*f;e.y+=(t.y-e.y)*f;e.progress+=(t.progress-e.progress)*f;e.heading+=Math.atan2(Math.sin(t.heading-e.heading),Math.cos(t.heading-e.heading))*f}
  fxTime=Math.min(mp.serverTime+.22,fxTime+dt*speed);for(const shot of shots)shot.ttl-=dt*speed;shots=shots.filter(s=>s.ttl>0);vsSpectatorStep(dt);
@@ -89,13 +90,13 @@ function mpHUD(){
  $('undo').disabled=true;
  if(mpGuest()||!mpCanAct()){$('start').disabled=true;$('speed').disabled=true}
  if(!mpCanAct()){$('buildToggle').disabled=true;for(const b of $('buildDock').querySelectorAll('button[data-type]'))b.disabled=true;for(const b of $('inspect').querySelectorAll('button'))b.disabled=true}
- if(mpGuest()&&pendingBlessing)$('start').textContent='Host choosing team blessing…';vsHUD();
+ if(mpGuest()&&pendingBlessing)$('start').textContent='Host choosing team blessing…';vsHUD();if(coopActive())coopHUD();
 }
 async function mpInit(){
  $('mpHost').onclick=()=>mpLaunch('host');$('mpVersus').onclick=()=>mpLaunch('host','versus');$('mpJoin').onclick=()=>mpLaunch('join');
  $('mpJoinCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpLaunch('join')});
  if(!mpSession())return;
- vsInitUI();$('mpSetup').hidden=true;$('mpRoomPanel').hidden=false;$('mpLeave').onclick=()=>location.assign(mpUrl(null,null));
+ vsInitUI();if(coopActive())coopInit();$('mpSetup').hidden=true;$('mpRoomPanel').hidden=false;$('mpLeave').onclick=()=>location.assign(mpUrl(null,null));
  if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||mpRoom.randomTrials!==gameOptions.randomTrials||['frontier','crossroads','triad'].includes(mapId)&&mpRoom.baseDirection!==mapLayouts[mapId].baseDirection||gameMode!=='campaign'){mpFail('Invalid room settings');return}
  $('mpCode').textContent=mpRoom.code;
  $('mpInvite').hidden=mpGuest();$('mpInvite').onclick=async()=>{try{await navigator.clipboard.writeText(mpUrl('join',mpRoom));say('Invitation link copied.')}catch(_){$('mpLink').hidden=false;$('mpLink').value=mpUrl('join',mpRoom);$('mpLink').select()}};
@@ -104,9 +105,10 @@ async function mpInit(){
  const Peer=await mpLoad();if(mp.closing)return;
  const options={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]}};
  const peer=mp.peer=mpGuest()?new Peer(options):new Peer(mpPeerId(mpRoom.code),options);
- peer.on('error',e=>{if(mp.phase==='online'&&e.type==='network'){mpStatus('Signalling interrupted; existing peer connections may continue.');return}mpFail(e.type==='unavailable-id'?'Room code collision; create a new room':e.type==='peer-unavailable'?'Room not found or host unavailable':e.message||'Peer connection error')});
+ peer.on('error',e=>{if(mp.phase==='online'&&e.type==='network'){mpStatus('Signalling interrupted; existing peer connections may continue.');return}if(coopActive()&&mpGuest()&&e.type==='peer-unavailable'){mpFail('Host unavailable');coopRetry();return}mpFail(e.type==='unavailable-id'?'Room code collision; create a new room':e.type==='peer-unavailable'?'Room not found or host unavailable':e.message||'Peer connection error')});
  peer.on('open',()=>{
  if(!mpGuest()){mp.phase='online';mpRoster();hud();return}
+ if(coopActive()){coopConnect();return}
  const c=mp.conn=peer.connect(mpPeerId(mpRoom.code),{reliable:true,label:'maze-defence-v4'});
  c.on('open',()=>mpSend(c,{type:'hello',protocol:MP_PROTOCOL,room:mpRoom.code}));
  c.on('data',v=>{if(!v||typeof v!=='object')return;if(v.type==='state')mpAccept(v);else if(v.type==='roster'){mp.roster=v.count;mpStatus('Room '+mpRoom.code+' · '+v.count+'/'+(versus?2:4)+' players · '+(versus?'Versus':'Team gold'))}else if(v.type==='reject'){mpFail(v.reason);c.close()}else if(v.type==='ack'&&v.id===mp.pending){mp.pending=0;if(!v.ok)say(v.error,true);else say('Construction confirmed.')}});
@@ -117,4 +119,4 @@ async function mpInit(){
  setTimeout(()=>{if(mp.phase==='connecting')mpFail('Connection timed out; direct WebRTC may be blocked')},25000);
  }catch(e){mpFail(e.message||'Could not connect')}
 }
-window.addEventListener('pagehide',()=>{mp.closing=true;try{mp.peer?.destroy()}catch(_){}});
+window.addEventListener('pagehide',()=>{if(coopActive()&&!mpGuest())coopCheckpoint(true);mp.closing=true;try{mp.peer?.destroy()}catch(_){}});
