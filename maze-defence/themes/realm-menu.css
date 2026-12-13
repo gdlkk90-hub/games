@@ -1,6 +1,19 @@
 /* Realm selection: three independently illuminated arcane seals. */
 #realmMainMenu[hidden],#realmBackRow[hidden]{display:none!important}
-body.in-lobby.in-realm-home{background:radial-gradient(ellipse at 50% 42%,#15141c 0%,#0b0a10 50%,#07070a 88%);min-height:100dvh}
+body.in-lobby.in-realm-home{--gold-lighting:.7;--purple-lighting:.7;--blue-lighting:.7;position:relative;isolation:isolate;background:linear-gradient(90deg,#1d170f 0%,#221b16 17%,#1e1429 43%,#1e1429 56%,#10232e 83%,#0c1b25 100%);min-height:100dvh}
+body.in-lobby.in-realm-home::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,#08080b25 0%,transparent 35%,#08080b65 68%,#08080bee 100%);min-height:100%}
+body.in-lobby.in-realm-home::after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;background:radial-gradient(ellipse 42% 50% at 16.66% 36%,rgb(171 118 46 / var(--gold-lighting)),transparent 76%),radial-gradient(ellipse 39% 50% at 50% 36%,rgb(123 69 176 / var(--purple-lighting)),transparent 76%),radial-gradient(ellipse 42% 50% at 83.33% 36%,rgb(44 130 164 / var(--blue-lighting)),transparent 76%);opacity:.62;transition:opacity .3s}
+body.in-realm-home[data-realm-preview="aetheris"]{--gold-lighting:1;--purple-lighting:.38;--blue-lighting:.38}
+body.in-realm-home[data-realm-preview="abyss"]{--gold-lighting:.38;--purple-lighting:1;--blue-lighting:.38}
+body.in-realm-home[data-realm-preview="aeternum"]{--gold-lighting:.38;--purple-lighting:.38;--blue-lighting:1}
+body.in-realm-home #realmToolbar{border-bottom-color:#c3bdd232}
+body.in-realm-home .realm-main-kicker{color:#c0b4bd}
+body.in-realm-home .realm-entry-art{background:radial-gradient(circle,color-mix(in srgb,var(--glow) 12%,#121017),#0b0a10 75%);box-shadow:0 0 0 1px color-mix(in srgb,var(--realm) 28%,#292630),0 8px 25px #0007}
+body.in-realm-home .realm-sigil{color:var(--realm);opacity:.32}
+body.in-realm-home .realm-entry-name{color:inherit}
+body.in-realm-home .realm-preview p{color:#c6bdcc}
+body.in-realm-home .realm-main-footer{color:#a69eac}
+@media(prefers-reduced-motion:reduce){body.in-realm-home::after{transition:none}}
 .realm-main-menu{width:min(1100px,100%);margin:0 auto;padding:clamp(42px,8vh,96px) clamp(10px,3vw,30px) 24px;box-sizing:border-box}
 .realm-main-heading{text-align:center;margin:0 auto clamp(35px,8vh,80px);max-width:650px}
 .realm-main-kicker{color:#978978;font-size:10px;font-weight:700;letter-spacing:.22em}
