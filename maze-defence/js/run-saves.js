@@ -9,7 +9,7 @@ function runSaveReady(){return runSaveEligible()&&!active&&!pendingBlessing&&!ov
 function runSaveLabel(k){return {abyss:'Abyss Descent',endless:'Endless',freeplay:'Freeplay',sandbox:'Sandbox'}[k]||k}
 function runSaveSnapshot(){
  const elapsed=Math.max(0,performance.now()-battleRecord.started);
- return {version:runSaveVersion,id:runCheckpointId,slot:runSaveSlot(),date:new Date().toISOString(),map:mapId,mode:gameMode,difficulty,base:mapLayouts[mapId].baseDirection||'N',size:C,abyssTier:abyssActive()?abyssTier:0,options:{...gameOptions},advanced:{...advanced},advancedSeed,grid,undo:[...undoHistory],gold,lives,wave,speed,fxTime,freeplayLeaks,blessings,damageTotals,record:{...battleRecord,elapsed},runes:[...mapRunes],trials:[...trialRolls],boons:abyssActive()?abyssBoons:{},curses:abyssActive()?abyssCurses:{},loadout:abyssActive()?abyssLoadout:{}};
+ return {version:runSaveVersion,id:runCheckpointId,slot:runSaveSlot(),date:new Date().toISOString(),map:mapId,mode:gameMode,difficulty,base:mapLayouts[mapId].baseDirection||'N',size:C,abyssTier:abyssActive()?abyssTier:0,ascension:abyssActive()?abyssAscension:0,options:{...gameOptions},advanced:{...advanced},advancedSeed,grid,undo:[...undoHistory],gold,lives,wave,speed,fxTime,freeplayLeaks,blessings,damageTotals,record:{...battleRecord,elapsed},runes:[...mapRunes],trials:[...trialRolls],boons:abyssActive()?abyssBoons:{},curses:abyssActive()?abyssCurses:{},loadout:abyssActive()?abyssLoadout:{}};
 }
 function runSaveAndExit(){
  if(!runSaveReady())return;const saves=savedRuns(),slot=runSaveSlot();
@@ -21,12 +21,12 @@ function runResume(slot){
  const s=savedRuns()[slot];if(!s||s.version!==runSaveVersion)return;
  const u=new URL(location.pathname,location.href);
  for(const [k,v] of Object.entries({battle:'1',map:s.map,mode:s.mode,difficulty:s.difficulty,base:s.base,random:'0',enemies:s.options.enemyPercent,resources:s.options.resourcePercent,trials:s.options.randomTrials?'1':'0',resume:slot,saveId:s.id}))u.searchParams.set(k,v);
- if(slot==='abyss')u.searchParams.set('abyssTier',s.abyssTier);else writeAdvanced(u,s.advanced);
+ if(slot==='abyss'){u.searchParams.set('abyssTier',s.abyssTier);u.searchParams.set('ascension',s.ascension||0)}else writeAdvanced(u,s.advanced);
  location.assign(u.href)
 }
 function runRestore(){
  const slot=mapParams.get('resume');if(!slot)return false;const s=savedRuns()[slot];
- if(!s||s.id!==mapParams.get('saveId')||s.version!==runSaveVersion||!runSaveEligible()||slot!==runSaveSlot()||s.map!==mapId||s.mode!==gameMode||s.difficulty!==difficulty||s.base!==(mapLayouts[mapId].baseDirection||'N')||s.size!==C||!Array.isArray(s.grid)||s.grid.length!==C*R||!Number.isSafeInteger(s.wave)||s.wave<0||!Number.isFinite(s.gold)||!Number.isFinite(s.lives)||s.lives<=0||s.grid.some(t=>t&&(!defs[t.type]||!Number.isInteger(t.tier)||t.tier<1||t.tier>3))||(abyssActive()&&s.abyssTier!==abyssTier)){say('Saved run is unavailable or incompatible. Return to the menu.',true);return false}
+ if(!s||s.id!==mapParams.get('saveId')||s.version!==runSaveVersion||!runSaveEligible()||slot!==runSaveSlot()||s.map!==mapId||s.mode!==gameMode||s.difficulty!==difficulty||s.base!==(mapLayouts[mapId].baseDirection||'N')||s.size!==C||!Array.isArray(s.grid)||s.grid.length!==C*R||!Number.isSafeInteger(s.wave)||s.wave<0||!Number.isFinite(s.gold)||!Number.isFinite(s.lives)||s.lives<=0||s.grid.some(t=>t&&(!defs[t.type]||!Number.isInteger(t.tier)||t.tier<1||t.tier>3))||(abyssActive()&&(s.abyssTier!==abyssTier||(s.ascension||0)!==abyssAscension))){say('Saved run is unavailable or incompatible. Return to the menu.',true);return false}
  const old=grid;grid=s.grid;const path=findRoutes();if(!path){grid=old;say('Saved maze is invalid. Return to the menu.',true);return false}
  runCheckpointId=s.id;routes=path;gold=s.gold;lives=s.lives;wave=s.wave;speed=Math.max(1,Math.min(5,Math.floor(s.speed)||1));fxTime=Number(s.fxTime)||0;freeplayLeaks=Number(s.freeplayLeaks)||0;blessings=s.blessings||{};damageTotals=s.damageTotals||{};advancedSeed=Number(s.advancedSeed)||0;
  mapRunes=new Map(s.runes||[]);trialRolls=new Map(s.trials||[]);currentTrial=null;undoHistory.length=0;for(const x of s.undo||[])undoHistory.push(x);

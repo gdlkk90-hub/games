@@ -52,7 +52,7 @@ function renderRankPublication(r){
 }
 function rankSetPublication(r,uid,phase,message){rankPublication.set(r,{uid,phase,message});if(rankReportDisplayed===r)renderRankPublication(r)}
 function accountRankEligible(group){
- if(abyssActive())return true;
+ if(abyssActive())return abyssAscension===0;
  if(challengeKey||!['campaign','endless','hardcore'].includes(gameMode))return false;
  if(gameMode==='campaign')return group.group==='standard';
  const defaults={...advancedDefaults(),mobHP:difficultyDefaultPercent(difficulty)};
