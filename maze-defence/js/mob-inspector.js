@@ -34,6 +34,6 @@ function refreshMobInspector(now,force=false){
  if(e.raid||e.summoned)rows.push(['Kill bounty','0G']);else rows.push(['Base bounty',mobFormat(d.reward)+'G']);
  const root=$('mobStats');const signature=JSON.stringify(rows);if(root.dataset.signature!==signature){root.dataset.signature=signature;root.replaceChildren();for(const [label,value] of rows){const cell=document.createElement('span'),name=document.createElement('small'),val=document.createElement('b');name.textContent=label;val.textContent=value;cell.append(name,val);root.append(cell)}}
  const effects=[e.raid?'Barracks raid':null,e.burn?'Burning':null,e.poison?'Poisoned':null,e.slow||e.auraSlow?'Slowed':null,e.stun>0?'Stunned':null,e.corrode?'Corroded':null,e.groundedUntil>t?'Grounded':null].filter(Boolean);
- $('mobTraits').textContent=(effects.length?effects.join(' · ')+' — ':'')+(d.desc||'');
+ $('mobTraits').textContent=(effects.length?effects.join(' · ')+' — ':'')+(earlyIronGuardian(e)?'Wave 15 Iron Guardian: 30% base armor. Shields 10% max HP every 7s, lasting up to 10s.':d.desc||'');
 }
 function drawSelectedMob(){const e=mobSelection?.enemy;if(!e||!enemies.includes(e)||e.hp<=0)return;const r=Math.max(11,enemyRadius(e)+5);ctx.save();ctx.strokeStyle='#ffe1a0';ctx.lineWidth=view==='flat'?2/(FS*cam.zoom):2/cam.zoom;ctx.setLineDash([4,3]);ctx.beginPath();if(view==='flat'){ctx.arc(e.x,e.y,r,0,Math.PI*2)}else{const [x,y]=P(e.x,e.y,2);ctx.ellipse(x,y,r*SX,Math.max(4,r*verticalScale()),0,0,Math.PI*2)}ctx.stroke();ctx.restore()}

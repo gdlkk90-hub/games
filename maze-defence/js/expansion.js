@@ -22,7 +22,7 @@ function recalcSupport(){const sources=[];grid.forEach((t,i)=>{if(!t)return;t._b
 function nearby(e,r){return enemies.filter(a=>a!==e&&a.hp>0&&Math.hypot(a.x-e.x,a.y-e.y)<=r*S)}
 function disableTowers(e,r,seconds){grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;const [x,y]=center(i);if(Math.hypot(x-e.x,y-e.y)<=r*S){const resist=Math.max(t._buff?.ward||0,blessings.ward||0);t.disabledUntil=Math.max(t.disabledUntil||0,fxTime+seconds*(1-resist));}});e.pulseAt=fxTime;e.pulseRadius=r}
 function summon(parent,k,count){if(enemies.length>=180)return;for(let j=0;j<count&&enemies.length<180;j++){const e=createEnemy(k,parent.lane,parent.waveOrigin??wave,parent.trialKind??null);siegeInheritPath(e,parent);e.progress=Math.max(0,parent.progress-j*.16);e.summoned=true;enemyPosition(e);enemies.push(e)}}
-function shieldAll(e,r,fraction=.25){for(const a of nearby(e,r))a.shield=Math.max(a.shield||0,a.max*fraction);e.shield=Math.max(e.shield||0,e.max*fraction)}
+function shieldAll(e,r,fraction=.25,duration=0){for(const a of new Set([...nearby(e,r),e])){const amount=a.max*fraction,prior=a.shield||0;if(amount>=prior){a.shield=amount;a.shieldUntil=duration?fxTime+duration:0}else if(duration&&a.shieldUntil){a.shieldUntil=Math.max(a.shieldUntil,fxTime+duration)}}}
 function enemyAbilities(dt){
  for(const e of enemies){e.speedBuff=1;e.hiddenTarget=false}for(const t of grid)if(t)t.frostSlow=false;
  for(const e of [...enemies]){if(e.hp<=0)continue;const k=e.kind;e.abilityAge=(e.abilityAge||0)+dt;const age=e.abilityAge;
@@ -32,12 +32,12 @@ function enemyAbilities(dt){
  // Flyers always follow their direct route; binding temporarily stops movement.
  if(k==='titan')grid.forEach((t,i)=>{if(t){const [x,y]=center(i);if(Math.hypot(x-e.x,y-e.y)<=4*S)t.frostSlow=true}});
  const earlyGuardian=k==='guardian'&&(e.waveOrigin??wave)===15;
- let period={electro:4,cleric:3,necromancer:6,guardian:earlyGuardian?5:4,queen:8,brood:5,breaker:5,dragon:7,fallenking:6}[k];if(!period)continue;
+ let period={electro:4,cleric:3,necromancer:6,guardian:earlyGuardian?7:4,queen:8,brood:5,breaker:5,dragon:7,fallenking:6}[k];if(!period)continue;
  e.abilityTimer=(e.abilityTimer??period)-dt;if(e.abilityTimer>0)continue;e.abilityTimer+=period;
  if(k==='electro')disableTowers(e,3,.5);
  if(k==='cleric'){for(const a of nearby(e,4))a.hp=Math.min(a.max,a.hp+a.max*.05);e.pulseAt=fxTime;e.pulseRadius=4}
  if(k==='necromancer'){summon(e,'skeleton',4);let corpses=fallen.filter(a=>!a.revived&&!a.summoned&&Math.hypot(a.x-e.x,a.y-e.y)<4*S).slice(0,2);for(const c of corpses){c.revived=true;const a=createEnemy(c.kind,c.lane,c.waveOrigin??wave,c.trialKind??null);siegeInheritPath(a,c);a.progress=c.progress;a.hp=a.max*.4;a.summoned=true;enemyPosition(a);enemies.push(a)}}
- if(k==='guardian')shieldAll(e,4,earlyGuardian?.20:.25);
+ if(k==='guardian')shieldAll(e,4,earlyGuardian?.10:.25,earlyGuardian?10:0);
  if(k==='queen'){disableTowers(e,5,2);summon(e,'electro',2)}
  if(k==='brood')summon(e,'venom',3);
  if(k==='breaker')disableTowers(e,2,2);

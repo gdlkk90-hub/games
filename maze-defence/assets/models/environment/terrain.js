@@ -129,6 +129,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
     }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
+    if(!keep&&lane.active===false)return; // Dormant caves are scenery only: no paved entrance.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
   const battlefieldScenery=new THREE.Group();staticGroup.add(battlefieldScenery);
