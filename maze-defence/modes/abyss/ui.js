@@ -19,17 +19,17 @@ function initAbyss(){const hub=$('abyssHub'),main=$('gameLobby');let tab=null,ru
  $('abyssMap').onchange=()=>{$('abyssBaseRow').hidden=$('abyssMap').value==='citadel'};$('abyssMap').onchange();
  $('abyssRuneClose').onclick=()=>$('abyssRuneDialog').close();for(const btn of hub.querySelectorAll('[data-rune-view]'))btn.onclick=()=>{runeView=btn.dataset.runeView;render()};
  // Both realms share the same live account controls, profile and local progression.
- const toolbar=$('realmToolbar'),vanguard=$('vanguardHub'),ascension=$('ascensionHub'),realmButtons={aetheris:$('realmAetheris'),abyss:$('realmAbyss'),vanguard:$('realmVanguard'),ascension:$('realmAscension')};
+ const toolbar=$('realmToolbar'),aeternum=$('aeternumHub'),ascension=$('ascensionHub'),realmButtons={aetheris:$('realmAetheris'),abyss:$('realmAbyss'),aeternum:$('realmAeternum'),ascension:$('realmAscension')};
  toolbar.hidden=!lobbyVisible;
  function renderAscension(){const max=abyssProfile.ascension||0,input=$('abyssAscension');input.max=Math.max(1,max);input.value=Math.min(Math.max(1,Number(input.value)||1),Math.max(1,max));input.disabled=!max;$('ascensionUnlocked').textContent=max?'Level '+max+' unlocked':'Locked';$('abyssAscensionNote').textContent=max?'Clear wave 30 at your highest unlocked Ascension to unlock the next.':'Clear B10 wave 30 in Abyssal to unlock Ascension I.';$('ascensionStart').disabled=!max;$('ascensionStats').textContent=max?'Enemy HP +'+Number(input.value)*20+'% · Shard yield +'+Number(input.value)*10+'%':'Your equipped runes carry into Ascension.';const s=savedRuns().abyss;$('ascensionContinue').hidden=!(s?.ascension>0);if(s?.ascension>0)$('ascensionContinue').textContent='Continue Ascension '+s.ascension+' · Wave '+s.wave}
- function switchRealm(realm,updateURL=true){if(!lobbyVisible)return false;if(!Object.hasOwn(realmButtons,realm))realm='aetheris';
-  main.hidden=realm!=='aetheris';hub.hidden=realm!=='abyss';vanguard.hidden=realm!=='vanguard';ascension.hidden=realm!=='ascension';document.body.classList.toggle('in-abyss',realm==='abyss'||realm==='ascension');document.body.classList.toggle('in-vanguard',realm==='vanguard');document.body.classList.toggle('in-ascension',realm==='ascension');
+ function switchRealm(realm,updateURL=true){if(!lobbyVisible)return false;if(realm==='vanguard')realm='aeternum';if(!Object.hasOwn(realmButtons,realm))realm='aetheris';
+  main.hidden=realm!=='aetheris';hub.hidden=realm!=='abyss';aeternum.hidden=realm!=='aeternum';ascension.hidden=realm!=='ascension';document.body.classList.toggle('in-abyss',realm==='abyss'||realm==='ascension');document.body.classList.toggle('in-aeternum',realm==='aeternum');document.body.classList.toggle('in-ascension',realm==='ascension');
   for(const [key,b] of Object.entries(realmButtons))b.setAttribute('aria-pressed',String(key===realm));
-  if(realm==='abyss')render();if(realm==='ascension')renderAscension();if(realm==='vanguard'){progressRenderMedals();coopResumeMenu()}
+  if(realm==='abyss')render();if(realm==='ascension')renderAscension();if(realm==='aeternum'){progressRenderMedals();coopResumeMenu()}
   if(updateURL)try{const u=new URL(location.href);u.searchParams.delete('abyss');u.searchParams.delete('realm');if(realm==='abyss')u.searchParams.set('abyss','1');else if(realm!=='aetheris')u.searchParams.set('realm',realm);history.replaceState(history.state,'',u.href)}catch{}
   window.scrollTo(0,0);return true
  }
- if(lobbyVisible){const dest=$('vanguardMenus');for(const id of ['skirmishLobby','coopResumeMenu','coopMedalMenu'])dest.append($(id));}
+ if(lobbyVisible){const dest=$('aeternumMenus');for(const id of ['skirmishLobby','coopResumeMenu','coopMedalMenu'])dest.append($(id));}
  for(const [key,b] of Object.entries(realmButtons))b.onclick=()=>switchRealm(key);
  $('abyssAscension').oninput=renderAscension;$('ascensionMap').onchange=()=>{$('ascensionBaseRow').hidden=$('ascensionMap').value==='citadel'};$('ascensionContinue').onclick=()=>runResume('abyss');
  $('ascensionStart').onclick=()=>{const n=Math.floor(Number($('abyssAscension').value));if(n<1||n>(abyssProfile.ascension||0))return;const u=new URL(location.pathname,location.href);for(const [k,v] of Object.entries({battle:'1',mode:'abyss',abyssTier:10,ascension:n,map:$('ascensionMap').value,difficulty:'normal',random:$('ascensionBase').value==='random'?'1':'0',base:chooseKeepDirection($('ascensionBase').value)}))u.searchParams.set(k,v);location.assign(u.href)};
