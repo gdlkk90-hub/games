@@ -7,7 +7,7 @@ function rushWave(){if(!canRushWave())return false;const old=wave;if(!rushFrom)r
  if(currentTrial?.[0]==='spell')rushSpell=true;
  wave++;if(abyssActive()&&wave===ABYSS_SIEGE_WAVE)activateAbyssSiege();currentTrial=waveTrial(wave);queue=makeQueue(wave);spawned=0;spawnClock=0;
  hud();preview();say('Wave '+wave+' sent! Earlier waves remain active.');if(mpSession())mpBroadcast(true);return true}
-function spawnWaveUnit(entry,index,n,trial=currentTrial){const k=typeof entry==='string'?entry:entry.kind,lane=spawnLane(k,index,n),unit=createEnemy(k,lane,n,trial?.[0]||null);if(entry.raid){unit.summoned=true;unit.raid=true}enemies.push(unit);return (k==='swarm'?.32:.76)/advScale('spawnRate')}
+function spawnWaveUnit(entry,index,n,trial=currentTrial){const k=typeof entry==='string'?entry:entry.kind,lane=spawnLane(k,index,n),unit=createEnemy(k,lane,n,trial?.[0]||null);abyssApplyElite(unit,n,index);if(entry.raid){unit.summoned=true;unit.raid=true}enemies.push(unit);return (k==='swarm'?.32:.76)/advScale('spawnRate')}
 function advanceRushBatch(dt){for(const b of rushBatches){b.clock=Math.max(0,b.clock-dt);while(b.spawned<b.queue.length&&b.clock<=0&&enemies.length<220){const i=b.spawned++;b.clock+=spawnWaveUnit(b.queue[i],i,b.wave,b.trial)}}rushBatches=rushBatches.filter(b=>b.spawned<b.queue.length)}
 function finishWaveRewards(){let income=0,total=0;const first=rushFrom||wave;const clearedBosses=[];
  for(let n=first;n<=wave;n++){const trial=n===wave?currentTrial:waveTrial(n),pay=incomeReward(trial)+runeInterest(total);income+=pay;total+=resourceGold((25+n*4)*(1+(trial?.[3]||0))*advScale('waveGold')*(1+abyssEconomy('goldWave',true)))+pay;if(isBossWave(n))clearedBosses.push(n)}

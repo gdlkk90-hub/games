@@ -8,7 +8,7 @@ function recordReset(){battleRecord={snapshotId:globalThis.crypto?.randomUUID?.(
 function recordInitial(){if(battleRecord){battleRecord.initialGold=gold;battleRecord.initialLives=lives}}
 function recordSolo(){return !!battleRecord&&!mapParams.has('mp')&&!lobbyVisible}
 function recordDamage(source){if(!recordSolo()||!source||!(source.damageDone>battleRecord.bestDamage))return;battleRecord.bestDamage=source.damageDone;battleRecord.bestTower=stats(source).name||defs[source.type].name}
-function recordKill(e,reward){if(!recordSolo())return;battleRecord.kills++;battleRecord.enemyKills??={};battleRecord.enemyKills[e.kind]=(battleRecord.enemyKills[e.kind]||0)+1;if(species[e.kind].boss)battleRecord.bossKills++;battleRecord.killGold+=reward}
+function recordKill(e,reward){if(!recordSolo())return;battleRecord.kills++;battleRecord.enemyKills??={};battleRecord.enemyKills[e.kind]=(battleRecord.enemyKills[e.kind]||0)+1;if(species[e.kind].boss){battleRecord.bossKills++;if(abyssVariant.kind==='hunt'&&e.kind===abyssVariant.boss&&e.waveOrigin===30)battleRecord.huntKill=true}battleRecord.killGold+=reward}
 function recordLeak(){if(recordSolo())battleRecord.leaks++}
 function recordRewards(total,income){if(!recordSolo())return;battleRecord.waveGold+=total-income;battleRecord.income+=income;const previous=battleRecord.cleared||0;const times=battleRecord.milestones||(battleRecord.milestones={});for(const target of [30,50,100,150,300])if(previous<target&&wave>=target&&!Object.hasOwn(times,target))times[target]=Math.max(1,Math.ceil(performance.now()-battleRecord.started));battleRecord.cleared=wave}
 function recordConstruction(kind,amount){if(!recordSolo())return;const r=battleRecord;if(kind==='build'){r.built++;r.spent+=amount}if(kind==='upgrade'){r.upgraded++;r.spent+=amount}if(kind==='sell')r.refunds+=amount}
@@ -25,7 +25,7 @@ function recordNumber(n){return Math.floor(Number(n)||0).toLocaleString()}
 function recordFinish(){
  const r=battleRecord;if(!recordSolo()||r.finished||wave<1||gameMode==='sandbox')return;r.finished=true;runForgetCompleted();
  const group=recordGroup(),types=Object.entries(damageTotals).sort((a,b)=>b[1]-a[1]);const won=lives>0&&over&&wave>=campaignLimit()&&challengeGoalMet();
- const result={...group,rankFloor:abyssActive()?abyssTier:0,milestones:{...r.milestones},accountRankEligible:accountRankEligible(group),date:new Date().toISOString(),map:mapId,difficulty,mode:gameMode,won,wave:r.cleared,launched:wave,seconds:(performance.now()-r.started)/1000,combat:r.combat,damage:types.reduce((n,x)=>n+x[1],0),earned:r.killGold+r.waveGold+r.income,killGold:r.killGold,waveGold:r.waveGold,income:r.income,gold,lives,initialLives:r.initialLives,initialGold:r.initialGold,kills:r.kills,bossKills:r.bossKills,leaks:r.leaks,spent:r.spent,refunds:r.refunds,built:r.built,upgraded:r.upgraded,bestTower:r.bestTower,bestDamage:r.bestDamage,topType:types[0]?defs[types[0][0]]?.name||types[0][0]:'—',topTypeDamage:types[0]?.[1]||0,enemyKills:r.enemyKills||{},types:types.map(([k,v])=>({key:k,name:defs[k]?.name||k,value:v}))};
+ const result={...group,rankFloor:abyssActive()?abyssTier:0,milestones:{...r.milestones},accountRankEligible:accountRankEligible(group),date:new Date().toISOString(),map:mapId,difficulty,mode:gameMode,won,wave:r.cleared,launched:wave,seconds:(performance.now()-r.started)/1000,combat:r.combat,damage:types.reduce((n,x)=>n+x[1],0),earned:r.killGold+r.waveGold+r.income,killGold:r.killGold,waveGold:r.waveGold,income:r.income,gold,lives,initialLives:r.initialLives,initialGold:r.initialGold,kills:r.kills,bossKills:r.bossKills,leaks:r.leaks,spent:r.spent,refunds:r.refunds,built:r.built,upgraded:r.upgraded,bestTower:r.bestTower,bestDamage:r.bestDamage,topType:types[0]?defs[types[0][0]]?.name||types[0][0]:'—',topTypeDamage:types[0]?.[1]||0,variant:abyssActive()?abyssVariant.kind:'standard',huntKill:!!r.huntKill,enemyKills:r.enemyKills||{},types:types.map(([k,v])=>({key:k,name:defs[k]?.name||k,value:v}))};
  if(abyssActive()){lastBattleResult=result;const note=abyssReward(result);profileRecordLocal(result);$('battleResultsOpen').hidden=false;showBattleResult(result,note);if(casualQueue(result))$('resultNote').textContent+=' · Casual cloud sync queued.';accountRankAuto(result);return}
  lastBattleResult=result;profileRecordLocal(result);let saved=true;try{localStorage.setItem(recordKey,JSON.stringify([result,...recordsRead()].slice(0,500)))}catch{saved=false}
  $('battleResultsOpen').hidden=false;showBattleResult(result,saved?'Saved as a personal, unverified record on this browser.':'Result could not be saved in this browser.');if(casualQueue(result))$('resultNote').textContent+=' · Casual cloud sync queued.';accountRankAuto(result);
@@ -52,7 +52,7 @@ function renderRankPublication(r){
 }
 function rankSetPublication(r,uid,phase,message){rankPublication.set(r,{uid,phase,message});if(rankReportDisplayed===r)renderRankPublication(r)}
 function accountRankEligible(group){
- if(abyssActive())return abyssAscension===0&&!grid.some(t=>t?.masteryStyle);
+ if(abyssActive())return abyssVariant.kind==='standard'&&abyssAscension===0&&!grid.some(t=>t?.masteryStyle);
  if(challengeKey||!['campaign','endless','hardcore'].includes(gameMode))return false;
  if(gameMode==='campaign')return group.group==='standard';
  const defaults={...advancedDefaults(),mobHP:difficultyDefaultPercent(difficulty)};
