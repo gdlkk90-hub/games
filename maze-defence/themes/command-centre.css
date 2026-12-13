@@ -59,3 +59,31 @@ body.in-lobby{background:radial-gradient(ellipse at 50% 4%,#332719 0%,#151315 36
 
 /* Live online economy and enemy inspection. */
 #roundIncome{display:block;color:#e4c47e;font-weight:650;letter-spacing:0;font-size:10px;margin-top:4px;white-space:normal;overflow:visible}#roundIncome[hidden],#mobInspector[hidden]{display:none!important}.mob-inspector{position:absolute;right:10px;bottom:10px;z-index:7;width:min(255px,46%);max-height:70%;overflow:auto;background:#171617f5;border:1px solid #a38046;border-radius:9px;padding:10px;color:#f3e5c9;box-shadow:0 5px 20px #0009;font-size:12px;touch-action:pan-y}.mob-inspector-head{display:flex;align-items:flex-start;justify-content:space-between;gap:5px}.mob-inspector-head strong,.mob-inspector-head small{display:block}.mob-inspector-head small{font-size:9px;letter-spacing:.06em;color:#c6a56d}.mob-inspector-head strong{font:700 17px Georgia,serif;color:#f1d49b}.mob-inspector-head button{padding:3px 8px;min-height:26px}.mob-health{height:6px;border-radius:4px;overflow:hidden;background:#4c302c;margin-top:8px}.mob-health>div{height:100%;background:#91c37f}#mobHPText{font-size:11px;color:#d9e1cb;font-variant-numeric:tabular-nums;margin:3px 0 7px}.mob-stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.mob-stat-grid>span{background:#26211c;border-radius:4px;padding:5px}.mob-stat-grid small,.mob-stat-grid b{display:block;overflow-wrap:anywhere}.mob-stat-grid small{text-transform:capitalize;font-size:9px;color:#b4a38a}.mob-stat-grid b{font-size:11px;font-variant-numeric:tabular-nums}#mobTraits{display:block;font-size:10px;line-height:1.4;color:#c6bba5;margin-top:7px}@media(max-width:600px){.mob-inspector{right:5px;bottom:5px;width:min(230px,56%);padding:7px;max-height:76%}#roundIncome{font-size:9px}.mob-inspector-head strong{font-size:14px}.mob-stat-grid>span{padding:4px}}
+
+/* Mobile: prevent intrinsic content widths from widening the battle page. */
+@media(max-width:900px){
+#gameShell,.layout,.layout>section,.battle-console,.battle-side,#beginnerDockSlot,#beginnerDockSlot .field-dock,#beginnerDockSlot .field-inspector,.battle-console>.battlefield{width:100%;max-width:100%;min-width:0}
+.layout{grid-template-columns:minmax(0,1fr)}
+.battle-console{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"field" "actions" "side"}
+.battle-side{grid-template-columns:minmax(0,1fr)}
+#beginnerDockSlot .dock-list{display:flex;flex-wrap:nowrap;width:100%;max-width:100%;min-width:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x pan-y;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#bb9656 #211b17;padding-bottom:8px}
+#beginnerDockSlot .dock-list[hidden]{display:none!important}
+#beginnerDockSlot .dock-list::-webkit-scrollbar{height:7px}
+#beginnerDockSlot .dock-list::-webkit-scrollbar-thumb{background:#bb9656;border-radius:5px}
+#beginnerDockSlot .dock-list .tower{flex:0 0 84px;min-width:0;touch-action:pan-x pan-y}
+#beginnerDockSlot .field-dock{touch-action:auto;overscroll-behavior:auto}
+#beginnerDockSlot .dock-tabs{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#beginnerDockSlot .dock-tabs button{min-width:0;white-space:normal;font-size:11px}
+.build-stats,.build-stat-values,.build-stats-head{min-width:0;max-width:100%}
+.build-stat-values{display:flex;flex-wrap:wrap}
+.build-stats .detail,.field-inspector .detail{white-space:normal;overflow-wrap:anywhere}
+#battleActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+#battleActions button{min-width:0;white-space:normal;font-size:11px;padding:8px 4px}
+.battle-top{flex-wrap:wrap}.battle-header-actions{max-width:100%}
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.battle-side .preview,.battle-side .beginner-extras{min-width:0;max-width:100%}
+}
+.dock-scroll-controls[hidden]{display:none!important}
+.dock-scroll-controls{display:flex;align-items:center;gap:7px;margin-top:5px}
+.dock-scroll-controls input{width:100%;min-width:0;accent-color:#d5b16e;touch-action:pan-x}
+.dock-scroll-controls button{color:#ecd39b;background:#211c18;border:1px solid #79603b;border-radius:5px;min-width:36px;min-height:32px}
