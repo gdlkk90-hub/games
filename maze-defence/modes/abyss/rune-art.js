@@ -59,7 +59,7 @@ function abyssRuneSVG(family,rarity){
 // Prefer the extracted PNG artwork when the complete upload pack is present.
 let abyssPNGManifestPromise;
 function abyssRunePNGManifest(){
- if(!abyssPNGManifestPromise)abyssPNGManifestPromise=Promise.resolve().then(()=>fetch('assets/runes/png-manifest.json?v=7.17',{cache:'no-store'})).then(r=>r.ok?r.json():null).then(m=>{
+ if(!abyssPNGManifestPromise)abyssPNGManifestPromise=Promise.resolve().then(()=>fetch('assets/runes/png-manifest.json?v=7.18',{cache:'no-store'})).then(r=>r.ok?r.json():null).then(m=>{
   if(m?.version!==1||!Array.isArray(m.files))return null;
   const files=new Set(m.files),expected=Object.keys(abyssFamilies).flatMap(f=>abyssRarities.map(r=>f+'-'+r.toLowerCase()+'.png'));
   return expected.every(n=>files.has(n))?files:null;
@@ -72,7 +72,7 @@ function abyssRuneArt(parent,family,rarity,size=''){
  const img=document.createElement('img');img.className='abyss-rune-svg';img.alt='';img.decoding='async';img.draggable=false;e.append(img);parent.append(e);
  const fallback=()=>{img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity)};img.src=abyssRuneAsset(family,rarity)};
  const png=family+'-'+rarity.toLowerCase()+'.png';
- abyssRunePNGManifest().then(files=>{if(files?.has(png)){img.onerror=fallback;img.src='assets/runes/'+png+'?v=7.17'}else fallback()});
+ abyssRunePNGManifest().then(files=>{if(files?.has(png)){img.onerror=fallback;img.src='assets/runes/'+png+'?v=7.18'}else fallback()});
  return e;
 }
 function abyssRuneTitle(family,rarity){const i=abyssRarities.indexOf(rarity);return i>=3?abyssRunePowers[family][i-3][0]:['Faint','Tempered','Runed'][i]+' '+abyssFamilies[family][0].replace(' Tower','')+' Rune'}
