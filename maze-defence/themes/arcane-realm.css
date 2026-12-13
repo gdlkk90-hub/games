@@ -120,3 +120,11 @@ body.in-abyss{overflow-x:clip;max-width:100%;}
 #abyssHub .abyss-slots .abyss-rune-art{width:min(100%,66px);height:auto;aspect-ratio:1;}
 @media(max-width:700px){#abyssHub{padding-left:8px;padding-right:8px;}#abyssHub section[data-abyss-panel]{padding:10px;}#abyssHub .rune-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}#abyssHub .rune-tile .abyss-rune-art{width:min(100%,100px);}#abyssHub .rune-tile b{font-size:12px;}#abyssHub .rune-tile-meta small{font-size:10px;}#abyssHub .rune-family h3{font-size:16px;}#abyssHub .abyss-recipe-item .abyss-rune-art.mini{width:min(100%,76px);}#abyssHub .abyss-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}#abyssHub .rune-collection-head>*{min-width:0;max-width:100%;}#abyssHub .abyss-slots{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:360px){#abyssHub .rune-tile .abyss-rune-art{width:min(100%,88px);}#abyssHub .abyss-recipe-item .abyss-rune-art.mini{width:min(100%,64px);}#abyssHub .abyss-slots{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* V7.20: new square 256px source artwork is already tightly padded. No zoom or distortion. */
+.abyss-rune-art.rune-png img{transform:none;object-fit:contain;aspect-ratio:1;}
+#abyssHub .rune-tile .abyss-rune-art{width:min(100%,112px);height:auto;aspect-ratio:1;}
+#abyssHub .rune-tile .abyss-rune-art.rune-png{overflow:hidden;}
+#abyssHub .rune-tile.missing .abyss-rune-art{filter:saturate(.82) brightness(.92) drop-shadow(0 2px 3px #0008);}
+@media(max-width:700px){#abyssHub .rune-tile .abyss-rune-art{width:min(100%,104px);}#abyssHub .rune-tile{padding:8px 5px 10px;}}
+@media(max-width:360px){#abyssHub .rune-tile .abyss-rune-art{width:min(100%,90px);}}

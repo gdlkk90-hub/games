@@ -56,5 +56,8 @@
     "shock-rare.png",
     "shock-uncommon.png",
     "shock-unique.png"
-  ]
+  ],
+  "artwork_revision": "7.20",
+  "width": 256,
+  "height": 256
 }
