@@ -1,4 +1,4 @@
-const gameModeRegistry={...campaignModes,...practiceModes};
+const gameModeRegistry={...campaignModes,...practiceModes,...(abyssActive()?{abyss:{label:"Abyss Runs",endless:true,fixedLives:20,fixedGold:500}}:{})};
 const modeInfo=(id=gameMode)=>gameModeRegistry[id]||gameModeRegistry.campaign;
 function modeWaveLimit(){return modeInfo().endless||advanced.waveLimit==='Endless'?Infinity:advanced.waveLimit==='Default'?50:Number(advanced.waveLimit)}
 function modeUnlimitedLives(){return !!modeInfo().unlimited||(modeInfo().fixedLives!==1&&advanced.lives==='Unlimited')}

@@ -6,12 +6,12 @@ async function initWebGL(){
   const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setSize(IW,IH,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-  const scene=new THREE.Scene();scene.background=new THREE.Color('#52694e');scene.fog=new THREE.Fog('#60755d',2300,4000);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(abyssActive()?abyssFloor.void:'#52694e');scene.fog=new THREE.Fog(abyssActive()?abyssFloor.void:'#60755d',2300,4000);
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,6000);
-  const ambient=new THREE.HemisphereLight('#e8f2ff','#586b45',1.65);scene.add(ambient);
-  const sun=new THREE.DirectionalLight('#ffe3ad',2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  const ambient=new THREE.HemisphereLight(abyssActive()?abyssFloor.light:'#e8f2ff',abyssActive()?abyssFloor.ground:'#586b45',abyssActive()?1.45:1.65);scene.add(ambient);
+  const sun=new THREE.DirectionalLight(abyssActive()?abyssFloor.light:'#ffe3ad',abyssActive()?1.85:2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-980,right:980,top:980,bottom:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
-  const fill=new THREE.DirectionalLight('#b2d6ff',.65);fill.position.set(380,280,650);scene.add(fill);
+  const fill=new THREE.DirectionalLight(abyssActive()?abyssFloor.glow:'#b2d6ff',.65);fill.position.set(380,280,650);scene.add(fill);
   const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
   const tileWidth=C*S,tileDepth=R*S;
   const staticGroup=new THREE.Group(), towerGroup=new THREE.Group(), enemyGroup=new THREE.Group();scene.add(staticGroup,towerGroup,enemyGroup);

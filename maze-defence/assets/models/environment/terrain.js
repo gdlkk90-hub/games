@@ -18,9 +18,9 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   for(let j=0;j<260;j++){rc.fillStyle=rand()>.5?'#79766255':'#e3d7b94a';rc.fillRect(rand()*128,rand()*128,1.5,1.5)}
   const roadTex=new THREE.CanvasTexture(roadCanvas);roadTex.colorSpace=THREE.SRGBColorSpace;roadTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const roadGeo=new THREE.PlaneGeometry(S-.6,S-.6);roadGeo.rotateX(-Math.PI/2);
-  const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:'#d9ccb0',roughness:.95}),C*R);
+  const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
-  const grassPalette=['#527343','#5b7b46','#617c49','#587344','#657f4c'];
+  const grassPalette=abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
   let lastRoutes=null;
   function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
@@ -65,6 +65,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   function landHeight(x,y){
     let base=baseLand(x,y),h=base+Math.max(0,...caveSides.map((_,k)=>caveSlope(x,y,k)));
     for(let k=0;k<caveSides.length;k++){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
+    if(abyssActive())return Math.max(Math.abs(x),Math.abs(y))<halfField+25?-2.2:h;
     let d=riverDistance(x,y),w=riverWidth(x);
     // River is recessed into the terrain, with a continuous low bed and smooth banks.
     let bank=smooth(w-5,w+28,d);
@@ -75,8 +76,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }
   const landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,240,240);landscapeGeo.rotateX(-Math.PI/2);
   const landPos=landscapeGeo.getAttribute('position'),landCols=[];
-  const landPalette=['#405e3d','#527046','#68824e','#788853'].map(c=>new THREE.Color(c));
-  const bankSoil=new THREE.Color('#898a68');
+  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):['#405e3d','#527046','#68824e','#788853']).map(c=>new THREE.Color(c));
+  const bankSoil=new THREE.Color(abyssActive()?abyssFloor.stone:'#898a68');
   for(let q=0;q<landPos.count;q++){
     let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);landPos.setY(q,h);
     let v=Math.sin(x*.006)*Math.cos(y*.009)+Math.sin((x+y)*.013)*.4;
@@ -88,7 +89,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   landscapeGeo.setAttribute('color',new THREE.Float32BufferAttribute(landCols,3));landscapeGeo.computeVertexNormals();
   const forestGround=new THREE.Mesh(landscapeGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));forestGround.receiveShadow=true;scenery.add(forestGround);
   // Distant terrain sits below the buildable grid; paths and tile clicking remain flat.
-  const meadow=new THREE.Mesh(new THREE.BoxGeometry(tileWidth+1,2,tileDepth+1),mat('#465d3d'));meadow.position.y=-2.05;meadow.receiveShadow=true;scenery.add(meadow);
+  const meadow=new THREE.Mesh(new THREE.BoxGeometry(tileWidth+1,2,tileDepth+1),mat(abyssActive()?abyssFloor.ground:'#465d3d'));meadow.position.y=-2.05;meadow.receiveShadow=true;scenery.add(meadow);
   // Reusable rock/wood parts keep the environment consistent with the crafted towers.
   function cylinderAt(g,x,y,z,r,h,c,top=r,n=12){return meshPart(g,new THREE.CylinderGeometry(top,r,h,n),x,y,z+h/2,1,1,1,mat(c))}
   function rock(g,x,y,z,w,h,d,c,rotation=0){let m=meshPart(g,rockGeo,x,y,z,w,h,d,mat(c));m.rotation.set(.08,rotation,.13);return m}
@@ -126,7 +127,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       // Identical keep origin and approach, with the larger Bastion model outside the grid.
       g.scale.set(.85,.80,.85);
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
-    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
+    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
@@ -142,8 +143,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
    }else{objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }
-const forestCounts=createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
-createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});
+if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
+createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];

@@ -26,13 +26,14 @@ function recordFinish(){
  const r=battleRecord;if(!recordSolo()||r.finished||wave<1||gameMode==='sandbox')return;r.finished=true;
  const group=recordGroup(),types=Object.entries(damageTotals).sort((a,b)=>b[1]-a[1]);const won=lives>0&&over&&wave>=campaignLimit()&&challengeGoalMet();
  const result={...group,date:new Date().toISOString(),map:mapId,difficulty,mode:gameMode,won,wave:r.cleared,launched:wave,seconds:(performance.now()-r.started)/1000,combat:r.combat,damage:types.reduce((n,x)=>n+x[1],0),earned:r.killGold+r.waveGold+r.income,killGold:r.killGold,waveGold:r.waveGold,income:r.income,gold,lives,initialLives:r.initialLives,initialGold:r.initialGold,kills:r.kills,bossKills:r.bossKills,leaks:r.leaks,spent:r.spent,refunds:r.refunds,built:r.built,upgraded:r.upgraded,bestTower:r.bestTower,bestDamage:r.bestDamage,topType:types[0]?defs[types[0][0]]?.name||types[0][0]:'—',topTypeDamage:types[0]?.[1]||0,types:types.map(([k,v])=>({name:defs[k]?.name||k,value:v}))};
+ if(abyssActive()){lastBattleResult=result;const note=abyssReward(result);$('battleResultsOpen').hidden=false;showBattleResult(result,note);return}
  lastBattleResult=result;let saved=true;try{localStorage.setItem(recordKey,JSON.stringify([result,...recordsRead()].slice(0,500)))}catch{saved=false}
  $('battleResultsOpen').hidden=false;showBattleResult(result,saved?'Saved to this browser’s leaderboard.':'Result could not be saved in this browser.');
 }
 function recordStep(dt){if(!recordSolo()||battleRecord.finished)return;if(active)battleRecord.combat+=dt;if(over)recordFinish()}
 function recordCell(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
 function showBattleResult(r,note='Saved battle record.'){
- $('resultTitle').textContent=r.won?'Victory!':'Battle ended';$('resultSubtitle').textContent=(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
+ $('resultTitle').textContent=r.won?'Victory!':'Battle ended';$('resultSubtitle').textContent=abyssActive()?'B'+abyssTier+' · '+abyssFloor.name+' · '+r.wave+' waves cleared':(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
  const medal=challengeMedal(r);$('resultMedal').hidden=!medal;$('resultMedal').textContent=medal?medal+' medal earned':'';$('resultMedal').dataset.medal=medal.toLowerCase();const root=$('resultStats');root.replaceChildren();for(const [label,v] of [['Time taken',recordDuration(r.seconds)],['Combat time',recordDuration(r.combat)],['Waves cleared',r.wave],['Lives left',r.lives],['Enemies defeated',recordNumber(r.kills)],['Bosses defeated',r.bossKills],['Enemies leaked',r.leaks],['Total damage',recordNumber(r.damage)],['Gold earned',recordNumber(r.earned)+' G'],['Gold remaining',recordNumber(r.gold)+' G'],['Gold spent (build/upgrade)',recordNumber(r.spent)+' G'],['Kill rewards',recordNumber(r.killGold)+' G'],['Wave rewards',recordNumber(r.waveGold)+' G'],['Passive income',recordNumber(r.income)+' G'],['Sell refunds',recordNumber(r.refunds)+' G'],['Structures built',r.built],['Upgrades',r.upgraded]]){const el=document.createElement('div');recordCell(el,'small',label);recordCell(el,'strong',v);root.append(el)}
  $('resultBest').textContent=r.bestTower+' · '+recordNumber(r.bestDamage)+' damage';$('resultType').textContent=r.topType+' · '+recordNumber(r.topTypeDamage)+' combined damage';const list=$('resultDamageList');list.replaceChildren();for(const row of (r.types||[]).slice(0,8)){const el=document.createElement('li');recordCell(el,'span',row.name);recordCell(el,'b',recordNumber(row.value));list.append(el)}$('resultNote').textContent=note;if(!$('battleResults').open)$('battleResults').showModal();
 }
@@ -49,7 +50,7 @@ function initRecords(){
  $('challengeCategory').onchange=drawChallenges;drawChallenges();
  for(const id of ['leaderScope','leaderMap','leaderDifficulty','leaderMetric'])$(id).onchange=renderLeaderboard;
  $('leaderboardMenu').addEventListener('toggle',()=>{if($('leaderboardMenu').open)renderLeaderboard()});
- $('resultClose').onclick=()=>$('battleResults').close();$('battleResultsOpen').onclick=()=>{if(lastBattleResult)showBattleResult(lastBattleResult)};$('resultLeaderboard').onclick=()=>{const u=new URL(location.pathname,location.href);u.searchParams.set('leaderboard','1');location.assign(u.href)};
+ $('resultClose').onclick=()=>$('battleResults').close();$('battleResultsOpen').onclick=()=>{if(lastBattleResult)showBattleResult(lastBattleResult)};$('resultLeaderboard').onclick=()=>{const u=new URL(location.pathname,location.href);u.searchParams.set(abyssActive()?'abyss':'leaderboard','1');location.assign(u.href)};
  if(lobbyVisible&&mapParams.get('leaderboard')==='1')$('leaderboardMenu').open=true;
  renderLeaderboard();
 }

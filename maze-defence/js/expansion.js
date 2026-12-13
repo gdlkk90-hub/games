@@ -4,8 +4,8 @@ const blessingPool=[
 ];
 function buildCost(k){return Math.ceil(defs[k].cost*challengeCost(k)*advScale('buildPrice')*(1-(blessings.architect||0)))}
 function canBuildKind(k){if(!challengeCanBuild(k))return false;if(!advanced.economy&&k==='market')return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;if(!modeAllowsMarket()&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
-function bountyMultiplier(trialKind=currentTrial?.[0]){return gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold(advScale('incomeGold')*grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
+function bountyMultiplier(trialKind=currentTrial?.[0]){return (abyssActive()?Math.max(.2,1-(abyssCurses.bounty||0)):1)*gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
+function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold((abyssActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
 function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
@@ -50,14 +50,14 @@ function switchFlight(e,flying){ // Project onto the new route while preserving 
 function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:(e.path||routes[e.lane]).length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
 function offerNextBlessing(){if(!advanced.divine||versus||gameMode==='sandbox'||over){blessingBacklog=[];return}if(blessingBacklog.length)offerBlessing(blessingBacklog.shift())}
-function offerBlessing(n=wave){if(versus)return;
+function offerBlessing(n=wave){if(versus)return;if(abyssActive())return abyssOffer(n);
  if(!advanced.divine||gameMode==='sandbox'||!isBossWave(n)||over)return;
  pendingBlessing=true;const root=$('blessingChoices');root.innerHTML='';const choices=blessingPool.filter(a=>!blessings[a[0]]).sort(()=>Math.random()-.5).slice(0,3);
  if(!choices.length){pendingBlessing=false;blessingBacklog=[];return}
  for(const [key,name,desc,value] of choices){let b=document.createElement('button');b.className='action blessing-option';b.innerHTML='<b>'+name+'</b><small>'+desc+'</small>';b.onclick=()=>{blessings[key]=value;pendingBlessing=false;$('blessingDialog').close();hud();say(name+' unlocked!');offerNextBlessing()};root.appendChild(b)}
  $('blessingDialog').showModal();hud()
 }
-function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=challengeActive()||active||wave>0;$('modeSelect').disabled=challengeActive()||active||wave>0;$('difficultySelect').disabled=challengeActive()||active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('freeplayNotice').hidden=gameMode!=='freeplay';$('freeplayLeaks').textContent=freeplayLeaks;updateGameOptions();$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
+function expansionHUD(){if(!$('modeSelect'))return;$('mapSelect').disabled=abyssActive()||challengeActive()||active||wave>0;$('modeSelect').disabled=abyssActive()||challengeActive()||active||wave>0;$('difficultySelect').disabled=abyssActive()||challengeActive()||active||wave>0;$('sandboxControls').hidden=gameMode!=='sandbox';$('freeplayNotice').hidden=gameMode!=='freeplay';$('freeplayLeaks').textContent=freeplayLeaks;updateGameOptions();$('incomeReadout').textContent='Income +'+incomeReward()+'G / wave';$('blessReadout').textContent='Blessings '+Object.keys(blessings).length;const out=$('damageReadout');out.textContent='Tower damage '+Math.floor(Object.values(damageTotals).reduce((a,b)=>a+b,0)).toLocaleString();}
 function initExpansionUI(){
  // Reload dimension-dependent grid and GPU scenery while retaining setup preferences.
  const requestedMode=mapParams.get('mode'),requestedDifficulty=mapParams.get('difficulty');
@@ -65,7 +65,7 @@ function initExpansionUI(){
  if(Object.hasOwn(difficultySettings,requestedDifficulty))difficulty=requestedDifficulty;
  $('modeSelect').value=gameMode;$('difficultySelect').value=difficulty;initGameOptions();
  $('mapSelect').onchange=()=>{if(challengeActive()||mpSession()){ $('mapSelect').value=mapId;return}if(active||wave>0){$('mapSelect').value=mapId;return}const next=$('mapSelect').value;if(next===mapId||!Object.hasOwn(mapLayouts,next))return;const url=new URL(location.href);url.searchParams.set('map',next);url.searchParams.delete('base');url.searchParams.set('mode',gameMode);url.searchParams.set('difficulty',difficulty);location.assign(url.href)};
- $('modeSelect').onchange=()=>{if(challengeActive()||mpSession())return;gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{if(challengeActive()||mpSession())return;const u=new URL(location.href),d=$('difficultySelect').value,p=difficultyDefaultPercent(d);u.searchParams.set('difficulty',d);u.searchParams.set('mode',gameMode);u.searchParams.set('map',mapId);u.searchParams.set('enemies',p);u.searchParams.set('adv_mobHP',p);u.searchParams.set('battle','1');if(mapLayouts[mapId].baseDirection)u.searchParams.set('base',mapLayouts[mapId].baseDirection);location.assign(u.href)};
+ $('modeSelect').onchange=()=>{if(abyssActive()||challengeActive()||mpSession())return;gameMode=$('modeSelect').value;reset()};$('difficultySelect').onchange=()=>{if(challengeActive()||mpSession())return;const u=new URL(location.href),d=$('difficultySelect').value,p=difficultyDefaultPercent(d);u.searchParams.set('difficulty',d);u.searchParams.set('mode',gameMode);u.searchParams.set('map',mapId);u.searchParams.set('enemies',p);u.searchParams.set('adv_mobHP',p);u.searchParams.set('battle','1');if(mapLayouts[mapId].baseDirection)u.searchParams.set('base',mapLayouts[mapId].baseDirection);location.assign(u.href)};
  $('blessingDialog').addEventListener('cancel',e=>e.preventDefault());
  for(const [k,d] of Object.entries(species)){if(d.siegeOnly&&mapId!=='siege')continue;const o=document.createElement('option');o.value=k;o.textContent=d.name;$('sandboxEnemy').appendChild(o)}
  $('sandboxSpawn').onclick=()=>{if(gameMode!=='sandbox'||active)return;sandboxKind=$('sandboxEnemy').value;sandboxCount=Math.max(1,Math.min(100,Number($('sandboxCount').value)||1));startWave()};
