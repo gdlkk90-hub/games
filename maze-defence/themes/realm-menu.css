@@ -8,7 +8,7 @@ body.in-lobby.in-realm-home{background:radial-gradient(ellipse at 50% 42%,#15141
 .realm-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,3.8vw,44px);align-items:start}
 #realmMainMenu .realm-entry{--realm:#d5b574;--glow:#a77835;appearance:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:clamp(10px,2vw,24px);min-width:0;min-height:0;width:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#77727a;text-align:center;cursor:pointer;transition:color .32s ease}
 #realmMainMenu .realm-entry-abyssal{--realm:#bd8ce8;--glow:#9254d3}
-#realmMainMenu .realm-entry-aeternum{--realm:#8dbce8;--glow:#4c91c8}
+#realmMainMenu .realm-entry-aeternum{--realm:#9eddeb;--glow:#399db5}
 .realm-entry-art{position:relative;display:grid;place-items:center;width:100%;max-width:286px;aspect-ratio:1;border-radius:50%;isolation:isolate;background:radial-gradient(circle,#16151c,#0b0a10 69%);transition:background .32s ease,transform .32s ease,box-shadow .32s ease;box-shadow:0 0 0 1px #39343d,0 8px 25px #0007}
 .realm-sigil{position:absolute;inset:0;width:100%;height:100%;color:#77707d;opacity:.38;transition:color .32s ease,opacity .32s ease,filter .32s ease}
 .realm-entry-art img{position:relative;width:57%;height:57%;object-fit:contain;filter:grayscale(1) brightness(.45);opacity:.75;transition:filter .32s ease,opacity .32s ease}

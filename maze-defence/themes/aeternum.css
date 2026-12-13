@@ -1,0 +1,26 @@
+/* Aeternum: steel and cyan, isolated from the gold and purple realms. */
+body.in-lobby.in-aeternum{background:#090f18 url('../assets/ui/aeternum-hall.svg?v=1') center top / cover no-repeat fixed}
+body.in-aeternum #realmToolbar{--nav-accent:#a3ddeb;border-bottom-color:#45798688}
+body.in-aeternum #realmBreadcrumb{color:#c0dbe4}
+body.in-aeternum #realmHome{color:#d2e8ef;border-color:#4f8196;background:linear-gradient(145deg,#1c3543,#101a27);box-shadow:inset 0 1px #86d3e51c}
+#aeternumHub{--gold:#9eddeb;--gold-light:#caeaf4;--quiet:#9aafbd;--muted:#a6bbc6;--accent:#9eddeb;color:#dcebf0}
+#aeternumHub .lobby-brand{background:radial-gradient(ellipse at 50% 45%,#69c7dc0c,transparent 68%);border-bottom-color:#537f94}
+#aeternumHub .lobby-brand:before{background:repeating-linear-gradient(0deg,transparent 0 30px,#6bc4d830 30px 31px),repeating-linear-gradient(90deg,transparent 0 30px,#6bc4d830 30px 31px)}
+#aeternumHub .lobby-brand:after{background:#0d1d27;color:#a2dbea}
+#aeternumHub .lobby-brand h1{color:#c8effa;text-shadow:0 2px 2px #091420,0 0 24px #66c3db66}
+#aeternumHub .lobby-emblem{filter:drop-shadow(0 0 16px #5bc7df66)}
+#aeternumHub .lobby-brand .eyebrow,#aeternumHub .menu-intro>span,#aeternumHub .option-kicker{color:#a9dbe8}
+#aeternumHub .lobby-brand p,#aeternumHub .menu-intro small{color:#a6bfcc}
+#aeternumHub .lobby-version{color:#a8dbe8;border-color:#467589;background:#0d1b25}
+#aeternumHub .main-menu-grid>details{border-color:#527d91;background:linear-gradient(135deg,#18303deb,#101922f5 70%);box-shadow:inset 0 1px #8ad2e21a,0 4px 15px #0005}
+#aeternumHub .main-menu-grid>details>summary{color:#c8e8f0;background:transparent}
+#aeternumHub .main-menu-grid>details>summary::before{background-image:url('../assets/ui/aeternum-corner.svg?v=1');filter:none}
+#aeternumHub .main-menu-grid>details>summary::after{border-color:#9cd7e7}
+#aeternumHub .main-menu-grid>details>summary>div>span{color:#c9edf5}
+#aeternumHub .main-menu-grid>details>summary small{color:#a2bac7}
+#aeternumHub .menu-symbol img{filter:drop-shadow(0 3px 4px #000b) drop-shadow(0 0 6px #5cbfdc44)}
+#aeternumHub .lobby-nav,#aeternumHub .lobby-content,#aeternumHub .lobby-load-card,#aeternumHub .lobby-advanced,#aeternumHub .mode-folder,#aeternumHub .menu-content,#aeternumHub .lobby-kind-list button,#aeternumHub .lobby-mode-grid button,#aeternumHub .advanced-tabs button,#aeternumHub .action,#aeternumHub select,#aeternumHub input:not([type=range]):not([type=checkbox]){border-color:#3e6579;background-color:#12232e;color:#c5e2ea;box-shadow:none}
+#aeternumHub .action{background:linear-gradient(145deg,#213a48,#12212d)}
+#aeternumHub .action.primary,#aeternumHub button[aria-pressed=true]{background:linear-gradient(145deg,#285469,#173746);border-color:#8dc9da;color:#e0f7ff}
+#aeternumHub input[type=range],#aeternumHub input[type=checkbox]{accent-color:#80c8d9}
+@media(max-width:700px){body.in-lobby.in-aeternum{background-size:auto max(100dvh,850px);background-attachment:scroll}}
