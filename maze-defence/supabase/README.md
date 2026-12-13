@@ -2,8 +2,8 @@
 
 This SQL is prepared for a dedicated Aetheris Supabase project; it is not deployed yet. Existing game runtime and guest/local inventory are unchanged.
 
-- 11 tower families and 11 named Unique effects; five rarity tiers.
-- Probability curve matches V7.2, including B5 Legendary and B7 Unique gates.
+- 11 tower families, 11 named Legendary and 11 named Unique powers; five rarity tiers.
+- Probability curve matches V7.3, including B5 Legendary and B7 Unique gates.
 - A player can read their own inventory and manage six flexible equipment slots, with at most two Legendary and two Unique.
 - Composite foreign keys enforce ownership and rarity; database constraints enforce caps under concurrent updates.
 - Inventory writes and reward settlement are restricted to trusted backend roles. Verified run receipts are private and rewards are idempotent.

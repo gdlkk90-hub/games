@@ -1,4 +1,4 @@
--- Aetheris TD: cloud rune foundation, V7.2 rules.
+-- Aetheris TD: cloud rune foundation, V7.3 rules.
 -- Apply once to the dedicated game project. No client reward minting.
 begin;
 create schema if not exists aetheris_private;
@@ -7,20 +7,21 @@ grant usage on schema aetheris_private to service_role;
 
 create table public.aetheris_rune_catalog (
  family text primary key, tower_name text not null, affix_pool text[] not null,
+ legendary_name text not null, legendary_affix text not null,
  unique_name text not null, unique_affix text not null, unique_value numeric not null check(unique_value > 0)
 );
 insert into public.aetheris_rune_catalog values
-('arrow','Arrow Tower',array['haste','crit','multi'],'Eye of the Abyss','multi',3),
-('cannon','Cannon',array['damage','splash','haste'],'Worldbreaker','splash',0.7),
-('flame','Fire Tower',array['damage','dot','haste'],'Eternal Ember','dot',0.85),
-('flamejet','Flamethrower',array['damage','cone','dot','haste'],'Dragon Breath','cone',0.65),
-('ice','Ice Tower',array['slow','damage','range','haste'],'Heart of Winter','slow',0.2),
-('poison','Poison Tower',array['dot','magicPierce','range','haste'],'Plagueheart','dot',0.85),
-('shock','Lightning Tower',array['chains','damage','haste'],'Stormheart','chains',5),
-('antiair','Anti-air Tower',array['haste','damage','range'],'Starfall','multi',3),
-('blade','Blade Tower',array['damage','haste','crit'],'Bloodmoon Edge','critPierce',1),
-('burning','Burning Tower',array['damage','dot','haste'],'Sun Eater','dot',0.85),
-('shackle','Shackle Tower',array['ground','range','haste'],'Chains of Oblivion','bindCount',3);
+('arrow','Arrow Tower',array['haste','crit','multi'],'Echo Volley','proc_echo','Eye of the Abyss','proc_ricochet',1),
+('cannon','Cannon',array['damage','splash','haste'],'Thunder Shell','proc_shell','Worldbreaker','proc_quake',1),
+('flame','Fire Tower',array['damage','dot','haste'],'Ember Covenant','proc_embers','Eternal Ember','proc_combust',1),
+('flamejet','Flamethrower',array['damage','cone','dot','haste'],'Wildfire Jet','proc_wildfire','Dragon Breath','proc_dragon',1),
+('ice','Ice Tower',array['slow','damage','range','haste'],'Glacial Prison','proc_prison','Heart of Winter','proc_winter',1),
+('poison','Poison Tower',array['dot','magicPierce','range','haste'],'Venom Bloom','proc_bloom','Plagueheart','proc_plague',1),
+('shock','Lightning Tower',array['chains','damage','haste'],'Thunder Fork','proc_fork','Stormheart','proc_storm',1),
+('antiair','Anti-air Tower',array['haste','damage','range'],'Flak Barrage','proc_flak','Starfall','proc_starfall',1),
+('blade','Blade Tower',array['damage','haste','crit'],'Reaper''s Edge','proc_reaper','Bloodmoon Edge','proc_bloodmoon',1),
+('burning','Burning Tower',array['damage','dot','haste'],'Cinder Nova','proc_cinder','Sun Eater','proc_sun',1),
+('shackle','Shackle Tower',array['ground','range','haste'],'Thunder Chains','proc_bindshock','Chains of Oblivion','proc_oblivion',1);
 
 create table public.aetheris_rune_odds (
  depth integer primary key check(depth >= 0), weights numeric[] not null check(cardinality(weights)=5)
@@ -131,14 +132,14 @@ begin
   end loop;
   select * into c from public.aetheris_rune_catalog order by random() limit 1;
   pool:=c.affix_pool;attrs:='[]'::jsonb;
-  for j in 1..least(case when rarity_index=4 then 3 else rarity_index+1 end,cardinality(pool)) loop
+  for j in 1..least(case when rarity_index>=3 then 3 else rarity_index+1 end,cardinality(pool)) loop
    i:=1+floor(random()*cardinality(pool))::integer;k:=pool[i];pool:=array_remove(pool,k);
    v:=case when k in ('multi','chains','bindCount') then case when rarity_index>=3 then 2 else 1 end else round((0.035+rarity_index*0.035+random()*0.035)::numeric,2) end;
    attrs:=attrs||jsonb_build_array(jsonb_build_array(k,v));
   end loop;
-  if rarity_index=4 then attrs:=attrs||jsonb_build_array(jsonb_build_array(c.unique_affix,c.unique_value)); end if;
+  if rarity_index=4 then attrs:=attrs||jsonb_build_array(jsonb_build_array(c.unique_affix,c.unique_value)); elsif rarity_index=3 then attrs:=attrs||jsonb_build_array(jsonb_build_array(c.legendary_affix,1)); end if;
   insert into public.aetheris_rune_inventory(user_id,run_id,family,rarity,name,affixes,floor,depth)
-   values(v_run.user_id,p_run,c.family,rarity_index,case when rarity_index=4 then c.unique_name else prefix[rarity_index+1]||' '||replace(c.tower_name,' Tower','')||' Rune' end,attrs,v_run.floor,v_run.depth);
+   values(v_run.user_id,p_run,c.family,rarity_index,case when rarity_index=4 then c.unique_name when rarity_index=3 then c.legendary_name else prefix[rarity_index+1]||' '||replace(c.tower_name,' Tower','')||' Rune' end,attrs,v_run.floor,v_run.depth);
  end loop;
  update aetheris_private.verified_runs set claimed_at=now() where run_id=p_run;
  return query select * from public.aetheris_rune_inventory where run_id=p_run order by id;
