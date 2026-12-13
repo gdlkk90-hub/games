@@ -35,10 +35,22 @@ function recordCell(parent,tag,value){const el=document.createElement(tag);el.te
 function showBattleResult(r,note='Saved battle record.'){
  $('resultTitle').textContent=r.won?'Victory!':'Battle ended';$('resultSubtitle').textContent=r.mode==='abyss'?'B'+(r.rankFloor||abyssTier)+' · '+r.wave+' waves cleared':(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
  const medal=challengeMedal(r);$('resultMedal').hidden=!medal;$('resultMedal').textContent=medal?medal+' medal earned':'';$('resultMedal').dataset.medal=medal.toLowerCase();const root=$('resultStats');root.replaceChildren();for(const [label,v] of [['Time taken',recordDuration(r.seconds)],['Combat time',recordDuration(r.combat)],['Waves cleared',r.wave],['Lives left',r.lives],['Enemies defeated',recordNumber(r.kills)],['Bosses defeated',r.bossKills],['Enemies leaked',r.leaks],['Total damage',recordNumber(r.damage)],['Gold earned',recordNumber(r.earned)+' G'],['Gold remaining',recordNumber(r.gold)+' G'],['Gold spent (build/upgrade)',recordNumber(r.spent)+' G'],['Kill rewards',recordNumber(r.killGold)+' G'],['Wave rewards',recordNumber(r.waveGold)+' G'],['Passive income',recordNumber(r.income)+' G'],['Sell refunds',recordNumber(r.refunds)+' G'],['Structures built',r.built],['Upgrades',r.upgraded]]){const el=document.createElement('div');recordCell(el,'small',label);recordCell(el,'strong',v);root.append(el)}
- $('resultBest').textContent=r.bestTower+' · '+recordNumber(r.bestDamage)+' damage';$('resultType').textContent=r.topType+' · '+recordNumber(r.topTypeDamage)+' combined damage';const list=$('resultDamageList');list.replaceChildren();for(const row of (r.types||[]).slice(0,8)){const el=document.createElement('li');recordCell(el,'span',row.name);recordCell(el,'b',recordNumber(row.value));list.append(el)}$('resultNote').textContent=note;const publish=$('resultPublishScore');publish.hidden=!(r===lastBattleResult&&r.accountRankEligible&&r.wave>0);publish.disabled=false;$('resultPublishStatus').textContent='';if(!$('battleResults').open)$('battleResults').showModal();
+ $('resultBest').textContent=r.bestTower+' · '+recordNumber(r.bestDamage)+' damage';$('resultType').textContent=r.topType+' · '+recordNumber(r.topTypeDamage)+' combined damage';const list=$('resultDamageList');list.replaceChildren();for(const row of (r.types||[]).slice(0,8)){const el=document.createElement('li');recordCell(el,'span',row.name);recordCell(el,'b',recordNumber(row.value));list.append(el)}$('resultNote').textContent=note;rankReportDisplayed=r;renderRankPublication(r);if(!$('battleResults').open)$('battleResults').showModal();
 }
 // Signed-in account boards: client-reported, not server-verified.
-let globalLeaderRequest=0,globalRealm='normal',rankPublishing=false;
+let globalLeaderRequest=0,globalRealm='normal',rankPublishing=false,rankReportDisplayed=null;
+const rankPublication=new WeakMap();
+function renderRankPublication(r){
+ const button=$('resultPublishScore'),status=$('resultPublishStatus'),uid=accountUser?.id;
+ const eligible=!!(r&&r===lastBattleResult&&r.accountRankEligible&&r.wave>0);
+ const state=eligible&&uid?rankPublication.get(r):null;
+ const own=state?.uid===uid?state:null;
+ button.hidden=!eligible||!uid||own?.phase==='done'||own?.phase==='pending'||(!own&&accountRankAutoEnabled(uid));
+ button.disabled=own?.phase==='pending'||rankPublishing;
+ button.textContent=own?.phase==='error'?'Retry leaderboard sync':'Publish global score';
+ status.textContent=own?.message||(eligible&&uid&&accountRankAutoEnabled(uid)?'Global leaderboard sync pending…':'');
+}
+function rankSetPublication(r,uid,phase,message){rankPublication.set(r,{uid,phase,message});if(rankReportDisplayed===r)renderRankPublication(r)}
 function accountRankEligible(group){
  if(abyssActive())return true;
  if(challengeKey||!['campaign','endless','hardcore'].includes(gameMode))return false;
@@ -61,15 +73,16 @@ function accountMetricReport(r){
 async function publishAccountBest(r,automatic=false){
  const status=$('resultPublishStatus'),button=$('resultPublishScore');
  if(!r||r!==lastBattleResult||!r.accountRankEligible||r.wave<1||rankPublishing)return;
+ const previous=rankPublication.get(r);if(previous?.uid===accountUser?.id&&previous.phase==='done')return;
  if(!accountUser||!accountClient){status.textContent='Sign in before publishing a score.';return}
  if(!automatic&&!accountRankAutoEnabled()&&!confirm('Publish your player name and battle statistics to the account leaderboard? This result is not server-verified.'))return;
- const uid=accountUser.id;rankPublishing=true;button.disabled=true;status.textContent='Publishing account score…';
+ const uid=accountUser.id;rankPublishing=true;rankSetPublication(r,uid,'pending','Syncing with global leaderboard…');
  try{
   const {data,error}=await accountClient.rpc('aetheris_publish_account_metrics',{p_report:accountMetricReport(r)});
   if(error)throw error;if(accountUser?.id!==uid||lastBattleResult!==r)return;
-  status.textContent=data?data+' category personal bests updated.':'Your existing personal bests are higher or equal.';
- }catch(e){if(accountUser?.id===uid&&lastBattleResult===r)status.textContent='Could not publish score. Retry: '+(e.message||'Network error')}
- finally{rankPublishing=false;if(lastBattleResult===r)button.disabled=false}
+  rankSetPublication(r,uid,'done',data?'✓ Global leaderboard synced · '+data+' category personal bests updated.':'✓ Global leaderboard synced · Your existing personal bests are higher or equal.');
+ }catch(e){if(accountUser?.id===uid&&lastBattleResult===r)rankSetPublication(r,uid,'error','Leaderboard sync failed: '+(e.message||'Network error'))}
+ finally{rankPublishing=false;if(rankReportDisplayed===r)renderRankPublication(r)}
 }
 const accountTimeMetrics=new Set(['victory','wave30','wave50','wave100','wave150','wave300','combat']);
 function accountRankFilters(){

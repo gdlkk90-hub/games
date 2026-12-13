@@ -92,3 +92,6 @@ body.in-abyss #playerProfileDialog,body.abyss-battle #playerProfileDialog{--jour
 #leaderboardMenu .global-menu-copy strong{display:block;color:#f2d399;font:700 20px/1.22 Georgia,serif;letter-spacing:.01em}
 #leaderboardMenu .global-menu-copy small{display:block;color:#aaa298;font:400 12px/1.45 system-ui,sans-serif;margin-top:5px}
 @media(max-width:600px){#leaderboardMenu.global-menu-entry{min-height:72px;padding:10px 34px 10px 11px;gap:11px}#leaderboardMenu .menu-symbol{width:47px;height:47px;flex-basis:47px}#leaderboardMenu .global-menu-copy strong{font-size:17px}#leaderboardMenu .global-menu-copy small{font-size:11px}#leaderboardMenu.global-menu-entry::after{right:15px}}
+
+#resultPublishScore[hidden]{display:none!important}
+#resultPublishStatus:empty{display:none}
