@@ -3,7 +3,7 @@
 This SQL is prepared for a dedicated Aetheris Supabase project; it is not deployed yet. Existing game runtime and guest/local inventory are unchanged.
 
 - 11 tower families, 11 named Legendary and 11 named Unique powers; five rarity tiers.
-- Probability curve matches V7.3, including B5 Legendary and B7 Unique gates.
+- Probability curve matches V7.4, including B5 Legendary and B7 Unique gates.
 - A player can read their own inventory and manage six flexible equipment slots, with at most two Legendary and two Unique.
 - Composite foreign keys enforce ownership and rarity; database constraints enforce caps under concurrent updates.
 - Inventory writes and reward settlement are restricted to trusted backend roles. Verified run receipts are private and rewards are idempotent.
@@ -18,3 +18,5 @@ This SQL is prepared for a dedicated Aetheris Supabase project; it is not deploy
 5. Implement salvage with server-authoritative shard accounting when the shard wallet is migrated.
 
 The SQL is a foundation, not yet a complete cloud gameplay integration. Rune values use the current game config; no gameplay balance change is intended.
+
+Runewords: read-only recipe catalogue (12 exact ordered recipes). Runtime derives matching words from the equipped inventory, with no overlapping slot use. Server-side run initialization must derive the same bonuses from verified owned equipment; do not trust a client-supplied bonus object. No separate crafted item is minted.

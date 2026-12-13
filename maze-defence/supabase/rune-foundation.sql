@@ -1,4 +1,4 @@
--- Aetheris TD: cloud rune foundation, V7.3 rules.
+-- Aetheris TD: cloud rune foundation, V7.4 rules.
 -- Apply once to the dedicated game project. No client reward minting.
 begin;
 create schema if not exists aetheris_private;
@@ -22,6 +22,28 @@ insert into public.aetheris_rune_catalog values
 ('blade','Blade Tower',array['damage','haste','crit'],'Reaper''s Edge','proc_reaper','Bloodmoon Edge','proc_bloodmoon',1),
 ('burning','Burning Tower',array['damage','dot','haste'],'Cinder Nova','proc_cinder','Sun Eater','proc_sun',1),
 ('shackle','Shackle Tower',array['ground','range','haste'],'Thunder Chains','proc_bindshock','Chains of Oblivion','proc_oblivion',1);
+
+create table public.aetheris_runewords (
+ id text primary key, name text not null, recipe jsonb not null check(jsonb_typeof(recipe)='array' and jsonb_array_length(recipe) between 2 and 6),
+ bonuses jsonb not null check(jsonb_typeof(bonuses)='object'), description text not null
+);
+insert into public.aetheris_runewords values
+('quickdraw','Quickdraw','["arrow:Common","arrow:Uncommon"]'::jsonb,'{"arrow":{"haste":0.3,"crit":0.05}}'::jsonb,'Arrow towers: +30% attack speed and +5 percentage points critical chance.'),
+('blackpowder','Black Powder','["cannon:Common","flame:Uncommon"]'::jsonb,'{"cannon":{"splash":0.3},"flame":{"dot":0.25}}'::jsonb,'Cannons: +30% blast radius. Fire towers: +25% burn DPS.'),
+('frostbite','Frostbite','["ice:Common","blade:Uncommon"]'::jsonb,'{"ice":{"slow":0.1},"blade":{"word_chilled":0.5}}'::jsonb,'Ice towers: +10 percentage points slow. Blade attacks deal 50% more damage to slowed or stunned enemies.'),
+('venomfang','Venomfang','["poison:Uncommon","arrow:Rare"]'::jsonb,'{"poison":{"dot":0.3},"arrow":{"word_poisoned":0.5}}'::jsonb,'Poison towers: +30% poison DPS. Arrow attacks deal 50% more damage to poisoned enemies.'),
+('skywarden','Sky Warden','["shackle:Common","antiair:Rare"]'::jsonb,'{"shackle":{"bindCount":1},"antiair":{"damage":0.4,"range":0.2}}'::jsonb,'Shackles bind one extra target. Anti-air attacks gain +40% damage and +20% range.'),
+('frostfire','Frostfire','["ice:Rare","flame:Rare","flamejet:Uncommon"]'::jsonb,'{"ice":{"duration":0.5},"flame":{"word_chilled":0.6},"flamejet":{"word_chilled":0.6}}'::jsonb,'Ice towers slow for 50% longer. Fire and Flamethrower attacks deal 60% more damage to slowed or stunned enemies.'),
+('thunderforge','Thunderforge','["cannon:Rare","shock:Legendary","blade:Rare"]'::jsonb,'{"shock":{"chains":2},"cannon":{"word_stunned":0.75},"blade":{"word_stunned":0.75}}'::jsonb,'Lightning chains two extra times. Cannon and Blade attacks deal 75% more damage to stunned enemies.'),
+('infernalpact','Infernal Pact','["flame:Legendary","burning:Rare","flamejet:Legendary"]'::jsonb,'{"flame":{"dot":0.5,"word_burning":0.5},"burning":{"dot":0.5,"word_burning":0.5},"flamejet":{"dot":0.5,"word_burning":0.5}}'::jsonb,'All three fire tower families gain +50% burn DPS and deal 50% more hit damage to burning enemies.'),
+('winterstorm','Winterstorm','["ice:Unique","shock:Legendary","ice:Rare"]'::jsonb,'{"ice":{"slow":0.15},"shock":{"chains":3,"word_chilled":1}}'::jsonb,'Ice: +15 percentage points slow. Lightning: +3 chain targets and double hit damage against chilled or stunned enemies.'),
+('apocalypse','Apocalypse','["cannon:Unique","flame:Legendary","poison:Rare","shock:Unique"]'::jsonb,'{"cannon":{"splash":0.7},"flame":{"dot":0.6},"poison":{"dot":0.6},"shock":{"chains":3,"damage":0.5}}'::jsonb,'Cannon: +70% splash radius; Fire and Poison: +60% damage over time; Lightning: +3 chains and +50% damage.'),
+('deathmarch','Death March','["blade:Unique","poison:Legendary","arrow:Rare","blade:Rare"]'::jsonb,'{"blade":{"damage":0.5,"crit":0.15,"word_poisoned":1},"arrow":{"word_poisoned":1},"poison":{"dot":0.5}}'::jsonb,'Blade: +50% damage and +15 percentage points critical chance. Arrow and Blade deal double hit damage to poisoned enemies; Poison gains +50% DPS.'),
+('abyssalreign','Abyssal Reign','["arrow:Unique","cannon:Legendary","ice:Rare","poison:Rare","shock:Legendary","burning:Unique"]'::jsonb,'{"arrow":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"cannon":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"flame":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"flamejet":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"ice":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"poison":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"shock":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"antiair":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"blade":{"damage":0.35,"haste":0.25,"word_afflicted":0.5},"burning":{"damage":0.35,"haste":0.25,"word_afflicted":0.5}}'::jsonb,'Six-rune grand word: all damaging tower families gain +35% damage, +25% attack speed and deal 50% more hit damage to enemies with burn, poison, slow or stun.');
+alter table public.aetheris_runewords enable row level security;
+revoke all on public.aetheris_runewords from public,anon,authenticated;
+grant select on public.aetheris_runewords to anon,authenticated,service_role;
+create policy aetheris_runewords_read on public.aetheris_runewords for select to anon,authenticated using(true);
 
 create table public.aetheris_rune_odds (
  depth integer primary key check(depth >= 0), weights numeric[] not null check(cardinality(weights)=5)
