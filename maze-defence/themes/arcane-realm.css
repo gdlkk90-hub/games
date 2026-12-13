@@ -81,3 +81,11 @@ dialog .gallery-head,.player-profile-dialog .profile-header{background:#251d25f5
 @media(max-width:700px){body,body.in-lobby,body.in-abyss,body.abyss-battle{background-size:auto 100vh;background-attachment:scroll}.abyss-word-list{grid-template-columns:minmax(0,1fr);gap:11px}.abyss-word-card{padding:11px}.abyss-word-card .abyss-recipe-item .abyss-rune-art.mini{width:58px;height:58px}.word-card-head h3{font-size:20px}.word-effect{font-size:12px!important}.rune-tile .abyss-rune-art{width:56px;height:56px}.rune-tile b{font-size:11px}.abyss-slots .abyss-rune-art{width:50px;height:50px}.abyss-header h1{font-size:27px}.abyss-header img{width:65px;height:65px}.abyss-hub section[data-abyss-panel]{padding:10px}}
 @media(max-width:360px){.abyss-word-card .abyss-recipe-item .abyss-rune-art.mini{width:46px;height:46px}.abyss-recipe-item b{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* Hanging Runeword heraldry: readable silhouettes, state-specific illumination. */
+.word-card-head{gap:12px;min-height:78px;padding:2px 0 10px}
+.word-crest{width:54px;height:74px;display:block;flex:0 0 54px;background:none;border:0;clip-path:none;color:#cbb084;text-shadow:none;--sigil-cloth:#4d365c;filter:drop-shadow(0 3px 3px #000a)}
+.word-sigil-svg{width:100%;height:100%;display:block;overflow:visible}
+.abyss-word-card[data-state=ready] .word-crest{color:#f6d68d;--sigil-cloth:#65502b;filter:drop-shadow(0 2px 4px #000b) drop-shadow(0 0 5px #e5bc5c55)}
+.abyss-word-card[data-state=active] .word-crest{color:#fff0bf;--sigil-cloth:#704c90;filter:drop-shadow(0 2px 4px #000b) drop-shadow(0 0 8px #b18aff88)}
+@media(max-width:700px){.word-card-head{min-height:72px;gap:10px}.word-crest{width:49px;height:67px;flex-basis:49px}}
