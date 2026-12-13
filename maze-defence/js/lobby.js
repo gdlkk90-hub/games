@@ -3,8 +3,10 @@ const lobbyVisible=!mapParams.has('mp')&&!mapParams.has('battle')&&(!mapParams.h
 function initLobby(){
  const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible;game.hidden=lobbyVisible;
  document.body.classList.toggle('in-lobby',lobbyVisible);
- $('mainMenu').onclick=()=>{if(!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge'])u.searchParams.delete(k);u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
+ $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
  if(!lobbyVisible)return;
+ // Keep the main menu focused: one expanded section at a time, without moving its controls.
+ const menuDrawers=[...l.querySelectorAll('.main-menu-grid>details')];for(const drawer of menuDrawers)drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of menuDrawers)if(other!==drawer)other.open=false});
  const draft={map:mapId,mode:gameMode,difficulty,enemyPercent:gameOptions.enemyPercent,resourcePercent:gameOptions.resourcePercent,random:mapParams.get('random')!=='0',randomTrials:gameOptions.randomTrials,kind:'solo'};
  const names={frontier:'The Frontier',crossroads:'The Crossroads',triad:'The Triad',citadel:'The Citadel',labyrinth:'The Labyrinth',siege:'The Siege'};
  const modes=Object.fromEntries(Object.entries(gameModeRegistry).map(([k,v])=>[k,v.label]));
@@ -38,7 +40,7 @@ function initLobby(){
   $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').checked=draft.random;
   $('lobbyTrials').checked=draft.randomTrials;$('lobbyEnemies').value=draft.enemyPercent;$('lobbyResources').value=draft.resourcePercent;
   $('lobbyEnemyValue').textContent=draft.enemyPercent+'%';$('lobbyResourceValue').textContent=draft.resourcePercent+'%';
-  $('lobbySummary').textContent=names[draft.map]+' · '+(draft.kind==='solo'?modes[draft.mode]:draft.kind==='coop'?'Co-op campaign':'1v1 versus')+' · '+(draft.difficulty==='nightmare'?'Veteran':draft.difficulty[0].toUpperCase()+draft.difficulty.slice(1))+' · '+draft.enemyPercent+'% mobs';
+  $('lobbySummary').textContent=names[draft.map]+' · '+(draft.kind==='solo'?modes[draft.mode]:draft.kind==='coop'?'Co-op campaign':'1v1 versus')+' · '+(draft.difficulty==='nightmare'?'Veteran':draft.difficulty==='normal'?'Medium':draft.difficulty[0].toUpperCase()+draft.difficulty.slice(1))+' · '+draft.enemyPercent+'% mobs';
   $('lobbyStart').textContent=draft.kind==='coop'?'Create co-op room':draft.kind==='versus'?'Create 1v1 room':'Enter battlefield';
   $('lobbyModeNote').textContent=draft.kind==='coop'?'2–4 players share one battlefield and team gold.':draft.kind==='versus'?'Two separate battlefields. Build barracks to send enemies to your opponent.':'Choose your preferred solo game mode.';
  }

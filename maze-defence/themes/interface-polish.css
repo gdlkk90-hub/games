@@ -1,0 +1,139 @@
+/* V7.12 cohesive final interface layer. Preserve gameplay geometry and canvas gestures. */
+:root{--ui-line:#574830;--ui-gold:#e6c68c;--ui-muted:#c7bba8;--ui-panel:#191719;--ui-raised:#25211e}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding-top:12px}
+body{overflow-wrap:break-word}
+button,input,select,summary{max-width:100%}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid #f2ce86;outline-offset:3px}
+button:disabled{cursor:not-allowed}
+button.action,button.field-button{min-height:36px}
+button.action:not(:disabled):active,button.field-button:not(:disabled):active{filter:brightness(1.15)}
+p,small{line-height:1.45}
+.game-lobby,.abyss-hub,#gameShell{min-width:0;max-width:100%;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(22px,env(safe-area-inset-bottom))}
+.game-lobby{max-width:1050px}
+#gameShell{max-width:1500px}
+.abyss-hub{max-width:1050px}
+.lobby-brand{min-height:0;padding:20px 0 24px;margin-bottom:16px}
+.lobby-brand .lobby-emblem{width:84px;height:88px}
+.account-bar{background:linear-gradient(110deg,#25201a,#181719);border:1px solid var(--ui-line);border-radius:9px;padding:10px 12px;margin:12px 0 19px}
+.account-bar>span{min-width:0;flex:1;color:var(--ui-muted)}
+.account-bar-actions{flex:none;max-width:100%}
+.account-bar-actions .action{white-space:normal;font-size:12px}
+.main-menu-grid>details{padding:0;overflow:visible}
+.main-menu-grid>details>summary{border-radius:10px;min-height:95px}
+.main-menu-grid>details[open]>summary{border-radius:10px 10px 0 0;margin-bottom:0}
+#leaderboardMenu:last-child{grid-column:auto}
+#leaderboardMenu[open]:last-child{grid-column:1/-1}
+.lobby-utilities{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.lobby-utilities .lobby-link{min-height:42px;align-items:center;background:#1c1a19;border-color:#5e4b32;font-size:13px}
+.lobby-utilities .lobby-link span{color:var(--ui-gold)}
+.lobby-grid>*,.lobby-content,.lobby-side,.lobby-section,.advanced-field,.advanced-grid>*,.quick-setup>*{min-width:0}
+.quick-head,.gallery-head,.profile-header{gap:10px;align-items:flex-start}
+.quick-head>div,.gallery-head>div,.profile-header>div{min-width:0}
+.quick-head h2,.gallery-head h2{overflow-wrap:anywhere}
+.lobby-launch{border-radius:0 0 8px 8px}
+.lobby-launch strong,.quick-launch strong{line-height:1.5}
+.lobby-map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.lobby-map-grid b,.lobby-mode-grid b,.quick-difficulty b,.quick-sides b{overflow-wrap:anywhere}
+.lobby-mode-grid button,.lobby-diff button,.advanced-tabs button{min-height:42px}
+.advanced-tabs{flex-wrap:wrap}
+.advanced-tabs button{min-width:0}
+.advanced-preset-row{flex-wrap:wrap}
+.advanced-preset-row>*{min-width:0}
+input[type=range]{accent-color:#d9b36b}
+.leader-table-wrap,.abyss-table{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.leader-table td{overflow-wrap:anywhere}
+.leader-table td:nth-child(3){white-space:normal}
+.challenge-tools select{min-height:40px}
+.challenge-grid article{display:flex;flex-direction:column;gap:5px}
+.challenge-grid article .action{margin-top:auto;min-height:40px}
+.challenge-medal{line-height:1.4}
+#leaderGlobalStatus,#leaderEmpty{padding:10px 12px;border:1px solid #483d2e;background:#1c1917;border-radius:6px;color:var(--ui-muted)}
+#leaderGlobalStatus:empty{display:none}
+.battle-top{gap:8px}
+.battle-header-actions .action{white-space:normal}
+.battle-settings,.battle-console,.battle-side,.battlefield,.stats,.mp-panel,.vs-view-panel{min-width:0;max-width:100%}
+.stat strong{font-size:clamp(15px,2.8vw,23px);overflow-wrap:anywhere}
+.route-stat strong{font-size:clamp(11px,1.8vw,17px);white-space:normal}
+#battleActions{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(70px,.55fr)}
+#battleActions:has(#rush[hidden]){grid-template-columns:minmax(0,1fr) minmax(70px,.3fr)}
+#battleActions .action{min-height:46px;white-space:normal;line-height:1.25}
+#beginnerDockSlot .dock-tabs button{min-height:40px;line-height:1.2}
+#beginnerDockSlot .dock-list .tower{min-height:72px}
+.dock-scroll-controls button{min-width:42px;min-height:40px}
+.dock-scroll-controls input{height:34px}
+#buildStats{overscroll-behavior:contain}
+#fieldHint{line-height:1.2}
+.field-notice{overflow-wrap:anywhere}
+dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9b7c46 #171517;padding:16px}
+dialog::backdrop{background:#08070bc9}
+dialog .gallery-head{position:sticky;top:-16px;z-index:2;background:#171517f5;padding:12px 0 9px}
+dialog .gallery-head .action{flex:none}
+.account-dialog{max-width:min(420px,calc(100vw - 20px))}
+.account-dialog form .action,.legacy-actions .action{min-height:44px}
+.account-dialog input:not([type=checkbox]){font-size:16px}
+.account-dialog #accountImport{padding:0;flex:none}
+.player-profile-dialog .profile-header{position:sticky;top:-16px;z-index:3;background:#201a18;padding:10px 0}
+.profile-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.profile-tabs button,.profile-view button{min-height:40px;overflow-wrap:anywhere}
+.profile-view button:disabled{opacity:.5}
+.profile-view>select,#playerProfileBody>select{max-width:100%;width:100%;min-height:40px;background:#221e1b;color:#f0e2c7;border:1px solid #665235;border-radius:6px;padding:8px}
+.profile-stat b{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.profile-medal-row,.profile-achievement{min-width:0}
+.profile-medal-row .profile-medal{flex:none}
+.profile-medal-row .action{min-height:38px;white-space:normal}
+.abyss-tabs button{min-height:44px}
+.abyss-floor,.abyss-rune,.abyss-word-card,.rune-family,.rune-detail-dialog{min-width:0}
+.abyss-floor small{line-height:1.4}
+.abyss-slot-actions button{min-width:32px;min-height:32px}
+.abyss-slots .abyss-rune>button{min-height:32px}
+.rune-tile.missing{opacity:.66}
+.rune-tile.missing b,.rune-tile.missing .rune-rarity{color:#c1b9c9}
+.rune-tile:focus-visible{outline:2px solid #e3c5ff;outline-offset:2px}
+.rune-detail-dialog .rune-detail-actions .action{min-height:44px}
+@media(max-width:600px){
+ .game-lobby,#gameShell,.abyss-hub{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+ .lobby-brand{padding:12px 0 17px;gap:3px;margin-bottom:12px}
+ .lobby-brand .lobby-emblem{width:62px;height:66px}
+ .lobby-brand h1{font-size:29px}.lobby-brand p{margin:5px 0 0}
+ .account-bar{padding:8px;gap:6px;margin:9px 0 14px}
+ .account-bar>span{flex:1 0 100%;font-size:11px}
+ .account-bar-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}
+ .account-bar-actions .action{min-height:40px}
+ .main-menu-grid>details>summary{min-height:72px;padding:10px 34px 10px 11px}
+ .main-menu-grid>details>summary .menu-symbol,#quickLobby>summary .menu-symbol{width:47px;height:47px;flex-basis:47px}
+ .main-menu-grid>details>summary small{font-size:11px}
+ .quick-difficulty,.quick-sides{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quick-difficulty button,.quick-sides button{min-height:68px;padding:7px}
+ .quick-sides svg{max-width:57px}
+ .quick-difficulty button small,.quick-sides button small{font-size:11px}
+ .quick-head{flex-wrap:wrap}.quick-head .action{min-height:40px}
+ .lobby-diff{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lobby-map-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .lobby-map-grid small{font-size:10px}
+ .advanced-grid{grid-template-columns:minmax(0,1fr)}
+ .lobby-launch{position:static}
+ .lobby-launch .action,.quick-launch .primary{min-height:44px}
+ .stats{gap:5px}.stat{padding:7px 5px}.stat strong{font-size:clamp(12px,4vw,18px)}.route-stat strong{font-size:11px}
+ #battleActions .action{font-size:12px}
+ .battle-header-actions .action{min-height:40px}
+ #beginnerDockSlot .dock-list .tower{flex-basis:90px;min-height:76px}
+ #beginnerDockSlot .dock-list .tower b{font-size:11px}
+ #beginnerDockSlot .dock-tabs button{font-size:11px}
+ .field-hud .field-button{min-height:40px}
+ #fieldHint{display:none}
+ dialog{padding:11px;max-height:calc(100dvh - 16px)}
+ dialog .gallery-head,.player-profile-dialog .profile-header{top:-11px}
+ dialog .gallery-head h2{font-size:20px}
+ .profile-tabs button{font-size:12px}
+ .profile-view button{flex:1 1 95px}
+ .profile-medal-row{flex-wrap:wrap}
+ .profile-medal-row>div{flex:1 1 110px}
+ .rune-tile b{font-size:11px}
+ .rune-collection-grid{gap:5px}
+ .abyss-slots .abyss-rune small,.abyss-slots .abyss-rune b{font-size:11px}
+ .abyss-slot-actions button{min-width:35px;min-height:36px}
+}
+@media(max-width:360px){.lobby-map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rune-collection-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.abyss-hub .abyss-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.lobby-utilities .lobby-link{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
