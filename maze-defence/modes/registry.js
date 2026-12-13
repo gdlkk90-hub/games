@@ -2,6 +2,6 @@ const gameModeRegistry={...campaignModes,...practiceModes,...(abyssActive()?{aby
 const modeInfo=(id=gameMode)=>gameModeRegistry[id]||gameModeRegistry.campaign;
 function modeWaveLimit(){return modeInfo().endless||advanced.waveLimit==='Endless'?Infinity:advanced.waveLimit==='Default'?50:Number(advanced.waveLimit)}
 function modeUnlimitedLives(){return !!modeInfo().unlimited||(modeInfo().fixedLives!==1&&advanced.lives==='Unlimited')}
-function modeStartingLives(){return modeInfo().fixedLives??(advanced.lives==='Default'||advanced.lives==='Unlimited'?difficultySettings[difficulty].lives:Number(advanced.lives))}
-function modeStartingGold(){return modeInfo().fixedGold??resourceGold(difficultySettings[difficulty].gold*advScale('startGold'))}
+function modeStartingLives(){if(coopTrialActive())return 20;return modeInfo().fixedLives??(advanced.lives==='Default'||advanced.lives==='Unlimited'?difficultySettings[difficulty].lives:Number(advanced.lives))}
+function modeStartingGold(){if(coopTrialActive())return resourceGold(500*advScale('startGold'));return modeInfo().fixedGold??resourceGold(difficultySettings[difficulty].gold*advScale('startGold'))}
 function modeAllowsMarket(){return !modeInfo().noMarket&&!versus}

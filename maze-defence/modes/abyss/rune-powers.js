@@ -1,8 +1,8 @@
 // Named powers are timed per tower, never recursively trigger other powers,
 // and use actual tower stats. Duplicate signature powers don't stack.
 function abyssRunePulse(t,d,targets,x,y){
- if(!abyssActive()||!targets.length)return;
- const powers=abyssRunePowers[t.type],load=abyssLoadout[t.type];if(!powers||!load)return;
+ if(!abyssCombatActive()||!targets.length)return;
+ const powers=abyssRunePowers[t.type],load=abyssTowerLoadout(t);if(!powers||!load)return;
  const anchor=targets[0],live=e=>e.hp>0&&e.progress<enemyPathLength(e)&&canHitLayer(t,d,e)&&(!e.hiddenTarget||d.areaPulse||d.auraSlow||d.auraDps||t.type==='flamejet');
  const area=(a,b,r,n,filter=()=>true)=>enemies.filter(e=>live(e)&&filter(e)&&inEnemyRange(a,b,e,r)).sort((u,v)=>Math.hypot(u.x-a,u.y-b)-Math.hypot(v.x-a,v.y-b)).slice(0,n);
  const near=(r,n)=>area(anchor.x,anchor.y,r*S,n);

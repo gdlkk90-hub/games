@@ -14,14 +14,14 @@ function initLobby(){
  const refreshAdvanced=initAdvancedLobby(draft,render);
  // One shared form, two independent entry points. Moving existing nodes preserves handlers.
  const customDrawer=$('customLobby'),skirmishDrawer=$('skirmishLobby'),setupForm=$('battleSetupForm');
- let lastSkirmishKind='coop';
+ let lastSkirmishKind='coop';const coopModes={campaign:'Allied Defence · Campaign',endless:'Eternal Defence · Endless',descent:'Abyssal Descent',ascension:'Ascendant Trials'};for(let i=1;i<=abyssFloors.length;i++){const o=document.createElement('option');o.value=i;o.textContent='B'+i+' · '+abyssFloors[i-1].name;$('coopFloor').append(o)}
  function openSetup(drawer){
   if(!drawer.open)return;
   const online=drawer===skirmishDrawer,other=online?customDrawer:skirmishDrawer;
   if(draft.kind!=='solo')lastSkirmishKind=draft.kind;
   other.open=false;
   if(setupForm.parentNode!==drawer)drawer.append(setupForm);
-  draft.kind=online?lastSkirmishKind:'solo';
+  draft.kind=online?'coop':'solo';
   render();
  }
  customDrawer.addEventListener('toggle',()=>openSetup(customDrawer));
@@ -30,9 +30,9 @@ function initLobby(){
  for(const folder of $('lobbyModes').querySelectorAll('details'))if(folder.querySelector('[data-mode="'+draft.mode+'"]'))folder.open=true;
  function render(){
   const online=draft.kind!=='solo';
-  $('lobbyKinds').hidden=!online;
-  $('lobbyPlayLabel').hidden=!online;
-  $('lobbyOnlineNote').hidden=!online;
+  $('lobbyKinds').hidden=true;
+  $('lobbyPlayLabel').hidden=true;
+  $('lobbyOnlineNote').hidden=!online;$('coopModeSetup').hidden=draft.kind!=='coop';if(draft.kind==='coop')renderCoopMode();
   $('lobbyKinds').querySelector('[data-kind="solo"]').hidden=true;
   $('lobbyLoadSettings').hidden=online;$('lobbyAdvanced').hidden=!['solo','coop'].includes(draft.kind);$('lobbyBasicHP').hidden=!['solo','coop'].includes(draft.kind);$('coopSettings').hidden=draft.kind!=='coop';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
@@ -40,28 +40,30 @@ function initLobby(){
   $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').value=draft.random?'random':draft.basePreference||'N';
   $('lobbyTrials').checked=draft.randomTrials;$('lobbyEnemies').value=draft.enemyPercent;$('lobbyResources').value=draft.resourcePercent;
   $('lobbyEnemyValue').textContent=draft.enemyPercent+'%';$('lobbyResourceValue').textContent=draft.resourcePercent+'%';
-  $('lobbySummary').textContent=names[draft.map]+' · '+(draft.kind==='solo'?modes[draft.mode]:draft.kind==='coop'?'Co-op campaign':'1v1 versus')+' · '+(draft.difficulty==='nightmare'?'Veteran':draft.difficulty==='normal'?'Medium':draft.difficulty[0].toUpperCase()+draft.difficulty.slice(1))+' · '+draft.enemyPercent+'% mobs';
+  $('lobbySummary').textContent=names[draft.map]+' · '+(draft.kind==='solo'?modes[draft.mode]:draft.kind==='coop'?coopModes[$('coopMode').value]:'1v1 versus')+' · '+(draft.difficulty==='nightmare'?'Veteran':draft.difficulty==='normal'?'Medium':draft.difficulty[0].toUpperCase()+draft.difficulty.slice(1))+' · '+draft.enemyPercent+'% mobs';
   $('lobbyStart').textContent=draft.kind==='coop'?'Create co-op room':draft.kind==='versus'?'Create 1v1 room':'Enter battlefield';
-  $('lobbyModeNote').textContent=draft.kind==='coop'?'2–4 players share one battlefield and team gold.':draft.kind==='versus'?'Two separate battlefields. Build barracks to send enemies to your opponent.':'Choose your preferred solo game mode.';
+  $('lobbyModeNote').textContent=draft.kind==='coop'?'2–4 players defend one shared battlefield. Choose a mode and create a private room.':draft.kind==='versus'?'Two separate battlefields. Build barracks to send enemies to your opponent.':'Choose your preferred solo game mode.';
  }
  for(const [id,attr,key] of [['lobbyKinds','data-kind','kind'],['lobbyModes','data-mode','mode'],['lobbyMaps','data-map','map'],['lobbyDifficulty','data-difficulty','difficulty']])for(const b of $(id).querySelectorAll('button['+attr+']'))b.onclick=()=>{draft[key]=b.getAttribute(attr);if(key==='difficulty'){draft.enemyPercent=difficultyDefaultPercent(draft.difficulty);draft.advanced.mobHP=draft.enemyPercent}render()};
  $('lobbyTrials').onchange=e=>{draft.randomTrials=e.target.checked;render()};
  $('lobbyRandom').onchange=e=>{draft.basePreference=e.target.value;draft.random=draft.basePreference==='random';render()};
  for(const [id,k] of [['lobbyEnemies','enemyPercent'],['lobbyResources','resourcePercent']])$(id).oninput=e=>{draft[k]=Number(e.target.value);render()};
  $('lobbyDefaults').onclick=()=>{Object.assign(draft,{map:'crossroads',mode:'campaign',difficulty:'normal',enemyPercent:100,resourcePercent:100,random:true,basePreference:'random',randomTrials:true,advanced:advancedDefaults()});render()};
+ function renderCoopMode(){const mode=$('coopMode').value,trial=mode==='descent'||mode==='ascension',asc=mode==='ascension',floor=asc?10:Number($('coopFloor').value)||1,max=abyssProfile.ascension||0;$('coopFloorRow').hidden=mode!=='descent';$('coopAscRow').hidden=!asc;for(const o of $('coopFloor').options)o.disabled=Number(o.value)>abyssProfile.unlocked;if(!asc&&floor>abyssProfile.unlocked)$('coopFloor').value=abyssProfile.unlocked;$('coopAsc').max=Math.max(1,max);$('coopAsc').value=Math.min(Math.max(1,Math.floor(Number($('coopAsc').value)||1)),Math.max(1,max));$('coopModeDescription').textContent=({campaign:'Defend together for 50 waves. Earn medals and runes.',endless:'Survive as long as possible. Earn milestone rewards.',descent:'Fight randomized waves with equipped runes, boss blessings and stacking curses.',ascension:'B10 endgame with escalating HP, personal runes and increased shard rewards.'})[mode];$('coopAccessNote').textContent=asc?(max?'Ascension '+max+' unlocked · every player must unlock the selected level.':'Locked · clear B10 wave 30 first.'):trial?'Clear wave 30 to unlock the next floor. Each player must unlock the chosen floor.':'';$('lobbyStart').disabled=asc&&!max}
+ for(const id of ['coopMode','coopFloor','coopAsc'])$(id).onchange=()=>render();
  function launch(){
-  const baseDirection=chooseKeepDirection(draft.random?'random':draft.basePreference||'N');
+  const baseDirection=chooseKeepDirection(draft.random?'random':draft.basePreference||'N');if(draft.kind==='versus')return;
   if(draft.kind!=='solo'){
    const room=mpDecodeRoom(mpRoomCode(draft.map,draft.difficulty,undefined,draft.kind,{enemyPercent:draft.enemyPercent,resourcePercent:draft.resourcePercent,randomTrials:draft.randomTrials,baseDirection}));
-   const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.delete('realm');u.searchParams.set('battle','1');if(draft.kind==='coop'){writeAdvanced(u,draft.advanced);u.searchParams.set('mode',$('coopMode').value);u.searchParams.set('coopEconomy',$('coopEconomy').value);u.searchParams.set('coopOwnership',$('coopOwnership').value);u.searchParams.set('coopReady',$('coopReadyRule').checked?'1':'0');u.searchParams.set('coopSave',$('coopSaveRule').checked?'1':'0')}else{for(const k of [...u.searchParams.keys()])if(k.startsWith('adv_')||k.startsWith('coop'))u.searchParams.delete(k)}location.assign(u.href);return;
+   const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.delete('realm');u.searchParams.set('battle','1');if(draft.kind==='coop'){const mode=$('coopMode').value,trial=mode==='descent'||mode==='ascension',floor=mode==='ascension'?10:Number($('coopFloor').value)||1,asc=mode==='ascension'?Number($('coopAsc').value)||1:0;if(trial&&(floor>abyssProfile.unlocked||asc>(abyssProfile.ascension||0)))return;writeAdvanced(u,trial?{...draft.advanced,randomMobs:true,randomBoss:true}:draft.advanced);u.searchParams.set('mode',mode==='campaign'?'campaign':'endless');u.searchParams.delete('coopFloor');u.searchParams.delete('coopAsc');if(trial){u.searchParams.set('coopFloor',floor);u.searchParams.set('coopAsc',asc)}u.searchParams.set('coopEconomy',$('coopEconomy').value);u.searchParams.set('coopOwnership',$('coopOwnership').value);u.searchParams.set('coopReady',$('coopReadyRule').checked?'1':'0');u.searchParams.set('coopSave',$('coopSaveRule').checked?'1':'0')}else{for(const k of [...u.searchParams.keys()])if(k.startsWith('adv_')||k.startsWith('coop'))u.searchParams.delete(k)}location.assign(u.href);return;
   }
   const u=new URL(location.href);for(const k of ['mp','room','lobby','base','beginner','challenge','realm'])u.searchParams.delete(k);
   for(const [k,v] of Object.entries({battle:'1',map:draft.map,mode:draft.mode,difficulty:draft.difficulty,enemies:draft.enemyPercent,resources:draft.resourcePercent,random:draft.random?'1':'0',trials:draft.randomTrials?'1':'0'}))u.searchParams.set(k,v);
   writeAdvanced(u,draft.advanced);if(['frontier','crossroads','triad'].includes(draft.map))u.searchParams.set('base',baseDirection);location.assign(u.href);
  }
  $('lobbyStart').onclick=launch;
- function join(){const room=mpDecodeRoom($('lobbyRoomCode').value);if(!room){$('lobbyJoinStatus').textContent='Enter a valid room code.';return}const u=new URL(mpUrl('join',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');location.assign(u.href)}
- $('lobbyJoin').onclick=join;$('lobbyRoomCode').onkeydown=e=>{if(e.key==='Enter')join()};
+ function join(input='lobbyRoomCode',status='lobbyJoinStatus'){const room=mpDecodeRoom($(input).value);if(!room||room.mode!=='coop'){$(status).textContent='Enter a valid Co-op room code.';return}const u=new URL(mpUrl('join',room));for(const k of ['lobby','realm','coopFloor','coopAsc','ascension','abyssTier','abyss'])u.searchParams.delete(k);u.searchParams.set('battle','1');location.assign(u.href)}
+ $('lobbyJoin').onclick=()=>join();$('aeternumJoin').onclick=()=>join('aeternumRoomCode','aeternumJoinStatus');$('aeternumRoomCode').onkeydown=e=>{if(e.key==='Enter')join('aeternumRoomCode','aeternumJoinStatus')};$('lobbyRoomCode').onkeydown=e=>{if(e.key==='Enter')join()};
  $('lobbyTowerGallery').onclick=()=>$('galleryOpen').click();$('lobbyEnemyGallery').onclick=()=>$('enemyGalleryOpen').click();
  for(const input of l.querySelectorAll('input[type=range]')){const row=document.createElement('div');row.className='range-stepper';input.before(row);const step=delta=>{input.value=Math.max(Number(input.min),Math.min(Number(input.max),Number(input.value)+delta*Number(input.step)));input.dispatchEvent(new Event('input',{bubbles:true}))};for(const [symbol,delta] of [['−',-1],['+',1]]){const b=document.createElement('button');b.type='button';b.className='range-nudge';b.textContent=symbol;b.setAttribute('aria-label',(delta<0?'Decrease ':'Increase ')+(input.labels?.[0]?.textContent||'value'));b.onclick=()=>step(delta);if(delta<0)row.append(b,input);else row.append(b)}}
  render();coopResumeMenu();progressRenderMedals();

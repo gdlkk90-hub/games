@@ -4,8 +4,8 @@ const blessingPool=[
 ];
 function buildCost(k){return Math.ceil(defs[k].cost*challengeCost(k)*advScale('buildPrice')*(1-(blessings.architect||0)))}
 function canBuildKind(k){if(!challengeCanBuild(k))return false;if(!advanced.economy&&k==='market')return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;if(!modeAllowsMarket()&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
-function bountyMultiplier(trialKind=currentTrial?.[0]){return (abyssActive()?Math.max(.2,1-(abyssCurses.bounty||0)):1)*gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold((abyssActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
+function bountyMultiplier(trialKind=currentTrial?.[0]){return (abyssCombatActive()?Math.max(.2,1-(abyssCurses.bounty||0)):1)*gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
+function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold((abyssCombatActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*grid.reduce((n,t)=>n+(t?stats(t).income||0:0),0)*(trial?.[0]==='famine'?.5:1))}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
 function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
@@ -51,7 +51,7 @@ function switchFlight(e,flying){ // Project onto the new route while preserving 
 function enemyPathLength(e){return e.flying?Math.hypot(...center(lanes[e.lane].entry).map((v,i)=>v-center(lanes[e.lane].exit)[i]))/S:(e.path||routes[e.lane]).length-1}
 function onEnemyDeath(e){if(e.kind==='slime')summon(e,'slimelet',3);if(e.kind==='brood')summon(e,'swarm',8)}
 function offerNextBlessing(){if(!advanced.divine||versus||gameMode==='sandbox'||over){blessingBacklog=[];return}if(blessingBacklog.length)offerBlessing(blessingBacklog.shift())}
-function offerBlessing(n=wave){if(versus)return;if(abyssActive())return abyssOffer(n);
+function offerBlessing(n=wave){if(versus)return;if(abyssCombatActive())return abyssOffer(n);
  if(!advanced.divine||gameMode==='sandbox'||!isBossWave(n)||over)return;
  pendingBlessing=true;const root=$('blessingChoices');root.innerHTML='';const choices=blessingPool.filter(a=>!blessings[a[0]]).sort(()=>Math.random()-.5).slice(0,3);
  if(!choices.length){pendingBlessing=false;blessingBacklog=[];return}
