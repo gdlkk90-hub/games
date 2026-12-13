@@ -1429,12 +1429,456 @@ const runePlannedPools={
   ]
 };
 const runeActivePools=runePlannedPools;
+// Three archetypes per family; shared rarity artwork and signature powers.
+const runeArchetypes={
+  "arrow": [
+    {
+      "id": "power",
+      "name": "Piercing Fang",
+      "keys": [
+        "damage",
+        "pierce",
+        "bossDamage"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Gale Feather",
+      "keys": [
+        "haste",
+        "range",
+        "multi"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Silent Death",
+      "keys": [
+        "crit",
+        "critDamage",
+        "haste"
+      ]
+    }
+  ],
+  "cannon": [
+    {
+      "id": "power",
+      "name": "Iron Wrath",
+      "keys": [
+        "damage",
+        "pierce",
+        "critDamage"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Earthshatter",
+      "keys": [
+        "splash",
+        "range",
+        "haste"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Siegeheart",
+      "keys": [
+        "stun",
+        "crit",
+        "damage"
+      ]
+    }
+  ],
+  "flame": [
+    {
+      "id": "power",
+      "name": "Emberheart",
+      "keys": [
+        "damage",
+        "dot",
+        "magicPierce"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Ashen Soul",
+      "keys": [
+        "haste",
+        "range",
+        "duration"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Phoenix Flame",
+      "keys": [
+        "crit",
+        "critDamage",
+        "dot"
+      ]
+    }
+  ],
+  "flamejet": [
+    {
+      "id": "power",
+      "name": "Infernal Breath",
+      "keys": [
+        "damage",
+        "magicPierce",
+        "bossDamage"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Wildfire",
+      "keys": [
+        "haste",
+        "range",
+        "cone"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Dragon's Fury",
+      "keys": [
+        "dot",
+        "duration",
+        "damage"
+      ]
+    }
+  ],
+  "ice": [
+    {
+      "id": "power",
+      "name": "Frostbite",
+      "keys": [
+        "damage",
+        "freezeChance",
+        "freezeDuration"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Frostveil",
+      "keys": [
+        "haste",
+        "range",
+        "slow"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Winter's Grasp",
+      "keys": [
+        "duration",
+        "shatterRadius",
+        "freezeChance"
+      ]
+    }
+  ],
+  "poison": [
+    {
+      "id": "power",
+      "name": "Venomfang",
+      "keys": [
+        "damage",
+        "dot",
+        "magicPierce"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Withering Soul",
+      "keys": [
+        "haste",
+        "range",
+        "duration"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Plaguebloom",
+      "keys": [
+        "armorReduction",
+        "poisonSpread",
+        "dot"
+      ]
+    }
+  ],
+  "shock": [
+    {
+      "id": "power",
+      "name": "Thunderstrike",
+      "keys": [
+        "damage",
+        "crit",
+        "magicPierce"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Stormcaller",
+      "keys": [
+        "haste",
+        "range",
+        "chainRange"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Tempest",
+      "keys": [
+        "chains",
+        "stun",
+        "damage"
+      ]
+    }
+  ],
+  "antiair": [
+    {
+      "id": "power",
+      "name": "Skybreaker",
+      "keys": [
+        "damage",
+        "pierce",
+        "flyingDamage"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Falcon's Eye",
+      "keys": [
+        "haste",
+        "range",
+        "multi"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Heaven's Bane",
+      "keys": [
+        "crit",
+        "critDamage",
+        "flyingDamage"
+      ]
+    }
+  ],
+  "blade": [
+    {
+      "id": "power",
+      "name": "Bloodfang",
+      "keys": [
+        "damage",
+        "pierce",
+        "critDamage"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Phantom Edge",
+      "keys": [
+        "haste",
+        "range",
+        "crit"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Crimson Reaper",
+      "keys": [
+        "bleedDps",
+        "bleedDuration",
+        "damage"
+      ]
+    }
+  ],
+  "burning": [
+    {
+      "id": "power",
+      "name": "Eternal Pyre",
+      "keys": [
+        "damage",
+        "magicPierce",
+        "crit"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Scorchheart",
+      "keys": [
+        "haste",
+        "range",
+        "duration"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Hellfire",
+      "keys": [
+        "dot",
+        "burnSpread",
+        "duration"
+      ]
+    }
+  ],
+  "shackle": [
+    {
+      "id": "power",
+      "name": "Iron Chains",
+      "keys": [
+        "ground",
+        "groundVulnerability",
+        "bossBindDuration"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Soulbinder",
+      "keys": [
+        "haste",
+        "range",
+        "bindCount"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Gravity Well",
+      "keys": [
+        "postBindSlow",
+        "postBindDuration",
+        "ground"
+      ]
+    }
+  ],
+  "prosperity": [
+    {
+      "id": "power",
+      "name": "Golden Fortune",
+      "keys": [
+        "goldBounty",
+        "bossBounty",
+        "bonusGoldChance"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Merchant's Pact",
+      "keys": [
+        "goldIncome",
+        "marketIncome",
+        "interest"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Royal Tribute",
+      "keys": [
+        "goldWave",
+        "startGold",
+        "goldBounty"
+      ]
+    }
+  ],
+  "artificer": [
+    {
+      "id": "power",
+      "name": "Forgeheart",
+      "keys": [
+        "buildDiscount",
+        "upgradeDiscount",
+        "wallDiscount"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Master's Hand",
+      "keys": [
+        "trapDiscount",
+        "repairDiscount",
+        "repairEfficiency"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Iron Foundation",
+      "keys": [
+        "structureHP",
+        "sellRefund",
+        "wallDiscount"
+      ]
+    }
+  ],
+  "command": [
+    {
+      "id": "power",
+      "name": "War Standard",
+      "keys": [
+        "haste",
+        "range",
+        "auraStrength"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Sovereign's Will",
+      "keys": [
+        "duration",
+        "auraRange",
+        "range"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Guardian's Oath",
+      "keys": [
+        "slow",
+        "stun",
+        "ground"
+      ]
+    }
+  ],
+  "tactics": [
+    {
+      "id": "power",
+      "name": "Warlord's Creed",
+      "keys": [
+        "damage",
+        "pierce",
+        "bossDamage"
+      ]
+    },
+    {
+      "id": "finesse",
+      "name": "Deathmark",
+      "keys": [
+        "crit",
+        "critDamage",
+        "flyingDamage"
+      ]
+    },
+    {
+      "id": "specialisation",
+      "name": "Arcane Supremacy",
+      "keys": [
+        "magicPierce",
+        "dot",
+        "damage"
+      ]
+    }
+  ]
+};
+const runeArchetypeClasses={power:{name:'Power',color:'#e88b80',path:'M5 3l12 12m2-12L7 15M3 13l6 6m6 0l6-6'},finesse:{name:'Finesse',color:'#85d8b2',path:'M3 7h13q5 0 3-4M2 12h20M4 17h12q5 0 3 4'},specialisation:{name:'Specialisation',color:'#91bdf2',path:'M12 2v5m0 10v5M2 12h5m10 0h5M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14'}};
+function runeArchetype(family,id){return runeArchetypes[family]?.find(x=>x.id===id)}
+function runeInferArchetype(r){const list=runeArchetypes[r.family]||[],existing=runeArchetype(r.family,r.archetype);if(existing)return existing;return list.slice().sort((a,b)=>b.keys.filter(k=>r.affixes?.some(x=>x[0]===k)).length-a.keys.filter(k=>r.affixes?.some(x=>x[0]===k)).length)[0]}
+function runeTypeKey(r){return r.family+':'+r.rarity+':'+(runeInferArchetype(r)?.id||'power')}
+function runeNamed(family,rarity,id,base=''){const ar=runeArchetype(family,id),rank=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(rarity);if(!ar)return base;return rank>=3?(base.split(' — ')[0]||ar.name)+' — '+ar.name:['Faint','Tempered','Runed'][rank]+' '+ar.name}
+function runeConvertArchetype(r){const ar=runeInferArchetype(r);if(!ar)return r;const old=r.affixes||[],ordinary=old.filter(([k])=>runeActivePools[r.family]?.includes(k)),signatures=old.filter(([k])=>!runeActivePools[r.family]?.includes(k)),keep=ordinary.filter(([k])=>ar.keys.includes(k)),used=new Set(keep.map(([k])=>k)),converted=new Map();for(const [k,v] of ordinary){if(ar.keys.includes(k))continue;const dest=ar.keys.find(x=>!used.has(x));if(!dest)continue;used.add(dest);converted.set(k,dest);const [lo,hi]=runeBounds(k,r.rarity),[dl,dh]=runeBounds(dest,r.rarity),q=hi===lo?1:Math.max(0,Math.min(1,(v-lo)/(hi-lo)));keep.push([dest,runeClamp(dest,r.rarity,dl+q*(dh-dl))])}return {...r,archetype:ar.id,name:runeNamed(r.family,r.rarity,ar.id,r.name||''),affixes:[...keep,...signatures],...(Array.isArray(r.locked)?{locked:r.locked.map(k=>converted.get(k)||k).filter(k=>keep.some(a=>a[0]===k))}:{})}}
 function runeBounds(key,rarity){const a=runeBalance[key],i=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(rarity==='Ascended'?'Unique':rarity);if(!a||i<0)return null;const [lo,hi]=a.bounds[i],scale=a.unit==='percent'?100:1;return [lo/scale,hi/scale]}
 function runeQuantize(key,v){return runeBalance[key]?.unit==='count'?Math.round(v):Math.round(v*100)/100}
 function runeRoll(key,rarity,rng=Math.random){const b=runeBounds(key,rarity);if(!b)throw Error('Unknown rune stat '+key);const step=runeBalance[key].unit==='count'?1:100,lo=Math.round(b[0]*step),hi=Math.round(b[1]*step);const offset=Math.min(hi-lo,Math.max(0,Math.floor(rng()*(hi-lo+1))));return (lo+offset)/step}
 function runeValueValid(key,rarity,v){const b=runeBounds(key,rarity);return !!b&&Number.isFinite(v)&&v>=b[0]-1e-9&&v<=b[1]+1e-9&&Math.abs(v-runeQuantize(key,v))<1e-9}
 function runeClamp(key,rarity,v){const b=runeBounds(key,rarity);return b&&Number.isFinite(v)?runeQuantize(key,Math.max(b[0],Math.min(b[1],v))):v}
 function runeRangeText(key,rarity){const b=runeBounds(key,rarity),a=runeBalance[key];if(!b)return '—';const f=v=>a.unit==='percent'?Math.round(v*100)+'%':a.unit==='seconds'?v.toFixed(2)+'s':String(v);return b[0]===b[1]?f(b[0]):f(b[0])+'–'+f(b[1])}
-function runeMigrateCopy(r){if(!r||!Array.isArray(r.affixes))return r;const oldAsc=r.rarity==='Ascended',rarity=oldAsc?'Unique':r.rarity;const affixes=r.affixes.filter(a=>Array.isArray(a)&&!(oldAsc&&a[0]==='word_afflicted')).map(([k,v])=>{if(r.family==='ice'&&k==='magicPierce')k='shatterRadius';return [k,runeActivePools[r.family]?.includes(k)?runeClamp(k,rarity,v):v]});return {...r,rarity,name:oldAsc?String(r.name||'').replace(/^Ascended /,''):r.name,affixes,...(Array.isArray(r.locked)?{locked:r.locked.map(k=>r.family==='ice'&&k==='magicPierce'?'shatterRadius':k).filter(k=>affixes.some(a=>a[0]===k))}:{})}}
+function runeMigrateCopy(r){if(!r||!Array.isArray(r.affixes))return r;const oldAsc=r.rarity==='Ascended',rarity=oldAsc?'Unique':r.rarity;const affixes=r.affixes.filter(a=>Array.isArray(a)&&!(oldAsc&&a[0]==='word_afflicted')).map(([k,v])=>{if(r.family==='ice'&&k==='magicPierce')k='shatterRadius';return [k,runeActivePools[r.family]?.includes(k)?runeClamp(k,rarity,v):v]});return runeConvertArchetype({...r,rarity,name:oldAsc?String(r.name||'').replace(/^Ascended /,''):r.name,affixes,...(Array.isArray(r.locked)?{locked:r.locked.map(k=>r.family==='ice'&&k==='magicPierce'?'shatterRadius':k).filter(k=>affixes.some(a=>a[0]===k))}:{})})}
 function runeMigrateProfile(p){if(!p||!Array.isArray(p.runes))return p;p.runes=p.runes.map(runeMigrateCopy);const byId=new Map(p.runes.filter(Boolean).map(r=>[r.id,r]));const trim=ids=>{const seen=new Set(),count={};return (Array.isArray(ids)?ids:[]).filter(id=>{const r=byId.get(id);if(!r||seen.has(id)||seen.size>=6)return false;const limit=['Unique','Legendary'].includes(r.rarity)?2:6;if((count[r.rarity]||0)>=limit)return false;count[r.rarity]=(count[r.rarity]||0)+1;seen.add(id);return true})};p.equipped=trim(p.equipped);if(Array.isArray(p.loadouts))p.loadouts=p.loadouts.map(x=>x&&Array.isArray(x.ids)?{...x,ids:trim(x.ids)}:x);return p}
 function runeRenderBalance(root){if(!root)return;const old=root.querySelector('select')?.value||'arrow';root.replaceChildren();const label=document.createElement('label');label.textContent='Rune family ';const select=document.createElement('select');select.setAttribute('aria-label','Rune family');for(const [k,f] of Object.entries(abyssFamilies)){const option=document.createElement('option');option.value=k;option.textContent=f[0];select.append(option)}select.value=old;label.append(select);root.append(label);const wrap=document.createElement('div');wrap.className='rune-balance-scroll';root.append(wrap);const draw=()=>{wrap.replaceChildren();const table=document.createElement('table'),head=table.createTHead().insertRow();for(const s of ['Attribute',...abyssRarities]){const th=document.createElement('th');th.textContent=s;head.append(th)}const body=table.createTBody(),k=select.value;for(const key of runePlannedPools[k]){const row=body.insertRow();row.insertCell().textContent=runeBalance[key].label+(runeActivePools[k].includes(key)?'':' (planned)');for(const rarity of abyssRarities)row.insertCell().textContent=runeRangeText(key,rarity);if(!runeActivePools[k].includes(key))row.className='rune-balance-planned'}wrap.append(table)};select.onchange=draw;draw()}
