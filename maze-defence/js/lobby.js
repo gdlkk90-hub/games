@@ -3,7 +3,7 @@ const lobbyVisible=!mapParams.has('mp')&&!mapParams.has('battle')&&(!mapParams.h
 function initLobby(){
  const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible;game.hidden=lobbyVisible;
  document.body.classList.toggle('in-lobby',lobbyVisible);
- $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
+ $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.delete('realm');if(mpSession())u.searchParams.set('realm','vanguard');u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
  if(!lobbyVisible)return;
  // Keep the main menu focused: one expanded section at a time, without moving its controls.
  const menuDrawers=[...l.querySelectorAll('.main-menu-grid>details')];for(const drawer of menuDrawers)drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of menuDrawers)if(other!==drawer)other.open=false});
@@ -53,9 +53,9 @@ function initLobby(){
   const baseDirection=chooseKeepDirection(draft.random?'random':draft.basePreference||'N');
   if(draft.kind!=='solo'){
    const room=mpDecodeRoom(mpRoomCode(draft.map,draft.difficulty,undefined,draft.kind,{enemyPercent:draft.enemyPercent,resourcePercent:draft.resourcePercent,randomTrials:draft.randomTrials,baseDirection}));
-   const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');if(draft.kind==='coop'){writeAdvanced(u,draft.advanced);u.searchParams.set('mode',$('coopMode').value);u.searchParams.set('coopEconomy',$('coopEconomy').value);u.searchParams.set('coopOwnership',$('coopOwnership').value);u.searchParams.set('coopReady',$('coopReadyRule').checked?'1':'0');u.searchParams.set('coopSave',$('coopSaveRule').checked?'1':'0')}else{for(const k of [...u.searchParams.keys()])if(k.startsWith('adv_')||k.startsWith('coop'))u.searchParams.delete(k)}location.assign(u.href);return;
+   const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.delete('realm');u.searchParams.set('battle','1');if(draft.kind==='coop'){writeAdvanced(u,draft.advanced);u.searchParams.set('mode',$('coopMode').value);u.searchParams.set('coopEconomy',$('coopEconomy').value);u.searchParams.set('coopOwnership',$('coopOwnership').value);u.searchParams.set('coopReady',$('coopReadyRule').checked?'1':'0');u.searchParams.set('coopSave',$('coopSaveRule').checked?'1':'0')}else{for(const k of [...u.searchParams.keys()])if(k.startsWith('adv_')||k.startsWith('coop'))u.searchParams.delete(k)}location.assign(u.href);return;
   }
-  const u=new URL(location.href);for(const k of ['mp','room','lobby','base','beginner','challenge'])u.searchParams.delete(k);
+  const u=new URL(location.href);for(const k of ['mp','room','lobby','base','beginner','challenge','realm'])u.searchParams.delete(k);
   for(const [k,v] of Object.entries({battle:'1',map:draft.map,mode:draft.mode,difficulty:draft.difficulty,enemies:draft.enemyPercent,resources:draft.resourcePercent,random:draft.random?'1':'0',trials:draft.randomTrials?'1':'0'}))u.searchParams.set(k,v);
   writeAdvanced(u,draft.advanced);if(['frontier','crossroads','triad'].includes(draft.map))u.searchParams.set('base',baseDirection);location.assign(u.href);
  }

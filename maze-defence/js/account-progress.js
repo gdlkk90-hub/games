@@ -4,7 +4,7 @@ let accountProgressJob=null,accountProgressAgain=false,accountProgressState='idl
 function accountProgressSnapshot(){const p=profileLocalInit();profileLocalProgress(p);return guestValidateFull(guestFullBackup(p))}
 function accountProgressCanonical(x){if(Array.isArray(x))return x.map(accountProgressCanonical);if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,accountProgressCanonical(x[k])]));return x}
 async function accountProgressHash(b){const bytes=new TextEncoder().encode(JSON.stringify(accountProgressCanonical(b)));const digest=await crypto.subtle.digest('SHA-256',bytes);return Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')}
-function accountProgressMeaningful(b){const a=b.abyss,p=b.progress;return !!(a.runes.length||a.shards||a.unlocked>1||a.runs.length||Object.values(a.chests||{}).some(Boolean)||Object.keys(a.coopMedals||{}).length||a.ascension||b.records.length||Object.keys(b.saves).length||Object.values(p.stats||{}).some(n=>Number(n)>0)||Object.keys(p.medals||{}).length)}
+function accountProgressMeaningful(b){const a=b.abyss,p=b.progress;return !!(a.runes.length||a.shards||a.runeDust||a.unlocked>1||a.runs.length||Object.values(a.chests||{}).some(Boolean)||Object.keys(a.coopMedals||{}).length||a.ascension||b.records.length||Object.keys(b.saves).length||Object.values(p.stats||{}).some(n=>Number(n)>0)||Object.keys(p.medals||{}).length)}
 function accountProgressStatus(state,message){accountProgressState=state;accountProgressMessage=message;const bar=$('accountBarStatus');if(bar&&accountUser)bar.textContent=message;const el=$('accountProgressStatus');if(el)el.textContent=message;const controls=$('accountProgressConflict');if(controls)controls.hidden=state!=='conflict'}
 function accountProgressMark(uid,revision,hash){if(!casualWrite(accountProgressKey,{uid,revision,hash}))throw Error('Browser storage unavailable')}
 async function accountProgressRead(uid){const {data,error}=await accountClient.from('aetheris_account_progress').select('revision,snapshot,updated_at').eq('user_id',uid).maybeSingle();if(error)throw error;return data}
@@ -28,7 +28,7 @@ async function accountProgressCycle(uid,choice){
    if(accountUser?.id!==uid)return;accountProgressMark(uid,rev,hash);accountProgressStatus('ready','Account progress synced');return
   }
  }
- const remote=guestValidateFull(row.snapshot);remote.abyss.chests=progressChestCounts(remote.abyss.chests);remote.abyss.favorites??=[];remote.abyss.coopMedals??={};remote.abyss.coopClaims??={};remote.abyss.ascension??=0;const remoteHash=await accountProgressHash(remote);
+ const remote=guestValidateFull(row.snapshot);remote.abyss.chests=progressChestCounts(remote.abyss.chests);remote.abyss.runeDust??=0;remote.abyss.favorites??=[];remote.abyss.coopMedals??={};remote.abyss.coopClaims??={};remote.abyss.ascension??=0;const remoteHash=await accountProgressHash(remote);
  if(accountUser?.id!==uid)return;
  if(choice){const c=accountProgressChoice;if(!c||c.uid!==uid||c.revision!==row.revision||c.hash!==hash){accountProgressConflict(uid,row,hash);return}}
  if(hash===remoteHash){accountProgressMark(uid,row.revision,hash);accountProgressChoice=null;accountProgressStatus('ready','Account progress synced');return}
