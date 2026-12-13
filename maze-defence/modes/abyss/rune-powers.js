@@ -24,8 +24,8 @@ function abyssRunePulse(t,d,targets,x,y){
   case 'proc_combust':{const a=targets.find(e=>e.burn?.value>0);if(!a)return false;const v=a.burn.value,list=area(a.x,a.y,3*S,12);for(const e of list){damage(e,v*4,'fire',d.magicPierce,t);draw(e)}return !!list.length}
   case 'proc_wildfire':return strikes(area(x,y,d.range,12),1.5,e=>burn(e));
   case 'proc_dragon':{const ang=Math.atan2(anchor.y-y,anchor.x-x);return strikes(area(x,y,d.range*1.75,16,e=>Math.abs(Math.atan2(Math.sin(Math.atan2(e.y-y,e.x-x)-ang),Math.cos(Math.atan2(e.y-y,e.x-x)-ang)))<=Math.PI*.6),2.5,e=>burn(e,2))}
-  case 'proc_prison':{const list=targets.slice(0,5);for(const e of list){stun(e,1);draw(e)}return !!list.length}
-  case 'proc_winter':{const list=targets.slice(0,15);for(const e of list){stun(e,2);effect(e,'slow',.85*(1-(species[e.kind].slowRes||0)),3);draw(e)}return !!list.length}
+  case 'proc_prison':{const list=targets.filter(e=>!(e.freezeImmuneUntil>fxTime)&&!(e.freezeUntil>fxTime)).slice(0,5);for(const e of list){runeFreeze(e,d,1,true);draw(e)}return !!list.length}
+  case 'proc_winter':{return false}
   case 'proc_bloom':{if(!poisonDps)return false;const list=near(2.5,8);for(const e of list){poison(e,poisonDps*1.5,5);draw(e)}return !!list.length}
   case 'proc_plague':{const a=targets.find(e=>e.poison?.value>0||e.plagueDps>0);if(!a||!poisonDps)return false;const list=area(a.x,a.y,3.5*S,15);for(const e of list){poison(e,poisonDps*2,6);effect(e,'corrode',.25,5);draw(e)}return !!list.length}
   case 'proc_fork':return strikes(targets.slice(0,5),1.25);
@@ -41,5 +41,5 @@ function abyssRunePulse(t,d,targets,x,y){
   default:return false
   }
  }
- for(const [name,key,cool] of powers){if(!load[key])continue;t.abyssRuneNext ||= {};if((t.abyssRuneNext[key]||0)>fxTime)continue;if(activate(key)){t.abyssRuneNext[key]=fxTime+cool;floatNotice(x,y,44,name,'#d9a5ff')}}
+ for(const [name,key,cool] of powers){if(!load[key]||key==='proc_winter')continue;t.abyssRuneNext ||= {};if((t.abyssRuneNext[key]||0)>fxTime)continue;if(activate(key)){t.abyssRuneNext[key]=fxTime+cool;floatNotice(x,y,44,name,'#d9a5ff')}}
 }

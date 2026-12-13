@@ -1275,6 +1275,7 @@ const runeBalance={
     ]
   }
 };
+runeBalance.shatterRadius={label:'Shatter radius',unit:'percent',bounds:[[2,10],[12,20],[22,30],[32,40],[42,50]]};
 const runePlannedPools={
   "arrow": [
     "damage",
@@ -1324,7 +1325,7 @@ const runePlannedPools={
     "duration",
     "freezeChance",
     "freezeDuration",
-    "magicPierce"
+    "shatterRadius"
   ],
   "poison": [
     "damage",
@@ -1427,135 +1428,13 @@ const runePlannedPools={
     "dot"
   ]
 };
-const runeActivePools={
-  "arrow": [
-    "damage",
-    "haste",
-    "range",
-    "crit",
-    "critDamage",
-    "pierce",
-    "multi"
-  ],
-  "cannon": [
-    "damage",
-    "haste",
-    "range",
-    "splash",
-    "pierce",
-    "crit",
-    "critDamage",
-    "stun"
-  ],
-  "flame": [
-    "damage",
-    "haste",
-    "range",
-    "dot",
-    "duration",
-    "magicPierce",
-    "crit",
-    "critDamage"
-  ],
-  "flamejet": [
-    "damage",
-    "haste",
-    "range",
-    "cone",
-    "dot",
-    "duration",
-    "magicPierce"
-  ],
-  "ice": [
-    "damage",
-    "haste",
-    "range",
-    "slow",
-    "duration",
-    "magicPierce"
-  ],
-  "poison": [
-    "damage",
-    "haste",
-    "range",
-    "dot",
-    "duration",
-    "magicPierce"
-  ],
-  "shock": [
-    "damage",
-    "haste",
-    "range",
-    "chains",
-    "chainRange",
-    "crit",
-    "magicPierce",
-    "stun"
-  ],
-  "antiair": [
-    "damage",
-    "haste",
-    "range",
-    "crit",
-    "critDamage",
-    "pierce",
-    "multi"
-  ],
-  "blade": [
-    "damage",
-    "haste",
-    "range",
-    "crit",
-    "critDamage",
-    "pierce"
-  ],
-  "burning": [
-    "damage",
-    "haste",
-    "range",
-    "dot",
-    "duration",
-    "magicPierce",
-    "crit"
-  ],
-  "shackle": [
-    "ground",
-    "bindCount",
-    "range",
-    "haste"
-  ],
-  "prosperity": [
-    "goldBounty",
-    "goldWave",
-    "goldIncome"
-  ],
-  "artificer": [
-    "buildDiscount",
-    "upgradeDiscount"
-  ],
-  "command": [
-    "range",
-    "haste",
-    "duration",
-    "slow",
-    "stun",
-    "ground"
-  ],
-  "tactics": [
-    "crit",
-    "damage",
-    "critDamage",
-    "pierce",
-    "magicPierce",
-    "dot"
-  ]
-};
+const runeActivePools=runePlannedPools;
 function runeBounds(key,rarity){const a=runeBalance[key],i=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(rarity==='Ascended'?'Unique':rarity);if(!a||i<0)return null;const [lo,hi]=a.bounds[i],scale=a.unit==='percent'?100:1;return [lo/scale,hi/scale]}
 function runeQuantize(key,v){return runeBalance[key]?.unit==='count'?Math.round(v):Math.round(v*100)/100}
 function runeRoll(key,rarity,rng=Math.random){const b=runeBounds(key,rarity);if(!b)throw Error('Unknown rune stat '+key);const step=runeBalance[key].unit==='count'?1:100,lo=Math.round(b[0]*step),hi=Math.round(b[1]*step);const offset=Math.min(hi-lo,Math.max(0,Math.floor(rng()*(hi-lo+1))));return (lo+offset)/step}
 function runeValueValid(key,rarity,v){const b=runeBounds(key,rarity);return !!b&&Number.isFinite(v)&&v>=b[0]-1e-9&&v<=b[1]+1e-9&&Math.abs(v-runeQuantize(key,v))<1e-9}
 function runeClamp(key,rarity,v){const b=runeBounds(key,rarity);return b&&Number.isFinite(v)?runeQuantize(key,Math.max(b[0],Math.min(b[1],v))):v}
 function runeRangeText(key,rarity){const b=runeBounds(key,rarity),a=runeBalance[key];if(!b)return '—';const f=v=>a.unit==='percent'?Math.round(v*100)+'%':a.unit==='seconds'?v.toFixed(2)+'s':String(v);return b[0]===b[1]?f(b[0]):f(b[0])+'–'+f(b[1])}
-function runeMigrateCopy(r){if(!r||!Array.isArray(r.affixes))return r;const oldAsc=r.rarity==='Ascended',rarity=oldAsc?'Unique':r.rarity;const affixes=r.affixes.filter(a=>Array.isArray(a)&&!(oldAsc&&a[0]==='word_afflicted')).map(([k,v])=>[k,runeActivePools[r.family]?.includes(k)?runeClamp(k,rarity,v):v]);return {...r,rarity,name:oldAsc?String(r.name||'').replace(/^Ascended /,''):r.name,affixes,...(Array.isArray(r.locked)?{locked:r.locked.filter(k=>affixes.some(a=>a[0]===k))}:{})}}
+function runeMigrateCopy(r){if(!r||!Array.isArray(r.affixes))return r;const oldAsc=r.rarity==='Ascended',rarity=oldAsc?'Unique':r.rarity;const affixes=r.affixes.filter(a=>Array.isArray(a)&&!(oldAsc&&a[0]==='word_afflicted')).map(([k,v])=>{if(r.family==='ice'&&k==='magicPierce')k='shatterRadius';return [k,runeActivePools[r.family]?.includes(k)?runeClamp(k,rarity,v):v]});return {...r,rarity,name:oldAsc?String(r.name||'').replace(/^Ascended /,''):r.name,affixes,...(Array.isArray(r.locked)?{locked:r.locked.map(k=>r.family==='ice'&&k==='magicPierce'?'shatterRadius':k).filter(k=>affixes.some(a=>a[0]===k))}:{})}}
 function runeMigrateProfile(p){if(!p||!Array.isArray(p.runes))return p;p.runes=p.runes.map(runeMigrateCopy);const byId=new Map(p.runes.filter(Boolean).map(r=>[r.id,r]));const trim=ids=>{const seen=new Set(),count={};return (Array.isArray(ids)?ids:[]).filter(id=>{const r=byId.get(id);if(!r||seen.has(id)||seen.size>=6)return false;const limit=['Unique','Legendary'].includes(r.rarity)?2:6;if((count[r.rarity]||0)>=limit)return false;count[r.rarity]=(count[r.rarity]||0)+1;seen.add(id);return true})};p.equipped=trim(p.equipped);if(Array.isArray(p.loadouts))p.loadouts=p.loadouts.map(x=>x&&Array.isArray(x.ids)?{...x,ids:trim(x.ids)}:x);return p}
 function runeRenderBalance(root){if(!root)return;const old=root.querySelector('select')?.value||'arrow';root.replaceChildren();const label=document.createElement('label');label.textContent='Rune family ';const select=document.createElement('select');select.setAttribute('aria-label','Rune family');for(const [k,f] of Object.entries(abyssFamilies)){const option=document.createElement('option');option.value=k;option.textContent=f[0];select.append(option)}select.value=old;label.append(select);root.append(label);const wrap=document.createElement('div');wrap.className='rune-balance-scroll';root.append(wrap);const draw=()=>{wrap.replaceChildren();const table=document.createElement('table'),head=table.createTHead().insertRow();for(const s of ['Attribute',...abyssRarities]){const th=document.createElement('th');th.textContent=s;head.append(th)}const body=table.createTBody(),k=select.value;for(const key of runePlannedPools[k]){const row=body.insertRow();row.insertCell().textContent=runeBalance[key].label+(runeActivePools[k].includes(key)?'':' (planned)');for(const rarity of abyssRarities)row.insertCell().textContent=runeRangeText(key,rarity);if(!runeActivePools[k].includes(key))row.className='rune-balance-planned'}wrap.append(table)};select.onchange=draw;draw()}
