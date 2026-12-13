@@ -7,7 +7,7 @@ function initLobby(){
  if(!lobbyVisible)return;
  // Keep the main menu focused: one expanded section at a time, without moving its controls.
  const menuDrawers=[...l.querySelectorAll('.main-menu-grid>details')];for(const drawer of menuDrawers)drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of menuDrawers)if(other!==drawer)other.open=false});
- const draft={map:mapId,mode:gameMode,difficulty,enemyPercent:gameOptions.enemyPercent,resourcePercent:gameOptions.resourcePercent,random:mapParams.get('random')!=='0',randomTrials:gameOptions.randomTrials,kind:'solo'};
+ const draft={map:mapId,mode:gameMode,difficulty,enemyPercent:gameOptions.enemyPercent,resourcePercent:gameOptions.resourcePercent,random:mapParams.get('random')!=='0',basePreference:keepPreference(),randomTrials:gameOptions.randomTrials,kind:'solo'};
  const names={frontier:'The Frontier',crossroads:'The Crossroads',triad:'The Triad',citadel:'The Citadel',labyrinth:'The Labyrinth',siege:'The Siege'};
  const modes=Object.fromEntries(Object.entries(gameModeRegistry).map(([k,v])=>[k,v.label]));
  const select=(id,attr,val)=>{for(const b of $(id).querySelectorAll('button['+attr+']'))b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val))};
@@ -37,7 +37,7 @@ function initLobby(){
   $('lobbyLoadSettings').hidden=online;$('lobbyAdvanced').hidden=draft.kind!=='solo';$('lobbyBasicHP').hidden=draft.kind!=='solo';refreshAdvanced();
   select('lobbyModes','data-mode',draft.mode);select('lobbyMaps','data-map',draft.map);select('lobbyDifficulty','data-difficulty',draft.difficulty);select('lobbyKinds','data-kind',draft.kind);
   $('lobbyModes').hidden=draft.kind!=='solo';$('lobbySetup').hidden=draft.kind==='join';$('lobbyJoinPanel').hidden=draft.kind!=='join';
-  $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').checked=draft.random;
+  $('lobbyRandomRow').hidden=!['frontier','crossroads','triad'].includes(draft.map);$('lobbyRandom').value=draft.random?'random':draft.basePreference||'N';
   $('lobbyTrials').checked=draft.randomTrials;$('lobbyEnemies').value=draft.enemyPercent;$('lobbyResources').value=draft.resourcePercent;
   $('lobbyEnemyValue').textContent=draft.enemyPercent+'%';$('lobbyResourceValue').textContent=draft.resourcePercent+'%';
   $('lobbySummary').textContent=names[draft.map]+' · '+(draft.kind==='solo'?modes[draft.mode]:draft.kind==='coop'?'Co-op campaign':'1v1 versus')+' · '+(draft.difficulty==='nightmare'?'Veteran':draft.difficulty==='normal'?'Medium':draft.difficulty[0].toUpperCase()+draft.difficulty.slice(1))+' · '+draft.enemyPercent+'% mobs';
@@ -46,11 +46,11 @@ function initLobby(){
  }
  for(const [id,attr,key] of [['lobbyKinds','data-kind','kind'],['lobbyModes','data-mode','mode'],['lobbyMaps','data-map','map'],['lobbyDifficulty','data-difficulty','difficulty']])for(const b of $(id).querySelectorAll('button['+attr+']'))b.onclick=()=>{draft[key]=b.getAttribute(attr);if(key==='difficulty'){draft.enemyPercent=difficultyDefaultPercent(draft.difficulty);draft.advanced.mobHP=draft.enemyPercent}render()};
  $('lobbyTrials').onchange=e=>{draft.randomTrials=e.target.checked;render()};
- $('lobbyRandom').onchange=e=>{draft.random=e.target.checked;render()};
+ $('lobbyRandom').onchange=e=>{draft.basePreference=e.target.value;draft.random=draft.basePreference==='random';render()};
  for(const [id,k] of [['lobbyEnemies','enemyPercent'],['lobbyResources','resourcePercent']])$(id).oninput=e=>{draft[k]=Number(e.target.value);render()};
- $('lobbyDefaults').onclick=()=>{Object.assign(draft,{map:'crossroads',mode:'campaign',difficulty:'normal',enemyPercent:100,resourcePercent:100,random:true,randomTrials:true,advanced:advancedDefaults()});render()};
+ $('lobbyDefaults').onclick=()=>{Object.assign(draft,{map:'crossroads',mode:'campaign',difficulty:'normal',enemyPercent:100,resourcePercent:100,random:true,basePreference:'random',randomTrials:true,advanced:advancedDefaults()});render()};
  function launch(){
-  const baseDirection=draft.random?optionDirections[Math.floor(Math.random()*4)]:'N';
+  const baseDirection=chooseKeepDirection(draft.random?'random':draft.basePreference||'N');
   if(draft.kind!=='solo'){
    const room=mpDecodeRoom(mpRoomCode(draft.map,draft.difficulty,undefined,draft.kind,{enemyPercent:draft.enemyPercent,resourcePercent:draft.resourcePercent,randomTrials:draft.randomTrials,baseDirection}));
    const u=new URL(mpUrl('host',room));u.searchParams.delete('lobby');u.searchParams.set('battle','1');location.assign(u.href);return;
