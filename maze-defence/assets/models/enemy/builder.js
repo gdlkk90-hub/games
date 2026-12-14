@@ -48,6 +48,104 @@ function createEnemyFactory(THREE,enemyGroup){
   // Opposite faces share a surface normal; use a one-sided mesh with double-sided material instead of duplicate triangles.
   const capeFront=[];for(let i=0;i<capeIndex.length;i+=12)capeFront.push(...capeIndex.slice(i,i+6));folded.setIndex(capeFront);folded.computeVertexNormals();enemyPrimitives.foldedCape=folded;
   humanCloth.side=THREE.DoubleSide;
+
+  // Runtime skinning for uploaded models. Geometry and materials are cached; each
+  // instance gets its own bones. Original articulated models remain the fallback.
+  const imported = new Map();
+  const importedNames = {infantry:'skeleton-grunt', skeleton:'skeleton-grunt', troll:'rock-golem', storm:'forest-spirit'};
+  let enemyLoader;
+  function loadImported(kind){
+    const name=importedNames[kind];if(!name)return null;
+    if(imported.has(name))return imported.get(name);
+    const entry={template:null,failed:false};imported.set(name,entry);
+    entry.promise=(async()=>{
+      try{
+        enemyLoader ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+        const gltf=await (await enemyLoader).loadAsync('assets/models/enemy/'+name+'.glb');
+        const source=gltf.scene;source.updateMatrixWorld(true);
+        const bounds=new THREE.Box3().setFromObject(source),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+        if(bounds.isEmpty()||!Number.isFinite(size.y)||size.y<.0001)throw Error('Invalid enemy bounds');
+        // Meshy humanoids normally face +Z; convert to the game's +X convention.
+        const h=1, w=size.x/size.y, normal=new THREE.Matrix4().makeTranslation(-center.x,-bounds.min.y,-center.z);
+        normal.premultiply(new THREE.Matrix4().makeScale(1/size.y,1/size.y,1/size.y));
+        const parts=[];
+        // Joint locations in normalized source coordinates; weights are estimated
+        // from anatomy, not authored by the source artist.
+        const joints=[['hips',-1,0,.48,0],['chest',0,0,.68,0],['head',1,0,.86,0]];
+        const wide=name==='rock-golem';
+        for(const sign of [-1,1]){
+          const shoulder=sign*w*(wide?.30:.29), elbow=sign*w*.40, hand=sign*w*.43, hip=sign*w*.14;
+          const i=joints.length;
+          joints.push(['arm',1,shoulder,.73,0],['fore',i,elbow,.52,0],['hand',i+1,hand,.34,0],['leg',0,hip,.46,0],['shin',i+3,hip,.23,0],['foot',i+4,hip,.065,.025]);
+        }
+        function segmentDistance(x,y,a,b){
+          const dx=b[2]-a[2],dy=b[3]-a[3],t=Math.max(0,Math.min(1,((x-a[2])*dx+(y-a[3])*dy)/Math.max(.000001,dx*dx+dy*dy)));
+          return Math.hypot(x-a[2]-t*dx,y-a[3]-t*dy);
+        }
+        source.traverse(mesh=>{
+          if(!mesh.isMesh||!mesh.geometry?.attributes.position)return;
+          const g=mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);g.applyMatrix4(normal);
+          const p=g.attributes.position, ids=new Uint16Array(p.count*4), weights=new Float32Array(p.count*4);
+          for(let v=0;v<p.count;v++){
+            const x=p.getX(v),y=p.getY(v),ax=Math.abs(x),side=x<0?3:9;
+            let candidates;
+            if(y>.81&&ax<w*.25)candidates=[2,1];
+            else if(ax>w*.24&&y>.30&&y<.84)candidates=[side,side+1,side+2,1];
+            else if(y<.47)candidates=[side+3,side+4,side+5,0];
+            else candidates=[0,1,2,side];
+            const ranked=candidates.map(i=>{
+              const a=joints[i],child=joints.find((j,k)=>j[1]===i&&k>i),b=child||[null,null,a[2],a[3]-.08];
+              const d=segmentDistance(x,y,a,b);return [i,1/Math.pow(d+.035,3)];
+            }).sort((a,b)=>b[1]-a[1]).slice(0,2);
+            const total=ranked.reduce((n,r)=>n+r[1],0);ranked.forEach(([i,k],j)=>{ids[v*4+j]=i;weights[v*4+j]=k/total});
+          }
+          g.setAttribute('skinIndex',new THREE.BufferAttribute(ids,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(weights,4));
+          g.computeBoundingBox();g.computeBoundingSphere();parts.push({g,material:mesh.material});
+        });
+        if(!parts.length)throw Error('No mesh geometry');
+        entry.template={joints,parts,name};
+      }catch(err){entry.failed=true;console.warn('Enemy GLB fallback:',name,err)}
+    })();return entry;
+  }
+  function mountImported(o,template,kind){
+    const group=new THREE.Group(),skinGroup=new THREE.Group(),bones=[];
+    group.add(skinGroup);
+    for(const [name,parent,x,y,z] of template.joints){
+      const b=new THREE.Bone();b.name=name+'_'+bones.length;
+      const p=parent<0?[0,0,0]:template.joints[parent].slice(2);
+      b.position.set(x-p[0],y-p[1],z-p[2]);(parent<0?skinGroup:bones[parent]).add(b);bones.push(b);
+    }
+    skinGroup.updateMatrixWorld(true);
+    const skeleton=new THREE.Skeleton(bones);
+    for(const part of template.parts){
+      const m=new THREE.SkinnedMesh(part.g,part.material);skinGroup.add(m);m.bind(skeleton);m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
+    }
+    const height=enemyStats[kind]?.hitbox?.height||34;
+    skinGroup.rotation.y=Math.PI/2;group.scale.setScalar(height);
+    o.root.add(group);for(const child of o.root.children)if(child!==group)child.visible=false;
+    o.imported={group,bones,height,name:template.name};
+  }
+  function updateImported(o,e,clock,dead,fall,impact){
+    const entry=o.importEntry;if(!entry)return false;
+    if(!o.imported&&entry.template)mountImported(o,entry.template,e.kind);
+    if(!o.imported)return false;
+    const {group,bones,height,name}=o.imported;
+    const heavy=name==='rock-golem',phase=e.progress*(heavy?10:15),a=Math.sin(phase),b=Math.cos(phase);
+    const fade=dead?1-fall:1;
+    group.position.y=dead?height*.08*fall:Math.abs(b)*height*(heavy?.018:.025);
+    group.rotation.set(0,0,dead?-fall*1.35:-impact*.16);
+    bones[0].rotation.y=a*.05*fade;bones[1].rotation.y=-a*.08*fade;bones[2].rotation.y=a*.04*fade;
+    for(const i of [3,9]){
+      const sign=i===3?-1:1,s=a*sign*fade;
+      bones[i].rotation.x=-s*(heavy?.28:.45)+impact*.12;
+      bones[i+1].rotation.x=-.12-Math.max(0,s)*.22;
+      bones[i+3].rotation.x=s*(heavy?.32:.52);
+      bones[i+4].rotation.x=Math.max(0,-s)*(heavy?.35:.65);
+      bones[i+5].rotation.x=-bones[i+3].rotation.x-bones[i+4].rotation.x;
+    }
+    return true;
+  }
+
 function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(JSON.stringify(enemyModels[kind]));
     // Bake each joint's parts once; clones share geometry and material across every enemy.
     const dummy=new THREE.Object3D();
@@ -68,7 +166,9 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
     if(!enemyRigs.has(e.kind))enemyRigs.set(e.kind,makeEnemyRig(e.kind));
     const def=enemyRigs.get(e.kind),root=new THREE.Group(),joints={};enemyGroup.add(root);
     for(let spec of def.specs){let g=new THREE.Group();g.position.set(...spec.pos);joints[spec.name]=g;(spec.parent?joints[spec.parent]:root).add(g);for(const {key,geo} of spec.geometries){let m=new THREE.Mesh(geo,key==='metal'?humanMetal:key==='cloth'?humanCloth:rigMaterial);m.castShadow=true;m.receiveShadow=true;g.add(m)}}
-    return {root,joints,def,heading:e.heading||0};
+    const o={root,joints,def,heading:e.heading||0,importEntry:loadImported(e.kind)};
+    o.updateImported=(...args)=>updateImported(o,...args);
+    return o;
   }
 
 return createEnemyRig;
