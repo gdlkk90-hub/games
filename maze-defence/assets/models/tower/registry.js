@@ -44,7 +44,32 @@ for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]]){
   if(ancient){for(let j=0;j<5;j++){const a=j*2*Math.PI/5;add('taperedStream',[pol(a,18,6),pol(a,17,12),pol(a,15,20)],2.3,1.5,'stoneLight');add('faceted',...pol(a,15,19),2.5,'natureCore');add('crystal',...pol(a,17,7),2.2,8,'natureCore',5);}add('B',0,18,3,10,4,2,'stoneLight');add('B',0,15,5,10,4,2,'stone');add('orbitRing',8,15,'gold',.55);idle('orbitRing',29,13,'natureCore',.65);for(let j=0;j<7;j++){const a=j*2*Math.PI/7;idle('faceted',...pol(a,15,29+Math.sin(a)*4),1.2,'natureCore');}}
   else {for(let j=0;j<2;j++){const x=j?10:-10;add('R',[x-2,0,30],[x+2,0,30],.55,'gold');add('B',x,0,20,4,.4,9,'clothGreen');add('B',x,-.3,20,4.2,.3,.8,'gold');}}
  }
- if(tier>1){for(let j=0;j<6;j++){const a=j*Math.PI/3;add('B',...pol(a,17,5),3,3,2,'stoneLight');add('faceted',...pol(a,17,8),1.15,'natureCore');}}towerModels[modelKey('nature',tier,branch)]=o;
+ 
+// Tier III ornamental geometry: leaves and tendrils at every height.
+if(ancient){
+ for(let j=0;j<12;j++){
+  const a=j*2.399963,z=33+(j%4)*6,r=13+(j%3)*3,tip=pol(a,r,z);
+  add('taperedStream',[[0,0,z-12],pol(a-.18,r*.5,z-4),tip],2.2,.35,'wood');
+  crown(...tip,6.8+(j%3),19);
+  const vine=[pol(a,r,z),pol(a+.12,r+1,z-5),pol(a+.26,r-1,z-11),pol(a+.42,r-2,z-17)];
+  add('taperedStream',vine,.55,.12,'leafGreen');
+  for(let k=0;k<7;k++){const t=k/7,aa=a+.42*t,rr=r+Math.sin(t*Math.PI)-2*t,p=pol(aa,rr,z-17*t);for(let side of [-1,1])add('leaf',p,pol(aa+side*.20,rr+2.8,p[2]-2),1.35,k%2?'leafLight':'leafMid',side*.6);}
+ }
+ for(let j=0;j<8;j++){const a=j*Math.PI/4;const pts=Array.from({length:12},(_,k)=>{const t=k/11;return pol(a+t*2.4,5+3*Math.sin(t*Math.PI),7+t*35)});add('taperedStream',pts,.8,.16,'leafGreen');for(let k=1;k<11;k+=2){const p=pts[k],aa=Math.atan2(p[1],p[0]);add('leaf',p,pol(aa+.35,Math.hypot(p[0],p[1])+4,p[2]+2),1.8,'leafLight',.4);}}
+}
+if(thorn){
+ // Secondary curling briars radiate from the base, middle and crown.
+ for(let j=0;j<12;j++){const a=j*2.399963,z=7+(j%4)*11;
+  const pts=Array.from({length:16},(_,k)=>{const t=k/15,angle=a+2.6*t,rad=8+15*Math.sin(t*Math.PI*.78);return pol(angle,rad,z+12*t+5*Math.sin(t*Math.PI))});
+  add('taperedStream',pts,2.9-(j%3)*.3,.12,j%2?'briarRed':'woodDark');
+  for(let k=2;k<15;k+=2){const p=pts[k],angle=Math.atan2(p[1],p[0]),r=Math.hypot(p[0],p[1]);add('R',p,pol(angle+(k%4===0?.24:-.24),Math.min(27,r+4.5),p[2]+3.8),1.45,'thornIvory',.035,5);}
+  for(let k=3;k<14;k+=4){const p=pts[k],aa=Math.atan2(p[1],p[0]),r=Math.hypot(p[0],p[1]);for(let side of [-1,1])add('leaf',p,pol(aa+side*.22,r+4,p[2]+2),1.8,k%2?'briarLeaf':'leafMid',side*.7);}
+ }
+}
+if(tier===3){
+ for(let j=0;j<14;j++){const a=j*2.399963,r=11+j%7,p=pol(a,r,5.5);for(let k=0;k<3;k++)add('leaf',p,pol(a+(k-1)*.26,r+3.8,8+k%2),1.5,'leafMid',k*.6);if(j%3===0){add('ball',...pol(a,r,8),.65,'gold');for(let k=0;k<5;k++){const aa=k*2*Math.PI/5;add('ellipsoid',p[0]+Math.cos(aa)*1.15,p[1]+Math.sin(aa)*1.15,8,.85,.65,.35,thorn?'briarLeaf':'linen');}}}
+}
+if(tier>1){for(let j=0;j<6;j++){const a=j*Math.PI/3;add('B',...pol(a,17,5),3,3,2,'stoneLight');add('faceted',...pol(a,17,8),1.15,'natureCore');}}towerModels[modelKey('nature',tier,branch)]=o;
  const w=[],p=(k,...v)=>w.push(['base',k,...v]),q=(k,...v)=>w.push(['idle',k,...v]),head=(k,...v)=>w.push(['head',k,...v]);const cannon=tier===3&&branch===1,whirl=tier===3&&!branch,H=[0,29,43,44][tier];
  p('foundation');p('octBase',7,18,7,'frozenStone');p('C',0,0,14,16,1,'waterDeep',16,24);p('torus',0,0,15,16,1.2,'stoneLight');p('torus',0,0,16,15.2,.45,'gold');
  p('octBase',15,7,8,'stone');p('C',0,0,23,4.2,H-23,'waterFlow',3.5,12);

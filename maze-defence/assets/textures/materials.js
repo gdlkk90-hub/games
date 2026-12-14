@@ -28,9 +28,9 @@ function createCraftedMaterials(THREE){
   arcMat('iceCrystal','#74b6d2','#327b9f',.23,.23,.18);arcMat('iceCore','#c1ecfa','#6bb7e6',.65,.2,.12);
   arcMat('venomGlass','#669b42','#497a19',.24,.24,.1);arcMat('venomCore','#b9e861','#83ad2f',.67,.27);arcMat('electric','#c3baff','#7c64e6',1.0,.28);
   craftMat('moss','#647b37','stone',0,.97);craftMat('leafDark','#315c29','wood',0,.93);craftMat('leafGreen','#67933b','wood',0,.87);craftMat('leafLight','#b6d45c','wood',0,.82);craftMat('thornIvory','#bca36a','wood',0,.83);
-  craftMat('leafMid','#82ac3f','wood',0,.84);
+  craftMat('leafMid','#82ac3f','wood',0,.84);craftMat('briarRed','#754137','wood',0,.88);craftMat('briarLeaf','#a13d46','wood',0,.83);
   arcMat('waterFoam','#c2f3ff','#68cde9',.75,.3);
-  for(const k of ['leafDark','leafGreen','leafLight','leafMid'])craftedMaterials[k].side=THREE.DoubleSide;
+  for(const k of ['leafDark','leafGreen','leafLight','leafMid','briarLeaf'])craftedMaterials[k].side=THREE.DoubleSide;
   arcMat('natureCore','#d8ff76','#9cfa34',1.65);arcMat('waterDeep','#256a9a','#175787',.3,.28);arcMat('waterFlow','#4cb8e5','#238fc4',.6,.22);arcMat('waterCore','#a8efff','#41bded',1.25,.2);
   arcMat('electricCore','#e9dcff','#b398ff',1.5,.22);
 
