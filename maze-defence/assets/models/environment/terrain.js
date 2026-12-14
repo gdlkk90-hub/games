@@ -24,7 +24,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const roadGeo=new THREE.PlaneGeometry(S-.6,S-.6);roadGeo.rotateX(-Math.PI/2);
   const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:mapId==='convergence'?'#bcb1ce':abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
-  const grassPalette=mapId==='bastions'?['#777063','#827b6b','#8c8270','#706b60','#80786a']:abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
+  const grassPalette=mapId==='bastions'?['#a88762','#b79670','#bea07a','#aa8b65','#b2926b']:abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
   const portalVisuals=[],canyonFoam=[];let lastRoutes=null;
   function terrain(){syncConvergencePortals();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
@@ -36,7 +36,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const scenery=new THREE.Group();staticGroup.add(scenery);
   const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
   // Continuous terrain instead of a floating rectangular board.
-  const halfField=tileWidth/2,worldHalf=C>=61?3400:2600,riverLevel=-3.5;
+  const halfField=tileWidth/2,worldHalf=C>=81?4300:C>=61?3400:2600,riverLevel=-3.5;
   const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
   // One shared landscape function for the river channel, trees, grass and both cave slopes.
   function riverY(x){return -halfField-420+60*Math.sin(x*.0032)+35*Math.sin(x*.0067+.9)}
@@ -88,8 +88,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }
   const landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,240,240);landscapeGeo.rotateX(-Math.PI/2);
   const landPos=landscapeGeo.getAttribute('position'),landCols=[];
-  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:mapId==='bastions'?['#514b43','#70685a','#827b68','#94917a']:['#405e3d','#527046','#68824e','#788853']).map(c=>new THREE.Color(c));
-  const bankSoil=new THREE.Color(abyssActive()?abyssFloor.stone:'#898a68');
+  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:mapId==='bastions'?['#9a704a','#b58c5e','#c8a576','#d3b48a']:['#405e3d','#527046','#68824e','#788853']).map(c=>new THREE.Color(c));
+  const bankSoil=new THREE.Color(mapId==='bastions'?'#9b7556':abyssActive()?abyssFloor.stone:'#898a68');
   for(let q=0;q<landPos.count;q++){
     let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);landPos.setY(q,h);
     let v=Math.sin(x*.006)*Math.cos(y*.009)+Math.sin((x+y)*.013)*.4;
@@ -223,7 +223,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const foamGeo=new THREE.PlaneGeometry(1,1);foamGeo.rotateX(-Math.PI/2);
     const foamMat=new THREE.MeshBasicMaterial({color:'#d9f5ef',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
     for(let j=0;j<150;j++){const mesh=new THREE.Mesh(foamGeo,foamMat),offset=(rand()-.5)*190;mesh.scale.set(2+rand()*7,1,12+rand()*50);mesh.position.y=-170.5;river.add(mesh);canyonFoam.push({mesh,offset,start:rand()*worldHalf*2,speed:55+rand()*70})}
-    const strata=['#5a5147','#74695b','#8d7e69','#514c44'];
+    const strata=['#865c42','#a67752','#bc9167','#71513f'];
     for(let y=-halfField+S/2;y<halfField;y+=S)for(const side of [-1,1]){
       const w=canyonHalfWidth(y),x=side*(w-21);
       for(let j=0;j<3;j++)rock(battlefieldScenery,x-side*j*29,y+(rand()-.5)*12,-34-j*55,21+rand()*10,42+rand()*15,29+rand()*5,strata[(j+(side>0?1:0))%4],rand()*6);
@@ -336,6 +336,17 @@ if(mapId==='convergence'){
   }
   // Fractured paving near the stepped perimeter instead of grassy banks.
   for(let y=-37;y<=37;y++)for(let x=-37;x<=37;x++){const px=x*S,py=y*S;if(!safe(px,py,24)||Math.max(Math.abs(x),Math.abs(y))>35||rand()<.32)continue;box(scenery,px,py,landHeight(px,py),S-3,S-3,1.4,stone[Math.floor(rand()*stone.length)])}
+}else if(mapId==='bastions'){
+  // Arid sandstone mesas and sparse boulders replace the forest entirely.
+  const desertStone=['#99704e','#b68c63','#c5a076','#805c43'];
+  const clearDesert=(x,y,p)=>{if(Math.max(Math.abs(x),Math.abs(y))<halfField+p||Math.abs(x)<canyonHalfWidth(y)+p)return false;for(const l of lanes)for(const i of [l.entry,l.exit]){const [a,b]=center(i);if(Math.hypot(x-(a-WX),y-(b-WY))<p+180)return false}return true};
+  for(let j=0;j<290;j++){
+    const x=(rand()-.5)*worldHalf*1.85,y=(rand()-.5)*worldHalf*1.85;
+    if(!clearDesert(x,y,155))continue;
+    const base=landHeight(x,y);
+    if(j%4===0){const w=55+rand()*65,h=35+rand()*85,d=45+rand()*55;for(let k=0;k<3;k++)rock(scenery,x+(rand()-.5)*32,y+(rand()-.5)*28,base+h*(.27+k*.19),w*(1-k*.21),h*(.48-k*.05),d*(1-k*.17),desertStone[(j+k)%4],rand()*6)}
+    else{for(let k=0;k<3;k++)rock(scenery,x+(rand()-.5)*45,y+(rand()-.5)*45,base+5,8+rand()*18,5+rand()*15,8+rand()*15,desertStone[(j+k)%4],rand()*6)}
+  }
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 if(mapId!=='crossing'&&mapId!=='bastions')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.

@@ -1,17 +1,17 @@
 // Three tactical battlefields. Route indices use the active map size.
-registerMap('bastions',61,n=>{
+registerMap('bastions',81,n=>{
  const m=Math.floor(n/2),left=Math.floor(n/4),right=n-1-left,south=(n-1)*n;
- const lanes=[mapLane(left,south+left,'#edb765','NORTHWEST SPAWN','WEST KEEP','NW SPAWN','W KEEP','N',Math.PI),mapLane(16*n,south+left,'#a7d89e','WEST SPAWN','WEST KEEP','W SPAWN','W KEEP','W',-Math.PI/2),mapLane(right,south+right,'#8ed5f4','NORTHEAST SPAWN','EAST KEEP','NE SPAWN','E KEEP','N',Math.PI),mapLane(16*n+n-1,south+right,'#ec9b92','EAST SPAWN','EAST KEEP','E SPAWN','E KEEP','E',Math.PI/2)];
+ const lanes=[mapLane(left,south+left,'#edb765','NORTHWEST SPAWN','WEST KEEP','NW SPAWN','W KEEP','N',Math.PI),mapLane(Math.floor(n*.26)*n,south+left,'#a7d89e','WEST SPAWN','WEST KEEP','W SPAWN','W KEEP','W',-Math.PI/2),mapLane(right,south+right,'#8ed5f4','NORTHEAST SPAWN','EAST KEEP','NE SPAWN','E KEEP','N',Math.PI),mapLane(Math.floor(n*.26)*n+n-1,south+right,'#ec9b92','EAST SPAWN','EAST KEEP','E SPAWN','E KEEP','E',Math.PI/2)];
  const reserved=new Set(lanes.flatMap(l=>[l.entry,l.exit])),water=new Set(),cliffs=new Set(),canyon=new Set(),outcrops=new Set();
  // A continuous north-south barrier, with irregular cliff edges but no crossings.
  for(let y=0;y<n;y++){
    const half=5+Math.round(1.1*Math.sin(y*.23)+.55*Math.cos(y*.41));
    for(let x=m-half;x<=m+half;x++){const i=y*n+x;reserved.add(i);canyon.add(i);(Math.abs(x-m)<=2?water:cliffs).add(i)}
  }
- for(const sx of [-1,1])for(const [ox,oy] of [[19,27],[11,40]]){
+ for(const sx of [-1,1])for(const [ox,oy] of [[26,35],[15,53]]){
    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(Math.abs(dx)+Math.abs(dy)>1)continue;const i=(oy+dy)*n+m+sx*(ox+dx);outcrops.add(i);reserved.add(i)}
  }
- return {name:'Twin Bastions',size:n,central:false,multiKeep:true,lanes,reserved,ruins:new Set(),water,cliffs,canyon,outcrops,description:'61 × 61 mountain canyon. Four entrances, two keeps, no bridges.',routeHeading:'West / East canyon defenses',hint:'Defend both keeps with shared lives and gold. The deep canyon separates the two mazes; all four routes must remain open.'};
+ return {name:'Twin Bastions',size:n,central:false,multiKeep:true,lanes,reserved,ruins:new Set(),water,cliffs,canyon,outcrops,description:'81 × 81 desert canyon. Four entrances, two keeps, no bridges.',routeHeading:'West / East canyon defenses',hint:'Defend both keeps with shared lives and gold. The deep canyon separates the two mazes; all four routes must remain open.'};
 });
 registerMap('crossing',31,n=>{
  const m=Math.floor(n/2),rows=[7,15,23],water=new Set(),bridges=new Set(),reserved=new Set();
