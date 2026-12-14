@@ -10,73 +10,58 @@ function buildCave(kit,g,lane,k,options={}){
   const moss=ice?'#dceaf1':'#648b49';
   const crystalColor=fire?'#ff9838':ice?'#80eaff':'#a9a7a0';
 
-  // Build the rocky hill as distinct chunky boulders, rather than a smooth dome.
-  // The center aisle remains clear: spawned enemies can still emerge visibly.
-  const mass=[
-    [-59,47,29,30,27,31],[-82,65,52,23,28,25],
-    [59,47,29,30,27,31],[82,65,52,23,28,25],
-    [-53,85,60,35,31,35],[53,85,60,35,31,35],
-    [-25,94,84,35,30,36],[25,94,84,35,30,36],
-    [0,112,95,40,28,36],[-4,65,101,39,27,36],
-    [-85,111,70,28,25,31],[83,112,69,29,24,29],
-    [0,150,92,52,28,43],[-51,143,90,38,28,36],
-    [49,143,92,37,30,36]
-  ];
-  for(let i=0;i<mass.length;i++){
-    const [x,y,z,w,h,d]=mass[i];
-    const b=rock(g,x,y,z,w,h,d,stone[i%stone.length],i*.22);
-    b.rotation.z=(i%3-1)*.08;
+  // Connected faceted shell: each cross section shares the same angular profile.
+  // Coordinates below are native Three.js X, height, depth.
+  const profile=[[-1,0],[-.94,.28],[-.77,.64],[-.43,.92],[-.08,1],[.35,.93],[.72,.69],[.96,.32],[1,0]];
+  const rings=[[-29,31,57],[-23,48,69],[2,68,88],[38,78,94],[79,76,81],[119,62,56],[153,39,24],[166,5,2]];
+  const pts=rings.map(([depth,w,h],r)=>profile.map(([x,y],j)=>[
+    x*w+(r>1&&j>0&&j<8?Math.sin(r*3+j*2)*5:0),
+    y*h+(r>1&&j>0&&j<8?Math.sin(r+j*3)*4:0),depth
+  ]));
+  const pos=[],cols=[];
+  function face(a,b,c,colour){
+    const tint=new THREE.Color(colour);
+    for(const p of [a,b,c]){pos.push(...p);cols.push(tint.r,tint.g,tint.b)}
   }
-  // Faceted natural arch; heavy keystone and side supports frame a deep black opening.
-  const arch=new THREE.Shape();
-  arch.moveTo(-23,0);arch.lineTo(23,0);arch.lineTo(23,25);
-  arch.quadraticCurveTo(23,48,0,54);
-  arch.quadraticCurveTo(-23,48,-23,25);arch.closePath();
-  const mouth=new THREE.Mesh(new THREE.ShapeGeometry(arch,9),
-    new THREE.MeshBasicMaterial({color:ice?'#071a2b':fire?'#24100b':'#101714',side:THREE.DoubleSide}));
-  mouth.position.set(0,0,15);g.add(mouth);
-  // Dark tunnel floor ends inside the hill; no flat glowing plane is baked into the model.
-  box(g,0,-14,.1,47,47,1.5,ice?'#7b8998':'#77746c');
-  for(const side of [-1,1]){
-    const jambs=[[34,5,16,13,17,17],[32,9,39,14,17,17],[28,17,55,14,13,17]];
-    for(let j=0;j<jambs.length;j++){
-      let [x,y,z,w,h,d]=jambs[j];
-      rock(g,side*x,y,z,w,h,d,stone[(j+(side>0?2:0))%stone.length],j*.3);
-    }
-    // Stable support rocks and decorative debris outside the opening.
-    for(let j=0;j<5;j++){
-      const x=side*(44+j*10),y=-22+(j%3)*20,z=5+(j%2)*5;
-      rock(g,x,y,z,8+(j%2)*3,7+(j%2)*3,9,stone[(j+3)%stone.length],j*.31);
-    }
+  const palette=fire?['#39343a','#484047','#53464a','#605052']:ice?['#596d80','#708397','#8799a9','#a5b5c2']:['#424b47','#535b55','#626a60','#73796c'];
+  for(let r=0;r<pts.length-1;r++)for(let j=0;j<8;j++){
+    const a=pts[r][j],b=pts[r][j+1],c=pts[r+1][j],d=pts[r+1][j+1];
+    let shade=palette[(r*3+j*5)%4],shade2=palette[(r*3+j*5+1)%4];
+    if(r>=2&&j>=2&&j<=5&&(r+j)%3===0){shade=ice?'#c6d9e4':fire?shade:'#536c42'}
+    face(a,b,c,shade);face(b,d,c,shade2);
   }
-  for(const [x,y,z,w,h,d,c] of [
-    [-18,13,65,16,12,19,stone[2]],[0,12,70,20,15,21,stone[3]],
-    [19,13,65,16,12,18,stone[1]]]){
-    rock(g,x,y,z,w,h,d,c,x*.013);
+  // The inner tunnel is genuinely recessed, with a dark back wall and clear opening.
+  const inner=profile.map(([x,y])=>[x*27,y*48,-30]);
+  const back=profile.map(([x,y])=>[x*24,y*43,23]);
+  for(let j=0;j<8;j++){
+    face(inner[j],pts[0][j],inner[j+1],palette[1]);
+    face(pts[0][j],pts[0][j+1],inner[j+1],palette[2]);
+    face(inner[j],inner[j+1],back[j],'#252a28');
+    face(inner[j+1],back[j+1],back[j],'#1b211e');
+    face(back[j],back[j+1],[0,0,23],'#090d0c');
   }
-  // Small stone approach threshold.
-  for(let j=0;j<3;j++)box(g,0,-29+j*8,.25,41-j*2,7,1.8,stone[(j+2)%5]);
-
-  // Surface decoration uses solid geometry only; emissive details and particles are
-  // separate meshes, so the rock model can be independently recolored/upgraded.
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));
+  geo.computeVertexNormals();
+  const shell=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,side:THREE.DoubleSide}));
+  shell.castShadow=true;shell.receiveShadow=true;g.add(shell);
+  box(g,0,-8,.05,52,53,.6,'#383c36');
+  // Angular talus at the sides, never across the mouth.
+  const debrisGeo=new THREE.IcosahedronGeometry(1,0);
+  for(const side of [-1,1])for(let j=0;j<4;j++){
+    const m=meshPart(g,debrisGeo,side*(38+j*11),-24+j*15,4+j%2*3,8+j*2,6+j%2*3,9+j*2,mat(palette[j]));
+    m.rotation.set(.2,j*.8,side*.3);
+  }
+  // Elemental accents stay attached to the shell rather than floating above it.
   if(ice){
-    for(const [x,y,z,w] of [[-51,25,68,24],[49,29,67,25],[-13,63,123,32],[65,100,94,24]]){
-      rock(g,x,y,z, w,5,14,'#e2eff5');
+    for(const [x,z,h] of [[-19,39,12],[-7,48,15],[10,46,13],[21,36,10]]){
+      const m=meshPart(g,coneGeo,x,-31,z-h/2,3,h,3,mat('#bce7f5',.04,.37));m.rotation.z=Math.PI;
     }
-    for(const [x,y,z,h] of [[-24,0,49,16],[-8,-2,56,20],[12,-2,55,18],[25,2,46,13]]){
-      const icicle=meshPart(g,coneGeo,x,y,z-h/2,3.4,h,3.4,
-        mat('#c5f1ff',.04,.37));icicle.rotation.z=Math.PI;
-    }
-  }else if(!fire){
-    for(const [x,y,z,w] of [[-54,45,52,22],[48,72,64,21],[-16,93,107,24],[40,132,105,27]]){
-      rock(g,x,y,z,w,5.5,17,moss);
-    }
-  }else{
-    // Thin orange cracks are surface decoration, not baked textures.
-    const fissures=[[-58,17,54,19],[-69,64,80,21],[63,61,68,22],[21,95,112,16]];
-    for(const [x,y,z,h] of fissures){
-      const f=box(g,x,y,z,2.4,2.2,h,'#a95228');
-      f.rotation.z=x<0?-.45:.32;
+  }
+  if(fire){
+    for(const side of [-1,1]){
+      const m=box(g,side*34,-25,15,1.7,1.8,15,'#d76a29');m.rotation.z=side*.38;
     }
   }
 
@@ -97,7 +82,7 @@ function buildCave(kit,g,lane,k,options={}){
       }
     }
   }else{
-    for(const side of [-1,1])torchAt(g,side*37,-21,4);
+    for(const side of [-1,1])torchAt(g,side*38,-32,2);
   }
   if(k){
     // Preserve the framed mining-entrance variant on existing multi-side maps.
@@ -115,7 +100,7 @@ function buildCave(kit,g,lane,k,options={}){
     }
     const glow=new THREE.Mesh(new THREE.PlaneGeometry(33,12),
       new THREE.MeshBasicMaterial({color:crystalColor,transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide}));
-    glow.position.set(0,6,12);glow.userData.portalDynamic=true;g.add(glow);
+    glow.position.set(0,6,20);glow.userData.portalDynamic=true;g.add(glow);
     options.effects.push({particles,glow,ice,phase:options.effects.length*.8});
   }
 }
