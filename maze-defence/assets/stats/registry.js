@@ -11,6 +11,6 @@ function damageMultiplier(e,element,penetration=0){
 // Smooth the early boss difficulty spike, including random Abyss bosses. Later waves are unchanged.
 function bossWaveHealthScale(kind,w){return enemyStats[kind].boss&&w===15?(kind==='guardian'?3500/(enemyStats[kind].baseHP*(32+12*15+.85*10**2+5*15)/32):.88):1}
 function earlyIronGuardian(e){return e.kind==='guardian'&&e.waveOrigin===15}
-function enemyHealth(kind,w){return bossWaveHealthScale(kind,w)* (typeof abyssHP==='function'?abyssHP(w):1)*enemyStats[kind].baseHP*(32+12*w+.85*Math.min(w,10)**2+Math.max(0,w-10)*15)/32*(enemyStats[kind].boss?difficultySettings[difficulty].hp*advScale('bossHP'):advScale('mobHP'))}
-function enemySpeed(kind,w){return (typeof abyssSpeed==='function'?abyssSpeed():1)*enemyStats[kind].movementSpeed*(.85+.025*Math.min(w,30))/.85*difficultySettings[difficulty].speed*advScale('mobSpeed')}
+function enemyHealth(kind,w){return bossWaveHealthScale(kind,w)* (typeof abyssHP==='function'?abyssHP(w):1)*enemyStats[kind].baseHP*(32+12*w+.85*Math.min(w,10)**2+Math.max(0,w-10)*15)/32*(enemyStats[kind].boss?difficultySettings[typeof abyssScheduled==='function'&&abyssScheduled()?'normal':difficulty].hp*advScale('bossHP'):advScale('mobHP'))}
+function enemySpeed(kind,w){return (typeof abyssSpeed==='function'?abyssSpeed():1)*enemyStats[kind].movementSpeed*(.85+.025*Math.min(w,30))/.85*difficultySettings[typeof abyssScheduled==='function'&&abyssScheduled()?'normal':difficulty].speed*advScale('mobSpeed')}
 function criticalMultiplier(d,roll=Math.random()){return roll<d.criticalRate?d.criticalStrike:1}
