@@ -169,6 +169,36 @@ function createEnemyFactory(THREE,enemyGroup){
       }
       return true;
     }
+    if(e.kind==='troll' || name==='rock-golem'){
+      const stride=.26, stance=.68, L=.23, M=.165;
+      const cycle=(e.progress*S)/(height*stride/stance);
+      const phase=cycle-Math.floor(cycle), sway=Math.sin(phase*2*Math.PI);
+      const drop=.025, bob=.004*(1-Math.cos(phase*4*Math.PI));
+      group.position.y=dead?height*.06*fall:height*(-drop+bob);
+      group.rotation.set(0,0,dead?-fall*1.2:-impact*.08);
+      for(const bone of bones)bone.rotation.set(0,0,0);
+      if(dead)return true;
+      bones[0].rotation.y=sway*.03;
+      bones[1].rotation.y=-sway*.04;
+      bones[2].rotation.y=sway*.02;
+      for(const i of [3,9]){
+        const q=(phase+(i===3?.5:0))%1;
+        let z,lift;
+        if(q<stance){z=stride*(.5-q/stance);lift=0;}
+        else{const u=(q-stance)/(1-stance);z=stride*(u*u*(3-2*u)-.5);lift=.045*Math.sin(Math.PI*u);}
+        const down=L+M-drop+bob-lift;
+        const reach=Math.min(L+M-.001,Math.hypot(z,down));
+        const aim=Math.atan2(z,down);
+        const hip=-(aim+Math.acos(Math.max(-1,Math.min(1,(L*L+reach*reach-M*M)/(2*L*reach)))));
+        const knee=Math.acos(Math.max(-1,Math.min(1,(reach*reach-L*L-M*M)/(2*L*M))));
+        bones[i+3].rotation.x=hip;
+        bones[i+4].rotation.x=knee;
+        bones[i+5].rotation.x=-hip-knee;
+        bones[i].rotation.x=.14*Math.cos(q*2*Math.PI);
+        bones[i+1].rotation.x=-.08;
+      }
+      return true;
+    }
     const heavy=/golem|behemoth/.test(name),caster=name==='necromancer-boss',phase=e.progress*(name==='ice-behemoth'?7:heavy?10:15),a=Math.sin(phase),b=Math.cos(phase);
     const fade=dead?1-fall:1;
     group.position.y=dead?height*.08*fall:caster?height*(.045+.025*Math.sin(clock*2.5)):Math.abs(b)*height*(heavy?.018:.025);
