@@ -84,7 +84,7 @@ function scheduledDescentMenu(root,coopMode=false){
   const daily=kind==='daily',key=daily?abyssDailyKey():abyssWeekKey(),preset=scheduledDungeonPreset(kind,key),record=abyssProfile[daily?'dailyDungeons':'weeklyDungeons']?.[key];
   const drawer=featureNode('details',null,root);drawer.className='menu-drawer scheduled-descent-drawer';
   const summary=featureNode('summary',null,drawer),symbol=featureNode('span',null,summary);symbol.className='menu-symbol';symbol.setAttribute('aria-hidden','true');
-  const image=featureNode('img',null,symbol);image.src='assets/branding/menu/abyss-descent.svg?v=1.0';image.width=64;image.height=64;image.alt='';
+  const image=featureNode('img',null,symbol);image.src=coopMode?'assets/branding/aeternum-crest.svg?v=2':'assets/branding/menu/abyss-descent.svg?v=1.0';image.width=64;image.height=64;image.alt='';
   const heading=featureNode('div',null,summary);featureNode('span',daily?'Daily Descent':'Weekly Descent',heading);featureNode('small','More info · '+(record?.claimed?'Reward claimed':'Challenge available'),heading);
   const card=featureNode('section',null,drawer);card.className='scheduled-descent-card';
   featureNode('h3',daily?'Daily Descent':'Weekly Descent',card);
