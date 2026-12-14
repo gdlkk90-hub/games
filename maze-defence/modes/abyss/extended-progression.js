@@ -54,7 +54,6 @@ const ok=progressMutate(()=>{abyssProfile[period]??={};if(weekly&&v.valid){const
 function abyssVariantRender(root){if(!root)return;root.replaceChildren();featureNode('h3','Special descents',root);root.classList.add('special-descent-grid');const chooseFloor=(p,min)=>{const select=featureSelect(p,abyssFloors.map((f,i)=>[String(i+1),'B'+(i+1)+' · '+f.name]).filter(([i])=>Number(i)>=min).map(([i,label])=>[i,label+(Number(i)>abyssProfile.unlocked?' · Locked':'')]),String(Math.max(min,abyssProfile.unlocked)));for(const o of select.options)o.disabled=Number(o.value)>abyssProfile.unlocked;select.disabled=abyssProfile.unlocked<min;return select};const launch=(kind,tier,extra={})=>{const u=new URL(location.pathname,location.href);for(const [k,v] of Object.entries({battle:'1',mode:'abyss',abyssTier:tier,variant:kind,ascension:0,map:abyssScheduled(kind)?scheduledDungeonPreset(kind).map:$('abyssMap').value,difficulty:'normal',random:abyssScheduled(kind)?'0':$('abyssBase').value==='random'?'1':'0',base:abyssScheduled(kind)?'N':chooseKeepDirection($('abyssBase').value),...extra}))u.searchParams.set(k,v);location.assign(u.href)};const card=(name,desc)=>{const c=featureNode('section',null,root);c.className='profile-view special-descent-card';featureNode('h4',name,c);featureNode('p',desc,c);return c};
 let c=card('Elite Descent','From wave 3, roughly 25% of mobs and every boss gain an elite modifier: armoured, swift, vampiric or shielded. +25% shards; one extra rune for clearing wave 30. Unlock B4.');const eliteFloor=chooseFloor(c,4);featureButton(c,'Enter Elite Descent',()=>launch('elite',Number(eliteFloor.value)),abyssProfile.unlocked<4);
 c=card('Cursed Descent','Every five waves, choose one of three Abyssal Pacts. Each has two random attributes: 30% double positive, 40% mixed, 30% double negative. +15% shards per negative attribute. Unlock B3.');const curseFloor=chooseFloor(c,3);featureButton(c,'Enter Cursed Descent',()=>launch('cursed',Number(curseFloor.value)),abyssProfile.unlocked<3);
-const week=abyssWeekKey(),old=abyssProfile.weeklyDungeons?.[week];c=card('Weekly Dungeon','Beginner rotating battlefield · 30 waves · equipped runes and mastery allowed · same weekly seed. Clear once for 300 shards and three Rare runes. Local unverified score; resets Monday UTC. Available from the start.');featureNode('p','Week of '+week+' · Best: '+(old?'wave '+old.wave+', '+old.lives+' lives':'Not attempted')+(old?.claimed?' · Reward claimed':''),c);featureNode('p',scheduledDungeonSummary('weekly',week),c);featureButton(c,'Play Weekly Dungeon',()=>launch('weekly',1),false);const day=abyssDailyKey(),dailyRecord=abyssProfile.dailyDungeons?.[day];c=card('Daily Dungeon','B01 · 15 waves · daily seeded challenge · runes and mastery allowed. First clear: 40 shards and one Magic or Rare rune. Resets midnight UTC.');featureNode('p',day+(dailyRecord?.claimed?' · Reward claimed':''),c);featureNode('p',scheduledDungeonSummary('daily',day),c);featureButton(c,'Play Daily Dungeon',()=>launch('daily',1),false);
 c=card('Legendary Hunt','Choose a boss and a rune archetype. Defeat the target on wave 30 to guarantee its selected Legendary rune, with 20% chance of Unique from B7. Unlock B5.');const huntFloor=chooseFloor(c,5),boss=featureSelect(c,abyssHuntBosses.map(k=>[k,species[k]?.name||k]),'guardian'),family=featureSelect(c,Object.keys(abyssFamilies).map(k=>[k,abyssFamilies[k][0]]),'arrow'),ar=featureSelect(c,[], '');const fill=()=>{ar.replaceChildren();for(const x of runeArchetypes[family.value]){const o=featureNode('option',x.name,ar);o.value=x.id}};fill();family.onchange=fill;featureButton(c,'Begin Legendary Hunt',()=>launch('hunt',Number(huntFloor.value),{huntBoss:boss.value,huntFamily:family.value,huntArchetype:ar.value}),abyssProfile.unlocked<5);featureNode('small','Special descents do not unlock ordinary floors or Ascension. Weekly and Hunt are 30-wave sessions without checkpoints; Elite and Cursed use the existing Abyss checkpoint.',root)}
 
 const playerMilestones=[[5,50,10],[10,150,30],[20,400,80],[35,900,180],[50,1800,400]];
@@ -73,8 +72,29 @@ function scheduledDungeonPreset(kind,key){
  const day=Math.floor(Date.parse(key+'T00:00:00Z')/86400000),period=daily?day:Math.floor((day-4)/7);
  const order=themes.map((_,i)=>i).sort((a,b)=>abyssWeekSeed(kind+':theme:'+a)-abyssWeekSeed(kind+':theme:'+b));
  const [name,hp,count,mobSpeed,bossHP,gold,resources]=themes[order[((period%7)+7)%7]];
- const maps=['citadel','crossroads','triad','labyrinth'];const map=maps[((period+(daily?0:2))%4+4)%4];return {name,map,base:'N',waves:daily?15:30,hp:Math.round(((daily?.85:1)+hp)*100)/100,count:(daily?80:100)+count,resources:100+resources,gold:(daily?600:500)+gold,lives:20,advanced:{mobHP:100,mobSpeed:100+mobSpeed,bossHP:100+bossHP,startGold:100,randomMobs:true,randomBoss:true,divine:true}}
+ const maps=['frontier','crossroads','triad','citadel','labyrinth'];const map=maps[((period+(daily?0:2))%5+5)%5];return {name,map,base:'N',waves:daily?15:30,hp:Math.round(((daily?.85:1)+hp)*100)/100,count:(daily?80:100)+count,resources:100+resources,gold:(daily?600:500)+gold,lives:20,advanced:{mobHP:100,mobSpeed:100+mobSpeed,bossHP:100+bossHP,startGold:100,randomMobs:true,randomBoss:true,divine:true}}
 }
 function scheduledDungeonSummary(kind,key){const p=scheduledDungeonPreset(kind,key);return p.map[0].toUpperCase()+p.map.slice(1)+' · '+p.name+' · HP '+Math.round(p.hp*100)+'% · Count '+p.count+'% · Speed '+p.advanced.mobSpeed+'% · Boss HP '+p.advanced.bossHP+'% · '+p.gold+'G · Resources '+p.resources+'%'}
 function scheduledMasteryLoadout(){if(typeof profileLocalRead!=='function')return {};const p=profileLocalRead();return Object.fromEntries(masteryFamilies.filter(k=>playerMasteryLevel(p,k)>=3&&['a','b'].includes(p.masteryChoice?.[k])).map(k=>[k,p.masteryChoice[k]]))}
 function sanitizeDungeonMastery(input){return Object.fromEntries(masteryFamilies.filter(k=>['a','b'].includes(input?.[k])).map(k=>[k,input[k]]))}
+
+function scheduledDescentMenu(root,coopMode=false){
+ if(!root)return;root.replaceChildren();
+ for(const kind of ['daily','weekly']){
+  const daily=kind==='daily',key=daily?abyssDailyKey():abyssWeekKey(),preset=scheduledDungeonPreset(kind,key),record=abyssProfile[daily?'dailyDungeons':'weeklyDungeons']?.[key];
+  const card=featureNode('section',null,root);card.className='scheduled-descent-card';
+  featureNode('h3',daily?'Daily Descent':'Weekly Descent',card);
+  featureNode('small',(daily?'15':'30')+' waves · '+(coopMode?'2–4 players':'Solo')+' · No unlock required',card);
+  featureNode('p',scheduledDungeonSummary(kind,key),card);
+  featureNode('small',record?.claimed?'Reward claimed · Replay available':daily?'40 shards · 1 Magic or Rare rune':'300 shards · 3 Rare runes',card);
+  featureButton(card,coopMode?'Host '+(daily?'Daily':'Weekly')+' Descent':'Begin '+(daily?'Daily':'Weekly')+' Descent',()=>{
+   const u=new URL(location.pathname,location.href);
+   const settings={battle:'1',mode:coopMode?'endless':'abyss',map:preset.map,base:preset.base,difficulty:'normal',random:'0',ascension:0};
+   if(coopMode){
+    const code=mpRoomCode(preset.map,'normal',undefined,'coop',{enemyPercent:100,resourcePercent:100,randomTrials:true,baseDirection:preset.base});
+    Object.assign(settings,{mp:'host',room:code,coopFloor:1,coopVariant:kind,coopAsc:0,coopPeriod:key,enemies:100,resources:100,trials:1});
+   }else Object.assign(settings,{abyssTier:1,variant:kind});
+   for(const [k,v] of Object.entries(settings))u.searchParams.set(k,v);location.assign(u.href);
+  },false);
+ }
+}
