@@ -8,7 +8,7 @@ function initLobby(){
  // Keep the main menu focused: one expanded section at a time, without moving its controls.
  const menuDrawers=[...l.querySelectorAll('.main-menu-grid>details')];for(const drawer of menuDrawers)drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of menuDrawers)if(other!==drawer)other.open=false});
  const draft={map:mapId,mode:gameMode,difficulty,enemyPercent:gameOptions.enemyPercent,resourcePercent:gameOptions.resourcePercent,random:mapParams.get('random')!=='0',basePreference:keepPreference(),randomTrials:gameOptions.randomTrials,kind:'solo'};
- const names={frontier:'The Frontier',crossroads:'The Crossroads',triad:'The Triad',citadel:'The Citadel',labyrinth:'The Labyrinth',siege:'The Siege'};
+ const names={frontier:'The Frontier',crossroads:'The Crossroads',triad:'The Triad',citadel:'The Citadel',labyrinth:'The Labyrinth',siege:'The Siege',bastions:'Twin Bastions',crossing:'Shattered Crossing',convergence:'The Convergence'};
  const modes=Object.fromEntries(Object.entries(gameModeRegistry).map(([k,v])=>[k,v.label]));
  const select=(id,attr,val)=>{for(const b of $(id).querySelectorAll('button['+attr+']'))b.setAttribute('aria-pressed',String(b.getAttribute(attr)===val))};
  const refreshAdvanced=initAdvancedLobby(draft,render);
