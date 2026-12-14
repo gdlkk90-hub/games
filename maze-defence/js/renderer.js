@@ -43,7 +43,36 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
-  function mountCrafted(root,head,recoil,t,i=null,idle=null){let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
+  // Meshy assets are loaded once per variant, with the original geometry as a fallback.
+  const importedTowers=new Map();
+  const importedNames={nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
+  let gltfLoaderPromise;
+  function importedTower(t){
+   const names=importedNames[t.type];if(!names)return null;
+   const tier=t.tier||1,variant=tier===3?2+(t.branch?1:0):tier-1,name=names[variant];if(!name)return null;
+   const key=t.type+'/'+name;if(importedTowers.has(key))return importedTowers.get(key);
+   const entry={model:null,failed:false,promise:null};importedTowers.set(key,entry);
+   entry.promise=(async()=>{
+    try{
+     gltfLoaderPromise ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+     const loader=await gltfLoaderPromise;
+     const gltf=await loader.loadAsync('assets/models/tower/'+key+'.glb');
+     const model=gltf.scene;model.updateMatrixWorld(true);
+     const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+     if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
+     const height=(t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
+     const scale=Math.min(40/Math.max(size.x,size.z),height/Math.max(size.y,.001));
+     const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
+     group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+     entry.model=group;
+     for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);
+    }catch(err){entry.failed=true;console.warn('Tower GLB fallback:',key,err)}
+   })();
+   return entry;
+  }
+  function mountCrafted(root,head,recoil,t,i=null,idle=null){
+   const entry=importedTower(t);if(entry?.model){root.add(entry.model.clone(true));return}
+let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
    let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
@@ -54,6 +83,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);if(t.type==='nature')center.y=t.tier===1?15:t.tier===2?27:36;pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    // Render to the existing canvas synchronously, then copy the preview before the next frame.
    let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
+   const pending=importedTower(t);if(pending&&!pending.model&&!pending.failed)pending.promise.then(()=>{if(pending.model){previewCache.delete(key);const updated=previewCrafted(t,w,h);g.clearRect(0,0,w,h);g.drawImage(updated,0,0)}});
    let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);return out;
   }
 
@@ -61,9 +91,9 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
    else if(premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
-   return {root,moving,recoil,idle,key:towerKey(t)};
+   return {root,moving,recoil,idle,key:towerKey(t),imported:!!importedTower(t)?.model};
   }
-  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
+  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Gallery shares the exact battlefield mesh cache, but has a separate scene and clock.
   let enemyStudio=null;
