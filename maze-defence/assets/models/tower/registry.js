@@ -86,12 +86,18 @@ if(tier>1){for(let j=0;j<6;j++){const a=j*Math.PI/3;add('B',...pol(a,17,5),3,3,2
   p('taperedStream',[pol(a+.25,10,14),pol(a+.25,12,11),pol(a+.25,15,7)],1.45,2.1,'waterFlow');
  }
  if(whirl){
-  // Open magical cyclone: low stone sanctum beneath the water itself.
-  p('C',0,0,12,10,3,'waterSlateLight',9,12);
-  for(let j=0;j<4;j++){const a=j*Math.PI/2;p('taperedStream',[pol(a,17,7),pol(a,14,15),pol(a+.22,10,23)],2.7,1.5,'waterSlate');p('crystal',...pol(a+.22,10,23),2.3,7,'waterJewel',6);}
-  for(let j=0;j<4;j++){const pts=Array.from({length:38},(_,k)=>{const t=k/37;return pol(j*Math.PI/2+t*Math.PI*3.3,16-7*t+2*Math.sin(t*Math.PI),12+t*42)});q('taperedStream',pts,2.7,1.2,j%2?'waterFlow':'waterJewel');}
-  q('faceted',0,0,41,7.2,'waterJewel');q('crystal',0,0,41,4.5,15,'waterJewel',6);
-  for(let j=0;j<9;j++)q('faceted',...pol(j*2.399963,10+j%3,28+j*3),.9+j%2*.5,'waterJewel');
+  // Open sanctum with a visible crystal, interrupted wave arcs and ruined stone columns.
+  p('C',0,0,12,12,4,'waterSlateDark',11,12);blocks(12,12,4,12);
+  p('C',0,0,16,10.5,2,'waterSlateLight',10,12);p('torus',0,0,18,9.5,.65,'gold');
+  for(let k=0;k<4;k++){const a=k*Math.PI/2+.4;
+   p('pillar',...pol(a,13,7),19+k%2*5,'waterSlate',4.2);
+   p('faceted',...pol(a,13,28+k%2*5),2.8,'waterJewel');
+   p('taperedStream',[pol(a,13,8),pol(a+.35,17,13),pol(a+.7,18,9)],1.6,.35,'waterFlow');
+  }
+  q('faceted',0,0,36,7,'waterJewel');q('crystal',0,0,36,5,17,'waterJewel',6);
+  for(let k=0;k<3;k++){const pts=Array.from({length:23},(_,n)=>{const t=n/22;return pol(k*2*Math.PI/3+t*2.5,16-5*t,16+30*t)});q('taperedStream',pts,1.8,.18,'waterFlow');q('taperedStream',pts.map(([x,y,z])=>[x*1.045,y*1.045,z+.35]),.42,.08,'waterJewel');}
+  for(let k=0;k<8;k++){const a=k*2.399963;q('faceted',...pol(a,12+k%3,22+k*3),.8+k%2*.4,'waterJewel');}
+  for(let k=0;k<6;k++){const a=k*Math.PI/3;p('taperedStream',[pol(a,11,8),pol(a+.24,16,11),pol(a+.5,18,8)],1.2,.15,'waterFoam');}
  }else if(cannon){
   p('masonry',12,15,23);p('B',0,0,26,26,25,4,'waterSlateLight');
   for(let s of [-1,1]){
@@ -104,6 +110,11 @@ if(tier>1){for(let j=0;j<6;j++){const a=j*Math.PI/3;add('B',...pol(a,17,5),3,3,2
   head('R',[14,0,45.4],[20,0,46],7.5,'gold',7.5,16);
   head('R',[20,0,46],[22,0,46.2],5.6,'waterSlateLight',5.6,16);
   head('ellipsoid',22,0,46.2,.8,3.8,3.8,'waterJewel');
+  // Forward water jet follows the aiming assembly and is visible in the foundry.
+  head('taperedStream',[[22,0,46.2],[26,0,46.5],[30,0,46.3],[35,0,45.3]],2.3,.18,'waterFlow');
+  head('taperedStream',[[22,0,46.7],[27,0,47],[32,0,46.2],[35,0,45.4]],.85,.08,'waterJewel');
+  for(let k=0;k<7;k++){const a=k*2.399963;head('faceted',28+k*1.45,Math.cos(a)*(1.5+k*.35),46+Math.sin(a)*(1.4+k*.25)-k*.14,.55+(k%2)*.25,'waterJewel');}
+
   head('faceted',-12,0,45,5.8,'waterJewel');
   for(let s of [-1,1]){head('R',[-12,s*5,40],[11,s*5,43],1.4,'gold');head('R',[-10,s*6,41],[8,s*6,43],.8,'waterJewel');}
  }else{
