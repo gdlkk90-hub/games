@@ -1,6 +1,6 @@
 function makeQueue(n){if(gameMode==='sandbox')return Array(sandboxCount).fill(sandboxKind);const counts=trialCounts(n),q=[],bosses=[];for(const k of Object.keys(counts))if(species[k].boss){for(let i=0;i<counts[k];i++)bosses.push(k);delete counts[k]}while(Object.values(counts).some(v=>v>0))for(const k of Object.keys(counts))if(counts[k]>0){q.push(k);counts[k]--}q.push(...bosses);return q}
 // Launch any number of waves in sequence, retaining the original spawn queue and trial for each.
-function canRushWave(){if(battlePaused)return false;if(coopActive()&&(!coop.started||coop.settings.ready))return false;return challengeCanSend()&&!versus&&!mpGuest()&&mpCanAct()&&gameMode!=='sandbox'&&active&&!over&&!pendingBlessing&&wave<campaignLimit()}
+function canRushWave(){if(battlePaused)return false;if(coopActive()&&(!coop.started||coop.settings.ready))return false;return challengeCanSend()&&!versus&&!mpGuest()&&mpCanAct()&&gameMode!=='sandbox'&&active&&!over&&!pendingBlessing&&wave<campaignLimit()&&(!abyssCombatActive()||!isBossWave(wave))}
 function updateRushButton(){const b=$('rush');if(!b)return;b.hidden=versus||gameMode==='sandbox';b.disabled=!canRushWave();b.textContent='Send wave '+(wave+1);b.title=mpGuest()?'Host controls wave launches.':wave>=campaignLimit()?'Final wave already sent.':'Send the next wave now. Earlier enemies remain.'}
 function rushWave(){if(!canRushWave())return false;const old=wave;if(!rushFrom)rushFrom=old;
  if(spawned<queue.length)rushBatches.push({wave:old,queue,spawned,clock:spawnClock,trial:currentTrial});
