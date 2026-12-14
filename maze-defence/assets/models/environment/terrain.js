@@ -174,6 +174,28 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     for(let j=0;j<11;j++){const t=j*Math.PI*2/11,x=Math.cos(t)*26,y=33+Math.sin(t)*29;const rune=new THREE.Mesh(new THREE.BoxGeometry(3,4,1),new THREE.MeshBasicMaterial({color}));rune.position.set(x,y,-5);rune.rotation.z=t;rune.userData.portalDynamic=true;g.add(rune);runes.push(rune)}
     portalVisuals.push({index:lanes.indexOf(lane),surface,inner,crystals,runes,sideCrystals});
   }
+  // Desert monster encampment, facing the existing spawn approach (local -Z).
+  function buildDesertCamp(g,lane){
+    const wood='#795137',cloth='#a65b39',sand='#b38b60';
+    box(g,0,49,0,128,126,2,sand);
+    function tent(x,y,w,d,h,c){
+      const v=[-w/2,0,-d/2,w/2,0,-d/2,0,h,-d/2,-w/2,0,d/2,w/2,0,d/2,0,h,d/2];
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geo.setIndex([0,3,5,0,5,2,2,5,4,2,4,1,3,4,5]);geo.computeVertexNormals();
+      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,side:THREE.DoubleSide,roughness:1}));m.position.set(x,2,y);m.castShadow=true;g.add(m);
+      for(const z of [-d/2,d/2])box(g,x,y+z,0,2,2,h+3,wood);
+      box(g,x,y-d/2-1,0,12,1,h*.55,'#38291f');
+    }
+    tent(-37,42,39,47,33,cloth);tent(37,42,39,47,33,'#866044');tent(0,89,49,39,40,'#96704a');
+    for(const side of [-1,1]){
+      for(let j=0;j<7;j++){const z=4+j*15;const pole=meshPart(g,coneGeo,side*61,z,12,4,26,4,mat(wood));pole.rotation.z=side*.08}
+      box(g,side*61,48,8,4,96,4,wood);
+      for(let j=0;j<3;j++){box(g,side*(27+j*12),-3,0,5,5,23,wood);box(g,side*(27+j*12),-3,12,7,6,2,'#a27a4e')}
+      torchAt(g,side*24,-7,2);box(g,side*23,0,0,3,3,36,wood);banner(g,side*23,-1,20,'#8b392e');
+      for(let j=0;j<3;j++)box(g,side*(40+j*7),69+j*4,2,9,9,9,'#97704a');
+    }
+    for(let j=0;j<9;j++){let a=j*Math.PI*2/9;rock(g,Math.cos(a)*10,48+Math.sin(a)*10,3,4,4,4,'#796049',a)}
+    for(let j=0;j<3;j++){const flame=meshPart(g,coneGeo,(j-1)*4,48,8,4,13-j*2,4,mat('#ff9a43',0,.5,true));flame.rotation.z=(j-1)*.2}
+  }
   function gate3D(lane,keep,k,parent,rotation=null){
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
@@ -184,7 +206,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       // Identical keep origin and approach, with the larger Bastion model outside the grid.
       g.scale.set(.85,.80,.85);
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
-    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
+    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(mapId==='bastions')buildDesertCamp(g,lane);else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves are scenery only: no paved entrance.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
