@@ -84,7 +84,13 @@ const v3=(x,y,z)=>new THREE.Vector3(x,z,y);
     function ellipsoid(x,y,z,rx,ry,rz,k){
       const geo=new THREE.SphereGeometry(1,12,8);geo.scale(rx,rz,ry);part(geo,k,x,y,z);
     }
-    const kit={leaf,stream,ellipsoid,hangingBanner,gable,awning,crate,window,flag,B,C,R,ball,torus,lathe,slab,masonry,foundation,deck,railing,barrel,gear,tank,bow,crystal,faceted,orbitRing,column,socket,bowl,inscription,pipe,coilColumn,vessel,angledBox,arch,pillar,octBase,buttress,roofRing,flameAt,jewel,bracedTank,gauge,strutRing,floatingRing};
+    function taperedStream(points,r0,r1,k){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>v3(...p))),segments=Math.max(18,points.length*4),sides=9;
+ const geo=new THREE.TubeGeometry(curve,segments,1,sides,false),pos=geo.getAttribute('position');
+ for(let i=0;i<=segments;i++){const t=i/segments,c=curve.getPointAt(t),r=r0+(r1-r0)*t;for(let j=0;j<=sides;j++){const n=i*(sides+1)+j;pos.setXYZ(n,c.x+(pos.getX(n)-c.x)*r,c.y+(pos.getY(n)-c.y)*r,c.z+(pos.getZ(n)-c.z)*r);}}
+ geo.computeVertexNormals();part(geo,k,0,0,0);
+}
+const kit={taperedStream,leaf,stream,ellipsoid,hangingBanner,gable,awning,crate,window,flag,B,C,R,ball,torus,lathe,slab,masonry,foundation,deck,railing,barrel,gear,tank,bow,crystal,faceted,orbitRing,column,socket,bowl,inscription,pipe,coilColumn,vessel,angledBox,arch,pillar,octBase,buttress,roofRing,flameAt,jewel,bracedTank,gauge,strutRing,floatingRing};
     const ops=towerModels[modelKey(type,tier,branch)];if(!ops)throw Error('Missing tower asset '+type);
     for(const [assembly,primitive,...args] of ops){stage=assembly;kit[primitive](...args)}
    const result={};
