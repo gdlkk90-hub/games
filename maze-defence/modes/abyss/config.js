@@ -119,9 +119,9 @@ const abyssUnique=Object.fromEntries(Object.entries(abyssRunePowers).map(([k,p])
 function abyssRead(){try{const p=JSON.parse(localStorage.getItem(abyssKey)||'{}');const refund=abyssLegacySkillRefund(p.skills),out={shards:Math.max(0,Math.floor(Number(p.shards)||0))+refund,unlocked:Math.max(1,Math.min(abyssFloors.length,Math.floor(Number(p.unlocked)||1))),runes:Array.isArray(p.runes)?p.runes.filter(r=>r&&abyssFamilies[r.family]&&(abyssFamilyRarities(r.family).includes(r.rarity)||r.rarity==='Ascended')&&Array.isArray(r.affixes)):[],equipped:Array.isArray(p.equipped)?p.equipped:[],runs:Array.isArray(p.runs)?p.runs.slice(0,100):[],chests:progressChestCounts(p.chests),loadouts:forgeNormalizeLoadouts(p.loadouts),runeDust:Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.floor(Number(p.runeDust)||0))),favorites:Array.isArray(p.favorites)?p.favorites.filter(id=>typeof id==='string'&&Array.isArray(p.runes)&&p.runes.some(r=>r?.id===id)):[],coopMedals:progressObject(p.coopMedals),coopClaims:progressObject(p.coopClaims),ascension:Math.max(0,Math.min(100000,Math.floor(Number(p.ascension)||0)))};runeMigrateProfile(out);Object.assign(out,{wishlist:p.wishlist,autoSalvage:p.autoSalvage,weeklyDungeons:p.weeklyDungeons,levelClaims:p.levelClaims});runeEconomyNormalize(out);if(Object.hasOwn(p,'skills')){try{localStorage.setItem(abyssKey,JSON.stringify(out))}catch{/* preserve old stored data if migration cannot save */}}return out}catch{return {shards:0,unlocked:1,runes:[],equipped:[],runs:[],chests:{},loadouts:[],runeDust:0,favorites:[],coopMedals:{},coopClaims:{},ascension:0}}}
 let abyssProfile=runeEconomyNormalize(abyssRead());
 function abyssSave(){try{localStorage.setItem(abyssKey,JSON.stringify(abyssProfile));return true}catch{return false}}
-const coopTrialFloor=mapParams.has('mp')&&!String(mapParams.get('room')||'').startsWith('V')&&mapParams.get('mode')==='endless'?Math.max(0,Math.min(10,Math.floor(Number(mapParams.get('coopFloor'))||0))):0;
-const coopTrialAscension=coopTrialFloor===10?Math.max(0,Math.min(100000,Math.floor(Number(mapParams.get('coopAsc'))||0))):0;
-const coopTrialCursed=coopTrialFloor>=3&&mapParams.get('coopVariant')==='cursed';
+let coopTrialFloor=mapParams.has('mp')&&!String(mapParams.get('room')||'').startsWith('V')&&mapParams.get('mode')==='endless'?Math.max(0,Math.min(10,Math.floor(Number(mapParams.get('coopFloor'))||0))):0;
+let coopTrialAscension=coopTrialFloor===10?Math.max(0,Math.min(100000,Math.floor(Number(mapParams.get('coopAsc'))||0))):0;
+let coopTrialCursed=coopTrialFloor>=3&&mapParams.get('coopVariant')==='cursed';
 function coopTrialActive(){return coopTrialFloor>0}
 function abyssCombatActive(){return abyssActive()||coopTrialActive()}
 function abyssActive(){return mapParams.get('mode')==='abyss'&&mapParams.has('battle')&&!mapParams.has('mp')&&mapParams.get('lobby')!=='1'}
@@ -129,7 +129,7 @@ function progressObject(x){return x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 function progressChestCounts(x){return Object.fromEntries(['normal','quality','high','legendary'].map(k=>[k,Math.max(0,Math.min(1000000,Math.floor(Number(x?.[k])||0)))]))}
 const abyssTier=Math.max(1,Math.min(abyssProfile.unlocked,Math.floor(Number(mapParams.get('abyssTier'))||1))),abyssFloor=abyssFloors[abyssTier-1];
 const abyssAscension=abyssTier===10?Math.max(0,Math.min(abyssProfile.ascension||0,Math.floor(Number(mapParams.get('ascension'))||0))):0;
-const abyssVariant=abyssVariantConfig(mapParams,abyssTier,abyssProfile.unlocked,abyssActive());
+let abyssVariant=abyssVariantConfig(mapParams,abyssTier,abyssProfile.unlocked,abyssActive());if(coopTrialCursed)abyssVariant={kind:'cursed'};
 function abyssBattleFloor(){return coopTrialActive()?abyssFloors[coopTrialFloor-1]:abyssFloor}
 if(abyssCombatActive()){gameOptions.enemyPercent=abyssBattleFloor().count;gameOptions.resourcePercent=100;gameOptions.randomTrials=true}
 // Refund legacy purchases once, before removing the old skill field from storage.
