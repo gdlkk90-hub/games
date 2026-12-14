@@ -15,8 +15,8 @@ async function initWebGL(){
   const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,graphicsSettings().ratio));renderer.setSize(IW,IH,false);
   renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-  const scene=new THREE.Scene();scene.background=new THREE.Color(mapId==='bastions'?'#b99d7c':mapId==='convergence'?'#30283c':abyssActive()?abyssFloor.void:'#52694e');scene.fog=new THREE.Fog(mapId==='bastions'?'#c7a985':mapId==='convergence'?'#51435e':abyssActive()?abyssFloor.void:'#60755d',2300,4000);
-  const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,6000);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(mapId==='bastions'?'#b99d7c':mapId==='convergence'?'#30283c':abyssActive()?abyssFloor.void:'#52694e');scene.fog=new THREE.Fog(mapId==='bastions'?'#c7a985':mapId==='convergence'?'#51435e':abyssActive()?abyssFloor.void:'#60755d',mapId==='bastions'?15000:2300,mapId==='bastions'?22000:4000);
+  const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,mapId==='bastions'?26000:6000);
   const ambient=new THREE.HemisphereLight(abyssActive()?abyssFloor.light:'#e8f2ff',mapId==='bastions'?'#a58a6b':mapId==='convergence'?'#65546f':abyssActive()?abyssFloor.ground:'#586b45',abyssActive()?1.45:1.65);scene.add(ambient);
   const sun=new THREE.DirectionalLight(abyssActive()?abyssFloor.light:'#ffe3ad',abyssActive()?1.85:2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
   Object.assign(sun.shadow.camera,{left:C>=81?-2150:C>=61?-1600:-980,right:C>=81?2150:C>=61?1600:980,top:C>=81?2150:C>=61?1600:980,bottom:C>=81?-2150:C>=61?-1600:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
@@ -104,7 +104,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
     for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o)}
   }
-  function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=2000;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
+  function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=mapId==='bastions'?9000:2000;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   const ray=new THREE.Raycaster();
   function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){let node=hit.object;while(node&&node!==towerGroup){if(Number.isInteger(node.userData.tile))return node.userData.tile;node=node.parent}}return null}
 

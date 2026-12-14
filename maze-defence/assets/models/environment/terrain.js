@@ -36,7 +36,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const scenery=new THREE.Group();staticGroup.add(scenery);
   const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
   // Continuous terrain instead of a floating rectangular board.
-  const halfField=tileWidth/2,worldHalf=C>=81?4300:C>=61?3400:2600,riverLevel=-3.5;
+  const halfField=tileWidth/2,worldHalf=C>=81?8500:C>=61?3400:2600,riverLevel=-3.5;
   const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
   // One shared landscape function for the river channel, trees, grass and both cave slopes.
   function riverY(x){return -halfField-420+60*Math.sin(x*.0032)+35*Math.sin(x*.0067+.9)}
@@ -212,7 +212,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   // Twin Bastions: a deep, bridge-free canyon with a moving whitewater river.
   if(mapId==='bastions'){
     const river=new THREE.Group();staticGroup.add(river);
-    const verts=[],cols=[],indices=[],steps=340,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
+    const verts=[],cols=[],indices=[],steps=680,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
     for(let j=0;j<=steps;j++){
       const y=-worldHalf+2*worldHalf*j/steps,x=canyonRiverX(y),w=112+8*Math.sin(y*.007);
       for(let k=0;k<5;k++){const u=(k-2)/2;verts.push(x+u*w,-172,y);const c=deep.clone().lerp(shallow,Math.abs(u)*.7);cols.push(c.r,c.g,c.b)}
@@ -420,7 +420,7 @@ if(mapId==='convergence'){
   const desertStone=['#99704e','#b68c63','#c5a076','#805c43'];
   const clearDesert=(x,y,p)=>{if(Math.max(Math.abs(x),Math.abs(y))<halfField+p||Math.abs(x)<canyonHalfWidth(y)+p)return false;if(y>halfField-p&&y<halfField+25*S+112+p&&Math.abs(x)<65*S/2+p)return false;for(const l of lanes)for(const i of [l.entry,l.exit]){const [a,b]=center(i);if(Math.hypot(x-(a-WX),y-(b-WY))<p+180)return false}return true};
   for(let j=0;j<290;j++){
-    const x=(rand()-.5)*worldHalf*1.85,y=(rand()-.5)*worldHalf*1.85;
+    const x=(rand()-.5)*7955,y=(rand()-.5)*7955;
     if(!clearDesert(x,y,155))continue;
     const base=landHeight(x,y);
     if(j%4===0){const w=55+rand()*65,h=35+rand()*85,d=45+rand()*55;for(let k=0;k<3;k++)rock(scenery,x+(rand()-.5)*32,y+(rand()-.5)*28,base+h*(.27+k*.19),w*(1-k*.21),h*(.48-k*.05),d*(1-k*.17),desertStone[(j+k)%4],rand()*6)}
