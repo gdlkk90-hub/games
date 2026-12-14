@@ -25,8 +25,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:mapId==='convergence'?'#bcb1ce':abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
   const grassPalette=mapId==='bastions'?['#a88762','#b79670','#bea07a','#aa8b65','#b2926b']:abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
-  const portalVisuals=[],canyonFoam=[];let lastRoutes=null;
-  function terrain(){syncConvergencePortals();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
+  const portalVisuals=[],caveEffects=[],canyonFoam=[];let lastRoutes=null;
+  function terrain(){syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
     color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#635b51');tiles.setColorAt(i,color);
     if(paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,terrainHeight(x,y)+.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
@@ -129,6 +129,20 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       let ny=Math.max(2,Math.round(d/8));for(let q=0;q<ny;q++)box(g,x+side*w/2,y-d/2+(q+.5)*d/ny,z+2.5,4.5,4.7,5.8,'#b9b4a0');
     }
   }
+  // Lightweight cave particles and entrance glow; rock geometry remains static and batchable.
+  function syncCaveEffects(){
+    if(!caveEffects.length)return;
+    const time=performance.now()*.001;
+    for(const fx of caveEffects){
+      fx.glow.material.opacity=.17+.09*Math.sin(time*2.2+fx.phase);
+      for(let j=0;j<fx.particles.length;j++){
+        const p=fx.particles[j],t=time*(fx.ice?.58:1.08)+j*.61+fx.phase;
+        const side=j%2?-1:1;
+        p.position.set(side*(42+(j%3)*7+Math.sin(t*1.7)*3),9+(t*13%29),-14+(j%3)*12);
+        const scale=.6+.25*Math.sin(t*2.2+j);p.scale.setScalar(Math.max(.25,scale));
+      }
+    }
+  }
   // Convergence portals: freestanding runic stone rings with luminous magical interiors.
   function syncConvergencePortals(){
     if(mapId!=='convergence')return;
@@ -206,7 +220,16 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       // Identical keep origin and approach, with the larger Bastion model outside the grid.
       g.scale.set(.85,.80,.85);
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
-    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(mapId==='bastions')buildDesertCamp(g,lane);else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
+    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(mapId==='bastions')buildDesertCamp(g,lane);else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else {
+      // Fire/ice caves alternate on multi-front battles, while a single entrance
+      // stays naturally mossy. Dedicated elemental maps override the selection.
+      const caveSlot=layout.caves?layout.caves.indexOf(lane):-1;
+      const index=caveSlot>=0?caveSlot:k;
+      const caveTheme=/molten|volcan|inferno|lava|fire/i.test(mapId)?'fire':
+        /blizzard|frost|glacial|snow|ice/i.test(mapId)?'ice':
+        (lanes.length>1?(index%2?'ice':'fire'):'forest');
+      buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k,{theme:caveTheme,effects:caveEffects});
+    }
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves are scenery only: no paved entrance.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
