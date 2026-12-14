@@ -1,6 +1,7 @@
 // Bounded cosmetic events; actual HP and gold remain authoritative in combat.js.
-let floatingNotices=[];
-function floatNotice(x,y,z,label,color,kind='damage'){
+let floatingNotices=[];let damageNumbersEnabled=true;try{damageNumbersEnabled=localStorage.getItem('aetheris-damage-numbers')!=='off'}catch(_){}
+function initDamageNumbers(){const b=$('damageNumbersToggle');if(!b)return;const paint=()=>{b.checked=damageNumbersEnabled};paint();b.onchange=()=>{damageNumbersEnabled=b.checked;try{localStorage.setItem('aetheris-damage-numbers',damageNumbersEnabled?'on':'off')}catch(_){}if(!damageNumbersEnabled)floatingNotices=floatingNotices.filter(n=>n.kind!=='damage')}}
+function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damageNumbersEnabled)return;
  if(floatingNotices.length>=180)floatingNotices.shift();
  floatingNotices.push({x,y,z,label,color,kind,born:fxTime,ttl:kind==='promotion'?1.8:kind==='gold'?1.2:.85});
 }
@@ -21,6 +22,6 @@ function drawBattleNotices(flat=false){
  // Draw projected fragment silhouettes on the classic and top-down renderer.
  if(flat||!web3D)for(const e of fallen)deathPieces(e,fxTime,(kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{const [a,b]=project(x,y,z);ctx.globalAlpha=.9;if(kind==='shaft'){const u=project(x+dx*sy*.5,y+dy*sy*.5,z),v=project(x-dx*sy*.5,y-dy*sy*.5,z);line([u,v],c,Math.max(1,sx*1.5))}else circle(a,b,Math.max(1,sx*.85),c)});
  for(const e of enemies){if(!(e.groundedUntil>fxTime))continue;const r=Math.max(6,enemyRadius(e)*1.1);for(let j=0;j<8;j++){const a=j*Math.PI/4;const [x,y]=project(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,4+j%2*2);ctx.strokeStyle='#c5b0ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,3.8,2.4,a,0,Math.PI*2);ctx.stroke()}}
- for(const n of floatingNotices){const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);ctx.globalAlpha=Math.min(1,(1-p)*3);ctx.font=n.kind==='promotion'?'bold 16px system-ui':n.kind==='gold'?'bold 14px system-ui':'bold 12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#172018';ctx.strokeText(n.label,x,y-age*24);ctx.fillStyle=n.color;ctx.fillText(n.label,x,y-age*24)}
+ for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);ctx.globalAlpha=Math.min(1,(1-p)*3);ctx.font=n.kind==='promotion'?'bold 16px system-ui':n.kind==='gold'?'bold 14px system-ui':'bold 12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#172018';ctx.strokeText(n.label,x,y-age*24);ctx.fillStyle=n.color;ctx.fillText(n.label,x,y-age*24)}
  ctx.globalAlpha=1;
 }
