@@ -74,7 +74,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   function landHeight(x,y){
     if(mapId==='bastions'){const d=Math.abs(x),w=canyonHalfWidth(y),edge=Math.max(Math.abs(x),Math.abs(y))-halfField;const high=-3+smooth(50,420,edge)*(40+35*Math.sin(x*.005)*Math.cos(y*.006));return -220+(high+220)*smooth(115,w-6,d)}
     if(mapId==='convergence'){const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;return -3+smooth(60,420,edge)*(12+18*Math.sin(x*.004)*Math.cos(y*.005))}
-    let base=baseLand(x,y),h=base+Math.max(0,...caveSides.map((_,k)=>caveSlope(x,y,k)));
+    let base=baseLand(x,y),h=base+(abyssActive()?Math.max(0,...caveSides.map((_,k)=>caveSlope(x,y,k))):0);
     for(let k=0;k<caveSides.length;k++){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
     if(mapId==='crossing'){const d=riverDistance(x,y),w=localRiverWidth(x,y);if(d<w+28){const bank=smooth(w-12,w+26,d);return -26*(1-bank)+Math.max(h,-2.2)*bank}return Math.max(Math.abs(x),Math.abs(y))<halfField+25?-2.2:h}
     if(abyssActive())return Math.max(Math.abs(x),Math.abs(y))<halfField+25?-2.2:h;
@@ -210,6 +210,26 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     for(let j=0;j<9;j++){let a=j*Math.PI*2/9;rock(g,Math.cos(a)*10,48+Math.sin(a)*10,3,4,4,4,'#796049',a)}
     for(let j=0;j<3;j++){const flame=meshPart(g,coneGeo,(j-1)*4,48,8,4,13-j*2,4,mat('#ff9a43',0,.5,true));flame.rotation.z=(j-1)*.2}
   }
+  // Load the authored cave once; all entrances share its geometry and textures.
+  let caveAssetPromise;
+  function loadCaveEntrance(g,lane){
+    caveAssetPromise ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js')
+      .then(({GLTFLoader})=>new GLTFLoader().loadAsync('assets/models/environment/cave-entrance.glb'))
+      .then(({scene})=>{
+        const model=new THREE.Group();
+        // glTF front convention is +Z; gate local front is -Z.
+        scene.rotation.y+=Math.PI;model.add(scene);model.updateMatrixWorld(true);
+        const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
+        const mid=bounds.getCenter(new THREE.Vector3());
+        const scale=Math.min(142/Math.max(size.x,.001),100/Math.max(size.y,.001),145/Math.max(size.z,.001));
+        const normalized=new THREE.Group();normalized.add(model);
+        model.scale.setScalar(scale);
+        model.position.set(-mid.x*scale,-bounds.min.y*scale+1,-bounds.min.z*scale-29);
+        model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+        return normalized;
+      });
+    caveAssetPromise.then(model=>g.add(model.clone(true))).catch(error=>console.error('Cave GLB failed to load',error));
+  }
   function gate3D(lane,keep,k,parent,rotation=null){
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
@@ -221,14 +241,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       g.scale.set(.85,.80,.85);
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
     }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(mapId==='bastions')buildDesertCamp(g,lane);else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else {
-      // Fire/ice caves alternate on multi-front battles, while a single entrance
-      // stays naturally mossy. Dedicated elemental maps override the selection.
-      const caveSlot=layout.caves?layout.caves.indexOf(lane):-1;
-      const index=caveSlot>=0?caveSlot:k;
-      const caveTheme=/molten|volcan|inferno|lava|fire/i.test(mapId)?'fire':
-        /blizzard|frost|glacial|snow|ice/i.test(mapId)?'ice':
-        (lanes.length>1?(index%2?'ice':'fire'):'forest');
-      buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k,{theme:caveTheme,effects:caveEffects});
+      loadCaveEntrance(g,lane);
     }
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves are scenery only: no paved entrance.
