@@ -82,9 +82,16 @@ function scheduledDescentMenu(root,coopMode=false){
  if(!root)return;root.replaceChildren();
  for(const kind of ['daily','weekly']){
   const daily=kind==='daily',key=daily?abyssDailyKey():abyssWeekKey(),preset=scheduledDungeonPreset(kind,key),record=abyssProfile[daily?'dailyDungeons':'weeklyDungeons']?.[key];
-  const card=featureNode('section',null,root);card.className='scheduled-descent-card';
+  const drawer=featureNode('details',null,root);drawer.className='menu-drawer scheduled-descent-drawer';
+  const summary=featureNode('summary',null,drawer),symbol=featureNode('span',null,summary);symbol.className='menu-symbol';symbol.setAttribute('aria-hidden','true');
+  const image=featureNode('img',null,symbol);image.src='assets/branding/menu/abyss-descent.svg?v=1.0';image.width=64;image.height=64;image.alt='';
+  const heading=featureNode('div',null,summary);featureNode('span',daily?'Daily Descent':'Weekly Descent',heading);featureNode('small','More info · '+(record?.claimed?'Reward claimed':'Challenge available'),heading);
+  const card=featureNode('section',null,drawer);card.className='scheduled-descent-card';
   featureNode('h3',daily?'Daily Descent':'Weekly Descent',card);
   featureNode('small',(daily?'15':'30')+' waves · '+(coopMode?'2–4 players':'Solo')+' · No unlock required',card);
+  featureNode('small','Boss every 5 waves · Runes, Runewords and mastery enabled',card);
+  featureNode('small',daily?'Resets daily at 00:00 UTC':'Resets Monday at 00:00 UTC',card);
+  drawer.addEventListener('toggle',()=>{if(drawer.open)for(const other of root.querySelectorAll('details'))if(other!==drawer)other.open=false});
   featureNode('p',scheduledDungeonSummary(kind,key),card);
   featureNode('small',record?.claimed?'Reward claimed · Replay available':daily?'40 shards · 1 Magic or Rare rune':'300 shards · 3 Rare runes',card);
   featureButton(card,coopMode?'Host '+(daily?'Daily':'Weekly')+' Descent':'Begin '+(daily?'Daily':'Weekly')+' Descent',()=>{
