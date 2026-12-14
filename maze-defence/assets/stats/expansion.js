@@ -53,3 +53,29 @@ function campaignCounts(n){
  if(n>=6&&n%3===0)counts.duskbat=2+Math.floor(n/10);if(n>=12&&n%4===0)counts.harpy=2+Math.floor(n/15);if(n>=21&&n%5===1)counts.wyvern=2+Math.floor(n/20);
  if(isBossWave(n)){if(abyssCombatActive()&&abyssVariant.kind==='hunt'&&n===30){counts[abyssVariant.boss]=1;return counts}const candidates=(abyssCombatActive()?bossOrder.slice(0,Math.min(bossOrder.length,2+Math.floor(n/5))):bossOrder).filter(k=>advanced.flying||!enemyStats[k].flying);counts[candidates[advanced.randomBoss?Math.floor(advRoll(n,999)*candidates.length):(Math.floor(n/Number(advanced.bossEvery))-1)%candidates.length]]=1;}return counts
 }
+
+/* Elemental expansion — keep the legacy flame ID for saved games. */
+for(const [id,weak] of Object.entries({fire:'water',frost:'fire',storm:'nature',venom:'fire'})){
+ const d=enemyStats[id];for(const k of Object.keys(d.elementResistance))d.elementResistance[k]=.15;
+ d.elementWeakness={[weak]:.15};
+ d.desc=id==='frost'?'15% ice resistance; slows are 80% weaker. +15% fire damage received.':id==='storm'?'15% shock resistance; stuns are 85% shorter. +15% nature damage received.':id==='fire'?'15% fire resistance; +15% water damage received.':'15% poison resistance; +15% fire damage received.';
+}
+for(const [id,d] of Object.entries(enemyStats)){d.elementResistance=Object.fromEntries(Object.keys(d.elementResistance||{}).map(k=>[k,.15]));}
+const elementalBranches=[
+ [1,0,'Sun Tower',75,55,12,.35,3.5,0],
+ [2,0,'Solar Spire',55,95,22,.30,4,0],
+ [3,0,'Helios Obelisk',95,0,40,.27,4.5,0],
+ [3,1,'Dawnbringer',95,0,27,.30,4,1.2]
+];
+for(const [tier,branch,name,cost,upgradeCost,magicDamage,attackInterval,rangeTiles,solarSplash] of elementalBranches){
+ const d=towerStats['flame:'+tier+':'+branch];Object.assign(d,{name,cost,upgradeCost,magicDamage,attackInterval,rangeTiles,solarSplash,solarRamp:true,color:'#f4ce65',icon:'☀',desc:'Solar beam ramps to +100% damage over 5 seconds'+(solarSplash?'; radiates heat to nearby enemies.':'.'),splashTiles:0,magicPierce:tier===3&&branch===0?.25:0});delete d.burn;delete d.auraDps;delete d.auraSlow;
+}
+for(const [type,element,color,icon,rows] of [
+ ['nature','nature','#79c88a','❧',[[1,0,'Nature Tower',85,70,10,1.2,3,.8,1,0,0],[2,0,'Grove Sentinel',70,120,20,1.1,3.5,1,2,0,0],[3,0,'Ancient Heart',120,0,30,1.1,4,1.3,4,0,0],[3,1,'Thornwood',120,0,18,.4,3.5,0,1,0,14]]],
+ ['water','water','#65c9ef','≈',[[1,0,'Water Tower',90,70,20,.9,3,0,1,0,0],[2,0,'Tidal Spire',70,125,34,.85,3.5,0,1,1,0],[3,0,'Maelstrom',125,0,47,.8,4,0,1,1.6,0],[3,1,'Tidal Cannon',125,0,85,1.15,4.5,0,1,0,0]]]
+]){
+ for(const [tier,branch,name,cost,upgradeCost,damage,attackInterval,rangeTiles,rootTime,rootCount,splashTiles,bleedDps] of rows){
+ const physical=bleedDps>0;
+ towerStats[type+':'+tier+':'+branch]={...towerStats['arrow:1:0'],name,cost,upgradeCost,element,color,icon,physicalDamage:physical?damage:0,magicDamage:physical?0:damage,attackInterval,rangeTiles,splashTiles,rootTime,rootCount,bleedDps,soak:element==='water'?4:0,slow:name==='Maelstrom'?[.25,2]:undefined,knockback:name==='Tidal Cannon'?.35:0,desc:element==='water'?'Soaks for 4s: +15% water and shock damage received.'+(name==='Tidal Cannon'?' Pushes non-boss enemies back.':name==='Maelstrom'?' Slowing splash.':''):physical?'Physical thorns inflict bleeding.':'Roots ground enemies; entangled targets take +15% physical damage.'};
+ }
+}

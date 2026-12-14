@@ -4,9 +4,9 @@ function statKey(type,tier=1,branch=0){return type+':'+tier+':'+(tier===3?branch
 function enemyRadius(e){return enemyStats[e.kind].hitbox.radius}
 function inEnemyRange(x,y,e,r){return Math.hypot(e.x-x,e.y-y)<=r+enemyRadius(e)}
 function damageMultiplier(e,element,penetration=0){
- const d=enemyStats[e.kind],p=Math.max(0,Math.min(1,penetration));
- if(element==='physical')return 1-Math.min(.95,e.kind==='archlich'&&e.phaseArmor?.85+(e.trialArmor||0):(earlyIronGuardian(e)?.30:d.armor)+(e.trialArmor||0))*(1-p)*(1-(e.corrode?.value||0));
- return (1-Math.min(.95,e.kind==='archlich'&&!e.phaseArmor?.85+(e.trialMagic||0):d.magicResistance+(e.trialMagic||0))*(1-p))*(1-(d.elementResistance[element]||0)*(1-p));
+ const d=enemyStats[e.kind],p=Math.max(0,Math.min(1,penetration));const bonus=1+(d.elementWeakness?.[element]||0)+((e.soakedUntil>fxTime&&(element==='water'||element==='shock'))?.15:0)+((e.rootUntil>fxTime&&element==='physical')?.15:0)+((e.freezeUntil>fxTime&&element==='physical')?.15:0);
+ if(element==='physical')return bonus*(1-Math.min(.95,e.kind==='archlich'&&e.phaseArmor?.85+(e.trialArmor||0):(earlyIronGuardian(e)?.30:d.armor)+(e.trialArmor||0))*(1-p)*(1-(e.corrode?.value||0)));
+ return bonus*(1-Math.min(.95,e.kind==='archlich'&&!e.phaseArmor?.85+(e.trialMagic||0):d.magicResistance+(e.trialMagic||0))*(1-p))*(1-(d.elementResistance[element]||0)*(1-p));
 }
 // Smooth the early boss difficulty spike, including random Abyss bosses. Later waves are unchanged.
 function bossWaveHealthScale(kind,w){return enemyStats[kind].boss&&w===15?(kind==='guardian'?3500/(enemyStats[kind].baseHP*(32+12*15+.85*10**2+5*15)/32):.88):1}
