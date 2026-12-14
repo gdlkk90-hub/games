@@ -131,7 +131,7 @@ const abyssTier=Math.max(1,Math.min(abyssProfile.unlocked,Math.floor(Number(mapP
 const abyssAscension=abyssTier===10?Math.max(0,Math.min(abyssProfile.ascension||0,Math.floor(Number(mapParams.get('ascension'))||0))):0;
 let abyssVariant=abyssVariantConfig(mapParams,abyssTier,abyssProfile.unlocked,abyssActive());if(coopTrialCursed)abyssVariant={kind:'cursed'};
 function abyssBattleFloor(){return coopTrialActive()?abyssFloors[coopTrialFloor-1]:abyssFloor}
-if(abyssCombatActive()){gameOptions.enemyPercent=abyssBattleFloor().count;gameOptions.resourcePercent=100;gameOptions.randomTrials=true}
+if(abyssCombatActive()){gameOptions.enemyPercent=abyssScheduled()?scheduledDungeonPreset(abyssVariant.kind).count:abyssBattleFloor().count;gameOptions.resourcePercent=abyssScheduled()?scheduledDungeonPreset(abyssVariant.kind).resources:100;gameOptions.randomTrials=true}
 // Refund legacy purchases once, before removing the old skill field from storage.
 function abyssLegacySkillRefund(skills){let refund=0;for(const k of Object.keys(abyssFamilies)){const a=skills?.[k];if(!a)continue;const ranks=Array.from({length:3},(_,i)=>Math.max(0,Math.min(2,Math.floor(Number(a.ranks?.[i])||0))));refund+=ranks.reduce((s,r)=>s+(r===2?30:r===1?10:0),0);if(Number.isInteger(a.ultimate)&&a.ultimate>=0&&a.ultimate<6&&ranks[Math.floor(a.ultimate/2)]===2)refund+=40}return refund}
 function forgeNormalizeLoadouts(v){return Array.isArray(v)?v.slice(0,5).map(x=>x&&typeof x.name==='string'&&Array.isArray(x.ids)?{name:x.name.slice(0,32),ids:x.ids.filter(id=>typeof id==='string').slice(0,6)}:null):[]}
