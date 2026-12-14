@@ -20,7 +20,14 @@ function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())retur
  selected=-1;choice=k;showBuildDock();
  say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
 }
-function interact(e){if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(vsViewingOpponent()){clearMobSelection();return}if(!mpCanAct())return;clearMobSelection();
+let battlefieldTool='build';
+function fieldToolAllowed(){return !active&&!over&&!pendingBlessing&&challengeCanEdit()&&mpCanAct()&&vsPrep()&&!vsViewingOpponent()&&(!coopActive()||coopCanBuild(coop.slot))}
+function fieldToolTarget(t){return !!t&&(!coopActive()||coopCanEdit(coop.slot,t))}
+function setBattlefieldTool(tool){clearFieldSelection();battlefieldTool=tool;syncBattlefieldTools()}
+function syncBattlefieldTools(){for(const k of ['sell','upgrade','inspect']){const b=$('tool'+k[0].toUpperCase()+k.slice(1));if(!b)continue;b.disabled=k!=='inspect'&&!fieldToolAllowed();b.setAttribute('aria-pressed',String(battlefieldTool===k))}const el=$('battlefield');if(el)el.dataset.tool=battlefieldTool;if(battlefieldTool!=='build'){$('fieldHint').textContent=({sell:'Sell mode · Tap structures to sell',upgrade:'Upgrade mode · Tap towers',inspect:'Inspect mode · Tap tower or enemy'})[battlefieldTool];$('fieldClose').hidden=false}}
+function interact(e){if(battlefieldTool==='sell'||battlefieldTool==='upgrade'){if(!fieldToolAllowed()){say('Available between waves only.',true);return}const i=tile(e),t=grid[i];if(!fieldToolTarget(t))return;if(battlefieldTool==='sell'){if(mpGuest()){mpCommand('sell',i);return}const amount=sellRefund(t);if(sellStructure(i)){recalcSupport();hud();say(defs[t.type].name+' sold. +'+amount+'G')}else say('Cannot sell now.',true);return}if(!upgrades[t.type]||(t.tier||1)>=3){say('No further upgrades available.',true);return}if((t.tier||1)===2){inspect(i);return}if(mpGuest()){mpCommand('upgrade',i,{branch:0});return}if(upgrade(i,0)){recalcSupport();hud();say(stats(grid[i]).name+' upgraded!')}else say('Cannot upgrade now.',true);return}
+if(battlefieldTool==='inspect'){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}if(vsViewingOpponent()||!mpCanAct())return;const i=tile(e);if(grid[i])inspect(i);else{clearFieldSelection();battlefieldTool='inspect';syncBattlefieldTools()}return}
+if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(vsViewingOpponent()){clearMobSelection();return}if(!mpCanAct())return;clearMobSelection();
  const i=tile(e);
  if(i<0){clearFieldSelection();return}
  if(grid[i]){choice=null;inspect(i);return}
