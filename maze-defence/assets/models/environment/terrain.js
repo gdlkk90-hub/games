@@ -9,7 +9,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const tileMat=new THREE.MeshStandardMaterial({map:groundTexture,roughness:1});
   const tiles=new THREE.InstancedMesh(new THREE.BoxGeometry(S-.30,2,S-.30),tileMat,C*R);tiles.receiveShadow=true;staticGroup.add(tiles);
   const matrix=new THREE.Matrix4(), color=new THREE.Color();
-  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
+  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
   tiles.instanceMatrix.needsUpdate=true;
   // Seamless meadow floor, with stone paths that follow the player's current maze.
   const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=128;const rc=roadCanvas.getContext('2d');
@@ -142,12 +142,18 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     gradient.addColorStop(0,'#416f82');gradient.addColorStop(.18,'#27566f');gradient.addColorStop(.5,'#173e59');gradient.addColorStop(.82,'#27566f');gradient.addColorStop(1,'#416f82');wc.fillStyle=gradient;wc.fillRect(0,0,256,512);
     for(let j=0;j<400;j++){const x=rand()*256,y=rand()*512;wc.strokeStyle=j%3?'rgba(143,206,226,.12)':'rgba(202,231,231,.26)';wc.lineWidth=.6+rand();wc.beginPath();wc.moveTo(x,y);wc.quadraticCurveTo(x+3,y+5,x+rand()*6,y+12+rand()*28);wc.stroke()}
     const waterTex=new THREE.CanvasTexture(waterCanvas);waterTex.colorSpace=THREE.SRGBColorSpace;waterTex.wrapT=THREE.RepeatWrapping;waterTex.repeat.set(1,5);
-    const surface=new THREE.Mesh(new THREE.PlaneGeometry(S*3,R*S),new THREE.MeshStandardMaterial({map:waterTex,roughness:.35,metalness:.12}));surface.rotation.x=-Math.PI/2;surface.position.set((mx+.5)*S-WX,.23,0);surface.receiveShadow=true;river.add(surface);
+    const surface=new THREE.Mesh(new THREE.PlaneGeometry(S*3,R*S),new THREE.MeshStandardMaterial({map:waterTex,roughness:.35,metalness:.12}));surface.rotation.x=-Math.PI/2;surface.position.set((mx+.5)*S-WX,-16,0);surface.receiveShadow=true;river.add(surface);
     const stone=['#85877f','#96958b','#a5a195','#b0aa9b'],cap='#c3bbae',mortar='#666b67';
     const bridgeWidth=S-2,span=S*3,half=span/2;
     for(const row of rows){
       const [cx,cy]=center(row*C+mx),g=new THREE.Group();g.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(g);
-      // Low, walkable deck; arched masonry is decorative below the raised parapet.
+      // A real open stone arch below a low deck, keeping unit movement at board level.
+      for(const side of [-1,1]){
+        const shape=new THREE.Shape();shape.moveTo(-half,-21);shape.lineTo(-half,2);shape.lineTo(half,2);shape.lineTo(half,-21);shape.lineTo(half-13,-21);
+        for(let j=0;j<=24;j++){const x=(half-13)*(1-2*j/24);shape.lineTo(x,-21+19*Math.sqrt(Math.max(0,1-(x/(half-13))**2)))}shape.lineTo(-half,-21);shape.closePath();
+        const arch=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:5,bevelEnabled:false}),mat(stone[1]));arch.position.z=side*(bridgeWidth/2-5)-(side===-1?0:5);arch.castShadow=true;arch.receiveShadow=true;g.add(arch);
+        for(const x of [-half+5,half-5])box(g,x,side*(bridgeWidth/2-3),-22,11,9,23,stone[0]);
+      }
       box(g,0,0,.3,span,bridgeWidth,2.5,mortar);
       for(let j=0;j<12;j++)for(let k=0;k<4;k++){let x=-half+(j+.5)*span/12,y=-bridgeWidth/2+(k+.5)*bridgeWidth/4;box(g,x,y,2.8,span/12-.6,bridgeWidth/4-.6,.9,stone[(j+2*k)%4])}
       for(const side of [-1,1]){
@@ -169,14 +175,15 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
           for(const dx of [-2.9,2.9])for(const dy of [-2.9,2.9])box(g,x+dx,y+dy,26.5,.9,.9,8,'#4d4131');
           box(g,x,y,34.5,8,8,1.5,'#514332');let roof=new THREE.Mesh(new THREE.ConeGeometry(5.5,4.2,4),mat('#60503a'));roof.position.set(x,38,y);roof.rotation.y=Math.PI/4;g.add(roof);
           box(g,x,y,39.5,1.4,1.4,2,'#c49a56');
+          box(g,x,y+side*5,5,7,.7,12,abyssActive()?'#59427e':'#214d70');box(g,x,y+side*5.5,7,1,.4,8,'#d5ad5c');box(g,x,y+side*5.5,10,5,.4,1,'#d5ad5c');
         }
       }
     }
     // Low stone river edging, entirely within the reserved strip.
     for(let row=0;row<R;row++){if(rows.includes(row))continue;const [cx,cy]=center(row*C+mx);for(const side of [-1,1]){
       const x=cx-WX+side*(half-2.8),y=cy-WY;
-      for(let j=0;j<4;j++)box(battlefieldScenery,x,y-S/2+(j+.5)*S/4,.25,5.2,S/4-.7,1.7,stone[(row+j)%4]);
-      if(row%3===0)rock(battlefieldScenery,x-side*5,y,1.5,6,4,8,'#929389',row*.7);
+      for(let j=0;j<4;j++)box(battlefieldScenery,x,y-S/2+(j+.5)*S/4,-18,5.2,S/4-.7,18,stone[(row+j)%4]);
+      if(row%3===0)rock(battlefieldScenery,x-side*5,y,-15,6,4,8,'#929389',row*.7);
     }}
   }
 
