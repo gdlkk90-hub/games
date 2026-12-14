@@ -61,7 +61,7 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
       for(let item of items){let key=Math.floor(item[0]/440)+':'+Math.floor(item[1]/440);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(item)}
       for(let group of groups.values()){
         let m=new THREE.InstancedMesh(geo,material,group.length);group.forEach(([x,y,z,w,h,d,rot,tilt],i)=>{dummy.position.set(x,z,y);dummy.scale.set(w,h,d);dummy.rotation.set(0,rot,tilt);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});
-        m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.castShadow=!k.startsWith('far')&&!['grass','flower','bush'].includes(k);m.receiveShadow=!k.startsWith('far');scenery.add(m)
+        m.userData.forestCount=group.length;m.userData.forestDetail=k.startsWith('far')?'far':['grass','flower','bush'].includes(k)?'ground':'near';m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();m.castShadow=!k.startsWith('far')&&!['grass','flower','bush'].includes(k);m.receiveShadow=!k.startsWith('far');scenery.add(m)
       }
     }
     return Object.fromEntries(Object.entries(list).map(([k,v])=>[k,v.length]));
