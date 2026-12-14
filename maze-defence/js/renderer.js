@@ -47,6 +47,63 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   const importedTowers=new Map();
   const importedNames={nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
   let gltfLoaderPromise;
+  const elementalClock={value:0};
+  // Wind bends only upper vertices; the stone foundation remains anchored.
+  function bendNature(model,thorn){
+   model.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.geometry?.attributes.position)return;
+    mesh.geometry.computeBoundingBox();const bb=mesh.geometry.boundingBox;
+    const min=bb.min.y,span=Math.max(.001,bb.max.y-min);
+    const bend=material=>{
+     if(!material)return material;
+     const m=material.clone();
+     m.onBeforeCompile=shader=>{
+      shader.uniforms.elementalTime=elementalClock;
+      shader.vertexShader='uniform float elementalTime;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+       float windWeight=pow(clamp((position.y-${min.toFixed(8)})/${span.toFixed(8)},0.0,1.0),2.8);
+       transformed.x+=sin(elementalTime*${thorn?'1.9':'1.25'}+position.y/${span.toFixed(8)}*3.0)*windWeight*${(span*(thorn?.018:.024)).toFixed(8)};
+       transformed.z+=cos(elementalTime*0.87+position.x/${span.toFixed(8)}*4.0)*windWeight*${(span*.013).toFixed(8)};`);
+     };
+     m.customProgramCacheKey=()=>['elemental-bend',min,span,thorn].join(':');return m;
+    };
+    mesh.material=Array.isArray(mesh.material)?mesh.material.map(bend):bend(mesh.material);
+   });
+  }
+  // Split a static cannon into a fixed lower section and a rotating upper section.
+  // The cut is geometric, not an authored rig; keep the original if segmentation fails.
+  function splitTidalCannon(group){
+   group.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(group),size=bounds.getSize(new THREE.Vector3());
+   const cut=bounds.min.y+size.y*.52,base=new THREE.Group(),upper=new THREE.Group();
+   let low=0,high=0;
+   group.traverse(mesh=>{
+    if(!mesh.isMesh||!mesh.geometry?.attributes.position)return;
+    const g=mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);const p=g.attributes.position,idx=g.index;
+    const count=idx?idx.count:p.count,groups=g.groups.length?g.groups:[{start:0,count,materialIndex:0}];
+    const subsets=[[],[]],ranges=[[],[]];
+    for(const part of groups){
+     const starts=subsets.map(v=>v.length);
+     for(let j=part.start;j+2<Math.min(count,part.start+part.count);j+=3){
+      const v=[0,1,2].map(k=>idx?idx.getX(j+k):j+k);
+      const side=(v.reduce((sum,k)=>sum+p.getY(k),0)/3>=cut)?1:0;subsets[side].push(...v);
+     }
+     for(let side=0;side<2;side++)if(subsets[side].length>starts[side])ranges[side].push([starts[side],subsets[side].length-starts[side],part.materialIndex||0]);
+    }
+    for(let side=0;side<2;side++){
+     if(!subsets[side].length)continue;const geo=g.clone();geo.setIndex(subsets[side]);geo.clearGroups();for(const gr of ranges[side])geo.addGroup(...gr);
+     // Bounds for an indexed subset must use only referenced vertices.
+     const box=new THREE.Box3();for(const k of subsets[side])box.expandByPoint(new THREE.Vector3(p.getX(k),p.getY(k),p.getZ(k)));geo.boundingBox=box;geo.boundingSphere=box.getBoundingSphere(new THREE.Sphere());
+     const m=new THREE.Mesh(geo,mesh.material);m.castShadow=true;m.receiveShadow=true;(side?upper:base).add(m);
+     if(side)high+=subsets[side].length;else low+=subsets[side].length;
+    }g.dispose();
+   });
+   if(!low||!high)return null;
+   const ub=new THREE.Box3().setFromObject(upper),extent=[ub.max.x,-ub.min.x,ub.max.z,-ub.min.z];
+   const heading=[0,Math.PI,Math.PI/2,-Math.PI/2][extent.indexOf(Math.max(...extent))];
+   upper.rotation.y=heading; // align estimated barrel direction to local +X
+   return {base,upper};
+  }
   function importedTower(t){
    const names=importedNames[t.type];if(!names)return null;
    const tier=t.tier||1,variant=tier===3?2+(t.branch?1:0):tier-1,name=names[variant];if(!name)return null;
@@ -64,6 +121,8 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const scale=Math.min(40/Math.max(size.x,size.z),height/Math.max(size.y,.001));
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
      group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+     if(t.type==='nature')bendNature(model,variant===3);
+     if(t.type==='water'&&variant===3)entry.cannon=splitTidalCannon(group);
      entry.model=group;
      for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);
     }catch(err){entry.failed=true;console.warn('Tower GLB fallback:',key,err)}
@@ -71,7 +130,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    return entry;
   }
   function mountCrafted(root,head,recoil,t,i=null,idle=null){
-   const entry=importedTower(t);if(entry?.model){root.add(entry.model.clone(true));return}
+   const entry=importedTower(t);if(entry?.model){if(entry.cannon){root.add(entry.cannon.base.clone(true));recoil.add(entry.cannon.upper.clone(true))}else root.add(entry.model.clone(true));return}
 let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
@@ -93,7 +152,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
    return {root,moving,recoil,idle,key:towerKey(t),imported:!!importedTower(t)?.model};
   }
-  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
+  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);if(o.imported&&t.type==='water'&&t.tier===3&&t.branch===1){const target=-(t.angle||0),delta=Math.atan2(Math.sin(target-o.moving.rotation.y),Math.cos(target-o.moving.rotation.y));o.moving.rotation.y+=delta*(t.recoil>.75?1:.28)}else o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Gallery shares the exact battlefield mesh cache, but has a separate scene and clock.
   let enemyStudio=null;
@@ -179,7 +238,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   }
 
   function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,g.ratio));renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
-  function render(){craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
+  function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
   web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics};applyGraphics();$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
