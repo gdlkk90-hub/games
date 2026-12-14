@@ -12,6 +12,19 @@ const mapRuins=mapLayouts[mapId].ruins;
 function terrainHeight(x,y){const h=mapLayouts[mapId].heights;if(!h)return 0;const gx=x/S-.5,gy=y/S-.5,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;const at=(a,b)=>a<0||b<0||a>=C||b>=R?0:(h.get(b*C+a)||0);return (at(ix,iy)*(1-fx)+at(ix+1,iy)*fx)*(1-fy)+(at(ix,iy+1)*(1-fx)+at(ix+1,iy+1)*fx)*fy}
 function convergenceTileColor(i){const m=mapLayouts[mapId];return m.voidTiles?.has(i)?'#151322':m.cliffs?.has(i)?'#51445e':m.stairs?.has(i)?'#93849e':m.plateau?.has(i)?'#62566e':i%2?'#393341':'#43394b'}
 function mapStructures(){const m=mapLayouts[mapId];if(m.edgeKeep)return [...m.caves.filter(l=>l.active).map(l=>({i:l.entry,k:0,label:l.spawn,shortLabel:l.shortSpawn,color:l.color})),{i:m.keepTile,k:m.bastion?2:1,label:m.keepLabel,shortLabel:m.bastion?'BASTION':m.baseDirection+' KEEP',color:'#ecd9ab'}];return [...lanes.map(l=>({i:l.entry,k:0,label:l.spawn,shortLabel:l.shortSpawn,color:l.color})),...(m.central?[{i:castleCenter,k:2,label:m.objective,shortLabel:m.shortObjective,color:'#ecd9ab'}]:[...new Map(lanes.map(l=>[l.exit,l])).values()].map(l=>({i:l.exit,k:1,label:l.keep,shortLabel:l.shortKeep,color:l.color}))),...[...mapRuins].map(i=>({i,k:3,color:'#96968a'}))]}
+// Preview the next wave in preparation; during combat only portals with pending spawns glow.
+function convergencePortalMask(){
+ if(mapId!=='convergence')return 63;
+ if(over)return 0;
+ if(!active)return convergenceActiveLanes(Math.max(1,wave+1)).reduce((m,i)=>m|(1<<i),0);
+ let mask=0;
+ const pending=(q,start,n)=>{if(!q||start>=q.length)return;const a=convergenceActiveLanes(n);for(let j=start;j<Math.min(q.length,start+a.length);j++)mask|=1<<a[j%a.length]};
+ pending(queue,spawned,wave);
+ for(const b of rushBatches)pending(b.queue,b.spawned,b.wave);
+ return mask;
+}
+function convergencePortalActive(i){return !!(convergencePortalMask()&(1<<i))}
+function convergencePortalTileActive(i){return convergencePortalActive(lanes.findIndex(l=>l.entry===i))}
 function spawnLane(k,index,n){if(mapId==='convergence'){const a=convergenceActiveLanes(n);return a[index%a.length]}return species[k].boss?(mapId==='crossroads'?(Math.floor(n/Number(advanced.bossEvery))%2?0:1):(Math.floor(n/Number(advanced.bossEvery))-1+lanes.length)%lanes.length):(index+n-1)%lanes.length}
 const canvas=document.getElementById('board'),ctx=canvas.getContext('2d'),$=id=>document.getElementById(id);
 function profile(type,tier=1,branch=0){const q=towerStats[statKey(type,tier,branch)];if(!q)throw Error('Missing stats '+type);return {...q,damage:q.physicalDamage+q.magicDamage,rate:q.attackInterval,range:q.rangeTiles*S,splash:q.splashTiles*S,pierce:q.armorPierce,attackSpeed:q.attackInterval&&(q.physicalDamage||q.magicDamage)?1/q.attackInterval:0}}

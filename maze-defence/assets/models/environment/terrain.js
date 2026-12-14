@@ -25,8 +25,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:mapId==='convergence'?'#bcb1ce':abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
   const grassPalette=abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
-  let lastRoutes=null;
-  function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
+  const portalVisuals=[];let lastRoutes=null;
+  function terrain(){syncConvergencePortals();if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
     color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));tiles.setColorAt(i,color);
     if(paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,terrainHeight(x,y)+.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
@@ -127,23 +127,36 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     }
   }
   // Convergence portals: freestanding runic stone rings with luminous magical interiors.
+  function syncConvergencePortals(){
+    if(mapId!=='convergence')return;
+    const mask=convergencePortalMask(),time=performance.now()*.001;
+    for(const p of portalVisuals){const on=!!(mask&(1<<p.index));
+      p.surface.visible=on;p.surface.rotation.z=time*.35+p.index;
+      p.inner.material.color.set(on?'#b38aff':'#504758');
+      p.inner.material.emissiveIntensity=on?1.05+.18*Math.sin(time*2+p.index):0;
+      for(const c of p.crystals){c.material.color.set(on?'#b38aff':'#62586d');c.material.emissiveIntensity=on?1.05:0}
+      for(const r of p.runes)r.material.color.set(on?'#d1b2ff':'#6a6076');
+    }
+  }
   function buildConvergencePortal(g,lane){
+    const crystals=[],runes=[];
     const color=lane.color||'#ae8bff',stone=['#565569','#77758a','#9692a1'];
     box(g,0,0,0,70,30,5,'#555461');box(g,0,0,5,60,25,4,'#92909b');
     for(const side of [-1,1]){
       box(g,side*29,0,0,15,20,12,stone[0]);
       box(g,side*29,0,12,10,15,23,stone[1]);
       box(g,side*29,0,35,14,17,5,stone[2]);
-      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(6),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5}));crystal.position.set(side*29,47,0);g.add(crystal);
+      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(6),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5}));crystal.position.set(side*29,47,0);crystal.userData.portalDynamic=true;g.add(crystal);crystals.push(crystal);
     }
     const ring=new THREE.Mesh(new THREE.TorusGeometry(25,5,6,32),mat('#858295'));ring.position.set(0,33,0);ring.scale.y=1.13;ring.castShadow=true;g.add(ring);
-    const inner=new THREE.Mesh(new THREE.TorusGeometry(21,1.7,6,48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.8}));inner.position.set(0,33,-4);inner.scale.y=1.16;g.add(inner);
+    const inner=new THREE.Mesh(new THREE.TorusGeometry(21,1.7,6,48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.8}));inner.position.set(0,33,-4);inner.scale.y=1.16;inner.userData.portalDynamic=true;g.add(inner);
     const tex=document.createElement('canvas');tex.width=tex.height=128;const c=tex.getContext('2d');
     const grad=c.createRadialGradient(64,64,3,64,64,64);grad.addColorStop(0,'#eee6ff');grad.addColorStop(.24,color);grad.addColorStop(.72,'#38245e');grad.addColorStop(1,'#17142d');c.fillStyle=grad;c.fillRect(0,0,128,128);
     for(let j=0;j<13;j++){c.beginPath();c.strokeStyle=j%2?'#ffffff55':'#cdb6ff88';c.lineWidth=1.5;c.arc(64,64,8+j*4,j*.8,j*.8+2.8);c.stroke()}
     const texture=new THREE.CanvasTexture(tex);texture.colorSpace=THREE.SRGBColorSpace;
-    const surface=new THREE.Mesh(new THREE.CircleGeometry(21,48),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));surface.position.set(0,33,0);surface.scale.y=1.16;g.add(surface);
-    for(let j=0;j<11;j++){const t=j*Math.PI*2/11,x=Math.cos(t)*26,y=33+Math.sin(t)*29;const rune=new THREE.Mesh(new THREE.BoxGeometry(3,4,1),new THREE.MeshBasicMaterial({color}));rune.position.set(x,y,-5);rune.rotation.z=t;g.add(rune)}
+    const surface=new THREE.Mesh(new THREE.CircleGeometry(21,48),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));surface.position.set(0,33,0);surface.scale.y=1.16;surface.userData.portalDynamic=true;g.add(surface);
+    for(let j=0;j<11;j++){const t=j*Math.PI*2/11,x=Math.cos(t)*26,y=33+Math.sin(t)*29;const rune=new THREE.Mesh(new THREE.BoxGeometry(3,4,1),new THREE.MeshBasicMaterial({color}));rune.position.set(x,y,-5);rune.rotation.z=t;rune.userData.portalDynamic=true;g.add(rune);runes.push(rune)}
+    portalVisuals.push({index:lanes.indexOf(lane),surface,inner,crystals,runes});
   }
   function gate3D(lane,keep,k,parent,rotation=null){
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
@@ -288,7 +301,7 @@ if(mapId!=='crossing')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
-    root.traverse(obj=>{if(!obj.isMesh||obj.isInstancedMesh||!obj.geometry||Array.isArray(obj.material))return;if(obj===forestGround||obj===meadow||obj.geometry===landscapeGeo||obj.material.vertexColors)return;
+    root.traverse(obj=>{if(!obj.isMesh||obj.isInstancedMesh||obj.userData.portalDynamic||!obj.geometry||Array.isArray(obj.material))return;if(obj===forestGround||obj===meadow||obj.geometry===landscapeGeo||obj.material.vertexColors)return;
       let geo=obj.geometry.index?obj.geometry.toNonIndexed():obj.geometry.clone();geo.applyMatrix4(obj.matrixWorld);
       const p=geo.getAttribute('position'),n=geo.getAttribute('normal'),uv=geo.getAttribute('uv');if(!p||!n){geo.dispose();return}
       let key=obj.material,buf=buckets.get(key);if(!buf){buf={p:[],n:[],uv:[],shadow:false};buckets.set(key,buf)}buf.shadow ||= obj.castShadow;
