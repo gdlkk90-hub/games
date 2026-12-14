@@ -44,7 +44,7 @@ function mpSnapshot(){
  const buildings=[];grid.forEach((t,i)=>{if(t)buildings.push([i,{...t}])});
  const encode=e=>{if(!e._networkId)e._networkId=++mp.enemyId;return mpCleanEnemy(e,e._networkId)};
  // No engine objects, functions, source references or local camera state cross the wire.
- return {type:'state',protocol:MP_PROTOCOL,coop:coopActive()?coopMeta():null,map:mapId,seq:++mp.seq,time:fxTime,wave,gold,lives,active,over,speed,pendingBlessing,blessings:{...blessings},currentTrial,damageTotals:{...damageTotals},buildings,routes,runes:[...mapRunes],trials:[...trialRolls],enemies:enemies.map(encode),fallen:fallen.map(encode),shots:shots.slice(-80),notices:floatingNotices.slice(-60),rubble:siegeRubble.slice(-60),strikes:siegeStrikes.slice(-40)}
+ return {type:'state',protocol:MP_PROTOCOL,coop:coopActive()?coopMeta():null,map:mapId,seq:++mp.seq,time:fxTime,wave,gold,lives,active,over,speed,paused:battlePaused,autoWave:battleAutoWave,pendingBlessing,blessings:{...blessings},currentTrial,damageTotals:{...damageTotals},buildings,routes,runes:[...mapRunes],trials:[...trialRolls],enemies:enemies.map(encode),fallen:fallen.map(encode),shots:shots.slice(-80),notices:floatingNotices.slice(-60),rubble:siegeRubble.slice(-60),strikes:siegeStrikes.slice(-40)}
 }
 function mpBroadcast(force=false){
  if(mp.role!=='host'||mp.phase!=='online')return;
@@ -60,7 +60,7 @@ function mpAccept(v){
  for(const pair of v.buildings){if(!Array.isArray(pair)||!Number.isInteger(pair[0])||pair[0]<0||pair[0]>=nextGrid.length||!pair[1]||!Object.hasOwn(defs,pair[1].type))return;nextGrid[pair[0]]=pair[1]}
  const routeSig=JSON.stringify(v.routes);
  if(routeSig!==mp.routeSig){routes=v.routes;mp.routeSig=routeSig}
- vsGuestMeta(v);grid=nextGrid;if(coopActive())coopAccept(v.coop);gold=coopActive()?coopAvailable(coop.slot):v.gold;lives=v.lives;wave=v.wave;active=v.active;over=v.over;speed=v.speed||1;pendingBlessing=!!v.pendingBlessing;blessings=v.blessings||{};currentTrial=v.currentTrial;damageTotals=v.damageTotals||{};mapRunes=new Map(v.runes);trialRolls=new Map(v.trials);
+ vsGuestMeta(v);grid=nextGrid;if(coopActive())coopAccept(v.coop);gold=coopActive()?coopAvailable(coop.slot):v.gold;lives=v.lives;wave=v.wave;active=v.active;over=v.over;speed=v.speed||1;battlePaused=!!v.paused;battleAutoWave=!!v.autoWave;pendingBlessing=!!v.pendingBlessing;blessings=v.blessings||{};currentTrial=v.currentTrial;damageTotals=v.damageTotals||{};mapRunes=new Map(v.runes);trialRolls=new Map(v.trials);
  const current=new Set();
  function decode(list,dead){return list.filter(e=>e&&Number.isInteger(e.id)&&Object.hasOwn(species,e.kind)&&Number.isFinite(e.x)&&Number.isFinite(e.y)).map(e=>{
  current.add(e.id);let obj=mp.enemyObjects.get(e.id);if(!obj){obj={...e};mp.enemyObjects.set(e.id,obj)}
@@ -80,6 +80,7 @@ function mpRenderStep(dt){
  if(!mpGuest()||mp.phase!=='online')return;
  const now=performance.now();if(mp.pending&&now-mp.pendingAt>5000){mp.pending=0;say('Request timed out; check connection.',true)}
  if(now-mp.lastReceive>12000){mpFail('No updates from host');if(coopActive()){try{mp.conn?.close()}catch{}coopRetry()}return}
+ if(battlePaused)return;
  const f=1-Math.exp(-dt*16);
  for(const e of enemies){const t=e._target;if(!t)continue;e.x+=(t.x-e.x)*f;e.y+=(t.y-e.y)*f;e.progress+=(t.progress-e.progress)*f;e.heading+=Math.atan2(Math.sin(t.heading-e.heading),Math.cos(t.heading-e.heading))*f}
  fxTime=Math.min(mp.serverTime+.22,fxTime+dt*speed);for(const shot of shots)shot.ttl-=dt*speed;shots=shots.filter(s=>s.ttl>0);vsSpectatorStep(dt);
