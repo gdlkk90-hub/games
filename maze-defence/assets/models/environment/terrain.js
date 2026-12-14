@@ -44,7 +44,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     return -2.2+blend*(15+21*Math.sin(x*.0065)*Math.cos(y*.006)+12*Math.sin((x-y)*.009));
   }
   // Scenery follows the actual lane endpoints, including randomized north/west keeps.
-  const layout=mapLayouts[mapId],caveSides=(layout.caves||lanes).map(l=>l.direction),keepSides=layout.edgeKeep||mapId==='triad'?[layout.baseDirection]:layout.central?[]:lanes.map(l=>optionDirections[(optionDirections.indexOf(l.direction)+2)%4]);
+  const layout=mapLayouts[mapId],caveSides=mapId==='convergence'?[]:(layout.caves||lanes).map(l=>l.direction),keepSides=layout.edgeKeep||mapId==='triad'?[layout.baseDirection]:layout.central?[]:lanes.map(l=>optionDirections[(optionDirections.indexOf(l.direction)+2)%4]);
   function sideLocal(x,y,side,offset=0){const origin=halfField-S/2+offset;switch(side){case 'N':return [-x,-y-origin];case 'E':return [-y,x-origin];case 'S':return [x,y-origin];case 'W':return [y,-x-origin]}}
   function caveLocal(x,y,k){return sideLocal(x,y,caveSides[k],60)}
   function clearOfEndpoints(x,y,pad=0){
@@ -117,6 +117,25 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       let ny=Math.max(2,Math.round(d/8));for(let q=0;q<ny;q++)box(g,x+side*w/2,y-d/2+(q+.5)*d/ny,z+2.5,4.5,4.7,5.8,'#b9b4a0');
     }
   }
+  // Convergence portals: freestanding runic stone rings with luminous magical interiors.
+  function buildConvergencePortal(g,lane){
+    const color=lane.color||'#ae8bff',stone=['#565569','#77758a','#9692a1'];
+    box(g,0,0,0,70,30,5,'#555461');box(g,0,0,5,60,25,4,'#92909b');
+    for(const side of [-1,1]){
+      box(g,side*29,0,0,15,20,12,stone[0]);
+      box(g,side*29,0,12,10,15,23,stone[1]);
+      box(g,side*29,0,35,14,17,5,stone[2]);
+      const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(6),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5}));crystal.position.set(side*29,47,0);g.add(crystal);
+    }
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(25,5,6,32),mat('#858295'));ring.position.set(0,33,0);ring.scale.y=1.13;ring.castShadow=true;g.add(ring);
+    const inner=new THREE.Mesh(new THREE.TorusGeometry(21,1.7,6,48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.8}));inner.position.set(0,33,-4);inner.scale.y=1.16;g.add(inner);
+    const tex=document.createElement('canvas');tex.width=tex.height=128;const c=tex.getContext('2d');
+    const grad=c.createRadialGradient(64,64,3,64,64,64);grad.addColorStop(0,'#eee6ff');grad.addColorStop(.24,color);grad.addColorStop(.72,'#38245e');grad.addColorStop(1,'#17142d');c.fillStyle=grad;c.fillRect(0,0,128,128);
+    for(let j=0;j<13;j++){c.beginPath();c.strokeStyle=j%2?'#ffffff55':'#cdb6ff88';c.lineWidth=1.5;c.arc(64,64,8+j*4,j*.8,j*.8+2.8);c.stroke()}
+    const texture=new THREE.CanvasTexture(tex);texture.colorSpace=THREE.SRGBColorSpace;
+    const surface=new THREE.Mesh(new THREE.CircleGeometry(21,48),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));surface.position.set(0,33,0);surface.scale.y=1.16;g.add(surface);
+    for(let j=0;j<11;j++){const t=j*Math.PI*2/11,x=Math.cos(t)*26,y=33+Math.sin(t)*29;const rune=new THREE.Mesh(new THREE.BoxGeometry(3,4,1),new THREE.MeshBasicMaterial({color}));rune.position.set(x,y,-5);rune.rotation.z=t;g.add(rune)}
+  }
   function gate3D(lane,keep,k,parent,rotation=null){
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
@@ -127,7 +146,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       // Identical keep origin and approach, with the larger Bastion model outside the grid.
       g.scale.set(.85,.80,.85);
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
-    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
+    }else if(keep)buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,lane,k);else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else buildCave({THREE,rock,box,torchAt,meshPart,coneGeo,mat},g,lane,k);
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves are scenery only: no paved entrance.
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
