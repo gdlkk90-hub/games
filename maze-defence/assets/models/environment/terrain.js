@@ -16,9 +16,13 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   rc.fillStyle='#827d69';rc.fillRect(0,0,128,128);
   for(let row=0;row<8;row++){let yy=row*16,off=row%2*13;for(let col=-1;col<6;col++){let xx=col*26+off,ww=24+(col+row+12)%3;let n=161+Math.floor(rand()*30);rc.fillStyle='rgb('+n+','+(n-5)+','+(n-20)+')';rc.fillRect(xx+1,yy+1,ww-1,14);rc.fillStyle='#d0c5a6';rc.fillRect(xx+1,yy+1,ww-1,1);rc.fillStyle='#99917b';rc.fillRect(xx+2,yy+13,ww-3,1)}}
   for(let j=0;j<260;j++){rc.fillStyle=rand()>.5?'#79766255':'#e3d7b94a';rc.fillRect(rand()*128,rand()*128,1.5,1.5)}
+  if(mapId==='convergence'){
+    rc.fillStyle='#39333f';rc.fillRect(0,0,128,128);
+    for(let row=0;row<8;row++){let yy=row*16,off=row%2*13;for(let col=-1;col<6;col++){let xx=col*26+off,ww=24+(col+row+12)%3,v=71+(row*13+col*7+70)%12;rc.fillStyle='rgb('+v+','+(v-5)+','+(v+8)+')';rc.fillRect(xx+1,yy+1,ww-1,14);rc.fillStyle='#62566b';rc.fillRect(xx+1,yy+1,ww-1,1);rc.fillStyle='#3e3647';rc.fillRect(xx+2,yy+13,ww-3,1)}}
+  }
   const roadTex=new THREE.CanvasTexture(roadCanvas);roadTex.colorSpace=THREE.SRGBColorSpace;roadTex.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   const roadGeo=new THREE.PlaneGeometry(S-.6,S-.6);roadGeo.rotateX(-Math.PI/2);
-  const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
+  const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:mapId==='convergence'?'#bcb1ce':abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
   const grassPalette=abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
   let lastRoutes=null;
