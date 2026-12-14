@@ -135,11 +135,12 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       p.inner.material.color.set(on?'#b38aff':'#504758');
       p.inner.material.emissiveIntensity=on?1.05+.18*Math.sin(time*2+p.index):0;
       for(const c of p.crystals){c.material.color.set(on?'#b38aff':'#62586d');c.material.emissiveIntensity=on?1.05:0}
+      for(const c of p.sideCrystals){c.material.color.set(on?'#c7a4ff':'#514a5e');c.material.emissiveIntensity=on?1.3+.2*Math.sin(time*2+p.index):0}
       for(const r of p.runes)r.material.color.set(on?'#d1b2ff':'#6a6076');
     }
   }
   function buildConvergencePortal(g,lane){
-    const crystals=[],runes=[];
+    const crystals=[],runes=[],sideCrystals=[];
     const color=lane.color||'#ae8bff',stone=['#565569','#77758a','#9692a1'];
     box(g,0,0,0,70,30,5,'#555461');box(g,0,0,5,60,25,4,'#92909b');
     for(const side of [-1,1]){
@@ -147,6 +148,18 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       box(g,side*29,0,12,10,15,23,stone[1]);
       box(g,side*29,0,35,14,17,5,stone[2]);
       const crystal=new THREE.Mesh(new THREE.OctahedronGeometry(6),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.5}));crystal.position.set(side*29,47,0);crystal.userData.portalDynamic=true;g.add(crystal);crystals.push(crystal);
+    }
+    // Four grounded clusters flank the portal without obstructing its central entrance.
+    const shardGeo=new THREE.OctahedronGeometry(1);
+    const shardMat=new THREE.MeshStandardMaterial({color:'#514a5e',emissive:'#a26bff',emissiveIntensity:0,roughness:.38,metalness:.12});
+    for(const side of [-1,1])for(const depth of [-1,1]){
+      const x=side*43,z=depth*15;
+      rock(g,x,z,2,14,5,12,'#62586d',side*depth*.7);
+      for(const [dx,dz,w,h,tilt] of [[0,0,5.8,15,.12],[-7,3,3.8,9,-.28],[6,-4,3.3,7,.35]]){
+        const shard=new THREE.Mesh(shardGeo,shardMat);
+        shard.scale.set(w,h,w);shard.position.set(x+dx,h*.86+2,z+dz);shard.rotation.set(depth*.1,side*.7,tilt*side);
+        shard.userData.portalDynamic=true;g.add(shard);sideCrystals.push(shard);
+      }
     }
     const ring=new THREE.Mesh(new THREE.TorusGeometry(25,5,6,32),mat('#858295'));ring.position.set(0,33,0);ring.scale.y=1.13;ring.castShadow=true;g.add(ring);
     const inner=new THREE.Mesh(new THREE.TorusGeometry(21,1.7,6,48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.8}));inner.position.set(0,33,-4);inner.scale.y=1.16;inner.userData.portalDynamic=true;g.add(inner);
@@ -156,7 +169,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const texture=new THREE.CanvasTexture(tex);texture.colorSpace=THREE.SRGBColorSpace;
     const surface=new THREE.Mesh(new THREE.CircleGeometry(21,48),new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide}));surface.position.set(0,33,0);surface.scale.y=1.16;surface.userData.portalDynamic=true;g.add(surface);
     for(let j=0;j<11;j++){const t=j*Math.PI*2/11,x=Math.cos(t)*26,y=33+Math.sin(t)*29;const rune=new THREE.Mesh(new THREE.BoxGeometry(3,4,1),new THREE.MeshBasicMaterial({color}));rune.position.set(x,y,-5);rune.rotation.z=t;rune.userData.portalDynamic=true;g.add(rune);runes.push(rune)}
-    portalVisuals.push({index:lanes.indexOf(lane),surface,inner,crystals,runes});
+    portalVisuals.push({index:lanes.indexOf(lane),surface,inner,crystals,runes,sideCrystals});
   }
   function gate3D(lane,keep,k,parent,rotation=null){
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
