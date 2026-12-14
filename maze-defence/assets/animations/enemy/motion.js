@@ -24,7 +24,7 @@ function animateEnemy(e,o,clock=fxTime){
     const {root,joints:j,def}=o,dead=e.deadAt!==undefined,age=dead?Math.max(0,clock-e.deadAt):0,fall=Math.min(1,age/.55),fade=dead?Math.max(.02,1-Math.max(0,age-.8)/.65):1;
     const motion=enemyAnimations[e.kind];let scale=enemyScale(e),phase=e.progress*motion.phase,sw=Math.sin(phase),co=Math.cos(phase),impact=Math.max(0,1-(clock-(e.hitAt??-10))/.19)*(e.hitPower||0);
     if(!dead){let delta=Math.atan2(Math.sin(e.heading-o.heading),Math.cos(e.heading-o.heading));o.heading+=delta*motion.turn}
-    root.position.set(e.x-WX,0,e.y-WY);root.rotation.set(0,-o.heading,0);root.scale.setScalar(scale*fade);
+    root.position.set(e.x-WX,terrainHeight(e.x,e.y),e.y-WY);root.rotation.set(0,-o.heading,0);root.scale.setScalar(scale*fade);
     if(motion.human){animateHuman(e,o,motion,dead,age,impact);if(j.malletR&&!dead){j.armL.rotation.z=.43+Math.sin(phase*2)*.17;j.armR.rotation.z=.43-Math.sin(phase*2)*.17;j.foreL.rotation.z=.68;j.foreR.rotation.z=.68}return}
     if(motion.style){animateDistinct(e,o,motion,dead,fall,impact,clock,phase);return}
     j.body.position.y=def.floating?5+Math.sin(clock*4+e.progress)*2.2:Math.abs(co)*.65;

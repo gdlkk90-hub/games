@@ -10,9 +10,20 @@ registerMap('crossing',31,n=>{
  const exit=m*n+n-1,lanes=rows.map((y,i)=>mapLane(y*n,exit,['#edb765','#8ed5f4','#ec9b92'][i],['UPPER','MIDDLE','LOWER'][i]+' SPAWN','EAST KEEP','W'+(i+1)+' SPAWN','E KEEP','W',-Math.PI/2));
  return {name:'Shattered Crossing',size:n,central:false,multiKeep:true,lanes,reserved,ruins:new Set(),water,bridges,description:'A river with three permanent crossings.',routeHeading:'Three bridge approaches',hint:'Ground enemies cross the three bridges. Water and bridge tiles cannot be built on; flying enemies bypass the river.'};
 });
-registerMap('convergence',31,n=>{
- const m=Math.floor(n/2),c=m*n+m,points=[[m,0,c-n,'N',Math.PI],[n-1,7,c+1,'E',Math.PI/2],[n-1,23,c+1,'E',Math.PI/2],[m,n-1,c+n,'S',0],[0,23,c-1,'W',-Math.PI/2],[0,7,c-1,'W',-Math.PI/2]];
- const lanes=points.map(([x,y,exit,d,rot],i)=>mapLane(y*n+x,exit,['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ce3','#deb178'][i],'PORTAL '+(i+1),'SANCTUM','P'+(i+1),'GATE '+d,d,rot));
- return {name:'The Convergence',size:n,central:true,objective:'THE CONVERGENCE',shortObjective:'SANCTUM',lanes,reserved:centralTiles(n),ruins:new Set(),description:'Six portals, rotating active entrances.',routeHeading:'Six portal routes',hint:'Two or three portals activate each wave; boss waves activate four. Check the next wave preview.'};
+registerMap('convergence',41,n=>{
+ const m=Math.floor(n/2),c=m*n+m,points=[[m,0,c-n,'N',Math.PI],[n-1,m-5,c+1,'E',Math.PI/2],[n-1,m+5,c+1,'E',Math.PI/2],[m,n-1,c+n,'S',0],[0,m+5,c-1,'W',-Math.PI/2],[0,m-5,c-1,'W',-Math.PI/2]];
+ const lanes=points.map(([x,y,exit,d,rot],i)=>mapLane(y*n+x,exit,'#b38aff','PORTAL '+(i+1),'SANCTUM','P'+(i+1),'GATE '+d,d,rot));
+ const reserved=centralTiles(n),ruins=new Set(),voidTiles=new Set(),cliffs=new Set(),plateau=new Set(),stairs=new Set(),heights=new Map();
+ const inside=(x,y,r)=>Math.max(x,y)<=r&&x+y<=r+7;
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const i=y*n+x,dx=Math.abs(x-m),dy=Math.abs(y-m),hi=Math.max(dx,dy),lo=Math.min(dx,dy);
+  if((hi>15&&lo>6)||(hi>10&&lo>15)){voidTiles.add(i);reserved.add(i);continue}
+  if(!inside(dx,dy,11))continue;
+  if(lo<=1&&hi>=9){stairs.add(i);reserved.add(i);heights.set(i,(12-hi)*8);continue}
+  if(!inside(dx,dy,10)){cliffs.add(i);reserved.add(i);continue}
+  plateau.add(i);heights.set(i,24);
+ }
+ for(const dx of [-13,13])for(const dy of [-9,9]){const i=(m+dy)*n+m+dx;ruins.add(i);reserved.add(i)}
+ return {name:'The Convergence',size:n,central:true,objective:'CONVERGENCE CORE',shortObjective:'CORE',lanes,reserved,ruins,voidTiles,cliffs,plateau,stairs,heights,description:'41 × 41 arcane plateau. Six portals and four stairways.',routeHeading:'Six portal routes',hint:'Cliffs and ruins block ground enemies. Four permanent stairs lead to the core; flying enemies bypass terrain.'};
 });
 function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advRoll(n,771)*2);return Array.from({length:6},(_,i)=>i).sort((a,b)=>advRoll(n,800+a)-advRoll(n,800+b)).slice(0,count).sort((a,b)=>a-b)}

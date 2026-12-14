@@ -1,6 +1,6 @@
 function pointer(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*IW/r.width,(e.clientY-r.top)*IH/r.height]}
 function unview(sx,sy){return [(sx-IW/2-cam.x)/cam.zoom+IW/2,(sy-IH/2-cam.y)/cam.zoom+IH/2]}
-function ground(sx,sy){let [a,b]=unview(sx,sy);if(view==='flat')return [(a-FX)/FS,(b-FY)/FS];let u=(a-CX)/SX,v=(b-CY)/verticalScale(),c=Math.cos(cam.yaw),d=Math.sin(cam.yaw);return [WX+u*c+v*d,WY-u*d+v*c]}
+function ground(sx,sy){let [a,b]=unview(sx,sy);if(view==='flat')return [(a-FX)/FS,(b-FY)/FS];let u=(a-CX)/SX,v=(b-CY)/verticalScale(),c=Math.cos(cam.yaw),d=Math.sin(cam.yaw);let x=WX+u*c+v*d,y=WY-u*d+v*c;if(mapId==='convergence'){for(const h of [24,16,8,0]){const q=v+h*heightScale()/verticalScale(),xx=WX+u*c+q*d,yy=WY-u*d+q*c;if(Math.abs(terrainHeight(xx,yy)-h)<5)return [xx,yy]}}return [x,y]}
 function tile(e){let [sx,sy]=pointer(e),[a,b]=unview(sx,sy);if(view==='iso'){if(web3D){const hit=web3D.pick(sx,sy);if(hit!==null)return hit;}else{let hits=[];grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;let [wx,wy]=center(i),[px,py]=P(wx,wy),h=modelHeight(t)+8;if(Math.abs(a-px)<S*SX*.65&&b<=py+9&&b>=py-h*heightScale())hits.push(i)});if(hits.length)return hits.sort((a,b)=>depth(...center(b))-depth(...center(a)))[0]}}let [wx,wy]=ground(sx,sy),x=Math.floor(wx/S),y=Math.floor(wy/S);return x>=0&&x<C&&y>=0&&y<R?y*C+x:-1}
 let view='iso',web3D=null;
 const IW=1100,IH=850,WX=C*S/2,WY=R*S/2,CX=IW/2,CY=IH/2+12,SX=.68*21/C,DEFAULT_PITCH=.63,DEFAULT_YAW=-Math.PI/4;
@@ -10,7 +10,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function verticalScale(){return SX*Math.sin(cam.pitch)}
 function heightScale(){return web3D&&view==='iso'?SX*Math.cos(cam.pitch):SX*.90*Math.cos(cam.pitch)/Math.cos(DEFAULT_PITCH)}
 function depth(x,y){return (x-WX)*Math.sin(cam.yaw)+(y-WY)*Math.cos(cam.yaw)}
-function P(x,y,z=0){let dx=x-WX,dy=y-WY;return [CX+SX*(dx*Math.cos(cam.yaw)-dy*Math.sin(cam.yaw)),CY+verticalScale()*depth(x,y)-z*heightScale()]}
+function P(x,y,z=0){let dx=x-WX,dy=y-WY;return [CX+SX*(dx*Math.cos(cam.yaw)-dy*Math.sin(cam.yaw)),CY+verticalScale()*depth(x,y)-(z+terrainHeight(x,y))*heightScale()]}
 function cameraHUD(){ $('camReadout').textContent=Math.round(cam.zoom*100)+'% zoom'+(view==='iso'?' · '+Math.round((((cam.yaw-DEFAULT_YAW)*180/Math.PI)%360+360)%360)+'° rotation · '+Math.round(cam.pitch*180/Math.PI)+'° tilt':'');}
 function resetCamera(){Object.assign(cam,{x:0,y:0,zoom:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH});hover=-1;cameraHUD()}
 function pan(dx,dy){cam.x=clamp(cam.x+dx,-IW*cam.zoom,IW*cam.zoom);cam.y=clamp(cam.y+dy,-IH*cam.zoom,IH*cam.zoom);hover=-1}

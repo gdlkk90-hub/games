@@ -9,7 +9,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const tileMat=new THREE.MeshStandardMaterial({map:groundTexture,roughness:1});
   const tiles=new THREE.InstancedMesh(new THREE.BoxGeometry(S-.30,2,S-.30),tileMat,C*R);tiles.receiveShadow=true;staticGroup.add(tiles);
   const matrix=new THREE.Matrix4(), color=new THREE.Color();
-  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
+  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:terrainHeight(x,y)-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
   tiles.instanceMatrix.needsUpdate=true;
   // Seamless meadow floor, with stone paths that follow the player's current maze.
   const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=128;const rc=roadCanvas.getContext('2d');
@@ -24,8 +24,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   let lastRoutes=null;
   function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');tiles.setColorAt(i,color);
-    if(paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
+    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));tiles.setColorAt(i,color);
+    if(paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,terrainHeight(x,y)+.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
   }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
 
   // Original scenery, entirely outside the construction grid except for the four reserved endpoints.
@@ -156,6 +156,21 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
   const battlefieldScenery=new THREE.Group();staticGroup.add(battlefieldScenery);
+  if(mapId==='convergence'){
+    for(const i of layout.cliffs){const [a,b]=center(i),x=a-WX,y=b-WY;
+      box(battlefieldScenery,x,y,0,S-.5,S-.5,22,'#51445e');
+      for(let j=0;j<3;j++)rock(battlefieldScenery,x+(j-1)*12,y+((i+j*7)%11-5),8+(j%2)*7,14,19+(i+j)%9,21,['#54485f','#71647b','#40374d'][j],i*.37+j);
+    }
+    for(const i of layout.stairs){const [a,b]=center(i),x=a-WX,y=b-WY,h=layout.heights.get(i),[gx,gy]=xy(i),ns=Math.abs(gy-mid)>Math.abs(gx-mid),sign=ns?Math.sign(gy-mid):Math.sign(gx-mid);
+      for(let j=0;j<4;j++){const off=(j-1.5)*S/4,z=h-sign*off/(S/8);box(battlefieldScenery,x+(ns?0:off),y+(ns?off:0),z-2,ns?S-1:S/4-.4,ns?S/4-.4:S-1,2,'#9a8ca3')}
+    }
+    for(const i of layout.ruins){const [a,b]=center(i),x=a-WX,y=b-WY;
+      box(battlefieldScenery,x,y,0,39,39,5,'#53485e');box(battlefieldScenery,x,y,5,30,30,5,'#84778c');
+      cylinderAt(battlefieldScenery,x,y,10,11,38,'#75697f',9,8);
+      for(let j=0;j<3;j++)box(battlefieldScenery,x,y-10,17+j*8,4,2,4,'#b78cff');
+      rock(battlefieldScenery,x+13,y+11,8,12,10,14,'#6d6077',i);
+    }
+  }
   // Shattered Crossing: reusable stone bridge setpiece, exactly three tiles wide across the river.
   if(mapId==='crossing'&&layout.bridges){
     const rows=[...new Set([...layout.bridges].map(i=>Math.floor(i/C)))],mx=Math.floor(C/2);
@@ -229,8 +244,12 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }else if(!layout.central){const seen=new Set();lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery,l.rotation);if(!seen.has(l.exit)){seen.add(l.exit);gate3D(l,true,k,battlefieldScenery,layout.multiKeep?(mapId==='bastions'?0:Math.PI/2):l.rotation+Math.PI)}})}
   else{
    lanes.forEach((l,k)=>gate3D(l,false,mapId==='triad'?0:k%2,battlefieldScenery,l.rotation));
-   const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(objective);
-   if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
+   const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,terrainHeight(cx,cy),cy-WY);battlefieldScenery.add(objective);
+   if(mapId==='convergence'){
+    cylinderAt(objective,0,0,0,52,5,'#51465e',52,12);cylinderAt(objective,0,0,5,44,4,'#a58a62',44,12);
+    for(const r of [30,40]){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,1.6,6,48),new THREE.MeshStandardMaterial({color:'#e9bf65',emissive:'#dca54c',emissiveIntensity:.8}));ring.rotation.x=Math.PI/2;ring.position.y=10;objective.add(ring)}
+    const core=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshStandardMaterial({color:'#ffe4a1',emissive:'#e5b44e',emissiveIntensity:1.3}));core.scale.set(19,36,19);core.position.y=49;objective.add(core);
+   }else if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
    }else{objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }

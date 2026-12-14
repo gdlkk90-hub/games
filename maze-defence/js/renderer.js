@@ -57,7 +57,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);return out;
   }
 
-  function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,0,y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
+  function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
    else if(premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
@@ -139,7 +139,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let pool of Object.values(fxPools))pool.n=0;
     battleEffects((kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{
       const pool=fxPools[kind];if(!pool||pool.n>=Math.max(8,Math.floor(pool.max*graphicsSettings().particles)))return;if(kind==='smoke'&&graphicsChoice==='low')return;
-      fxDummy.position.set(x-WX,z,y-WY);
+      fxDummy.position.set(x-WX,z+terrainHeight(x,y),y-WY);
       fxDummy.scale.set(Math.max(.02,sx),Math.max(.02,sy),Math.max(.02,sz));
       fxDirection.set(dx,dz,dy);if(fxDirection.lengthSq()<1e-8)fxDirection.set(0,1,0);
       fxDummy.quaternion.setFromUnitVectors(fxUp,fxDirection.normalize());fxDummy.updateMatrix();
