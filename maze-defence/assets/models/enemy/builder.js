@@ -138,6 +138,37 @@ function createEnemyFactory(THREE,enemyGroup){
       for(const bone of bones)bone.rotation.set(0,0,0);
       return true;
     }
+    if(name==='skeleton-grunt'){
+      // Distance-based gait: stance foot moves backwards at a constant rate,
+      // swing foot returns forward with a smooth lift. Solve the two-bone leg.
+      const stride=.34, stance=.62, L=.23, M=.165;
+      const cycle=(e.progress*S)/(height*stride/stance);
+      const phase=cycle-Math.floor(cycle), sway=Math.sin(phase*2*Math.PI);
+      const drop=.035, bob=.006*(1-Math.cos(phase*4*Math.PI));
+      group.position.y=dead?0:height*(-drop+bob);
+      group.rotation.set(0,0,dead?-fall*1.35:-impact*.10);
+      for(const bone of bones)bone.rotation.set(0,0,0);
+      if(dead)return true;
+      bones[1].rotation.y=sway*.045;
+      bones[2].rotation.y=-sway*.025;
+      for(const i of [3,9]){
+        const q=(phase+(i===3?.5:0))%1;
+        let z,lift;
+        if(q<stance){z=stride*(.5-q/stance);lift=0;}
+        else{const u=(q-stance)/(1-stance);z=stride*(u*u*(3-2*u)-.5);lift=.065*Math.sin(Math.PI*u);}
+        const down=L+M-drop+bob-lift;
+        const reach=Math.min(L+M-.001,Math.hypot(z,down));
+        const aim=Math.atan2(z,down);
+        const hip=-(aim+Math.acos(Math.max(-1,Math.min(1,(L*L+reach*reach-M*M)/(2*L*reach)))));
+        const knee=Math.acos(Math.max(-1,Math.min(1,(reach*reach-L*L-M*M)/(2*L*M))));
+        bones[i+3].rotation.x=hip;
+        bones[i+4].rotation.x=knee;
+        bones[i+5].rotation.x=-hip-knee;
+        bones[i].rotation.x=.22*Math.cos(q*2*Math.PI);
+        bones[i+1].rotation.x=-.10;
+      }
+      return true;
+    }
     const heavy=/golem|behemoth/.test(name),caster=name==='necromancer-boss',phase=e.progress*(name==='ice-behemoth'?7:heavy?10:15),a=Math.sin(phase),b=Math.cos(phase);
     const fade=dead?1-fall:1;
     group.position.y=dead?height*.08*fall:caster?height*(.045+.025*Math.sin(clock*2.5)):Math.abs(b)*height*(heavy?.018:.025);
