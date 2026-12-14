@@ -131,6 +131,13 @@ function createEnemyFactory(THREE,enemyGroup){
     if(!o.imported&&entry.template)mountImported(o,entry.template,e.kind);
     if(!o.imported)return false;
     const {group,bones,height,name}=o.imported;
+    if(['fire','frost','arcane'].includes(e.kind)){
+      const t=clock*2.4+e.progress*.35,hover=height*(.13+.035*Math.sin(t));
+      group.position.y=dead?hover*(1-fall):hover;
+      group.rotation.set(0,0,dead?-fall*.22:-impact*.12);
+      for(const bone of bones)bone.rotation.set(0,0,0);
+      return true;
+    }
     const heavy=/golem|behemoth/.test(name),caster=name==='necromancer-boss',phase=e.progress*(name==='ice-behemoth'?7:heavy?10:15),a=Math.sin(phase),b=Math.cos(phase);
     const fade=dead?1-fall:1;
     group.position.y=dead?height*.08*fall:caster?height*(.045+.025*Math.sin(clock*2.5)):Math.abs(b)*height*(heavy?.018:.025);
