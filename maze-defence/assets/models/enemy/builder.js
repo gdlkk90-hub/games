@@ -52,10 +52,11 @@ function createEnemyFactory(THREE,enemyGroup){
   // Runtime skinning for uploaded models. Geometry and materials are cached; each
   // instance gets its own bones. Original articulated models remain the fallback.
   const imported = new Map();
-  const importedNames = {infantry:'skeleton-grunt', skeleton:'skeleton-grunt', troll:'rock-golem', storm:'forest-spirit'};
+  const importedNames = {infantry:'skeleton-grunt', skeleton:'skeleton-grunt', troll:'rock-golem', storm:'forest-spirit',fire:'flame-golem',frost:'frost-golem',arcane:'arcane-golem',titan:'ice-behemoth',necromancer:'necromancer-boss'};
+  let arcaneVariant=0;
   let enemyLoader;
   function loadImported(kind){
-    const name=importedNames[kind];if(!name)return null;
+    const name=kind==='arcane'&&arcaneVariant++%2===1?'amethyst-golem':importedNames[kind];if(!name)return null;
     if(imported.has(name))return imported.get(name);
     const entry={template:null,failed:false};imported.set(name,entry);
     entry.promise=(async()=>{
@@ -72,7 +73,7 @@ function createEnemyFactory(THREE,enemyGroup){
         // Joint locations in normalized source coordinates; weights are estimated
         // from anatomy, not authored by the source artist.
         const joints=[['hips',-1,0,.48,0],['chest',0,0,.68,0],['head',1,0,.86,0]];
-        const wide=name==='rock-golem';
+        const wide=/golem|behemoth/.test(name);
         for(const sign of [-1,1]){
           const shoulder=sign*w*(wide?.30:.29), elbow=sign*w*.40, hand=sign*w*.43, hip=sign*w*.14;
           const i=joints.length;
@@ -130,9 +131,9 @@ function createEnemyFactory(THREE,enemyGroup){
     if(!o.imported&&entry.template)mountImported(o,entry.template,e.kind);
     if(!o.imported)return false;
     const {group,bones,height,name}=o.imported;
-    const heavy=name==='rock-golem',phase=e.progress*(heavy?10:15),a=Math.sin(phase),b=Math.cos(phase);
+    const heavy=/golem|behemoth/.test(name),caster=name==='necromancer-boss',phase=e.progress*(name==='ice-behemoth'?7:heavy?10:15),a=Math.sin(phase),b=Math.cos(phase);
     const fade=dead?1-fall:1;
-    group.position.y=dead?height*.08*fall:Math.abs(b)*height*(heavy?.018:.025);
+    group.position.y=dead?height*.08*fall:caster?height*(.045+.025*Math.sin(clock*2.5)):Math.abs(b)*height*(heavy?.018:.025);
     group.rotation.set(0,0,dead?-fall*1.35:-impact*.16);
     bones[0].rotation.y=a*.05*fade;bones[1].rotation.y=-a*.08*fade;bones[2].rotation.y=a*.04*fade;
     for(const i of [3,9]){
@@ -142,6 +143,12 @@ function createEnemyFactory(THREE,enemyGroup){
       bones[i+3].rotation.x=s*(heavy?.32:.52);
       bones[i+4].rotation.x=Math.max(0,-s)*(heavy?.35:.65);
       bones[i+5].rotation.x=-bones[i+3].rotation.x-bones[i+4].rotation.x;
+    }
+    if(caster&&!dead){
+      const cast=Math.pow(Math.max(0,Math.sin(clock*2)),8);
+      bones[3].rotation.x=-.25-cast*.65;bones[4].rotation.x=-.25-cast*.35;
+      bones[9].rotation.x=-.18-cast*.35;bones[10].rotation.x=-.2;
+      for(const i of [6,12]){bones[i].rotation.x=.04; bones[i+1].rotation.x=.08; bones[i+2].rotation.x=-.12;}
     }
     return true;
   }
