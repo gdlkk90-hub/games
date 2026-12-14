@@ -2,14 +2,14 @@ let abyssBoons={},abyssCurses={},abyssPaid=false;
 const abyssLoadout=Object.fromEntries(Object.keys(abyssFamilies).map(k=>[k,abyssVariant.kind==='weekly'?{}:abyssBonuses(k)]));
 abyssLoadout.__runes=abyssVariant.kind==='weekly'?[]:abyssEquipped().map(r=>({family:r.family,name:r.name,rarity:r.rarity,level:abyssRuneLevel(r)}));
 function abyssReset(){abyssBoons={};abyssCurses={};abyssPaid=false;abyssVariantReset()}
-function abyssPlayerLoadout(slot){return coopTrialActive()?(typeof coop==='undefined'?{}:coopPlayer(slot??coop.actor??coop.slot??0)?.loadout||{}):abyssLoadout}
+function abyssPlayerLoadout(slot){if(abyssVariant.kind==='weekly')return {};return coopTrialActive()?(typeof coop==='undefined'?{}:coopPlayer(slot??coop.actor??coop.slot??0)?.loadout||{}):abyssLoadout}
 function abyssGeneralBonus(load){const out={};for(const k of Object.keys(abyssGeneralFamilies))for(const [key,v] of Object.entries(load[k]||{}))out[key]=(out[key]||0)+v;const add=(k,v)=>out[k]=(out[k]||0)+v;
 if(out.proc_prosperity){add('goldBounty',.1);add('goldWave',.1)}if(out.proc_treasury){add('goldBounty',.15);add('goldWave',.15);add('goldIncome',.15)}
 if(out.proc_builder){add('buildDiscount',.08);add('upgradeDiscount',.08)}if(out.proc_architect){add('buildDiscount',.12);add('upgradeDiscount',.12)}
 if(out.proc_banner){add('range',.08);add('duration',.1)}if(out.proc_command){add('range',.12);add('haste',.12);add('duration',.12)}
 if(out.proc_instinct){add('crit',.05);add('pierce',.05)}if(out.proc_tactics){add('crit',.08);add('pierce',.08);add('magicPierce',.08)}
 for(const k of ['goldBounty','goldWave','goldIncome','startGold','bossBounty','marketIncome','structureHP'])out[k]=Math.min(.6,out[k]||0);for(const k of ['buildDiscount','upgradeDiscount','wallDiscount','trapDiscount','repairDiscount','repairEfficiency','sellRefund'])out[k]=Math.min(.35,out[k]||0);return out}
-function abyssEconomy(key,team=false){if(!abyssCombatActive())return 0;if(team&&coopTrialActive()){const players=typeof coop==='undefined'?[]:coop.players||[];return (players.length?players.reduce((n,p)=>n+(abyssGeneralBonus(p.loadout||{})[key]||0),0)/players.length:0)+(abyssBoons[key]||0)}return (abyssGeneralBonus(abyssPlayerLoadout())[key]||0)+(abyssBoons[key]||0)}
+function abyssEconomy(key,team=false){if(!abyssCombatActive())return 0;if(team&&coopTrialActive()&&abyssVariant.kind!=='weekly'){const players=typeof coop==='undefined'?[]:coop.players||[];return (players.length?players.reduce((n,p)=>n+(abyssGeneralBonus(p.loadout||{})[key]||0),0)/players.length:0)+(abyssBoons[key]||0)}return (abyssGeneralBonus(abyssPlayerLoadout())[key]||0)+(abyssBoons[key]||0)}
 function abyssTowerLoadout(t){const load=abyssPlayerLoadout(t.owner??(coopTrialActive()?coop.actor??coop.slot:0)),out={...(load[t.type]||{})},g=abyssGeneralBonus(load);for(const k of ['range','duration','haste','crit','pierce','magicPierce','slow','stun','ground','damage','critDamage','dot','bossDamage','flyingDamage','auraRange','auraStrength'])out[k]=(out[k]||0)+(g[k]||0);return out}
 function abyssHP(n){return abyssCombatActive()?(coopTrialActive()?abyssFloors[coopTrialFloor-1].hp:abyssFloor.hp)*(1+.2*(coopTrialActive()?coopTrialAscension:abyssAscension))*(1+(abyssCurses.hp||0))*Math.pow(1.035,Math.min(600,Math.max(0,n-30))):1}
 function abyssSpeed(){return abyssCombatActive()?1+(abyssCurses.speed||0):1}
