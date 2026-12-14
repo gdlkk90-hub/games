@@ -129,7 +129,7 @@ function progressObject(x){return x&&typeof x==='object'&&!Array.isArray(x)?x:{}
 function progressChestCounts(x){return Object.fromEntries(['normal','quality','high','legendary'].map(k=>[k,Math.max(0,Math.min(1000000,Math.floor(Number(x?.[k])||0)))]))}
 const abyssTier=Math.max(1,Math.min(abyssProfile.unlocked,Math.floor(Number(mapParams.get('abyssTier'))||1))),abyssFloor=abyssFloors[abyssTier-1];
 const abyssAscension=abyssTier===10?Math.max(0,Math.min(abyssProfile.ascension||0,Math.floor(Number(mapParams.get('ascension'))||0))):0;
-let abyssVariant=abyssVariantConfig(mapParams,abyssTier,abyssProfile.unlocked,abyssActive());if(coopTrialCursed)abyssVariant={kind:'cursed'};
+let abyssVariant=abyssVariantConfig(mapParams,abyssTier,abyssProfile.unlocked,abyssActive());if(coopTrialCursed)abyssVariant={kind:'cursed'};else if(coopTrialFloor&&abyssScheduled(mapParams.get('coopVariant'))){const kind=mapParams.get('coopVariant'),week=kind==='daily'?abyssDailyKey():abyssWeekKey();abyssVariant={kind,week,valid:mapParams.get('map')===scheduledDungeonPreset(kind,week).map}}
 function abyssBattleFloor(){return coopTrialActive()?abyssFloors[coopTrialFloor-1]:abyssFloor}
 if(abyssCombatActive()){gameOptions.enemyPercent=abyssScheduled()?scheduledDungeonPreset(abyssVariant.kind).count:abyssBattleFloor().count;gameOptions.resourcePercent=abyssScheduled()?scheduledDungeonPreset(abyssVariant.kind).resources:100;gameOptions.randomTrials=true}
 // Refund legacy purchases once, before removing the old skill field from storage.
