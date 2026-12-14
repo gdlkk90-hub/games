@@ -121,6 +121,7 @@ let abyssProfile=runeEconomyNormalize(abyssRead());
 function abyssSave(){try{localStorage.setItem(abyssKey,JSON.stringify(abyssProfile));return true}catch{return false}}
 const coopTrialFloor=mapParams.has('mp')&&!String(mapParams.get('room')||'').startsWith('V')&&mapParams.get('mode')==='endless'?Math.max(0,Math.min(10,Math.floor(Number(mapParams.get('coopFloor'))||0))):0;
 const coopTrialAscension=coopTrialFloor===10?Math.max(0,Math.min(100000,Math.floor(Number(mapParams.get('coopAsc'))||0))):0;
+const coopTrialCursed=coopTrialFloor>=3&&mapParams.get('coopVariant')==='cursed';
 function coopTrialActive(){return coopTrialFloor>0}
 function abyssCombatActive(){return abyssActive()||coopTrialActive()}
 function abyssActive(){return mapParams.get('mode')==='abyss'&&mapParams.has('battle')&&!mapParams.has('mp')&&mapParams.get('lobby')!=='1'}
