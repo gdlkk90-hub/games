@@ -66,7 +66,25 @@ const v3=(x,y,z)=>new THREE.Vector3(x,z,y);
    function window(x,y,z,w,h,axis=0,k='glassBlue'){if(axis===0){B(x,y,z,w+2,.9,h+2,'woodDark');B(x,y+.52,z+1,w,.55,h,k);B(x,y+.9,z+h*.48,w,.6,.65,'woodLight');B(x,y+.9,z+1,.65,.6,h,'woodLight')}else{B(x,y,z,.9,w+2,h+2,'woodDark');B(x+.52,y,z+1,.55,w,h,k);B(x+.9,y,z+h*.48,.6,w,.65,'woodLight');B(x+.9,y,z+1,.6,.65,h,'woodLight')}}
    function flag(x,y,z,w,h,k='clothRed'){B(x+w/2,y,z,w,.8,h,k);B(x+w/2,y,z+h-1,w,1,1,'gold');B(x+w/2,y,z,w,1,.8,'gold');B(x+w/2,y-.5,z+h*.25,1.5,.5,h*.55,'gold');B(x+w/2,y-.5,z+h*.49,w*.55,.5,1.3,'gold')}
     function hangingBanner(x,y,z,w,h){const g=new THREE.PlaneGeometry(w,h,18,14);part(g,'bannerFabric',x+w/2,y,z+h/2)}
-    const kit={hangingBanner,gable,awning,crate,window,flag,B,C,R,ball,torus,lathe,slab,masonry,foundation,deck,railing,barrel,gear,tank,bow,crystal,faceted,orbitRing,column,socket,bowl,inscription,pipe,coilColumn,vessel,angledBox,arch,pillar,octBase,buttress,roofRing,flameAt,jewel,bracedTank,gauge,strutRing,floatingRing};
+    // Small sculpted leaves and smooth curved water ribbons, merged with existing material batches.
+    function leaf(a,b,w,k,twist=0){
+      const A=v3(...a),D=v3(...b).sub(A),L=D.length();if(L<.01)return;
+      const up=D.clone().normalize(),ref=Math.abs(up.y)>.94?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);
+      const side=new THREE.Vector3().crossVectors(up,ref).normalize().applyAxisAngle(up,twist);
+      const normal=new THREE.Vector3().crossVectors(side,up).normalize();
+      const mid=A.clone().addScaledVector(D,.48),tip=A.clone().add(D),ridge=mid.clone().addScaledVector(normal,w*.22);
+      const left=mid.clone().addScaledVector(side,w),right=mid.clone().addScaledVector(side,-w);
+      const points=[A,left,ridge,left,tip,ridge,tip,right,ridge,right,A,ridge];
+      const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(points.flatMap(p=>[p.x,p.y,p.z]),3));geo.computeVertexNormals();part(geo,k,0,0,0);
+    }
+    function stream(points,r,k){
+      const curve=new THREE.CatmullRomCurve3(points.map(p=>v3(...p)));
+      part(new THREE.TubeGeometry(curve,Math.max(12,points.length*3),r,7,false),k,0,0,0);
+    }
+    function ellipsoid(x,y,z,rx,ry,rz,k){
+      const geo=new THREE.SphereGeometry(1,12,8);geo.scale(rx,rz,ry);part(geo,k,x,y,z);
+    }
+    const kit={leaf,stream,ellipsoid,hangingBanner,gable,awning,crate,window,flag,B,C,R,ball,torus,lathe,slab,masonry,foundation,deck,railing,barrel,gear,tank,bow,crystal,faceted,orbitRing,column,socket,bowl,inscription,pipe,coilColumn,vessel,angledBox,arch,pillar,octBase,buttress,roofRing,flameAt,jewel,bracedTank,gauge,strutRing,floatingRing};
     const ops=towerModels[modelKey(type,tier,branch)];if(!ops)throw Error('Missing tower asset '+type);
     for(const [assembly,primitive,...args] of ops){stage=assembly;kit[primitive](...args)}
    const result={};
