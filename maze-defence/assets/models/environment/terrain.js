@@ -300,6 +300,85 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     }}
   }
 
+  // A single non-playable desert city connects the existing two gatehouses.
+  // Coordinates are entirely behind the southern edge; the river flows under the deck.
+  if(mapId==='bastions'){
+    const town=new THREE.Group();town.position.set(0,0,halfField);battlefieldScenery.add(town);
+    const W=65*S,D=25*S,front=112,back=front+D,wallH=116;
+    const sandstone=['#ad8962','#c3a17b','#d5b58c','#98734f'],trim='#ddc29d',roofColors=['#a16b49','#86644e','#b28b65','#8d7770'];
+    const gates=[...new Set(lanes.map(l=>l.exit))].map(i=>center(i)[0]-WX).sort((a,b)=>a-b);
+    // The shared foundation spans the gorge on massive piers, leaving the water channel open.
+    box(town,0,(front+back)/2,-27,W,D,27,'#90714f');
+    for(const y of [front+95,front+D*.48,back-95])for(const side of [-1,1]){
+      const x=side*180;box(town,x,y,-230,76,115,203,'#987650');
+      box(town,x,y,-45,110,145,18,'#b29068');
+    }
+    for(const y of [front+60,front+D*.5,back-60]){
+      // Sandstone arch voussoirs above the central river, not a walkable crossing.
+      for(let j=0;j<17;j++){const ang=Math.PI*(j+.5)/17;
+        const m=box(town,Math.cos(ang)*180,y,-205+Math.sin(ang)*173,35,85,37,sandstone[j%4]);m.rotation.z=ang-Math.PI/2;
+      }
+    }
+    function cityWall(x,y,w,d,h=wallH){
+      box(town,x,y,0,w,d,h,sandstone[0]);
+      for(let z=17;z<h;z+=19)box(town,x,y,z,w+1,d+1,2,sandstone[3]);
+      box(town,x,y,h,w+8,d+8,8,trim);
+      const along=w>d,len=along?w:d,count=Math.max(1,Math.floor(len/28));
+      for(let i=0;i<count;i++){const u=(i+.5)*len/count-len/2;box(town,x+(along?u:0),y+(along?0:u),h+8,along?15:d+5,along?d+5:15,17,sandstone[1])}
+    }
+    function cityTower(x,y,r=48,h=168){
+      cylinderAt(town,x,y,0,r+8,12,sandstone[3],r+5,12);
+      cylinderAt(town,x,y,12,r,h-12,sandstone[1],r-5,12);
+      for(let z=40;z<h;z+=36)cylinderAt(town,x,y,z,r+1,3,sandstone[0],r+1,12);
+      cylinderAt(town,x,y,h,r+6,10,trim,r+6,12);
+      for(let j=0;j<12;j++){let a=j*Math.PI/6;const m=box(town,x+Math.cos(a)*r,y+Math.sin(a)*r,h+10,19,18,22,sandstone[1]);m.rotation.y=-a}
+      for(const z of [65,112])for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){let m=box(town,x+Math.cos(a)*(r-.5),y+Math.sin(a)*(r-.5),z,3,10,26,'#624e3b');m.rotation.y=-a}
+    }
+    // Preserve the exact two existing gate models and their approach paths.
+    // Wall openings align with those gates; no new objective or route is created.
+    let edge=-W/2;
+    for(const gx of gates){const gap=92;const end=gx-gap;if(end>edge)cityWall((edge+end)/2,front,end-edge,28);
+      cityTower(gx-gap-8,front+12,39,145);cityTower(gx+gap+8,front+12,39,145);
+      // A short paved forecourt links the unchanged gatehouse to the interior.
+      box(town,gx,front+34,0,150,170,2,'#c2a582');edge=gx+gap;
+    }
+    if(edge<W/2)cityWall((edge+W/2)/2,front,W/2-edge,28);
+    cityWall(0,back,W,28);for(const side of [-1,1])cityWall(side*W/2,(front+back)/2,28,D);
+    for(const x of [-W/2,-W/4,0,W/4,W/2])cityTower(x,back,50,180);
+    for(const side of [-1,1]){cityTower(side*W/2,front,54,185);for(let y=front+250;y<back-100;y+=260)cityTower(side*W/2,y,39,145)}
+    // Main avenues run behind each gate, with narrow lanes and dense sandstone homes.
+    for(const gx of gates)box(town,gx,(front+back)/2,.1,110,D-42,2,'#c1a17a');
+    box(town,0,front+D*.52,.15,W-55,100,2,'#c1a17a');
+    function house(x,y,w,d,h,k){
+      box(town,x,y,0,w,d,h,sandstone[k%4]);box(town,x,y,h,w+5,d+5,5,roofColors[k%4]);
+      if(k%3===0){for(const side of [-1,1])box(town,x+side*(w/2-3),y,h+5,6,d,10,trim);box(town,x,y+d/2-3,h+5,w,6,10,trim)}
+      else if(k%3===1){box(town,x,y,h+5,w*.45,d*.42,15,sandstone[1]);box(town,x,y,h+20,w*.48,d*.45,3,trim)}
+      const n=Math.max(1,Math.floor(w/28));for(let j=0;j<n;j++)box(town,x-w/2+(j+.5)*w/n,y-d/2-.3,h*.55,8,1,12,'#63503e');
+      box(town,x,y-d/2-.5,0,13,1.5,22,'#78563d');
+    }
+    for(let y=front+110;y<back-80;y+=100)for(let x=-W/2+80;x<W/2-55;x+=94){
+      if(Math.abs(x)<320||gates.some(g=>Math.abs(x-g)<100)||Math.abs(y-(front+D*.52))<90)continue;
+      const k=Math.floor(rand()*8),w=55+rand()*24,d=53+rand()*25,h=28+rand()*58;
+      house(x+(rand()-.5)*10,y+(rand()-.5)*10,w,d,h,k);
+    }
+    // Monumental central citadel, above the canyon itself.
+    const cy=front+D*.46;
+    box(town,0,cy,0,510,470,22,sandstone[3]);box(town,0,cy,22,485,445,8,trim);
+    for(const x of [-225,225])for(const y of [cy-200,cy+200])cityTower(x,y,62,235);
+    box(town,0,cy,30,350,320,165,sandstone[1]);box(town,0,cy,195,366,336,12,trim);
+    for(const side of [-1,1])for(let j=-4;j<=4;j++)box(town,j*36,cy+side*161,104,12,2,48,'#73583e');
+    for(const side of [-1,1])for(let j=-5;j<=5;j++)box(town,j*31,cy+side*165,207,18,17,24,sandstone[0]);
+    box(town,0,cy,207,208,195,104,sandstone[0]);box(town,0,cy,311,224,210,10,trim);
+    cylinderAt(town,0,cy,321,69,48,sandstone[1],69,16);
+    const dome=meshPart(town,sphereGeo,0,cy,369,77,55,77,mat('#a87950'));dome.rotation.y=.2;
+    cylinderAt(town,0,cy,424,4,23,'#dfbd82',1,8);
+    // Market awnings and banners add a lived-in city silhouette.
+    for(const side of [-1,1])for(let j=0;j<6;j++){
+      const x=side*(385+j*80),y=front+D*.52-76;
+      for(const a of [-1,1])for(const b of [-1,1])box(town,x+a*22,y+b*15,0,3,3,24,'#76563c');
+      box(town,x,y,24,48,35,3,j%2?'#b47b51':'#d8b78b');
+    }
+  }
   if(layout.edgeKeep){
    layout.caves.forEach(l=>gate3D(l,false,0,battlefieldScenery,l.rotation));
    gate3D({...lanes[0],exit:layout.keepTile,color:'#ecd9ab'},true,0,battlefieldScenery,layout.keepRotation);
@@ -339,7 +418,7 @@ if(mapId==='convergence'){
 }else if(mapId==='bastions'){
   // Arid sandstone mesas and sparse boulders replace the forest entirely.
   const desertStone=['#99704e','#b68c63','#c5a076','#805c43'];
-  const clearDesert=(x,y,p)=>{if(Math.max(Math.abs(x),Math.abs(y))<halfField+p||Math.abs(x)<canyonHalfWidth(y)+p)return false;for(const l of lanes)for(const i of [l.entry,l.exit]){const [a,b]=center(i);if(Math.hypot(x-(a-WX),y-(b-WY))<p+180)return false}return true};
+  const clearDesert=(x,y,p)=>{if(Math.max(Math.abs(x),Math.abs(y))<halfField+p||Math.abs(x)<canyonHalfWidth(y)+p)return false;if(y>halfField-p&&y<halfField+25*S+112+p&&Math.abs(x)<65*S/2+p)return false;for(const l of lanes)for(const i of [l.entry,l.exit]){const [a,b]=center(i);if(Math.hypot(x-(a-WX),y-(b-WY))<p+180)return false}return true};
   for(let j=0;j<290;j++){
     const x=(rand()-.5)*worldHalf*1.85,y=(rand()-.5)*worldHalf*1.85;
     if(!clearDesert(x,y,155))continue;
