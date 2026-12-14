@@ -260,7 +260,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }
 if(mapId==='convergence'){
   // Fallen arcane city surrounds the arena; all scenery stays outside playable ground.
-  const safe=(x,y,p=0)=>{const dx=Math.abs(x/S),dy=Math.abs(y/S),hi=Math.max(dx,dy),lo=Math.min(dx,dy);return hi>31+p/S||(hi>24+p/S&&lo>11+p/S)};
+  const safe=(x,y,p=0)=>{const dx=Math.abs(x/S),dy=Math.abs(y/S),hi=Math.max(dx,dy),lo=Math.min(dx,dy);return hi>C/2+p/S};
   const stone=['#514958','#696170','#817585','#403947'];
   const glow=new THREE.MeshStandardMaterial({color:'#b48aff',emissive:'#8050d9',emissiveIntensity:1.1,roughness:.55});
   for(let j=0;j<420;j++){
