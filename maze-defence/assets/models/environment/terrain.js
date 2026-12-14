@@ -9,7 +9,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const tileMat=new THREE.MeshStandardMaterial({map:groundTexture,roughness:1});
   const tiles=new THREE.InstancedMesh(new THREE.BoxGeometry(S-.30,2,S-.30),tileMat,C*R);tiles.receiveShadow=true;staticGroup.add(tiles);
   const matrix=new THREE.Matrix4(), color=new THREE.Color();
-  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:terrainHeight(x,y)-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
+  for(let i=0;i<C*R;i++){let [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='bastions'&&mapLayouts[mapId].canyon.has(i)?-260:mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:terrainHeight(x,y)-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#5a7548'))}
   tiles.instanceMatrix.needsUpdate=true;
   // Seamless meadow floor, with stone paths that follow the player's current maze.
   const roadCanvas=document.createElement('canvas');roadCanvas.width=roadCanvas.height=128;const rc=roadCanvas.getContext('2d');
@@ -24,11 +24,11 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const roadGeo=new THREE.PlaneGeometry(S-.6,S-.6);roadGeo.rotateX(-Math.PI/2);
   const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:mapId==='convergence'?'#bcb1ce':abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
-  const grassPalette=abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
-  const portalVisuals=[];let lastRoutes=null;
-  function terrain(){syncConvergencePortals();if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
+  const grassPalette=mapId==='bastions'?['#777063','#827b6b','#8c8270','#706b60','#80786a']:abyssActive()?Array(5).fill(abyssFloor.floor):['#527343','#5b7b46','#617c49','#587344','#657f4c'];
+  const portalVisuals=[],canyonFoam=[];let lastRoutes=null;
+  function terrain(){syncConvergencePortals();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));tiles.setColorAt(i,color);
+    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#635b51');tiles.setColorAt(i,color);
     if(paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,terrainHeight(x,y)+.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
   }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
 
@@ -36,15 +36,17 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const scenery=new THREE.Group();staticGroup.add(scenery);
   const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
   // Continuous terrain instead of a floating rectangular board.
-  const halfField=tileWidth/2,worldHalf=mapId==='convergence'?3400:2600,riverLevel=-3.5;
+  const halfField=tileWidth/2,worldHalf=C>=61?3400:2600,riverLevel=-3.5;
   const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
   // One shared landscape function for the river channel, trees, grass and both cave slopes.
   function riverY(x){return -halfField-420+60*Math.sin(x*.0032)+35*Math.sin(x*.0067+.9)}
   function riverWidth(x){return 36+8*Math.sin(x*.0042+1.3)}
   function crossingRiverX(y){const d=Math.max(0,Math.abs(y)-halfField);return smooth(0,300,d)*(110*Math.sin(d*.0035)*Math.sign(y)+65*Math.sin(d*.007))}
   function crossingRiverWidth(y){return S*1.5+smooth(0,250,Math.max(0,Math.abs(y)-halfField))*(12*Math.sin(y*.006)-12)}
-  function riverDistance(x,y){return mapId==='crossing'?Math.abs(x-crossingRiverX(y)):Math.abs(y-riverY(x))}
-  function localRiverWidth(x,y){return mapId==='crossing'?crossingRiverWidth(y):riverWidth(x)}
+  function canyonRiverX(y){return 22*Math.sin(y*.003)+12*Math.sin(y*.009)}
+  function canyonHalfWidth(y){const row=Math.max(0,Math.min(C-1,Math.round(y/S+Math.floor(C/2))));return (5+Math.round(1.1*Math.sin(row*.23)+.55*Math.cos(row*.41))+.5)*S}
+  function riverDistance(x,y){return mapId==='bastions'?Math.abs(x-canyonRiverX(y)):mapId==='crossing'?Math.abs(x-crossingRiverX(y)):Math.abs(y-riverY(x))}
+  function localRiverWidth(x,y){return mapId==='bastions'?canyonHalfWidth(y)+50:mapId==='crossing'?crossingRiverWidth(y):riverWidth(x)}
   function riverClear(x,y,pad=0){return riverDistance(x,y)>localRiverWidth(x,y)+pad}
   function baseLand(x,y){
     let edge=Math.max(Math.abs(x),Math.abs(y))-halfField,blend=smooth(65,360,edge);
@@ -70,6 +72,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     return h<.02?0:h;
   }
   function landHeight(x,y){
+    if(mapId==='bastions'){const d=Math.abs(x),w=canyonHalfWidth(y),edge=Math.max(Math.abs(x),Math.abs(y))-halfField;const high=-3+smooth(50,420,edge)*(40+35*Math.sin(x*.005)*Math.cos(y*.006));return -220+(high+220)*smooth(115,w-6,d)}
     if(mapId==='convergence'){const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;return -3+smooth(60,420,edge)*(12+18*Math.sin(x*.004)*Math.cos(y*.005))}
     let base=baseLand(x,y),h=base+Math.max(0,...caveSides.map((_,k)=>caveSlope(x,y,k)));
     for(let k=0;k<caveSides.length;k++){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
@@ -85,7 +88,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }
   const landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,240,240);landscapeGeo.rotateX(-Math.PI/2);
   const landPos=landscapeGeo.getAttribute('position'),landCols=[];
-  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:['#405e3d','#527046','#68824e','#788853']).map(c=>new THREE.Color(c));
+  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:mapId==='bastions'?['#514b43','#70685a','#827b68','#94917a']:['#405e3d','#527046','#68824e','#788853']).map(c=>new THREE.Color(c));
   const bankSoil=new THREE.Color(abyssActive()?abyssFloor.stone:'#898a68');
   for(let q=0;q<landPos.count;q++){
     let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);landPos.setY(q,h);
@@ -98,7 +101,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   landscapeGeo.setAttribute('color',new THREE.Float32BufferAttribute(landCols,3));landscapeGeo.computeVertexNormals();
   const forestGround=new THREE.Mesh(landscapeGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));forestGround.receiveShadow=true;scenery.add(forestGround);
   // Distant terrain sits below the buildable grid; paths and tile clicking remain flat.
-  const meadow=new THREE.Mesh(new THREE.BoxGeometry(tileWidth+1,2,tileDepth+1),mat(abyssActive()?abyssFloor.ground:'#465d3d'));meadow.position.y=-2.05;meadow.receiveShadow=true;if(mapId!=='crossing'&&mapId!=='convergence')scenery.add(meadow);
+  const meadow=new THREE.Mesh(new THREE.BoxGeometry(tileWidth+1,2,tileDepth+1),mat(abyssActive()?abyssFloor.ground:'#465d3d'));meadow.position.y=-2.05;meadow.receiveShadow=true;if(mapId!=='crossing'&&mapId!=='convergence'&&mapId!=='bastions')scenery.add(meadow);
   // Reusable rock/wood parts keep the environment consistent with the crafted towers.
   function cylinderAt(g,x,y,z,r,h,c,top=r,n=12){return meshPart(g,new THREE.CylinderGeometry(top,r,h,n),x,y,z+h/2,1,1,1,mat(c))}
   function rock(g,x,y,z,w,h,d,c,rotation=0){let m=meshPart(g,rockGeo,x,y,z,w,h,d,mat(c));m.rotation.set(.08,rotation,.13);return m}
@@ -177,7 +180,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const orientation=rotation??(k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI));
     const g=new THREE.Group();let offset=keep?74:60;
     g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.30:1.24);parent.add(g);
-    if(keep&&layout.bastion){
+    if(keep&&(layout.bastion||mapId==='bastions')){
       // Identical keep origin and approach, with the larger Bastion model outside the grid.
       g.scale.set(.85,.80,.85);
       buildCitadel({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},g,[{direction:'N',color:'#ecd9ab'}]);
@@ -205,6 +208,30 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
         rock(battlefieldScenery,xx+13,yy+11,12,12,10,14,'#6d6077',i);
       }
     }
+  }
+  // Twin Bastions: a deep, bridge-free canyon with a moving whitewater river.
+  if(mapId==='bastions'){
+    const river=new THREE.Group();staticGroup.add(river);
+    const verts=[],cols=[],indices=[],steps=340,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
+    for(let j=0;j<=steps;j++){
+      const y=-worldHalf+2*worldHalf*j/steps,x=canyonRiverX(y),w=112+8*Math.sin(y*.007);
+      for(let k=0;k<5;k++){const u=(k-2)/2;verts.push(x+u*w,-172,y);const c=deep.clone().lerp(shallow,Math.abs(u)*.7);cols.push(c.r,c.g,c.b)}
+      if(j<steps)for(let k=0;k<4;k++){const i=j*5+k;indices.push(i,i+5,i+1,i+1,i+5,i+6)}
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();
+    const surface=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.08,side:THREE.DoubleSide}));river.add(surface);
+    const foamGeo=new THREE.PlaneGeometry(1,1);foamGeo.rotateX(-Math.PI/2);
+    const foamMat=new THREE.MeshBasicMaterial({color:'#d9f5ef',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+    for(let j=0;j<150;j++){const mesh=new THREE.Mesh(foamGeo,foamMat),offset=(rand()-.5)*190;mesh.scale.set(2+rand()*7,1,12+rand()*50);mesh.position.y=-170.5;river.add(mesh);canyonFoam.push({mesh,offset,start:rand()*worldHalf*2,speed:55+rand()*70})}
+    const strata=['#5a5147','#74695b','#8d7e69','#514c44'];
+    for(let y=-halfField+S/2;y<halfField;y+=S)for(const side of [-1,1]){
+      const w=canyonHalfWidth(y),x=side*(w-21);
+      for(let j=0;j<3;j++)rock(battlefieldScenery,x-side*j*29,y+(rand()-.5)*12,-34-j*55,21+rand()*10,42+rand()*15,29+rand()*5,strata[(j+(side>0?1:0))%4],rand()*6);
+    }
+    for(const i of layout.outcrops){const [a,b]=center(i);rock(battlefieldScenery,a-WX,b-WY,12,18+rand()*5,18+rand()*16,20,strata[i%4],i*.6)}
+    // Two waterfalls enter the far canyon beyond the buildable area.
+    const fallMat=new THREE.MeshStandardMaterial({color:'#b9e1e4',transparent:true,opacity:.78,roughness:.3,side:THREE.DoubleSide});
+    for(const side of [-1,1]){const y=-halfField-180;const x=side*(canyonHalfWidth(y)-30);const fall=new THREE.Mesh(new THREE.PlaneGeometry(78,165),fallMat);fall.rotation.y=Math.PI/2;fall.position.set(x,-83,y);river.add(fall);for(let j=0;j<7;j++)rock(scenery,x+side*30,y+(j-3)*16,-45,35,65,19,strata[j%4],j*.4)}
   }
   // Shattered Crossing: reusable stone bridge setpiece, exactly three tiles wide across the river.
   if(mapId==='crossing'&&layout.bridges){
@@ -310,7 +337,7 @@ if(mapId==='convergence'){
   // Fractured paving near the stepped perimeter instead of grassy banks.
   for(let y=-37;y<=37;y++)for(let x=-37;x<=37;x++){const px=x*S,py=y*S;if(!safe(px,py,24)||Math.max(Math.abs(x),Math.abs(y))>35||rand()<.32)continue;box(scenery,px,py,landHeight(px,py),S-3,S-3,1.4,stone[Math.floor(rand()*stone.length)])}
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
-if(mapId!=='crossing')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});}
+if(mapId!=='crossing'&&mapId!=='bastions')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
