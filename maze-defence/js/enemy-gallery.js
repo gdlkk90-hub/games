@@ -6,7 +6,7 @@ function bestiaryStats(){
  $('enemyName').textContent=d.name;$('enemyClass').textContent=enemyTypes[k]||(d.boss?'Boss':'Special unit');$('enemyDescription').textContent=d.desc;$('enemyWaveValue').textContent=w;
  const data=[['HP',Math.round(enemyHealth(k,w))],['Body height vs Skeleton Warrior',Math.round(d.hitbox.height/species.infantry.hitbox.height*100)+'%'],['Speed',fmt(enemySpeed(k,w))+' tiles/s'],['Armor',pct(d.armor)],['Magic resistance',pct(d.magicResistance)],['Gold reward',d.reward+'G'],['Lives lost',d.leak||1]];
  $('enemyStats').innerHTML=data.map(([name,v])=>`<div class="bestiary-stat"><small>${name}</small><strong>${v}</strong></div>`).join('');
- const traits=Object.entries(d.elementResistance||{}).map(([name,v])=>name[0].toUpperCase()+name.slice(1)+' resist '+pct(v));
+ const traits=Object.entries(d.elementResistance||{}).map(([name,v])=>name[0].toUpperCase()+name.slice(1)+' resist '+pct(v));for(const [name,v] of Object.entries(d.elementWeakness||{}))traits.push(name[0].toUpperCase()+name.slice(1)+' weakness +'+pct(v));
  if(d.siegeOnly)traits.push('Siege battlefield exclusive','Structure damage '+d.damage+' per '+d.interval+'s');if(d.flying)traits.push('Flying · bypasses maze','Immune to ground traps while airborne');if(d.slowRes)traits.push('Slow resistance '+pct(d.slowRes));if(d.stunRes)traits.push('Stun resistance '+pct(d.stunRes));if(d.regen)traits.push('Regeneration '+fmt(d.regen*100)+'%/s');
  traits.push('Hitbox radius '+fmt(d.hitbox.radius/S)+' tiles','Hitbox height '+fmt(d.hitbox.height/S)+' tiles');
  $('enemyTraits').innerHTML=traits.map(s=>`<span class="chip">${s}</span>`).join('');

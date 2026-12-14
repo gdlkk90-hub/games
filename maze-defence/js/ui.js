@@ -43,7 +43,7 @@ function statSummary(d){if(d.income)return 'Income '+d.income+'G / wave'+(d.boun
  if(d.element==='shock')a.push(`${d.areaPulse?'All in range':(d.chains||3)+' targets'} · ${d.stun}s stun`);
  return a.join(' · ')
 }
-function enemyStatSummary(k,w=Math.max(1,wave||1)){const d=species[k];let a=[`HP ${Math.round(enemyHealth(k,w))} (wave ${w})`,`Speed ${fmt(enemySpeed(k,w))} tiles/s`,`Armor ${pct(d.armor)}`,`Magic resistance ${pct(d.magicResistance)}`];for(const [element,v] of Object.entries(d.elementResistance))a.push(element+' resistance '+pct(v));if(d.regen)a.push('Regen '+fmt(d.regen*100)+'%/s');return a.join(' · ')}
+function enemyStatSummary(k,w=Math.max(1,wave||1)){const d=species[k];let a=[`HP ${Math.round(enemyHealth(k,w))} (wave ${w})`,`Speed ${fmt(enemySpeed(k,w))} tiles/s`,`Armor ${pct(d.armor)}`,`Magic resistance ${pct(d.magicResistance)}`];for(const [element,v] of Object.entries(d.elementResistance))a.push(element+' resistance '+pct(v));for(const [element,v] of Object.entries(d.elementWeakness||{}))a.push(element+' weakness +'+pct(v));if(d.regen)a.push('Regen '+fmt(d.regen*100)+'%/s');return a.join(' · ')}
 function abyssInspectRuneStats(t,d){
  if(!abyssCombatActive())return '';
  const load=abyssTowerLoadout(t),snapshot=abyssPlayerLoadout(t.owner??(coopTrialActive()?coop.actor??coop.slot:0));
