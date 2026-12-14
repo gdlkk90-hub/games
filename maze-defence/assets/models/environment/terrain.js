@@ -24,8 +24,8 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   let lastRoutes=null;
   function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);tiles.setColorAt(i,color);
-    if(paths.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
+    color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');tiles.setColorAt(i,color);
+    if(paths.has(i)||mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
   }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
 
   // Original scenery, entirely outside the construction grid except for the four reserved endpoints.
@@ -136,7 +136,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   if(layout.edgeKeep){
    layout.caves.forEach(l=>gate3D(l,false,0,battlefieldScenery,l.rotation));
    gate3D({...lanes[0],exit:layout.keepTile,color:'#ecd9ab'},true,0,battlefieldScenery,layout.keepRotation);
-  }else if(!layout.central)lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery,l.rotation);gate3D(l,true,k,battlefieldScenery,l.rotation+Math.PI)});
+  }else if(!layout.central){const seen=new Set();lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery,l.rotation);if(!seen.has(l.exit)){seen.add(l.exit);gate3D(l,true,k,battlefieldScenery,layout.multiKeep?(mapId==='bastions'?0:Math.PI/2):l.rotation+Math.PI)}})}
   else{
    lanes.forEach((l,k)=>gate3D(l,false,mapId==='triad'?0:k%2,battlefieldScenery,l.rotation));
    const objective=new THREE.Group();let [cx,cy]=center(castleCenter);objective.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(objective);
