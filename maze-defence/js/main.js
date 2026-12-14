@@ -5,3 +5,5 @@ $('view').onclick=()=>{view=view==='iso'?'flat':'iso';$('view').textContent=view
 
 initLobby();initBeginner();initRecords();initAbyss();runRestore();initRunSaves();initPlayerProfile();initAccount();initGuestMigration();initMobileScroll();
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(mpGuest())mpRenderStep(dt);else mpBroadcast();if($('battleResults').open&&!mpSession()){requestAnimationFrame(frame);return}if($('beginnerGuide').open&&!mpSession()){requestAnimationFrame(frame);return}if($('gallery').open){requestAnimationFrame(frame);return}if($('blessingDialog').open){vsDraw();requestAnimationFrame(frame);return}if($('enemyGallery').open){renderEnemyGallery(dt);requestAnimationFrame(frame);return}if(lobbyVisible){requestAnimationFrame(frame);return}cameraStep(dt);if(!mpGuest()&&mpCanAct())for(let i=0;i<speed;i++){if(versus)vsUpdate(dt);else {update(dt);advancedAutoStep(dt)}}challengeStep(dt);recordStep(dt);beginnerUpdate();refreshMobInspector(now);vsDraw();requestAnimationFrame(frame)}requestAnimationFrame(frame);initWebGL();
+
+void abyssPactLoad();
