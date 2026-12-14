@@ -70,31 +70,59 @@ if(tier===3){
  for(let j=0;j<14;j++){const a=j*2.399963,r=11+j%7,p=pol(a,r,5.5);for(let k=0;k<3;k++)add('leaf',p,pol(a+(k-1)*.26,r+3.8,8+k%2),1.5,'leafMid',k*.6);if(j%3===0){add('ball',...pol(a,r,8),.65,'gold');for(let k=0;k<5;k++){const aa=k*2*Math.PI/5;add('ellipsoid',p[0]+Math.cos(aa)*1.15,p[1]+Math.sin(aa)*1.15,8,.85,.65,.35,thorn?'briarLeaf':'linen');}}}
 }
 if(tier>1){for(let j=0;j<6;j++){const a=j*Math.PI/3;add('B',...pol(a,17,5),3,3,2,'stoneLight');add('faceted',...pol(a,17,8),1.15,'natureCore');}}towerModels[modelKey('nature',tier,branch)]=o;
- const w=[],p=(k,...v)=>w.push(['base',k,...v]),q=(k,...v)=>w.push(['idle',k,...v]),head=(k,...v)=>w.push(['head',k,...v]);const cannon=tier===3&&branch===1,whirl=tier===3&&!branch,H=[0,29,43,44][tier];
- p('foundation');p('octBase',7,18,7,'frozenStone');p('C',0,0,14,16,1,'waterDeep',16,24);p('torus',0,0,15,16,1.2,'stoneLight');p('torus',0,0,16,15.2,.45,'gold');
- p('octBase',15,7,8,'stone');p('C',0,0,23,4.2,H-23,'waterFlow',3.5,12);
- const columns=tier===1?3:4;
- for(let j=0;j<columns;j++){const a=j*2*Math.PI/columns+.6,x=Math.cos(a),y=Math.sin(a);
-  p('column',x*10,y*10,15,H-15,'stoneLight');
-  p('R',pol(a,10,H-2),pol(a,7,H+4),1.5,'gold',1.1,6);
-  // Broad falling ribbons with highlights, curving outward into the lower pool.
-  const flow=[pol(a+.35,8,H-1),pol(a+.35,10,H-5),pol(a+.35,12,H-10),pol(a+.35,14,17)];
-  p('stream',flow,tier===1?1.15:1.65,'waterFlow');p('stream',flow.map(([x,y,z])=>[x*1.035,y*1.035,z+.3]),.35,'waterCore');
-  p('ellipsoid',...pol(a+.35,14,16),2.8,2.1,.5,'waterFoam');
+ // Warcraft-inspired dark masonry, gilded fittings and radiant water crystals.
+ const w=[],p=(k,...v)=>w.push(['base',k,...v]),q=(k,...v)=>w.push(['idle',k,...v]),head=(k,...v)=>w.push(['head',k,...v]);
+ const cannon=tier===3&&branch===1,whirl=tier===3&&!branch,H=tier===1?23:tier===2?39:cannon?31:47;
+ p('C',0,0,0,21,3,'waterSlateDark',21,24);p('C',0,0,3,20,2,'waterSlate',20,24);
+ for(let j=0;j<20;j++){const a=j*Math.PI/10;p('angledBox',pol(a-.125,18.5,5.5),pol(a+.125,18.5,5.5),3,1.5,j%3?'waterSlate':'waterSlateLight');}
+ p('C',0,0,5,15.5,2,'waterDeep',15.5,24);p('torus',0,0,7,16,.85,'waterSlateLight');
+ const blocks=(z,r,h,n)=>{for(let row=0;row<Math.ceil(h/4);row++){const zz=z+row*4,hh=Math.min(3.65,h-row*4);if(hh<=0)continue;for(let j=0;j<n;j++){const a=(j+.5*(row%2))*2*Math.PI/n,d=Math.PI/n*.91;p('angledBox',pol(a-d,r,zz+hh/2),pol(a+d,r,zz+hh/2),hh,2.3,['waterSlate','waterSlateLight','waterSlateDark'][(j+row*2)%3]);}}};
+ // Radial brickwork, with spaces for cascading water.
+ p('C',0,0,7,12,5,'waterSlateDark',11,12);blocks(7,12.5,5,12);
+ for(let j=0;j<4;j++){const a=j*Math.PI/2+.45;
+  p('B',...pol(a,15,7),4.8,4.8,tier===1?5:8,'waterSlateDark');
+  p('faceted',...pol(a,15,tier===1?13:18),tier===1?2.5:3.3,'waterJewel');
+  p('torus',...pol(a,15,tier===1?11:15),2.6,.55,'gold');
+  p('taperedStream',[pol(a+.25,10,14),pol(a+.25,12,11),pol(a+.25,15,7)],1.45,2.1,'waterFlow');
  }
- p('C',0,0,H,12.5,2.5,'stoneLight',11,16);p('torus',0,0,H+2.6,11,.75,'gold');
- if(cannon){
-  p('C',0,0,H+3,7.5,3,'bronze');head('barrel',-9,0,H+10,26,5.5,'bronze',4);
-  head('R',[14,0,H+13],[17,0,H+14],5.8,'gold',5.8,16);head('ellipsoid',17,0,H+14,1.2,3.2,3.2,'waterCore');
-  head('faceted',-9,0,H+11,4.7,'waterCore');for(let j=0;j<2;j++)head('torus',-5+j*8,0,H+10+j,6,.75,'gold','x');
- }else if(whirl){
-  // A full sculpted vortex with rising, tapering streams and a bright floating heart.
-  for(let strand=0;strand<3;strand++){const pts=Array.from({length:30},(_,j)=>{const t=j/29,a=t*Math.PI*3+strand*Math.PI*2/3;return pol(a,13-7*t,H-6+23*t)});q('stream',pts,1.35-strand*.28,strand===2?'waterCore':'waterFlow');}
-  q('faceted',0,0,H+14,5.8,'waterCore');q('orbitRing',H+11,8,'waterFoam',.45);
+ if(whirl){
+  // Open magical cyclone: low stone sanctum beneath the water itself.
+  p('C',0,0,12,10,3,'waterSlateLight',9,12);
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;p('taperedStream',[pol(a,17,7),pol(a,14,15),pol(a+.22,10,23)],2.7,1.5,'waterSlate');p('crystal',...pol(a+.22,10,23),2.3,7,'waterJewel',6);}
+  for(let j=0;j<4;j++){const pts=Array.from({length:38},(_,k)=>{const t=k/37;return pol(j*Math.PI/2+t*Math.PI*3.3,16-7*t+2*Math.sin(t*Math.PI),12+t*42)});q('taperedStream',pts,2.7,1.2,j%2?'waterFlow':'waterJewel');}
+  q('faceted',0,0,41,7.2,'waterJewel');q('crystal',0,0,41,4.5,15,'waterJewel',6);
+  for(let j=0;j<9;j++)q('faceted',...pol(j*2.399963,10+j%3,28+j*3),.9+j%2*.5,'waterJewel');
+ }else if(cannon){
+  p('masonry',12,15,23);p('B',0,0,26,26,25,4,'waterSlateLight');
+  for(let s of [-1,1]){
+   p('pillar',s*12,0,12,16,'waterSlate',4);
+   p('vessel',s*10,-7,12,3.8,17,'waterFlow');
+   p('taperedStream',[[s*10,-7,29],[s*13,-3,31],[s*7,0,31]],1.6,1.6,'gold');
+  }
+  p('C',0,0,30,10,4,'waterSlateDark',9,12);p('torus',0,0,34,9,.9,'gold');
+  head('B',-6,0,34,18,15,7,'waterSlate');head('barrel',-13,0,43,34,7,'waterSlateDark',3);
+  head('R',[14,0,45.4],[20,0,46],7.5,'gold',7.5,16);
+  head('R',[20,0,46],[22,0,46.2],5.6,'waterSlateLight',5.6,16);
+  head('ellipsoid',22,0,46.2,.8,3.8,3.8,'waterJewel');
+  head('faceted',-12,0,45,5.8,'waterJewel');
+  for(let s of [-1,1]){head('R',[-12,s*5,40],[11,s*5,43],1.4,'gold');head('R',[-10,s*6,41],[8,s*6,43],.8,'waterJewel');}
  }else{
-  p('bowl',0,0,H+2,10,'waterDeep');q('faceted',0,0,H+13,tier===1?5.5:7,'waterCore');
-  q('crystal',0,0,H+13,3.8,tier===1?6:10,'iceCrystal',6);
-  if(tier===2){q('orbitRing',H+12,10,'gold',.65);p('torus',0,0,27,8,.65,'gold');}
+  const r=tier===1?7.8:9.8;
+  p('C',0,0,12,r,H-12,'waterSlateDark',r*.92,12);blocks(12,r,H-12,12);
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;
+   p('R',pol(a,r+.6,13),pol(a,r+.6,H-1),1,'gold',.9,6);
+   const aa=a+Math.PI/4;
+   p('R',pol(aa,r+.8,15),pol(aa,r+.8,H-5),1.5,'waterDeep',1.5,8);
+   p('R',pol(aa,r+1.3,16),pol(aa,r+1.3,H-7),.65,'waterJewel',.65,6);
+   if(tier===2){p('buttress',...pol(a,14,9),15,'waterSlate');p('crystal',...pol(a,14,11),1.9,7,'waterJewel',6);}
+  }
+  p('C',0,0,H,r+3,3,'waterSlateLight',r+3,12);p('torus',0,0,H+3,r+1,.7,'gold');
+  for(let j=0;j<4;j++){const a=j*Math.PI/2;p('R',pol(a,r,H+2),pol(a,4.5,H+10),1.2,'gold',.8,6);}
+  q('faceted',0,0,H+10,tier===1?5:6.5,'waterJewel');
+  q('crystal',0,0,H+10,tier===1?4.8:5.8,tier===1?12:17,'waterJewel',6);
+  for(let j=0;j<(tier===1?3:6);j++)q('faceted',...pol(j*2.399963,8+j%2,H+13+j%3*4),.85+j%2*.35,'waterJewel');
+  if(tier===2)q('orbitRing',H+14,9,'waterFlow',.55);
  }
+ for(let j=0;j<6;j++){const a=j*Math.PI/3;p('ellipsoid',...pol(a,16,7),2.8,1.7,.45,'waterFoam');}
  towerModels[modelKey('water',tier,branch)]=w;
 }
