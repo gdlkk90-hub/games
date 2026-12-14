@@ -19,7 +19,7 @@ async function initWebGL(){
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,6000);
   const ambient=new THREE.HemisphereLight(abyssActive()?abyssFloor.light:'#e8f2ff',mapId==='convergence'?'#65546f':abyssActive()?abyssFloor.ground:'#586b45',abyssActive()?1.45:1.65);scene.add(ambient);
   const sun=new THREE.DirectionalLight(abyssActive()?abyssFloor.light:'#ffe3ad',abyssActive()?1.85:2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
-  Object.assign(sun.shadow.camera,{left:-980,right:980,top:980,bottom:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
+  Object.assign(sun.shadow.camera,{left:mapId==='convergence'?-1600:-980,right:mapId==='convergence'?1600:980,top:mapId==='convergence'?1600:980,bottom:mapId==='convergence'?-1600:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
   const fill=new THREE.DirectionalLight(abyssActive()?abyssFloor.glow:'#b2d6ff',.65);fill.position.set(380,280,650);scene.add(fill);
   const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
   const tileWidth=C*S,tileDepth=R*S;

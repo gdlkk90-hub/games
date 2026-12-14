@@ -32,7 +32,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const scenery=new THREE.Group();staticGroup.add(scenery);
   const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
   // Continuous terrain instead of a floating rectangular board.
-  const halfField=tileWidth/2,worldHalf=2600,riverLevel=-3.5;
+  const halfField=tileWidth/2,worldHalf=mapId==='convergence'?3400:2600,riverLevel=-3.5;
   const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
   // One shared landscape function for the river channel, trees, grass and both cave slopes.
   function riverY(x){return -halfField-420+60*Math.sin(x*.0032)+35*Math.sin(x*.0067+.9)}
@@ -165,11 +165,15 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     for(const i of layout.stairs){const [a,b]=center(i),x=a-WX,y=b-WY,h=layout.heights.get(i),[gx,gy]=xy(i),ns=Math.abs(gy-mid)>Math.abs(gx-mid),sign=ns?Math.sign(gy-mid):Math.sign(gx-mid);
       for(let j=0;j<4;j++){const off=(j-1.5)*S/4,z=h-sign*off/(S/8);box(battlefieldScenery,x+(ns?0:off),y+(ns?off:0),z-2,ns?S-1:S/4-.4,ns?S/4-.4:S-1,2,'#9a8ca3')}
     }
-    for(const i of layout.ruins){const [a,b]=center(i),x=a-WX,y=b-WY;
-      box(battlefieldScenery,x,y,0,39,39,5,'#53485e');box(battlefieldScenery,x,y,5,30,30,5,'#84778c');
-      cylinderAt(battlefieldScenery,x,y,10,11,38,'#75697f',9,8);
-      for(let j=0;j<3;j++)box(battlefieldScenery,x,y-10,17+j*8,4,2,4,'#b78cff');
-      rock(battlefieldScenery,x+13,y+11,8,12,10,14,'#6d6077',i);
+    for(const cluster of layout.ruinClusters){
+      const coords=cluster.map(center),x=coords.reduce((s,p)=>s+p[0],0)/16-WX,y=coords.reduce((s,p)=>s+p[1],0)/16-WY;
+      box(battlefieldScenery,x,y,0,4*S-2,4*S-2,5,'#53485e');box(battlefieldScenery,x,y,5,4*S-12,4*S-12,3,'#6b6074');
+      for(const i of cluster){const [a,b]=center(i),xx=a-WX,yy=b-WY,h=18+(i*17%63);
+        box(battlefieldScenery,xx,yy,8,35,35,5,'#84778c');cylinderAt(battlefieldScenery,xx,yy,13,13,h,'#75697f',10,8);
+        if(i%3===0)cylinderAt(battlefieldScenery,xx,yy,13+h,16,5,'#9d90a4',14,8);
+        for(let j=0;j<2;j++)box(battlefieldScenery,xx,yy-12,19+j*7,4,2,4,'#b78cff');
+        rock(battlefieldScenery,xx+13,yy+11,12,12,10,14,'#6d6077',i);
+      }
     }
   }
   // Shattered Crossing: reusable stone bridge setpiece, exactly three tiles wide across the river.
@@ -256,11 +260,11 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }
 if(mapId==='convergence'){
   // Fallen arcane city surrounds the arena; all scenery stays outside playable ground.
-  const safe=(x,y,p=0)=>{const dx=Math.abs(x/S),dy=Math.abs(y/S),hi=Math.max(dx,dy),lo=Math.min(dx,dy);return hi>21+p/S||(hi>16+p/S&&lo>7+p/S)};
+  const safe=(x,y,p=0)=>{const dx=Math.abs(x/S),dy=Math.abs(y/S),hi=Math.max(dx,dy),lo=Math.min(dx,dy);return hi>31+p/S||(hi>24+p/S&&lo>11+p/S)};
   const stone=['#514958','#696170','#817585','#403947'];
   const glow=new THREE.MeshStandardMaterial({color:'#b48aff',emissive:'#8050d9',emissiveIntensity:1.1,roughness:.55});
   for(let j=0;j<420;j++){
-    const x=(rand()-.5)*4400,y=(rand()-.5)*4400;
+    const x=(rand()-.5)*6000,y=(rand()-.5)*6000;
     if(!safe(x,y,110))continue;
     const h=landHeight(x,y),k=j%7;
     if(k===0){const g=new THREE.Group();g.position.set(x,h,y);g.rotation.y=Math.floor(rand()*4)*Math.PI/2;scenery.add(g);
@@ -274,7 +278,7 @@ if(mapId==='convergence'){
     else{for(let a=0;a<3;a++)rock(scenery,x+(rand()-.5)*45,y+(rand()-.5)*45,h+4,8+rand()*15,5+rand()*9,8+rand()*15,stone[(j+a)%4],rand()*6)}
   }
   // Fractured paving near the stepped perimeter instead of grassy banks.
-  for(let y=-29;y<=29;y++)for(let x=-29;x<=29;x++){const px=x*S,py=y*S;if(!safe(px,py,24)||Math.max(Math.abs(x),Math.abs(y))>25||rand()<.32)continue;box(scenery,px,py,landHeight(px,py),S-3,S-3,1.4,stone[Math.floor(rand()*stone.length)])}
+  for(let y=-37;y<=37;y++)for(let x=-37;x<=37;x++){const px=x*S,py=y*S;if(!safe(px,py,24)||Math.max(Math.abs(x),Math.abs(y))>35||rand()<.32)continue;box(scenery,px,py,landHeight(px,py),S-3,S-3,1.4,stone[Math.floor(rand()*stone.length)])}
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 if(mapId!=='crossing')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
