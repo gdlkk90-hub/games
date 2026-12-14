@@ -1,45 +1,121 @@
-function buildCave(kit,g,lane,k){const {THREE,rock,box,torchAt,meshPart,coneGeo,mat}=kit;
-const n=20,stone=['#686c62','#8b8c7e','#777a70','#525c53','#a09d8a'];
-    const moss=['#526f43','#657e4c','#71864f'];
-    function shell(rings,colors){
-      const verts=[],indices=[],cols=[];
-      for(let r=0;r<rings.length;r++)for(let j=0;j<=n;j++){
-        let a=Math.PI*j/n,p=rings[r](a,j);verts.push(p[0],p[2],p[1]);
-        let c=new THREE.Color(colors(r,a,j));cols.push(c.r,c.g,c.b);
-        if(r<rings.length-1&&j<n){let q=r*(n+1)+j;indices.push(q,q+n+1,q+1,q+1,q+n+1,q+n+2)}
+// Procedural, low-poly cave entrances. Structure stays separate from elemental VFX.
+// Local X = left/right; Y = depth (negative faces battlefield); Z = height.
+function buildCave(kit,g,lane,k,options={}){
+  const {THREE,rock,box,torchAt,meshPart,coneGeo,mat}=kit;
+  const theme=lane.active===false?'dormant':(options.theme||'forest');
+  const fire=theme==='fire',ice=theme==='ice',active=lane.active!==false;
+  const stone=fire?['#514952','#5d5358','#746368','#46434a','#8b797b']:
+    ice?['#737e91','#8490a0','#a2acbb','#626c7f','#b3bcc9']:
+    ['#696e6e','#7b8080','#91958f','#545c5b','#a3a69d'];
+  const moss=ice?'#dceaf1':'#648b49';
+  const crystalColor=fire?'#ff9838':ice?'#80eaff':'#a9a7a0';
+
+  // Build the rocky hill as distinct chunky boulders, rather than a smooth dome.
+  // The center aisle remains clear: spawned enemies can still emerge visibly.
+  const mass=[
+    [-59,47,29,30,27,31],[-82,65,52,23,28,25],
+    [59,47,29,30,27,31],[82,65,52,23,28,25],
+    [-53,85,60,35,31,35],[53,85,60,35,31,35],
+    [-25,94,84,35,30,36],[25,94,84,35,30,36],
+    [0,112,95,40,28,36],[-4,65,101,39,27,36],
+    [-85,111,70,28,25,31],[83,112,69,29,24,29],
+    [0,150,92,52,28,43],[-51,143,90,38,28,36],
+    [49,143,92,37,30,36]
+  ];
+  for(let i=0;i<mass.length;i++){
+    const [x,y,z,w,h,d]=mass[i];
+    const b=rock(g,x,y,z,w,h,d,stone[i%stone.length],i*.22);
+    b.rotation.z=(i%3-1)*.08;
+  }
+  // Faceted natural arch; heavy keystone and side supports frame a deep black opening.
+  const arch=new THREE.Shape();
+  arch.moveTo(-23,0);arch.lineTo(23,0);arch.lineTo(23,25);
+  arch.quadraticCurveTo(23,48,0,54);
+  arch.quadraticCurveTo(-23,48,-23,25);arch.closePath();
+  const mouth=new THREE.Mesh(new THREE.ShapeGeometry(arch,9),
+    new THREE.MeshBasicMaterial({color:ice?'#071a2b':fire?'#24100b':'#101714',side:THREE.DoubleSide}));
+  mouth.position.set(0,0,15);g.add(mouth);
+  // Dark tunnel floor ends inside the hill; no flat glowing plane is baked into the model.
+  box(g,0,-14,.1,47,47,1.5,ice?'#7b8998':'#77746c');
+  for(const side of [-1,1]){
+    const jambs=[[34,5,16,13,17,17],[32,9,39,14,17,17],[28,17,55,14,13,17]];
+    for(let j=0;j<jambs.length;j++){
+      let [x,y,z,w,h,d]=jambs[j];
+      rock(g,side*x,y,z,w,h,d,stone[(j+(side>0?2:0))%stone.length],j*.3);
+    }
+    // Stable support rocks and decorative debris outside the opening.
+    for(let j=0;j<5;j++){
+      const x=side*(44+j*10),y=-22+(j%3)*20,z=5+(j%2)*5;
+      rock(g,x,y,z,8+(j%2)*3,7+(j%2)*3,9,stone[(j+3)%stone.length],j*.31);
+    }
+  }
+  for(const [x,y,z,w,h,d,c] of [
+    [-18,13,65,16,12,19,stone[2]],[0,12,70,20,15,21,stone[3]],
+    [19,13,65,16,12,18,stone[1]]]){
+    rock(g,x,y,z,w,h,d,c,x*.013);
+  }
+  // Small stone approach threshold.
+  for(let j=0;j<3;j++)box(g,0,-29+j*8,.25,41-j*2,7,1.8,stone[(j+2)%5]);
+
+  // Surface decoration uses solid geometry only; emissive details and particles are
+  // separate meshes, so the rock model can be independently recolored/upgraded.
+  if(ice){
+    for(const [x,y,z,w] of [[-51,25,68,24],[49,29,67,25],[-13,63,123,32],[65,100,94,24]]){
+      rock(g,x,y,z, w,5,14,'#e2eff5');
+    }
+    for(const [x,y,z,h] of [[-24,0,49,16],[-8,-2,56,20],[12,-2,55,18],[25,2,46,13]]){
+      const icicle=meshPart(g,coneGeo,x,y,z-h/2,3.4,h,3.4,
+        mat('#c5f1ff',.04,.37));icicle.rotation.z=Math.PI;
+    }
+  }else if(!fire){
+    for(const [x,y,z,w] of [[-54,45,52,22],[48,72,64,21],[-16,93,107,24],[40,132,105,27]]){
+      rock(g,x,y,z,w,5.5,17,moss);
+    }
+  }else{
+    // Thin orange cracks are surface decoration, not baked textures.
+    const fissures=[[-58,17,54,19],[-69,64,80,21],[63,61,68,22],[21,95,112,16]];
+    for(const [x,y,z,h] of fissures){
+      const f=box(g,x,y,z,2.4,2.2,h,'#a95228');
+      f.rotation.z=x<0?-.45:.32;
+    }
+  }
+
+  function shard(x,y,z,w,h,colour){
+    const geo=new THREE.OctahedronGeometry(1,0);
+    const material=new THREE.MeshStandardMaterial({
+      color:colour,roughness:.28,metalness:.1,
+      emissive:active?colour:'#000000',emissiveIntensity:active?.55:0
+    });
+    const mesh=meshPart(g,geo,x,y,z,w,h,w,material);
+    mesh.rotation.z=(x+y)*.007;return mesh;
+  }
+  if(fire||ice){
+    for(const side of [-1,1]){
+      for(let j=0;j<3;j++){
+        const h=(j===1?21:13),x=side*(43+j*12),y=-14+j*10;
+        shard(x,y,8+h*.55,5+j%2*2,h,crystalColor);
       }
-      let geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();
-      let m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,side:THREE.DoubleSide,flatShading:true}));m.castShadow=true;m.receiveShadow=true;g.add(m);
     }
-    const ring=(rx,h,y,rough=0)=>(a,j)=>[(rx+rough*Math.sin(j*2.4))*Math.cos(a),y+rough*.4*Math.cos(j*1.7),(h+rough*Math.cos(j*1.2))*Math.sin(a)];
-    // Broad, irregular rock mass extending into the continuous hill, not a smooth green dome.
-    const entry=ring(25,42,-19);
-    shell([entry,ring(33,48,-17,2),ring(59,76,3,7),ring(76,87,32,9),ring(88,66,69,6),ring(90,48,110,5),ring(85,23,156,4)],(r,a,j)=>r<4?stone[(r+Math.floor(j/3))%stone.length]:moss[(r+Math.floor(j/5))%3]);
-    shell([entry,ring(24,39,-4),ring(23,37,20),ring(21,34,51)],(r)=>['#343b32','#222b23','#131b16','#0e1310'][r]);
-    // A dark recessed arch silhouette remains legible at gameplay zoom.
-    const silhouette=new THREE.Shape();silhouette.moveTo(-21,0);silhouette.lineTo(21,0);silhouette.absellipse(0,0,21,34,0,Math.PI,false,0);silhouette.lineTo(-21,0);
-    const dark=new THREE.Mesh(new THREE.ShapeGeometry(silhouette,24),new THREE.MeshBasicMaterial({color:'#101612',side:THREE.DoubleSide}));
-    dark.position.set(0,.3,50);g.add(dark);
-    box(g,0,16,-.2,49,72,.45,'#515247');
-    // Layered broken escarpments flank the opening. No rocks intrude into the central passage.
-    for(let side of [-1,1]){
-      const blocks=[[43,-7,15,15,18,17],[49,8,36,17,23,20],[57,18,60,19,22,21],[72,38,40,19,22,23],[78,61,18,18,15,23],[37,-13,27,10,17,11],[47,40,72,15,12,18],[66,82,46,17,15,22]];
-      blocks.forEach(([x,y,z,w,h,d],q)=>{let m=rock(g,side*x,y,z,w,h,d,stone[(q+(side>0?1:0))%stone.length],q*.73+side);m.rotation.z=side*(q%3-1)*.14});
-      // Angular strata and small moss patches blend the cliff into its wooded slopes.
-      for(let q=0;q<4;q++){let x=side*(50+q*9),y=14+q*19;rock(g,x,y,24+q*4,13+q,3.2,13,stone[(q+1)%stone.length],q*.37)}
-      for(let q=0;q<4;q++)rock(g,side*(31+q*7),-22+q*4,3+q%2,4.5+q%3,3.5+q%2,5,stone[q%stone.length],q*.91);
-      torchAt(g,side*29,-25,9);
+  }else{
+    for(const side of [-1,1])torchAt(g,side*37,-21,4);
+  }
+  if(k){
+    // Preserve the framed mining-entrance variant on existing multi-side maps.
+    for(const side of [-1,1])box(g,side*27,-12,0,6,7,55,'#77593e');
+    box(g,0,-12,54,61,8,8,'#8f6d4b');
+  }
+
+  if((fire||ice)&&active&&options.effects){
+    // Minimal independently animated VFX, excluded from static scenery batching.
+    const particles=[];
+    for(let j=0;j<8;j++){
+      const p=shard(0,0,0,1.8,3.2,crystalColor);
+      p.userData.portalDynamic=true;p.castShadow=false;p.receiveShadow=false;
+      particles.push(p);
     }
-    // Larger capstones above the entrance, kept entirely over the roofline.
-    for(let q=0;q<5;q++){let x=(q-2)*15;rock(g,x,8+q%2*9,59+Math.cos(q)*5,12+q%2*3,13,17,stone[(q+2)%stone.length],q*.77)}
-    for(let q=0;q<4;q++){let x=(q-1.5)*20;rock(g,x,40+q%2*12,79+q%2*5,18,11,20,moss[q%3],q*.7)}
-    if(k){
-      // Heavy timber mine portal, visibly different from the natural North cave.
-      for(let y of [-23,2,24]){let h=y===-23?34:30;for(let side of [-1,1]){box(g,side*21,y,0,6,6,h,'#79583b');box(g,side*21,y,h-6,7,7,2.5,'#424e47');box(g,side*21,y,5,7,7,2,'#424e47')}box(g,0,y,h,48,7,5.5,'#98734a')}
-      for(let x of [-8,8])box(g,x,1,.35,1.4,56,.55,'#606b68');for(let q=0;q<12;q++)box(g,0,-26+q*5,.1,22,1.8,.6,'#695038');
-    }else{
-      // Natural stone portal: uneven edges, no perfectly circular row of little stones.
-      for(let side of [-1,1])for(let q=0;q<3;q++){let m=meshPart(g,coneGeo,side*(36+q*6),-15+q*7,9+q*3,4.3,16+q*4,4.3,mat(q%2?'#a7c7c8':'#70a8b5',.15,.32,true));m.rotation.z=side*(.2+q*.08)}
-    }
-  
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(33,12),
+      new THREE.MeshBasicMaterial({color:crystalColor,transparent:true,opacity:.23,depthWrite:false,side:THREE.DoubleSide}));
+    glow.position.set(0,6,12);glow.userData.portalDynamic=true;g.add(glow);
+    options.effects.push({particles,glow,ice,phase:options.effects.length*.8});
+  }
 }
