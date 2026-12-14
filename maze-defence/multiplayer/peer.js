@@ -70,7 +70,7 @@ function mpAccept(v){
  return obj;
  })}
  enemies=decode(v.enemies,false);fallen=decode(v.fallen,true);for(const id of mp.enemyObjects.keys())if(!current.has(id))mp.enemyObjects.delete(id);
- fxTime=v.time;mp.serverTime=v.time;shots=v.shots||[];floatingNotices=v.notices||[];siegeRubble=v.rubble||[];siegeStrikes=v.strikes||[];
+ fxTime=v.time;mp.serverTime=v.time;shots=v.shots||[];floatingNotices=v.notices||[]; if(!damageNumbersEnabled)floatingNotices=floatingNotices.filter(n=>n.kind!=='damage');siegeRubble=v.rubble||[];siegeStrikes=v.strikes||[];
  const first=mp.seen<0;mp.seen=v.seq;mp.lastReceive=performance.now();mp.phase='online';
  if(previous&&!$('inspect').hidden){const t=grid[selected];if(!t)clearFieldSelection();else if(t.type!==oldType||t.tier!==oldTier||t.branch!==oldBranch)inspect(selected)}
  if(first||phaseChanged)preview();hud();
