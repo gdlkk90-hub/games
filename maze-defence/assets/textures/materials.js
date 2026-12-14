@@ -31,7 +31,7 @@ function createCraftedMaterials(THREE){
   craftMat('leafMid','#82ac3f','wood',0,.84);
   arcMat('waterFoam','#c2f3ff','#68cde9',.75,.3);
   for(const k of ['leafDark','leafGreen','leafLight','leafMid'])craftedMaterials[k].side=THREE.DoubleSide;
-  arcMat('natureCore','#bde768','#70b52d',.85);arcMat('waterDeep','#256a9a','#175787',.3,.28);arcMat('waterFlow','#4cb8e5','#238fc4',.6,.22);arcMat('waterCore','#a8efff','#41bded',1.25,.2);
+  arcMat('natureCore','#d8ff76','#9cfa34',1.65);arcMat('waterDeep','#256a9a','#175787',.3,.28);arcMat('waterFlow','#4cb8e5','#238fc4',.6,.22);arcMat('waterCore','#a8efff','#41bded',1.25,.2);
   arcMat('electricCore','#e9dcff','#b398ff',1.5,.22);
 
 craftMat('roofRed','#944c3f','roof',.03,.86);craftMat('roofBlue','#3f6577','roof',.05,.83);craftMat('roofGreen','#416459','roof',.04,.87);craftMat('roofEdge','#60443a','wood',0,.86);craftMat('plaster','#d5c5a6','stone',0,.95);craftMat('linen','#e7d8b5','cloth',0,1);craftMat('clothRed','#a04438','cloth',0,1);craftMat('clothGreen','#47794e','cloth',0,1);craftMat('clothPurple','#67517b','cloth',0,1);craftMat('clothBlue','#4b7191','cloth',0,1);craftMat('clothBlack','#303740','cloth',0,1);craftMat('glassBlue','#4c798c','metal',.12,.3);craftMat('glassGold','#c6a55e','metal',.16,.35);

@@ -39,7 +39,7 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
 
   // Ironworks: original modular assets, UV-mapped materials and batched meshes.
   const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','shackle','blade','burning','market',...Object.keys(supportBuildings)]);
-  const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','blade','burning','shrine','clock','sacred']);
+  const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','blade','burning','shrine','clock','sacred','nature','water']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
@@ -50,8 +50,8 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
-   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='nature'?100:t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53,aspect=w/h;
-   const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);if(t.type==='nature')center.y=30;pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
+   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='nature'?(t.tier===1?67:t.tier===2?86:100):t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53,aspect=w/h;
+   const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);if(t.type==='nature')center.y=t.tier===1?15:t.tier===2?27:36;pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    // Render to the existing canvas synchronously, then copy the preview before the next frame.
    let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
    let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);return out;
