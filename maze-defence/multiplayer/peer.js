@@ -98,7 +98,7 @@ async function mpInit(){
  $('mpJoinCode').addEventListener('keydown',e=>{if(e.key==='Enter')mpLaunch('join')});
  $('battleOnlinePanel').hidden=!mpSession();if(!mpSession())return;
  vsInitUI();if(coopActive())coopInit();$('mpSetup').hidden=true;$('mpRoomPanel').hidden=false;$('mpLeave').onclick=()=>{const u=new URL(location.pathname,location.href);u.searchParams.set('realm','aeternum');location.assign(u.href)};
- if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||mpRoom.randomTrials!==gameOptions.randomTrials||['frontier','crossroads','triad'].includes(mapId)&&mpRoom.baseDirection!==mapLayouts[mapId].baseDirection||!(versus?gameMode==='campaign':['campaign','endless'].includes(gameMode))){mpFail('Invalid room settings');return}
+ if(!mpRoom||mpRoom.map!==mapId||mpRoom.difficulty!==difficulty||(!coopTrialActive()&&(mpRoom.enemyPercent!==gameOptions.enemyPercent||mpRoom.resourcePercent!==gameOptions.resourcePercent||mpRoom.randomTrials!==gameOptions.randomTrials))||['frontier','crossroads','triad'].includes(mapId)&&mpRoom.baseDirection!==mapLayouts[mapId].baseDirection||!(versus?gameMode==='campaign':['campaign','endless'].includes(gameMode))){mpFail('Invalid room settings');return}
  $('mpCode').textContent=mpRoom.code;
  $('mpInvite').hidden=mpGuest();$('mpInvite').onclick=async()=>{try{await navigator.clipboard.writeText(mpUrl('join',mpRoom));say('Invitation link copied.')}catch(_){$('mpLink').hidden=false;$('mpLink').value=mpUrl('join',mpRoom);$('mpLink').select()}};
  mp.phase='connecting';mpStatus(mpGuest()?'Connecting to host…':'Opening room…');hud();
