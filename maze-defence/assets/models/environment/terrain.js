@@ -25,7 +25,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   function terrain(){if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
     color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');tiles.setColorAt(i,color);
-    if(paths.has(i)||mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
+    if(paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
   }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
 
   // Original scenery, entirely outside the construction grid except for the four reserved endpoints.
@@ -133,6 +133,53 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const approach=new THREE.Group();approach.position.set(x-WX,0,y-WY);approach.rotation.y=orientation;parent.add(approach);for(let j=0;j<(keep?10:8);j++){let d=4+j*5;for(let b of [-1,0,1])box(approach,b*8,d,.05,7.6,4.6,.65,(j+b+9)%3===0?'#b7ad92':'#9c947d')}
   }
   const battlefieldScenery=new THREE.Group();staticGroup.add(battlefieldScenery);
+  // Shattered Crossing: reusable stone bridge setpiece, exactly three tiles wide across the river.
+  if(mapId==='crossing'&&layout.bridges){
+    const rows=[...new Set([...layout.bridges].map(i=>Math.floor(i/C)))],mx=Math.floor(C/2);
+    const river=new THREE.Group();staticGroup.add(river);
+    const waterCanvas=document.createElement('canvas');waterCanvas.width=256;waterCanvas.height=512;
+    const wc=waterCanvas.getContext('2d'),gradient=wc.createLinearGradient(0,0,256,0);
+    gradient.addColorStop(0,'#416f82');gradient.addColorStop(.18,'#27566f');gradient.addColorStop(.5,'#173e59');gradient.addColorStop(.82,'#27566f');gradient.addColorStop(1,'#416f82');wc.fillStyle=gradient;wc.fillRect(0,0,256,512);
+    for(let j=0;j<400;j++){const x=rand()*256,y=rand()*512;wc.strokeStyle=j%3?'rgba(143,206,226,.12)':'rgba(202,231,231,.26)';wc.lineWidth=.6+rand();wc.beginPath();wc.moveTo(x,y);wc.quadraticCurveTo(x+3,y+5,x+rand()*6,y+12+rand()*28);wc.stroke()}
+    const waterTex=new THREE.CanvasTexture(waterCanvas);waterTex.colorSpace=THREE.SRGBColorSpace;waterTex.wrapT=THREE.RepeatWrapping;waterTex.repeat.set(1,5);
+    const surface=new THREE.Mesh(new THREE.PlaneGeometry(S*3,R*S),new THREE.MeshStandardMaterial({map:waterTex,roughness:.35,metalness:.12}));surface.rotation.x=-Math.PI/2;surface.position.set((mx+.5)*S-WX,.23,0);surface.receiveShadow=true;river.add(surface);
+    const stone=['#85877f','#96958b','#a5a195','#b0aa9b'],cap='#c3bbae',mortar='#666b67';
+    const bridgeWidth=S-2,span=S*3,half=span/2;
+    for(const row of rows){
+      const [cx,cy]=center(row*C+mx),g=new THREE.Group();g.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(g);
+      // Low, walkable deck; arched masonry is decorative below the raised parapet.
+      box(g,0,0,.3,span,bridgeWidth,2.5,mortar);
+      for(let j=0;j<12;j++)for(let k=0;k<4;k++){let x=-half+(j+.5)*span/12,y=-bridgeWidth/2+(k+.5)*bridgeWidth/4;box(g,x,y,2.8,span/12-.6,bridgeWidth/4-.6,.9,stone[(j+2*k)%4])}
+      for(const side of [-1,1]){
+        const y=side*(bridgeWidth/2-3.4);
+        // Segmented stone balustrades and raised voussoir pattern.
+        for(let j=0;j<12;j++){const x=-half+(j+.5)*span/12,arch=2.4*Math.sin(Math.PI*(j+.5)/12);
+          box(g,x,y,3,span/12-.5,5.2,9+arch,stone[j%4]);
+          box(g,x,y,12+arch,span/12-.35,6.5,2.4,cap);
+          box(g,x,y,5,span/12-.7,5.7,2,mortar);
+        }
+        for(const x of [-half+5,-half/2,0,half/2,half-5]){
+          box(g,x,y,3,7.5,8,14,stone[2]);box(g,x,y,17,9,9,2.5,cap);
+        }
+        // Four warm corner lamps per bridge, with metal frames and pitched caps.
+        for(const x of [-half+5,half-5]){
+          box(g,x,y,3,9,9,19,stone[1]);box(g,x,y,22,11,11,2.8,cap);
+          box(g,x,y,25,7.6,7.6,1.7,'#443b2d');
+          const glow=new THREE.Mesh(new THREE.BoxGeometry(5.6,7.8,5.6),new THREE.MeshStandardMaterial({color:'#ffe4a0',emissive:'#ffb844',emissiveIntensity:1.8,roughness:.6}));glow.position.set(x,30.4,y);g.add(glow);
+          for(const dx of [-2.9,2.9])for(const dy of [-2.9,2.9])box(g,x+dx,y+dy,26.5,.9,.9,8,'#4d4131');
+          box(g,x,y,34.5,8,8,1.5,'#514332');let roof=new THREE.Mesh(new THREE.ConeGeometry(5.5,4.2,4),mat('#60503a'));roof.position.set(x,38,y);roof.rotation.y=Math.PI/4;g.add(roof);
+          box(g,x,y,39.5,1.4,1.4,2,'#c49a56');
+        }
+      }
+    }
+    // Low stone river edging, entirely within the reserved strip.
+    for(let row=0;row<R;row++){if(rows.includes(row))continue;const [cx,cy]=center(row*C+mx);for(const side of [-1,1]){
+      const x=cx-WX+side*(half-2.8),y=cy-WY;
+      for(let j=0;j<4;j++)box(battlefieldScenery,x,y-S/2+(j+.5)*S/4,.25,5.2,S/4-.7,1.7,stone[(row+j)%4]);
+      if(row%3===0)rock(battlefieldScenery,x-side*5,y,1.5,6,4,8,'#929389',row*.7);
+    }}
+  }
+
   if(layout.edgeKeep){
    layout.caves.forEach(l=>gate3D(l,false,0,battlefieldScenery,l.rotation));
    gate3D({...lanes[0],exit:layout.keepTile,color:'#ecd9ab'},true,0,battlefieldScenery,layout.keepRotation);
