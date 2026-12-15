@@ -27,23 +27,25 @@ let variantFX=null;
 function variantOptions(k,keep){const v=$('variant');v.replaceChildren(new Option('Original base',''));for(const [name,theme] of variants[k.replace(/-base$/,'')]||[])if(k.endsWith('-base'))v.add(new Option(name,theme));if(keep&&Array.from(v.options).some(o=>o.value===keep))v.value=keep;v.disabled=v.options.length===1;}
 function decorateVariant(m,theme){
  variantFX=null;if(!themes[theme])return;
- const [color,accent,style]=themes[theme], meshes=[],bones=[];m.updateMatrixWorld(true);
- m.traverse(o=>{if(o.isBone)bones.push(o);if(o.isMesh)meshes.push(o)});
- for(const o of meshes){const tint=mat=>{const n=mat.clone();if(n.color)n.color.lerp(new THREE.Color(color),.72);if(n.emissive){n.emissive.set(accent);n.emissiveIntensity=['embers','rune','spark'].includes(style)?.24:.035}if(style==='armor'){n.metalness=.78;n.roughness=.38}return n};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material)}
- const bounds=new THREE.Box3().setFromObject(m),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const unit=Math.max(size.x,size.y,size.z)/2;
- const mat=new THREE.MeshStandardMaterial({color:accent,roughness:style==='armor'?.35:.75,metalness:style==='armor'?.8:.05,emissive:accent,emissiveIntensity:['crystal','rune','embers','spark'].includes(style)?.5:.03});
- if(['crystal','spike','growth','armor','moss','rune'].includes(style)){
- const targets=bones.filter(b=>b.children.some(c=>c.isBone)).map(b=>({b,p:b.getWorldPosition(new THREE.Vector3())})).filter(({p})=>p.y>bounds.min.y+size.y*.35&&Math.abs(p.x-center.x)<size.x*.38).sort((a,b)=>b.p.y-a.p.y);
- const count=Math.min(targets.length,style==='armor'?4:7);
- for(let i=0;i<count;i++){const {b,p}=targets[Math.floor(i*targets.length/count)];const g=style==='crystal'||style==='spike'?new THREE.ConeGeometry(.055*unit,.19*unit,5):style==='armor'?new THREE.BoxGeometry(.16*unit,.12*unit,.09*unit):style==='rune'?new THREE.OctahedronGeometry(.055*unit):new THREE.IcosahedronGeometry(.075*unit,0);const part=new THREE.Mesh(g,mat);const s=i%2?1:-1;const world=p.clone().add(new THREE.Vector3(s*.065*unit,.035*unit,.065*unit));b.worldToLocal(world);part.position.copy(world);const ws=b.getWorldScale(new THREE.Vector3());part.scale.set(1/Math.max(ws.x,.001),1/Math.max(ws.y,.001),1/Math.max(ws.z,.001));b.add(part)}
- }else mat.dispose();
- if(['embers','spark','dust','growth','crystal','rune'].includes(style)){
- const n=24,arr=new Float32Array(n*3),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(arr,3));const points=new THREE.Points(geo,new THREE.PointsMaterial({color:accent,size:.035,transparent:true,opacity:.78,depthWrite:false,blending:style==='dust'?THREE.NormalBlending:THREE.AdditiveBlending}));points.frustumCulled=false;root.add(points);variantFX={points,style,size,center};
+ const [color,accent,style]=themes[theme],family=kind.replace(/-base$/,''),meshes=[];
+ m.updateMatrixWorld(true);m.traverse(o=>{if(o.isMesh)meshes.push(o)});
+ const palette=new THREE.Color(color), glow=new THREE.Color(accent);
+ for(const o of meshes){
+ const tint=mat=>{const n=mat.clone();if(n.color)n.color.copy(palette);if(n.emissive){n.emissive.copy(glow);n.emissiveIntensity=['embers','rune','spark'].includes(style)? .12:.015}
+ if('roughness' in n)n.roughness=style==='armor'?.42:style==='crystal'?.48:.88;
+ if('metalness' in n)n.metalness=style==='armor'?.65:style==='obsidian'?.2:.05;
+ // Preserve texture detail, but tint the actual textured surface rather than adding loose geometry.
+ return n};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);
+ }
+ const bounds=new THREE.Box3().setFromObject(m),size=bounds.getSize(new THREE.Vector3());
+ // Family-specific effect envelopes: no arbitrary bone-mounted ornaments.
+ const profile={skeleton:[.18,.13,12],knight:[.19,.14,10],orc:[.24,.16,12],golem:[.31,.24,18],elemental:[.36,.8,32],treant:[.27,.55,20],hound:[.28,.18,12],beetle:[.3,.12,10],scorpion:[.32,.14,12],bat:[.22,.65,10],harpy:[.23,.65,14],gargoyle:[.27,.45,12]}[family]||[.2,.2,10];
+ if(['embers','spark','dust','growth','crystal','rune'].includes(style)||theme==='drowned'){
+ const [radius,height,n]=profile,arr=new Float32Array(n*3),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(arr,3));
+ const points=new THREE.Points(geo,new THREE.PointsMaterial({color:accent,size:family==='elemental'?.026:.015,transparent:true,opacity:.48,depthWrite:false,blending:style==='dust'||style==='growth'?THREE.NormalBlending:THREE.AdditiveBlending}));points.frustumCulled=false;root.add(points);variantFX={points,style,size,radius,height};
  }
 }
-function animateVariant(t){if(!variantFX)return;const {points,style,size}=variantFX,a=points.geometry.attributes.position;for(let i=0;i<a.count;i++){const p=(t*.0005+i*.618)%1,angle=i*2.399+t*.0004;const r=(.25+.2*Math.sin(i*3.1))*Math.max(size.x,size.z);a.setXYZ(i,Math.cos(angle)*r,style==='dust'?p*.35:p*size.y,Math.sin(angle)*r)}a.needsUpdate=true}
-
+function animateVariant(t){if(!variantFX)return;const {points,style,size,radius,height}=variantFX,a=points.geometry.attributes.position;for(let i=0;i<a.count;i++){const p=(t*.00035+i*.618)%1,angle=i*2.399+t*.00025;const r=(.65+.35*Math.sin(i*3.1))*radius;const h=style==='dust'||style==='crystal'?Math.min(height,.18):height;a.setXYZ(i,Math.cos(angle)*r*size.x,p*h*size.y,Math.sin(angle)*r*size.z)}a.needsUpdate=true}
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true});}catch(e){$('status').textContent='WebGL unavailable';throw e}
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;
 const scene=new THREE.Scene();scene.background=new THREE.Color('#17271f');scene.add(new THREE.HemisphereLight(0xffffff,0x53604d,2.4));for(const [c,i,x,y,z] of [[0xffebc9,3,4,7,5],[0xb9d5ff,1.7,-4,3,-4]]){const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}
