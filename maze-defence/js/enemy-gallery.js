@@ -1,5 +1,5 @@
 // The preview scene is lazily created and never advances campaign state.
-const bestiary={kind:'skeleton-base',mode:'idle',yaw:Math.PI/3,zoom:1,elapsed:0,last:0,drag:null,error:false};
+const bestiary={kind:'skeleton-base',mode:'move',yaw:Math.PI/3,zoom:1,elapsed:0,last:0,drag:null,error:false};
 const enemyTypes={infantry:'Undead · Warrior',runner:'Undead · Beast',swarm:'Creature · Swarm',armored:'Human · Heavy armor',fire:'Elemental · Fire',frost:'Golem · Frost',venom:'Creature · Poison',storm:'Elemental · Storm',troll:'Creature · Regeneration',boss:'Human · Boss'};
 function bestiaryStats(){
  const k=bestiary.kind,d=species[k],w=Number($('enemyWave').value)||1;
@@ -16,8 +16,18 @@ function bestiaryMode(mode){bestiary.mode=mode;bestiary.elapsed=0;for(const b of
 function bestiaryResetView(){bestiary.yaw=Math.PI/3;bestiary.zoom=1}
 function bestiaryZoom(f){bestiary.zoom=Math.max(.7,Math.min(2.4,bestiary.zoom*f))}
 function initEnemyGallery(){
- for(const [k,d] of Object.entries(species).filter(([k,d])=>foundryEnemyStats[k]||d.boss||d.siegeOnly)){const b=document.createElement('button');b.type='button';b.className='enemy-roster-item';b.dataset.kind=k;b.style.setProperty('--enemy-color',d.color);b.innerHTML=`<i></i><span>${d.name}</span>`;b.onclick=()=>{bestiary.kind=k;bestiary.elapsed=0;bestiaryStats()};$('enemyRoster').appendChild(b)}
- $('enemyGalleryOpen').onclick=()=>{bestiary.elapsed=0;bestiary.error=false;bestiaryStats();bestiaryMode('idle');$('enemyGallery').showModal()};
+ const roster=$('enemyRoster');roster.replaceChildren();roster.style.cssText='display:grid;grid-template-columns:1fr;gap:8px;overflow:visible;max-height:none;width:100%';
+ const families=['skeleton','knight','orc','golem','elemental','treant','hound','scorpion','beetle','bat','harpy','gargoyle'];
+ const family=document.createElement('select'),variant=document.createElement('select');
+ for(const select of [family,variant]){select.style.cssText='width:100%;padding:12px;background:#192c24;color:#eee;border:1px solid #92764c;border-radius:8px;font:inherit';roster.appendChild(select)}
+ family.setAttribute('aria-label','Monster family');variant.setAttribute('aria-label','Monster variant');
+ for(const f of [...families,'bosses','siege'])family.add(new Option(f==='bosses'?'Bosses':f==='siege'?'Siege units':f[0].toUpperCase()+f.slice(1),f));
+ function choose(){bestiary.kind=variant.value;bestiary.elapsed=0;bestiary.error=false;bestiaryStats()}
+ function populate(){variant.replaceChildren();const entries=family.value==='bosses'?Object.entries(foundryEnemyStats).filter(([k,d])=>d.boss):family.value==='siege'?Object.entries(species).filter(([k,d])=>d.siegeOnly):Object.entries(foundryEnemyStats).filter(([k,d])=>d.family===family.value&&!d.boss);for(const [k,d] of entries)variant.add(new Option(d.variant==='base'?d.name+' (Base)':d.name,k));if(variant.options.length)choose()}
+ family.onchange=populate;variant.onchange=choose;populate();
+ $('enemyAnimModes').hidden=true;$('enemyAnimModes').style.display='none';
+
+ $('enemyGalleryOpen').onclick=()=>{bestiary.elapsed=0;bestiary.error=false;bestiaryStats();bestiaryMode('move');$('enemyGallery').showModal()};
  $('enemyGalleryClose').onclick=()=>$('enemyGallery').close();
  $('enemyWave').oninput=bestiaryStats;
  for(const b of $('enemyAnimModes').querySelectorAll('[data-enemy-animation]'))b.onclick=()=>bestiaryMode(b.dataset.enemyAnimation);
@@ -30,7 +40,7 @@ function initEnemyGallery(){
  for(const type of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(type,stop);
  c.addEventListener('wheel',e=>{e.preventDefault();bestiaryZoom(Math.exp(-e.deltaY*.001))},{passive:false});
  $('enemyGallery').addEventListener('close',()=>{bestiary.drag=null});
- bestiaryStats();bestiaryMode('idle');
+ bestiaryStats();bestiaryMode('move');
 }
 function renderEnemyGallery(dt){
  const status=$('enemyPreviewStatus');if(bestiary.error)return;
