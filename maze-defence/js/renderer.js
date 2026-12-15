@@ -114,7 +114,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      gltfLoaderPromise ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
      const loader=await gltfLoaderPromise;
      const gltf=await loader.loadAsync('assets/models/tower/'+key+'.glb?v=20261215-elemental');
-     const model=gltf.scene;model.updateMatrixWorld(true);
+     const model=gltf.scene;if(['ice','poison'].includes(t.type)){const weapon=model.getObjectByName(t.type==='ice'?'Ice_Weapon':'Poison_Weapon')||model.getObjectByName('Weapon_Head');if(weapon)weapon.traverse(o=>{if(!o.isMesh)return;const fix=m=>{if(!m)return m;const n=m.clone();if(n.map&&n.color)n.color.set(0xffffff);if(n.isMeshStandardMaterial){n.metalness=Math.min(n.metalness,.25);n.roughness=Math.max(n.roughness,.45);}n.needsUpdate=true;return n;};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material);});}model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
      const height=(['flamejet','antiair','flame','shock'].includes(t.type)?[45,53,65,68]:t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
