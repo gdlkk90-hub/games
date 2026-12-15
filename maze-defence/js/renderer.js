@@ -140,8 +140,21 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
-   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='nature'?Math.max(72,(size.y*.90+Math.hypot(size.x,size.z)*.45)*1.14,Math.hypot(size.x,size.z)*1.2/(w/h)):t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53,aspect=w/h;
+   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
+   let span=t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53;
    const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
+   if((t.type==='nature'||t.type==='water')&&!bounds.isEmpty()){
+    // Fit the actual projected mesh vertices, not the empty corners of the 3D bounding box.
+    pCam.updateMatrixWorld(true);model.updateMatrixWorld(true);
+    const pt=new THREE.Vector3(),matrix=new THREE.Matrix4();let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+    model.traverse(mesh=>{const pos=mesh.geometry?.attributes.position;if(!mesh.isMesh||!pos)return;matrix.multiplyMatrices(pCam.matrixWorldInverse,mesh.matrixWorld);const idx=mesh.geometry.index;for(let j=0;j<(idx?idx.count:pos.count);j++){pt.fromBufferAttribute(pos,idx?idx.getX(j):j).applyMatrix4(matrix);if(!Number.isFinite(pt.x+pt.y))continue;minX=Math.min(minX,pt.x);maxX=Math.max(maxX,pt.x);minY=Math.min(minY,pt.y);maxY=Math.max(maxY,pt.y);}});
+    if(Number.isFinite(minX+maxX+minY+maxY)){
+     const fill=[.74,.80,.85][Math.min(2,(t.tier||1)-1)];
+     span=Math.max((maxY-minY)/fill,(maxX-minX)/(aspect*fill),1);
+     const cx=(minX+maxX)/2,cy=(minY+maxY)/2;
+     pCam.left=cx-span*aspect/2;pCam.right=cx+span*aspect/2;pCam.top=cy+span/2;pCam.bottom=cy-span/2;pCam.updateProjectionMatrix();
+    }
+   }
    // Render to the existing canvas synchronously, then copy the preview before the next frame.
    let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
    const pending=importedTower(t);if(pending&&!pending.model&&!pending.failed)pending.promise.then(()=>{if(pending.model){previewCache.delete(key);const updated=previewCrafted(t,w,h);g.clearRect(0,0,w,h);g.drawImage(updated,0,0)}});
