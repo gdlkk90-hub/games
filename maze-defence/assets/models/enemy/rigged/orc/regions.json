@@ -1,0 +1,1 @@
+{"labels": ["skin", "armour", "light"], "anchors": [[105, 105, 62], [65, 55, 53], [154, 143, 105]], "method": "palette-based UV surface estimate", "variants": ["raider", "berserker", "warlord"]}
