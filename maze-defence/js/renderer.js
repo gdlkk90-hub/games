@@ -133,7 +133,15 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
        for(const [node,dest] of [[base,fixed],[bow,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
        // Bow spans local X, so turn its firing normal toward game +X.
        // Fortified weapons have their longitudinal axis along Z.
-       upper.rotation.y=variant<2?0:Math.PI/2;
+       if(variant<2){
+         const before=new THREE.Box3().setFromObject(upper),center=before.getCenter(new THREE.Vector3());
+         const pivot=new THREE.Group();pivot.position.copy(center);
+         for(const child of [...upper.children]){child.position.sub(center);pivot.add(child);}
+         upper.add(pivot);
+         pivot.rotation.set(Math.PI/2,0,-Math.PI/2,'YXZ');
+         const after=new THREE.Box3().setFromObject(upper);
+         pivot.position.y+=before.min.y-after.min.y;
+       }else upper.rotation.y=Math.PI/2;
        entry.cannon={base:fixed,upper};
      }
      entry.model=group;
