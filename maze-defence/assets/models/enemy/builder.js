@@ -237,12 +237,28 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
     }
     return {specs,isBug,floating,human};
   }
+  const authored=new Map();
+  function loadAuthored(d){
+    const key=d.modelPath+'|'+(d.texturePath||'');if(authored.has(key))return authored.get(key);
+    const entry={};authored.set(key,entry);
+    entry.promise=(async()=>{try{
+      enemyLoader ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
+      const [gltf,utils]=await Promise.all([(await enemyLoader).loadAsync(d.modelPath),import('https://esm.sh/three@0.160.1/examples/jsm/utils/SkeletonUtils.js')]);
+      if(d.texturePath){const tex=await new THREE.TextureLoader().loadAsync(d.texturePath);tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;gltf.scene.traverse(o=>{if(o.isMesh){const apply=m=>{const c=m.clone();c.map=tex;c.color?.set(0xffffff);return c};o.material=Array.isArray(o.material)?o.material.map(apply):apply(o.material)}})}
+      entry.scene=gltf.scene;entry.clone=utils.clone;entry.clips=gltf.animations;
+    }catch(err){console.warn('Foundry model fallback',key,err)}})();return entry;
+  }
+  function updateAuthored(o,e,clock,dead,fall){
+    const a=o.authoredEntry;if(!a?.scene)return false;
+    if(!o.authored){const model=a.clone(a.scene),group=new THREE.Group();group.add(model);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(size.y<=0)return false;const d=foundryEnemyStats[e.kind],height=d.hitbox.height/(d.scale||1);model.position.sub(center);model.position.y+=size.y/2;group.scale.setScalar(height/size.y);group.rotation.y=Math.PI/2;for(const c of o.root.children)c.visible=false;o.root.add(group);const mixer=new THREE.AnimationMixer(model),clip=a.clips.find(c=>d.flying?/fly|flap|hover/i.test(c.name):/walk|run|move|crawl/i.test(c.name))||a.clips[0];if(clip)mixer.clipAction(clip).play();o.authored={group,mixer,last:clock};}
+    const v=o.authored;v.mixer.update(Math.max(0,Math.min(.1,clock-v.last)));v.last=clock;v.group.position.y=e.flying&&!(e.groundedUntil>clock)?9+Math.sin(clock*5):0;v.group.rotation.z=dead?-fall*1.2:0;return true;
+  }
   function createEnemyRig(e){
     if(!enemyRigs.has(e.kind))enemyRigs.set(e.kind,makeEnemyRig(e.kind));
     const def=enemyRigs.get(e.kind),root=new THREE.Group(),joints={};enemyGroup.add(root);
     for(let spec of def.specs){let g=new THREE.Group();g.position.set(...spec.pos);joints[spec.name]=g;(spec.parent?joints[spec.parent]:root).add(g);for(const {key,geo} of spec.geometries){let m=new THREE.Mesh(geo,key==='metal'?humanMetal:key==='cloth'?humanCloth:rigMaterial);m.castShadow=true;m.receiveShadow=true;g.add(m)}}
-    const o={root,joints,def,heading:e.heading||0,importEntry:loadImported(e.kind)};
-    o.updateImported=(...args)=>updateImported(o,...args);
+    const o={root,joints,def,heading:e.heading||0,importEntry:foundryEnemyStats[e.kind]?null:loadImported(e.kind),authoredEntry:foundryEnemyStats[e.kind]?loadAuthored(foundryEnemyStats[e.kind]):null};
+    o.updateImported=(...args)=>updateAuthored(o,...args)||updateImported(o,...args);
     return o;
   }
 

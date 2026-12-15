@@ -82,4 +82,7 @@ function initExpansionModels(){
  }
 }
 
+// Use compatible procedural rigs while authored GLBs load.
+const initLegacyExpansionModels=initExpansionModels;
+initExpansionModels=function(){initLegacyExpansionModels();for(const [k,d] of Object.entries(foundryEnemyStats)){const legacy=foundryLegacy[d.family];enemyModels[k]=enemyModels[legacy];enemyAnimations[k]=enemyAnimations[legacy];}};
 function updateMapUI(){const m=mapLayouts[mapId];$('mapSelect').value=mapId;$('mapDescription').textContent=m.description.replace(/\d+\s*×\s*\d+/,C+' × '+R);$('routeHeading').textContent=m.routeHeading;const legend=$('mapLegend');legend.replaceChildren();for(let i=0;i<lanes.length;i++){const l=lanes[i],span=document.createElement('span');span.style.color=l.color;span.textContent='● '+(mapLayouts[mapId].central?l.direction+' → '+(mapId==='labyrinth'?'Sanctuary':mapId==='siege'?'Ironhold':mapId==='triad'?'Bastion':'Castle'):l.shortSpawn.replace(' SPAWN','')+' → '+l.shortKeep.replace(' KEEP',''));if(i)legend.append(' · ');legend.append(span)}const runes=$('runeLegend');runes.hidden=mapId!=='labyrinth';runes.replaceChildren();if(mapId==='labyrinth')for(const r of Object.values(runeTypes)){const span=document.createElement('span');span.style.color=r.color;span.textContent=r.icon+' · '+r.name+' ('+r.desc+')';span.style.marginRight='14px';runes.append(span)}legend.append(' · Floor traps are single-use · All '+lanes.length+' routes must remain open · Tap empty tiles to build · Tap towers to manage · Drag to move · Pinch or scroll to zoom')}
