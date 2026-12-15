@@ -170,7 +170,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=t.type==='arrow'?0:-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
    const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
-   let span=t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53;
+   let span=Math.max(size.x,size.z,size.y)*1.53;
    const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    if((t.type==='nature'||t.type==='water')&&!bounds.isEmpty()){
     // Fit the actual projected mesh vertices, not the empty corners of the 3D bounding box.
