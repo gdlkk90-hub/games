@@ -25,17 +25,55 @@ const themes={
 };
 let variantFX=null;
 function variantOptions(k,keep){const v=$('variant');v.replaceChildren(new Option('Original base',''));for(const [name,theme] of variants[k.replace(/-base$/,'')]||[])if(k.endsWith('-base'))v.add(new Option(name,theme));if(keep&&Array.from(v.options).some(o=>o.value===keep))v.value=keep;v.disabled=v.options.length===1;}
+function surfaceVariant(mat,theme,family){
+ const [base,accent,style]=themes[theme], n=mat.clone();
+ const dark=new THREE.Color(base), light=new THREE.Color(accent);
+ const volcanic=['magma','burnt','flame'].includes(theme);
+ if(volcanic)dark.set(theme==='flame'?0x492d20:0x25242a);
+ if(theme==='frost')dark.set(0x68879c);
+ if(theme==='drowned')dark.set(0x42594e);
+ if(n.color)n.color.set(0xffffff);
+ if(n.emissive){n.emissive.set(0xffffff);n.emissiveIntensity=volcanic||['rune','spark'].includes(style)? .85:.12;}
+ const uniforms={vDark:{value:dark},vLight:{value:light}};
+ const mode=volcanic?1:theme==='frost'?2:theme==='drowned'||theme==='ancient'?3:style==='armor'?4:style==='growth'?5:style==='rune'||style==='spark'?6:style==='crystal'?7:style==='spike'?8:9;
+ n.onBeforeCompile=shader=>{
+ Object.assign(shader.uniforms,uniforms);
+ shader.vertexShader='varying vec3 vVariantPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvVariantPos=position;');
+ shader.fragmentShader=`varying vec3 vVariantPos;
+ uniform vec3 vDark;uniform vec3 vLight;
+ float vh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+ float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(vh(i),vh(i+vec3(1,0,0)),f.x),mix(vh(i+vec3(0,1,0)),vh(i+vec3(1,1,0)),f.x),f.y),mix(mix(vh(i+vec3(0,0,1)),vh(i+vec3(1,0,1)),f.x),mix(vh(i+vec3(0,1,1)),vh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float vein(vec3 p){vec3 i=floor(p),f=fract(p);float a=10.,b=10.;for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){vec3 g=vec3(float(x),float(y),float(z));vec3 q=i+g;vec3 r=g+vec3(vh(q),vh(q+19.),vh(q+47.))-f;float d=dot(r,r);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}
+ `+shader.fragmentShader;
+ shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec3 vp=vVariantPos*VAR_SCALE;
+ float grain=vn(vp*3.5), broad=vn(vp*.65), edge=vein(vp+vec3(grain*.22));
+ float crack=1.-smoothstep(.015,.065,edge);
+ float mask=0.;vec3 original=diffuseColor.rgb;vec3 surface=vDark;
+ if(VMODE==1){mask=crack*smoothstep(.24,.65,broad);surface=mix(vDark*.55,vDark*1.8,grain);surface=mix(surface,vLight,mask);}
+ else if(VMODE==2){mask=smoothstep(.45,.78,broad+grain*.16);surface=mix(original*.65+vDark*.35,vLight*.85,mask*.8);}
+ else if(VMODE==3){mask=smoothstep(.48,.75,broad+grain*.12);surface=mix(original*.65,vDark,mask*.85);}
+ else if(VMODE==4){mask=smoothstep(.35,.65,broad);surface=mix(original*.55,vDark*(.7+grain*.6),mask*.85);}
+ else if(VMODE==5){mask=smoothstep(.62,.82,broad+grain*.18);surface=mix(original*.38+vDark*.62,vLight,mask*.75);}
+ else if(VMODE==6){mask=crack*smoothstep(.48,.7,broad);surface=mix(original*.35+vDark*.65,vLight,mask);}
+ else if(VMODE==7){mask=smoothstep(.38,.72,broad);surface=mix(vDark*.55,vLight*.8,mask);}
+ else if(VMODE==8){surface=mix(vDark*.45,vDark*1.65,grain);}
+ else {surface=mix(original*.72,vDark,.48+broad*.22);}
+ diffuseColor.rgb=surface*(.72+.28*clamp(dot(original,vec3(.299,.587,.114)),0.,1.));
+ `.replaceAll('VMODE',String(mode)).replaceAll('VAR_SCALE',String(n.userData.variantScale||8)+'.0'));
+ shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= '+([1,5,6].includes(mode)?'vLight*mask':'vec3(0.0)')+';');
+ };
+ n.customProgramCacheKey=()=> 'variant-surface-v3-'+theme+'-'+family+'-'+n.userData.variantScale;
+ return n;
+}
 function decorateVariant(m,theme){
  variantFX=null;if(!themes[theme])return;
  const [color,accent,style]=themes[theme],family=kind.replace(/-base$/,''),meshes=[];
  m.updateMatrixWorld(true);m.traverse(o=>{if(o.isMesh)meshes.push(o)});
- const palette=new THREE.Color(color), glow=new THREE.Color(accent);
  for(const o of meshes){
- const tint=mat=>{const n=mat.clone();if(n.color)n.color.copy(palette);if(n.emissive){n.emissive.copy(glow);n.emissiveIntensity=['embers','rune','spark'].includes(style)? .12:.015}
- if('roughness' in n)n.roughness=style==='armor'?.42:style==='crystal'?.48:.88;
- if('metalness' in n)n.metalness=style==='armor'?.65:style==='obsidian'?.2:.05;
- // Preserve texture detail, but tint the actual textured surface rather than adding loose geometry.
- return n};o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);
+ o.geometry.computeBoundingBox();const dim=o.geometry.boundingBox.getSize(new THREE.Vector3());const scale=Math.max(1,Math.min(10000,Math.round(12/Math.max(dim.x,dim.y,dim.z,.001))));
+ const tint=mat=>{const n=surfaceVariant(mat,theme,family);n.userData.variantScale=scale;if('roughness' in n)n.roughness=style==='armor'?.42:.85;if('metalness' in n)n.metalness=style==='armor'?.65:.05;return n};
+ o.material=Array.isArray(o.material)?o.material.map(tint):tint(o.material);
  }
  const bounds=new THREE.Box3().setFromObject(m),size=bounds.getSize(new THREE.Vector3());
  // Family-specific effect envelopes: no arbitrary bone-mounted ornaments.
