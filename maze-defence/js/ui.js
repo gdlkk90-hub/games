@@ -97,6 +97,16 @@ function foundryPreview(t,w=220,h=180){
  const job=foundryQueue.then(async()=>{
  if(!foundryEngine)foundryEngine=(async()=>{const T=await import('https://esm.sh/three@0.160.1');const {GLTFLoader}=await import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js');const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.outputColorSpace=T.SRGBColorSpace;return {T,r,loader:new GLTFLoader()}})();
  const {T,r,loader}=await foundryEngine;const gltf=await loader.loadAsync(path+'?v=foundry-rebuild');const model=gltf.scene;const scene=new T.Scene();scene.background=new T.Color('#182621');scene.add(model,new T.HemisphereLight('#ffffff','#62685c',2.4));const light=new T.DirectionalLight('#fff0d5',3);light.position.set(50,100,70);scene.add(light);const fill=new T.DirectionalLight('#c8e1ff',1.3);fill.position.set(-50,40,-50);scene.add(fill);
+ if(t.type==='arrow'&&v<2){
+ model.updateMatrixWorld(true);
+ const weapon=model.getObjectByName('Bow_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>/bow|weapon/i.test(o.name));
+ if(!weapon)throw Error('Missing bow assembly');
+ const before=new T.Box3().setFromObject(weapon),center=before.getCenter(new T.Vector3());
+ const pivot=new T.Group();scene.add(pivot);pivot.position.copy(center);pivot.updateMatrixWorld(true);pivot.attach(weapon);
+ pivot.rotation.set(v===0?-Math.PI/2:Math.PI/2,0,-Math.PI/2,'YXZ');pivot.updateMatrixWorld(true);
+ pivot.position.y+=before.min.y-new T.Box3().setFromObject(weapon).min.y;
+ pivot.updateMatrixWorld(true);model.attach(pivot);
+ }
  model.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(model),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());if(bounds.isEmpty())throw Error('Empty GLB');const span=Math.max(size.y,size.x,size.z)*1.65,aspect=w/h;const cam=new T.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.001,span*20);cam.position.copy(center).add(new T.Vector3(1,.75,1.2).multiplyScalar(span*2));cam.lookAt(center);r.setSize(w*2,h*2,false);r.render(scene,cam);const copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(r.domElement,0,0,w,h);model.traverse(o=>{if(o.isMesh){o.geometry?.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){for(const val of Object.values(m||{}))if(val?.isTexture)val.dispose();m?.dispose()}}});return copy;
  });foundryImages.set(key,job);foundryQueue=job.catch(()=>{});
  }
