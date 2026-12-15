@@ -126,11 +126,14 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      // Static imported geometry remains intact, as with the Water family.
      if(t.type==='water'&&variant===3)entry.cannon=splitTidalCannon(group);
      if(t.type==='arrow'){
-       const base=model.getObjectByName('Tower_Base'),bow=model.getObjectByName('Bow_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/bow|weapon|ballista|repeater/i.test(o.name));
+       const base=model.getObjectByName('Tower_Base'),bow=model.getObjectByName('Bow_Weapon')||model.getObjectByName('Repeater_Weapon')||model.getObjectByName('Ballista_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/bow|weapon|ballista|repeater/i.test(o.name));
        if(!base||!bow)throw Error('Missing named bow assemblies');
        group.updateMatrixWorld(true);
        const fixed=new THREE.Group(),upper=new THREE.Group();
        for(const [node,dest] of [[base,fixed],[bow,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
+       // Bow spans local X, so turn its firing normal toward game +X.
+       // Fortified weapons have their longitudinal axis along Z.
+       upper.rotation.y=Math.PI/2;
        entry.cannon={base:fixed,upper};
      }
      entry.model=group;
@@ -146,7 +149,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
   function previewCrafted(t,w,h){
    let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
    if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
-   let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=-.35;
+   let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=t.type==='arrow'?0:-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
    const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
    let span=t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53;
