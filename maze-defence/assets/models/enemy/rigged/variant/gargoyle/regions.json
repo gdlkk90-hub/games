@@ -1,0 +1,1 @@
+{"labels": ["stone", "shadow", "highlight"], "anchors": [[76, 76, 79], [46, 46, 48], [107, 107, 110]], "method": "palette-based UV surface estimate", "variants": ["stone", "obsidian", "crystal"]}
