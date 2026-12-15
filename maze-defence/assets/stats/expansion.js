@@ -79,3 +79,23 @@ for(const [type,element,color,icon,rows] of [
  towerStats[type+':'+tier+':'+branch]={...towerStats['arrow:1:0'],name,cost,upgradeCost,element,color,icon,physicalDamage:physical?damage:0,magicDamage:physical?0:damage,attackInterval,rangeTiles,splashTiles,rootTime,rootCount,bleedDps,soak:element==='water'?4:0,slow:name==='Maelstrom'?[.25,2]:undefined,knockback:name==='Tidal Cannon'?.35:0,desc:element==='water'?'Soaks for 4s: +15% water and shock damage received.'+(name==='Tidal Cannon'?' Pushes non-boss enemies back.':name==='Maelstrom'?' Slowing splash.':''):physical?'Physical thorns inflict bleeding.':'Roots ground enemies; entangled targets take +15% physical damage.'};
  }
 }
+
+// Foundry roster balance profiles. Kept separate from active legacy spawn IDs until rigged renderer integration.
+const foundryEnemyStats=Object.create(null);
+const foundryFamilies=[["bat","duskbat",22,1.28,0.02,0.08,10,1,"cave:1.05:1.05,blood:1.15:.95:regen,frost:1.1:.9:ice"],["beetle","iron",36,0.8,0.3,0.08,12,1,"desert:1.1:1.1,venom:1.05:.95:poison,frost:1.15:.85:ice"],["elemental","fire",48,0.75,0.08,0.18,15,1,"flame:1.05:1:fire,frost:1.1:.9:ice,arcane:.95:1.05:magic,charged:.9:1.2:shock,poison:1.05:1:poison"],["gargoyle","gargoyle",65,0.83,0.22,0.12,17,2,"stone:1.1:.95,obsidian:1.2:.85:armor,crystal:1.15:.9:magic"],["golem","frost",85,0.48,0.32,0.12,19,2,"frost:1.1:.9:ice,arcane:.9:1.1:magic,magma:1.2:.9:fire,crystal:1.3:.85:armor"],["harpy","harpy",54,1.04,0.1,0.15,17,2,"storm:.95:1.1:shock,frost:1.1:.9:ice,corrupted:1.1:1:regen"],["hound","runner",24,1.25,0.04,0.04,10,1,"desert:1:1.1,hell:1.15:1:fire,frost:1.1:.95:ice"],["knight","armored",51.2,0.612,0.5,0.1,17,1,"fallen:1.1:.95,cursed:1.05:1:magic,royal:1.2:.9:armor"],["orc","troll",65,0.72,0.18,0.08,15,1,"raider:.9:1.2,berserker:1.1:1.1,warlord:1.25:.9:armor"],["scorpion","venom",48,0.76,0.2,0.1,14,1,"desert:1.05:1.1,venom:1.1:1:poison,frost:1.15:.9:ice"],["skeleton","infantry",32,0.85,0,0,10,1,"drowned:1.1:.9:water,burnt:1.05:1:fire,frost:1.1:.9:ice"],["treant","storm",72,0.56,0.18,0.12,18,2,"flame:1.05:1:fire,corrupted:1.1:.95:regen,frost:1.15:.85:ice"]];
+for(const [family,legacy,hp,speed,armor,magic,reward,leak,variants] of foundryFamilies){
+ const d=enemyStats[legacy],base={...d,name:family[0].toUpperCase()+family.slice(1),baseHP:hp,movementSpeed:speed,armor,magicResistance:magic,reward,leak,boss:false,flying:['bat','harpy','gargoyle'].includes(family),regen:family==='treant'?.006:0,slowRes:0,stunRes:0,elementResistance:{},elementWeakness:{},family,variant:'base',modelPath:'assets/models/enemy/rigged/'+family+'-base.glb'};
+ foundryEnemyStats[family+'-base']=base;
+ for(const row of variants.split(',')){
+ const [variant,h,s,trait]=row.split(':'),v={...base,name:variant[0].toUpperCase()+variant.slice(1)+' '+base.name,variant,baseHP:Math.round(hp*Number(h)*10)/10,movementSpeed:speed*Number(s),reward:Math.round(reward*Math.sqrt(Number(h)*Number(s))),elementResistance:{},elementWeakness:{},texturePath:'assets/models/enemy/rigged/variant/'+family+'/'+variant+'.jpg'};
+ if(trait==='armor')v.armor=Math.min(.65,armor+.15);
+ else if(trait==='magic')v.magicResistance=Math.min(.65,magic+.30);
+ else if(trait==='regen')v.regen=.012;
+ else if(trait){v.elementResistance[trait]=.30;v.elementWeakness[({fire:'water',ice:'fire',shock:'nature',poison:'fire',water:'shock'})[trait]]=.20;if(trait==='ice')v.slowRes=.55;if(trait==='shock')v.stunRes=.55;}
+ foundryEnemyStats[family+'-'+variant]=v;
+ }
+}
+for(const [family,variant,name,hp,scale] of [["skeleton","burnt","Bone Sovereign",260,2],["knight","fallen","Fallen King (Ascendant)",850,1.8],["orc","warlord","Orc Overlord",480,1.8],["golem","magma","Magma Titan",550,2],["elemental","arcane","Arcane Primordial",430,2.2],["treant","corrupted","Ancient Corruptor",500,2],["hound","hell","Cerberus",300,2],["scorpion","venom","Venom Queen",450,2.2],["beetle","desert","Scarab Monarch",350,2.2],["bat","blood","Bloodwing Matriarch",240,2.5],["gargoyle","obsidian","Obsidian Colossus",550,2],["harpy","storm","Storm Queen (Ascendant)",390,2]]){
+ const d=foundryEnemyStats[family+'-'+variant];
+ foundryEnemyStats[family+'-boss']={...d,name,boss:true,baseHP:hp,movementSpeed:d.movementSpeed*.70,armor:Math.min(.65,d.armor+.10),magicResistance:Math.min(.65,d.magicResistance+.10),slowRes:Math.max(.60,d.slowRes),stunRes:.75,regen:Math.min(.006,d.regen),reward:Math.round(hp*.42),leak:Math.min(10,Math.max(4,Math.round(hp/100))),scale,hitbox:{...d.hitbox,radius:d.hitbox.radius*scale,height:d.hitbox.height*scale}};
+}
