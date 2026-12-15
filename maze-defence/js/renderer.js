@@ -38,14 +38,14 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   function towerKey(t){return [t.type,t.tier||1,t.branch||0].join(':')}
 
   // Ironworks: original modular assets, UV-mapped materials and batched meshes.
-  const premiumKinds=new Set(['sun','arrow','cannon','flamejet','flame','ice','poison','shock','antiair','shackle','blade','burning','nature','water','market',...Object.keys(supportBuildings)]);
+  const premiumKinds=new Set(['flame','arrow','cannon','flamejet','flame','ice','poison','shock','antiair','shackle','blade','burning','nature','water','market',...Object.keys(supportBuildings)]);
   const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','blade','burning','shrine','clock','sacred','nature','water']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
   // Meshy assets are loaded once per variant, with the original geometry as a fallback.
   const importedTowers=new Map();
-  const importedNames={shock:['Lightning_Tower','Static_Coil_Tower','Fortified_Tesla_Tower','Fortified_Thunderstorm_Tower'],sun:['Sun_Spotlight_Tower','Solar_Spire_Tower','Fortified_Helios_Obelisk_Tower','Fortified_Dawnbringer_Tower'],flamejet:['Flamethrower_Tower','Inferno_Tower','Fortified_Hellfire_Tower','Fortified_Vulcan_Tower'],antiair:['Skyward_Crossbow_Tower','Skyguard_Dual_Crossbow_Tower','Fortified_Sky_Repeater_Tower','Fortified_Sky_Piercer_Tower'],cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Archer_Tower','Precision_Bow_Tower','Fortified_Repeater_Tower','Fortified_Ballista_T4'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
+  const importedNames={shock:['Lightning_Tower','Static_Coil_Tower','Fortified_Tesla_Tower','Fortified_Thunderstorm_Tower'],flame:['Sun_Spotlight_Tower','Solar_Spire_Tower','Fortified_Helios_Obelisk_Tower','Fortified_Dawnbringer_Tower'],flamejet:['Flamethrower_Tower','Inferno_Tower','Fortified_Hellfire_Tower','Fortified_Vulcan_Tower'],antiair:['Skyward_Crossbow_Tower','Skyguard_Dual_Crossbow_Tower','Fortified_Sky_Repeater_Tower','Fortified_Sky_Piercer_Tower'],cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Archer_Tower','Precision_Bow_Tower','Fortified_Repeater_Tower','Fortified_Ballista_T4'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
   let gltfLoaderPromise;
   const elementalClock={value:0};
   // Wind bends only upper vertices; the stone foundation remains anchored.
@@ -107,7 +107,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   function importedTower(t){
    const names=importedNames[t.type];if(!names)return null;
    const tier=t.tier||1,variant=tier===3?2+(t.branch?1:0):tier-1,name=names[variant];if(!name)return null;
-   const key=({flamejet:'flame',antiair:'anti-air'}[t.type]||t.type)+'/'+name;if(importedTowers.has(key))return importedTowers.get(key);
+   const key=({flamejet:'flame',flame:'sun',antiair:'anti-air'}[t.type]||t.type)+'/'+name;if(importedTowers.has(key))return importedTowers.get(key);
    const entry={model:null,failed:false,promise:null};importedTowers.set(key,entry);
    entry.promise=(async()=>{
     try{
@@ -117,9 +117,9 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const model=gltf.scene;model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
-     const height=(['flamejet','antiair','sun','shock'].includes(t.type)?[45,53,65,68]:t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
+     const height=(['flamejet','antiair','flame','shock'].includes(t.type)?[45,53,65,68]:t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
      const footprint=t.type==='nature'?[32,36,40,40][variant]:40;
-     const modular=['arrow','cannon','flamejet','antiair','sun','shock'].includes(t.type);
+     const modular=['arrow','cannon','flamejet','antiair','flame','shock'].includes(t.type);
      const baseNode=modular?model.getObjectByName('Tower_Base'):null;
      const baseBounds=baseNode?new THREE.Box3().setFromObject(baseNode):bounds;
      const baseSize=baseBounds.getSize(new THREE.Vector3()),baseCenter=baseBounds.getCenter(new THREE.Vector3());
@@ -159,7 +159,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
        if(size.z>size.x*1.15)upper.rotation.y=Math.PI/2;
        entry.cannon={base:fixed,upper};
      }
-     if(['flamejet','antiair','sun','shock'].includes(t.type)){
+     if(['flamejet','antiair','flame','shock'].includes(t.type)){
        const base=model.getObjectByName('Tower_Base')||model.children.find(o=>/base|keep|deck/i.test(o.name));
        const weapon=model.getObjectByName('Sun_Weapon')||model.getObjectByName('Lightning_Weapon')||model.getObjectByName('Flame_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/weapon|crossbow|flame|sky|inferno|hellfire|vulcan|repeater|piercer|solar|helios|dawnbringer|lightning|tesla|coil|thunderstorm/i.test(o.name))||model.children.find(o=>o!==base);
        if(!base||!weapon||base===weapon){entry.model=group;for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);return;}
@@ -178,13 +178,13 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   }
   function mountCrafted(root,head,recoil,t,i=null,idle=null){
    const entry=importedTower(t);if(entry?.model){if(entry.cannon){root.add(entry.cannon.base.clone(true));recoil.add(entry.cannon.upper.clone(true))}else root.add(entry.model.clone(true));return}
-if(['flamejet','sun','shock'].includes(t.type))return;
+if(['flamejet','flame','shock'].includes(t.type))return;
 let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
    let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
    const asset=importedTower(t);
-   if(asset&&!asset.model&&['flamejet','sun','shock'].includes(t.type)){
+   if(asset&&!asset.model&&['flamejet','flame','shock'].includes(t.type)){
     g.fillStyle='#182621';g.fillRect(0,0,w,h);g.fillStyle='#d9c89c';g.font='12px sans-serif';g.textAlign='center';g.fillText(asset.failed?'GLB failed to load':'Loading 3D model…',w/2,h/2);
     if(!asset.failed)asset.promise.then(()=>{previewCache.delete(key);const updated=previewCrafted(t,w,h);g.clearRect(0,0,w,h);g.drawImage(updated,0,0);});return out;
    }if(previewCache.has(key)&&(!asset||asset.model||asset.failed)){g.drawImage(previewCache.get(key),0,0);return out}
@@ -192,7 +192,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
    const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
    let span=Math.max(size.x,size.z,size.y)*1.53;
-   const modularPreview=['arrow','cannon','flamejet','antiair','sun','shock'].includes(t.type)&&importedTower(t)?.cannon;
+   const modularPreview=['arrow','cannon','flamejet','antiair','flame','shock'].includes(t.type)&&importedTower(t)?.cannon;
    if(modularPreview){const baseBounds=new THREE.Box3().setFromObject(importedTower(t).cannon.base),bs=baseBounds.getSize(new THREE.Vector3());span=Math.max(bs.x,bs.z,bs.y)*1.95;}
    const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    if((t.type==='nature'||t.type==='water')&&!bounds.isEmpty()){
@@ -312,7 +312,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
 
   function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,g.ratio));renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
   function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics};for(const type of ['flamejet','sun','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
