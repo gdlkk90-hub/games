@@ -118,7 +118,8 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
      const height=(t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
-     const scale=Math.min(40/Math.max(size.x,size.z),height/Math.max(size.y,.001));
+     const footprint=t.type==='nature'?[32,36,40,40][variant]:40;
+     const scale=Math.min(footprint/Math.max(size.x,size.z),height/Math.max(size.y,.001));
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
      group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
      // Use the original GLB materials for Nature; disable custom wind shader until validated.
@@ -139,8 +140,8 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
-   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='nature'?(t.tier===1?67:t.tier===2?86:100):t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53,aspect=w/h;
-   const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);if(t.type==='nature')center.y=t.tier===1?15:t.tier===2?27:36;pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
+   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),span=t.type==='nature'?Math.max(72,(size.y*.90+Math.hypot(size.x,size.z)*.45)*1.14,Math.hypot(size.x,size.z)*1.2/(w/h)):t.type==='cannon'?125:Math.max(size.x,size.z,size.y)*1.53,aspect=w/h;
+   const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    // Render to the existing canvas synchronously, then copy the preview before the next frame.
    let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
    const pending=importedTower(t);if(pending&&!pending.model&&!pending.failed)pending.promise.then(()=>{if(pending.model){previewCache.delete(key);const updated=previewCrafted(t,w,h);g.clearRect(0,0,w,h);g.drawImage(updated,0,0)}});
