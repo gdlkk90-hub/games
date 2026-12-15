@@ -250,15 +250,17 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
   }
   function updateAuthored(o,e,clock,dead,fall){
     const a=o.authoredEntry;if(!a?.scene)return false;
-    if(!o.authored){const model=a.clone(a.scene),group=new THREE.Group();group.add(model);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(size.y<=0)return false;const d=foundryEnemyStats[e.kind],height=d.hitbox.height/(d.scale||1);model.position.sub(center);model.position.y+=size.y/2;group.scale.setScalar(height/size.y);group.rotation.y=Math.PI/2;for(const c of o.root.children)c.visible=false;o.root.add(group);const mixer=new THREE.AnimationMixer(model),clip=(d.flying?a.clips.find(c=>/fly|flight|flap|hover|glide/i.test(c.name)):null)||a.clips.find(c=>/walk|move|locomotion|crawl|trot|run|march|scuttle|creep|stride|gait|swim|float|hover/i.test(c.name))||a.clips.find(c=>!/idle|stand|death|die|attack|hit|damage/i.test(c.name));if(clip)mixer.clipAction(clip).setLoop(THREE.LoopRepeat,Infinity).play();o.authored={group,mixer,last:clock};}
-    const v=o.authored;v.mixer.update(Math.max(0,Math.min(.1,clock-v.last)));v.last=clock;v.group.position.y=e.flying&&!(e.groundedUntil>clock)?9+Math.sin(clock*5):0;v.group.rotation.z=dead?-fall*1.2:0;return true;
+    if(!o.authored){const model=a.clone(a.scene),group=new THREE.Group();group.add(model);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(size.y<=0)return false;const d=enemyStats[e.kind],height=d.hitbox.height/(d.scale||1);model.position.sub(center);model.position.y+=size.y/2;group.scale.setScalar(height/size.y);group.rotation.y=Math.PI/2;for(const c of o.root.children)c.visible=false;o.root.add(group);const mixer=new THREE.AnimationMixer(model),clip=(d.flying?a.clips.find(c=>/fly|flight|flap|hover|glide/i.test(c.name)):null)||a.clips.find(c=>/walk|move|locomotion|crawl|trot|run|march|scuttle|creep|stride|gait|swim|float|hover/i.test(c.name))||a.clips.find(c=>!/idle|stand|death|die|attack|hit|damage/i.test(c.name));if(clip)mixer.clipAction(clip).setLoop(THREE.LoopRepeat,Infinity).play();o.authored={group,mixer,last:clock};}
+    const v=o.authored;v.mixer.update(Math.max(0,Math.min(.1,clock-v.last)));v.last=clock;v.group.position.y=(e.flying??enemyStats[e.kind].flying)&&!(e.groundedUntil>clock)?9+Math.sin(clock*5):0;v.group.rotation.z=dead?-fall*1.2:0;return true;
   }
+  // All monster visuals use the rigged Foundry assets. Preserve legacy gameplay IDs.
+  const visualAliases={infantry:'skeleton-base',runner:'hound-base',swarm:'beetle-base',armored:'knight-base',fire:'elemental-flame',frost:'golem-frost',venom:'scorpion-venom',storm:'elemental-charged',troll:'orc-base',boss:'knight-royal',electro:'elemental-charged',iron:'beetle-base',shadow:'knight-cursed',slime:'elemental-poison',slimelet:'elemental-poison',berserker:'orc-berserker',drummer:'orc-raider',duskbat:'bat-base',harpy:'harpy-base',wyvern:'gargoyle-obsidian',gargoyle:'gargoyle-base',arcane:'golem-arcane',skeleton:'skeleton-base',cleric:'knight-royal',necromancer:'skeleton-drowned',guardian:'golem-crystal',queen:'harpy-storm',titan:'golem-frost',brood:'scorpion-venom',breaker:'orc-warlord',archlich:'elemental-arcane',dragon:'gargoyle-obsidian',fallenking:'knight-fallen',ram:'golem-base',demolition:'orc-raider',siegetroll:'orc-warlord',catapult:'golem-crystal',siegegolem:'golem-base'};
   function createEnemyRig(e){
-    if(!enemyRigs.has(e.kind))enemyRigs.set(e.kind,makeEnemyRig(e.kind));
-    const def=enemyRigs.get(e.kind),root=new THREE.Group(),joints={};enemyGroup.add(root);
-    for(let spec of def.specs){let g=new THREE.Group();g.position.set(...spec.pos);joints[spec.name]=g;(spec.parent?joints[spec.parent]:root).add(g);for(const {key,geo} of spec.geometries){let m=new THREE.Mesh(geo,key==='metal'?humanMetal:key==='cloth'?humanCloth:rigMaterial);m.castShadow=true;m.receiveShadow=true;g.add(m)}}
-    const o={root,joints,def,heading:e.heading||0,importEntry:foundryEnemyStats[e.kind]?null:loadImported(e.kind),authoredEntry:foundryEnemyStats[e.kind]?loadAuthored(foundryEnemyStats[e.kind]):null};
-    o.updateImported=(...args)=>updateAuthored(o,...args)||updateImported(o,...args);
+    const root=new THREE.Group();enemyGroup.add(root);
+    const profile=foundryEnemyStats[e.kind]||foundryEnemyStats[visualAliases[e.kind]]||foundryEnemyStats['skeleton-base'];
+    const o={root,joints:{},def:{},heading:e.heading||0,authoredEntry:loadAuthored(profile)};
+    // No procedural mesh fallback; wait for the GLB instead.
+    o.updateImported=(...args)=>{updateAuthored(o,...args);return true};
     return o;
   }
 
