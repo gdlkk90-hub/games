@@ -121,7 +121,8 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const scale=Math.min(40/Math.max(size.x,size.z),height/Math.max(size.y,.001));
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
      group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-     if(t.type==='nature')bendNature(model,variant===3);
+     // Use the original GLB materials for Nature; disable custom wind shader until validated.
+     // Static imported geometry remains intact, as with the Water family.
      if(t.type==='water'&&variant===3)entry.cannon=splitTidalCannon(group);
      entry.model=group;
      for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);
