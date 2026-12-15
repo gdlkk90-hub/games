@@ -161,8 +161,8 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      }
      if(['flamejet','antiair','sun','shock'].includes(t.type)){
        const base=model.getObjectByName('Tower_Base')||model.children.find(o=>/base|keep|deck/i.test(o.name));
-       const weapon=model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/weapon|crossbow|flame|sky|inferno|hellfire|vulcan|repeater|piercer/i.test(o.name))||model.children.find(o=>o!==base);
-       if(!base||!weapon||base===weapon)throw Error('Missing modular tower assemblies');
+       const weapon=model.getObjectByName('Sun_Weapon')||model.getObjectByName('Lightning_Weapon')||model.getObjectByName('Flame_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/weapon|crossbow|flame|sky|inferno|hellfire|vulcan|repeater|piercer|solar|helios|dawnbringer|lightning|tesla|coil|thunderstorm/i.test(o.name))||model.children.find(o=>o!==base);
+       if(!base||!weapon||base===weapon){entry.model=group;for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);return;}
        group.updateMatrixWorld(true);
        const fixed=new THREE.Group(),upper=new THREE.Group();
        for(const [node,dest] of [[base,fixed],[weapon,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
