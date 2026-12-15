@@ -45,7 +45,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
   // Meshy assets are loaded once per variant, with the original geometry as a fallback.
   const importedTowers=new Map();
-  const importedNames={arrow:['Archer_Tower','Precision_Bow_Tower','Fortified_Repeater_Tower','Fortified_Ballista_T4'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
+  const importedNames={cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Archer_Tower','Precision_Bow_Tower','Fortified_Repeater_Tower','Fortified_Ballista_T4'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
   let gltfLoaderPromise;
   const elementalClock={value:0};
   // Wind bends only upper vertices; the stone foundation remains anchored.
@@ -117,7 +117,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const model=gltf.scene;model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
-     const height=(t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
+     const height=(t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
      const footprint=t.type==='nature'?[32,36,40,40][variant]:40;
      const scale=Math.min(footprint/Math.max(size.x,size.z),height/Math.max(size.y,.001));
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
@@ -142,6 +142,16 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
          const after=new THREE.Box3().setFromObject(upper);
          pivot.position.y+=before.min.y-after.min.y;
        }else upper.rotation.y=Math.PI/2;
+       entry.cannon={base:fixed,upper};
+     }
+     if(t.type==='cannon'){
+       const base=model.getObjectByName('Tower_Base'),weapon=model.getObjectByName('Cannon_Weapon')||model.children.find(o=>o!==base&&/weapon|cannon|mortar/i.test(o.name));
+       if(!base||!weapon)throw Error('Missing cannon assemblies');
+       group.updateMatrixWorld(true);
+       const fixed=new THREE.Group(),upper=new THREE.Group();
+       for(const [node,dest] of [[base,fixed],[weapon,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
+       const b=new THREE.Box3().setFromObject(upper),size=b.getSize(new THREE.Vector3());
+       if(size.z>size.x*1.15)upper.rotation.y=Math.PI/2;
        entry.cannon={base:fixed,upper};
      }
      entry.model=group;
@@ -186,7 +196,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
    let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&t.type==='arrow'){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}return {root,moving,recoil,idle,bolt,key:towerKey(t),imported};
   }
-  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);if(o.imported&&t.type==='water'&&t.tier===3&&t.branch===1){const target=-(t.angle||0),delta=Math.atan2(Math.sin(target-o.moving.rotation.y),Math.cos(target-o.moving.rotation.y));o.moving.rotation.y+=delta*(t.recoil>.75?1:.28)}else o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(o.imported&&t.type==='arrow'){const r=t.recoil||0,heavy=t.tier===3&&t.branch===1;o.recoil.position.x=-r*(heavy?2.8:t.tier===3?1.2:.8);o.recoil.rotation.z=Math.sin(r*Math.PI)*(heavy?.045:.018);if(o.bolt){const draw=Math.max(0,Math.min(1,1-(t.cool||0)/Math.max(.01,stats(t).rate)));o.bolt.visible=r<.35;o.bolt.position.x=-draw*(heavy?5:3);}}if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
+  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);if(o.imported&&t.type==='water'&&t.tier===3&&t.branch===1){const target=-(t.angle||0),delta=Math.atan2(Math.sin(target-o.moving.rotation.y),Math.cos(target-o.moving.rotation.y));o.moving.rotation.y+=delta*(t.recoil>.75?1:.28)}else o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(o.imported&&t.type==='cannon'){const v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1,r=t.recoil||0;o.recoil.position.x=-r*[1.8,2.6,3.8,1.1][v];o.recoil.position.y=-r*(v===3?1.5:0);o.recoil.rotation.z=0;}if(o.imported&&t.type==='arrow'){const r=t.recoil||0,heavy=t.tier===3&&t.branch===1;o.recoil.position.x=-r*(heavy?2.8:t.tier===3?1.2:.8);o.recoil.rotation.z=Math.sin(r*Math.PI)*(heavy?.045:.018);if(o.bolt){const draw=Math.max(0,Math.min(1,1-(t.cool||0)/Math.max(.01,stats(t).rate)));o.bolt.visible=r<.35;o.bolt.position.x=-draw*(heavy?5:3);}}if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Gallery shares the exact battlefield mesh cache, but has a separate scene and clock.
   let enemyStudio=null;
