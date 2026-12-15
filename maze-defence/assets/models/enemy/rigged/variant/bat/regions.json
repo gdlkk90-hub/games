@@ -1,0 +1,1 @@
+{"labels": ["body", "membrane", "light"], "anchors": [[77, 65, 75], [135, 99, 97], [190, 155, 143]], "method": "palette-based UV surface estimate", "variants": ["cave", "blood", "frost"]}
