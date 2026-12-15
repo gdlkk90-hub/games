@@ -45,7 +45,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
   // Meshy assets are loaded once per variant, with the original geometry as a fallback.
   const importedTowers=new Map();
-  const importedNames={nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
+  const importedNames={arrow:['Archer_Tower','Precision_Bow_Tower'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
   let gltfLoaderPromise;
   const elementalClock={value:0};
   // Wind bends only upper vertices; the stone foundation remains anchored.
@@ -117,7 +117,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const model=gltf.scene;model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
-     const height=(t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
+     const height=(t.type==='arrow'?[45,53]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
      const footprint=t.type==='nature'?[32,36,40,40][variant]:40;
      const scale=Math.min(footprint/Math.max(size.x,size.z),height/Math.max(size.y,.001));
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
@@ -125,6 +125,14 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      // Use the original GLB materials for Nature; disable custom wind shader until validated.
      // Static imported geometry remains intact, as with the Water family.
      if(t.type==='water'&&variant===3)entry.cannon=splitTidalCannon(group);
+     if(t.type==='arrow'){
+       const base=model.getObjectByName('Tower_Base'),bow=model.getObjectByName('Bow_Weapon');
+       if(!base||!bow)throw Error('Missing named bow assemblies');
+       group.updateMatrixWorld(true);
+       const fixed=new THREE.Group(),upper=new THREE.Group();
+       for(const [node,dest] of [[base,fixed],[bow,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
+       entry.cannon={base:fixed,upper};
+     }
      entry.model=group;
      for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);
     }catch(err){entry.failed=true;console.warn('Tower GLB fallback:',key,err)}
