@@ -182,7 +182,11 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
    let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
-   const asset=importedTower(t);if(previewCache.has(key)&&(!asset||asset.model||asset.failed)){g.drawImage(previewCache.get(key),0,0);return out}
+   const asset=importedTower(t);
+   if(asset&&!asset.model&&['flamejet','sun','shock'].includes(t.type)){
+    g.fillStyle='#182621';g.fillRect(0,0,w,h);g.fillStyle='#d9c89c';g.font='12px sans-serif';g.textAlign='center';g.fillText(asset.failed?'GLB failed to load':'Loading 3D model…',w/2,h/2);
+    if(!asset.failed)asset.promise.then(()=>{previewCache.delete(key);const updated=previewCrafted(t,w,h);g.clearRect(0,0,w,h);g.drawImage(updated,0,0);});return out;
+   }if(previewCache.has(key)&&(!asset||asset.model||asset.failed)){g.drawImage(previewCache.get(key),0,0);return out}
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=t.type==='arrow'?0:-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
    const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
@@ -307,7 +311,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
 
   function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,g.ratio));renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
   function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics};applyGraphics();$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics};for(const type of ['flamejet','sun','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';target.hidden=false;status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
