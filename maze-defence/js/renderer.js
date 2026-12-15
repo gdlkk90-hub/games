@@ -226,6 +226,12 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
       if(mode==='hit'){const age=sec%1.25;e.hitAt=sec-age;e.hitPower=.9;}
       if(mode==='death'){const age=sec%2.1;if(age>=.35)e.deadAt=sec-(age-.35)}
       rig.heading=0;animateEnemy(e,rig,sec);
+      if(rig.authored && rig.previewAuthored!==rig.authored){
+        rig.previewAuthored=rig.authored;
+        stage.updateMatrixWorld(true);
+        const size=new THREE.Box3().setFromObject(rig.authored.group).getSize(new THREE.Vector3());
+        height=Math.max(16,size.y);span=Math.max(height*1.40,size.x*1.45,size.z*1.45,40);
+      }
       const aspect=canvas.width/canvas.height,half=span/(2*zoom),cy=height*.45;
       cam.left=-half*aspect;cam.right=half*aspect;cam.top=half;cam.bottom=-half;cam.updateProjectionMatrix();cam.position.set(Math.cos(yaw)*95,cy+43,Math.sin(yaw)*95);cam.lookAt(0,cy,0);
       view.render(stage,cam);
