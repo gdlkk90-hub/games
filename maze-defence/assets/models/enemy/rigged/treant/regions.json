@@ -1,0 +1,1 @@
+{"labels": ["bark", "leaves", "shadow"], "anchors": [[137, 75, 40], [145, 147, 25], [67, 42, 27]], "method": "palette-based UV surface estimate", "variants": ["flame", "corrupted", "frost"]}
