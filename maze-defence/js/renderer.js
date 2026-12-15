@@ -45,7 +45,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
   // Meshy assets are loaded once per variant, with the original geometry as a fallback.
   const importedTowers=new Map();
-  const importedNames={cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Archer_Tower','Precision_Bow_Tower','Fortified_Repeater_Tower','Fortified_Ballista_T4'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
+  const importedNames={flamejet:['Flamethrower_Tower','Inferno_Tower','Fortified_Hellfire_Tower','Fortified_Vulcan_Tower'],antiair:['Skyward_Crossbow_Tower','Skyguard_Dual_Crossbow_Tower','Fortified_Sky_Repeater_Tower','Fortified_Sky_Piercer_Tower'],cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Archer_Tower','Precision_Bow_Tower','Fortified_Repeater_Tower','Fortified_Ballista_T4'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
   let gltfLoaderPromise;
   const elementalClock={value:0};
   // Wind bends only upper vertices; the stone foundation remains anchored.
@@ -107,7 +107,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   function importedTower(t){
    const names=importedNames[t.type];if(!names)return null;
    const tier=t.tier||1,variant=tier===3?2+(t.branch?1:0):tier-1,name=names[variant];if(!name)return null;
-   const key=t.type+'/'+name;if(importedTowers.has(key))return importedTowers.get(key);
+   const key=({flamejet:'flame',antiair:'anti-air'}[t.type]||t.type)+'/'+name;if(importedTowers.has(key))return importedTowers.get(key);
    const entry={model:null,failed:false,promise:null};importedTowers.set(key,entry);
    entry.promise=(async()=>{
     try{
@@ -117,7 +117,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      const model=gltf.scene;model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
-     const height=(t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
+     const height=(['flamejet','antiair'].includes(t.type)?[45,53,65,68]:t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
      const footprint=t.type==='nature'?[32,36,40,40][variant]:40;
      const scale=Math.min(footprint/Math.max(size.x,size.z),height/Math.max(size.y,.001));
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
@@ -151,6 +151,17 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
        const fixed=new THREE.Group(),upper=new THREE.Group();
        for(const [node,dest] of [[base,fixed],[weapon,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
        const b=new THREE.Box3().setFromObject(upper),size=b.getSize(new THREE.Vector3());
+       if(size.z>size.x*1.15)upper.rotation.y=Math.PI/2;
+       entry.cannon={base:fixed,upper};
+     }
+     if(['flamejet','antiair'].includes(t.type)){
+       const base=model.getObjectByName('Tower_Base')||model.children.find(o=>/base|keep|deck/i.test(o.name));
+       const weapon=model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/weapon|crossbow|flame|sky|inferno|hellfire|vulcan|repeater|piercer/i.test(o.name))||model.children.find(o=>o!==base);
+       if(!base||!weapon||base===weapon)throw Error('Missing modular tower assemblies');
+       group.updateMatrixWorld(true);
+       const fixed=new THREE.Group(),upper=new THREE.Group();
+       for(const [node,dest] of [[base,fixed],[weapon,upper]]){const copy=node.clone(true);node.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);dest.add(copy);}
+       const size=new THREE.Box3().setFromObject(upper).getSize(new THREE.Vector3());
        if(size.z>size.x*1.15)upper.rotation.y=Math.PI/2;
        entry.cannon={base:fixed,upper};
      }
