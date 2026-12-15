@@ -90,7 +90,7 @@ let foundryEngine,foundryQueue=Promise.resolve();const foundryImages=new Map();
 function foundryPreview(t,w=220,h=180){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;canvas.className='model-preview';const ctx=canvas.getContext('2d'),row=foundryAssets[t.type],v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;
  const status=msg=>{ctx.fillStyle='#182621';ctx.fillRect(0,0,w,h);ctx.fillStyle='#d9c89c';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(msg,w/2,h/2)};
- if(!row){status('GLB not yet available');return canvas}
+ if(!row)return thumbnail(t,w,h);
  const path='assets/models/tower/'+row[0]+'/'+row[v+1]+'.glb',key=path+':'+w+':'+h;
  status('Loading GLB…');
  if(!foundryImages.has(key)){
