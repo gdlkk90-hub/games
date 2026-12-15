@@ -119,7 +119,12 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
      const height=(['flamejet','antiair'].includes(t.type)?[45,53,65,68]:t.type==='cannon'?[45,53,65,68]:t.type==='arrow'?[45,53,65,68]:t.type==='nature'?[35,57,76,65]:[42,58,66,53])[variant];
      const footprint=t.type==='nature'?[32,36,40,40][variant]:40;
-     const scale=Math.min(footprint/Math.max(size.x,size.z),height/Math.max(size.y,.001));
+     const modular=['arrow','cannon','flamejet','antiair'].includes(t.type);
+     const baseNode=modular?model.getObjectByName('Tower_Base'):null;
+     const baseBounds=baseNode?new THREE.Box3().setFromObject(baseNode):bounds;
+     const baseSize=baseBounds.getSize(new THREE.Vector3()),baseCenter=baseBounds.getCenter(new THREE.Vector3());
+     const scale=baseNode?40/Math.max(baseSize.x,baseSize.z,.001):Math.min(footprint/Math.max(size.x,size.z),height/Math.max(size.y,.001));
+     if(baseNode){center.copy(baseCenter);bounds.min.y=baseBounds.min.y;}
      const group=new THREE.Group();model.scale.multiplyScalar(scale);model.position.multiplyScalar(scale).sub(new THREE.Vector3(center.x*scale,bounds.min.y*scale,center.z*scale));group.add(model);
      group.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
      // Use the original GLB materials for Nature; disable custom wind shader until validated.
@@ -182,6 +187,8 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
    const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
    let span=Math.max(size.x,size.z,size.y)*1.53;
+   const modularPreview=['arrow','cannon','flamejet','antiair'].includes(t.type)&&importedTower(t)?.cannon;
+   if(modularPreview){const baseBounds=new THREE.Box3().setFromObject(importedTower(t).cannon.base),bs=baseBounds.getSize(new THREE.Vector3());span=Math.max(bs.x,bs.z,bs.y)*1.95;}
    const pCam=new THREE.OrthographicCamera(-span*aspect/2,span*aspect/2,span/2,-span/2,.1,600);pCam.position.copy(center).add(new THREE.Vector3(95,75,110));pCam.lookAt(center);
    if((t.type==='nature'||t.type==='water')&&!bounds.isEmpty()){
     // Fit the actual projected mesh vertices, not the empty corners of the 3D bounding box.
