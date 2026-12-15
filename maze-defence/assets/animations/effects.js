@@ -14,6 +14,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    const t=s.travel?Math.min(1,age/s.travel):p,impact=s.travel?Math.max(0,(age-s.travel)/(s.max-s.travel)):p;
    const anim=towerAnimation(s.type,s.tier,s.branch),arc=anim.arc;
    const point=u=>[mix(ax,bx,u),mix(ay,by,u),mix(az,bz,u)+Math.sin(u*PI)*arc];
+   if(d.solarRamp)continue;
    if(d.trap||d.areaPulse){
      let r=d.areaPulse?Math.max(2,d.range*p):10+24*p;ringFX(s.x,s.y,3,r,Math.max(.35,1.6*(1-p)),d.color);
      for(let j=0;j<(d.areaPulse?12:8);j++){let a=j*TAU/(d.areaPulse?12:8)+seed;let x=s.x+Math.cos(a)*r,y=s.y+Math.sin(a)*r;particle('glow',x,y,4+8*Math.sin(p*PI),Math.max(.4,2.1*(1-p)),d.color)}
@@ -103,7 +104,17 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    if(age<.9&&(e.kind==='fire'||e.kind==='storm'||e.kind==='frost'))for(let j=0;j<4;j++){let a=j*2.4;puff(e.x+Math.cos(a)*p*8,e.y+Math.sin(a)*p*8,5+age*10,2.4+age*3,c)}
  }
  // Continuous area effects: the original aura ranges remain unchanged.
- if(auraGrid)for(let i=0;i<auraGrid.length;i++){let tower=auraGrid[i];if(!tower)continue;if(tower.promotedAt!==undefined&&time-tower.promotedAt<1.5){let [x,y]=center(i),p=Math.max(0,(time-tower.promotedAt)/1.5);ringFX(x,y,3,10+22*p,1.2*(1-p)+.3,'#ffdb84');for(let j=0;j<6;j++){let a=j*TAU/6+time*2;particle('glow',x+Math.cos(a)*16,y+Math.sin(a)*16,5+45*p,Math.max(.3,2.3*(1-p)),'#ffe2a0')}}if(tower.type==='nature'||tower.type==='water'){
+ if(auraGrid)for(let i=0;i<auraGrid.length;i++){let tower=auraGrid[i];if(!tower)continue;if(tower.promotedAt!==undefined&&time-tower.promotedAt<1.5){let [x,y]=center(i),p=Math.max(0,(time-tower.promotedAt)/1.5);ringFX(x,y,3,10+22*p,1.2*(1-p)+.3,'#ffdb84');for(let j=0;j<6;j++){let a=j*TAU/6+time*2;particle('glow',x+Math.cos(a)*16,y+Math.sin(a)*16,5+45*p,Math.max(.3,2.3*(1-p)),'#ffe2a0')}}if(tower.solarTarget&&active&&tower.solarTarget.hp>0&&enemies.includes(tower.solarTarget)&&time-(tower.solarLast||0)<stats(tower).rate*1.6&&!(tower.disabledUntil>time)){
+ const d=stats(tower),e=tower.solarTarget,[x,y]=center(i),v=tower.tier===3?2+(tower.branch?1:0):(tower.tier||1)-1;
+ if(inEnemyRange(x,y,e,d.range)&&canHitLayer(tower,d,e)){
+ const charge=Math.min(1,(tower.solarTime||0)/5),angle=Math.atan2(e.y-y,e.x-x),anim=towerAnimation(tower.type,tower.tier||1,tower.branch||0),z=anim.z||48,reach=anim.reach||0;
+ const a=[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach,z],b=[e.x,e.y,species[e.kind].hitbox.height*.65+(airborne(e)?9*enemyScale(e):0)],width=(1.2+v*.4)*(1+charge*.8);
+ segment('glowRod',a,b,width,'#ffb52e');segment('electric',a,b,width*.42,'#fff5c4');
+ particle('glow',...a,2+width,'#ffe18a');particle('glow',...b,2+width*1.5,'#fff0a1');
+ for(let j=0;j<5;j++){const u=(time*2+j/5)%1;particle('glow',mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u),.5+charge*.7,'#fff9df')}
+ if(v===3)ringFX(e.x,e.y,3,5+charge*7,.5,'#ffc65a');
+ }
+ }if(tower.type==='nature'||tower.type==='water'){
    const [x,y]=center(i),v=tower.tier===3?2+(tower.branch?1:0):(tower.tier||1)-1,phase=i*.73,clk=time+phase;
    const nature=tower.type==='nature',c=nature?'#7bf28a':'#45caff',light=nature?'#d7ff9c':'#d9fbff';
    if(nature){
