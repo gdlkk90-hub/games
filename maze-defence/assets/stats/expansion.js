@@ -106,12 +106,13 @@ const foundryLegacy=Object.fromEntries(foundryFamilies.map(r=>[r[0],r[1]]));
 const foundryBaseKeys=Object.keys(foundryEnemyStats).filter(k=>k.endsWith('-base'));
 const foundryBossKeys=Object.keys(foundryEnemyStats).filter(k=>foundryEnemyStats[k].boss);
 const foundryOldCounts=campaignCounts;
+function foundryAirWave(n){return n>=15&&(n-15)%6===0;}
 function foundryCampaignCounts(n){
  const old=foundryOldCounts(n),out={};let i=0;
- const unlock={skeleton:1,hound:2,beetle:3,knight:4,orc:5,elemental:6,golem:8,treant:10,scorpion:10,bat:15,harpy:15,gargoyle:16};
- const pool=foundryBaseKeys.filter(k=>unlock[enemyStats[k].family]<=n&&(advanced.flying||!enemyStats[k].flying));
+ const unlock={skeleton:1,hound:2,beetle:3,knight:4,orc:5,elemental:6,golem:8,treant:10,scorpion:10,bat:15,harpy:15,gargoyle:21};
+ const pool=foundryBaseKeys.filter(k=>unlock[enemyStats[k].family]<=n&&((advanced.flying&&foundryAirWave(n))||!enemyStats[k].flying));
  for(const [k,count] of Object.entries(old)){
- if(enemyStats[k].boss){const candidates=foundryBossKeys.filter(x=>!enemyStats[x].flying||(n>=15&&advanced.flying)).filter(x=>enemyStats[x].baseHP<=Math.min(850,220+n*13));const chosen=n>=10&&n%2===0&&candidates.length&&!(abyssCombatActive()&&abyssVariant.kind==='hunt')?candidates[Math.floor(n/Number(advanced.bossEvery))%candidates.length]:k;out[chosen]=(out[chosen]||0)+count;continue;}
+ if(enemyStats[k].boss){const candidates=foundryBossKeys.filter(x=>!enemyStats[x].flying||(foundryAirWave(n)&&advanced.flying)).filter(x=>enemyStats[x].baseHP<=Math.min(850,220+n*13));const chosen=n>=10&&n%2===0&&candidates.length&&!(abyssCombatActive()&&abyssVariant.kind==='hunt')?candidates[Math.floor(n/Number(advanced.bossEvery))%candidates.length]:k;out[chosen]=(out[chosen]||0)+count;continue;}
  for(let j=0;j<count;j++,i++){const matching=pool.filter(x=>foundryLegacy[enemyStats[x].family]===k);const base=(matching.length?matching:pool)[(i+n)%(matching.length||pool.length)];const d=enemyStats[base];const variants=Object.keys(foundryEnemyStats).filter(x=>enemyStats[x].family===d.family&&!enemyStats[x].boss&&x!==base);const pick=n>=8&&((i+n)%4)<Math.min(3,Math.floor(n/10)+1)?variants[(i+n)%variants.length]:base;out[pick]=(out[pick]||0)+1;}
  }return out;
 }
