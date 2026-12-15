@@ -61,7 +61,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
       shader.uniforms.elementalTime=elementalClock;
       shader.vertexShader='uniform float elementalTime;\n'+shader.vertexShader;
       shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-       float windWeight=pow(clamp((position.y-${min.toFixed(8)})/${span.toFixed(8)},0.0,1.0),2.8);
+       float windWeight=pow(clamp((position.y-(${min.toFixed(8)}))/${span.toFixed(8)},0.0,1.0),2.8);
        transformed.x+=sin(elementalTime*${thorn?'1.9':'1.25'}+position.y/${span.toFixed(8)}*3.0)*windWeight*${(span*(thorn?.018:.024)).toFixed(8)};
        transformed.z+=cos(elementalTime*0.87+position.x/${span.toFixed(8)}*4.0)*windWeight*${(span*.013).toFixed(8)};`);
      };
