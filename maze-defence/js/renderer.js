@@ -138,7 +138,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
          const pivot=new THREE.Group();pivot.position.copy(center);
          for(const child of [...upper.children]){child.position.sub(center);pivot.add(child);}
          upper.add(pivot);
-         pivot.rotation.set(Math.PI/2,0,-Math.PI/2,'YXZ');
+         pivot.rotation.set(variant===0?-Math.PI/2:Math.PI/2,0,-Math.PI/2,'YXZ');
          const after=new THREE.Box3().setFromObject(upper);
          pivot.position.y+=before.min.y-after.min.y;
        }else upper.rotation.y=Math.PI/2;
