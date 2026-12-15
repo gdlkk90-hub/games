@@ -11,7 +11,39 @@ const v3=(x,y,z)=>new THREE.Vector3(x,z,y);
     for(let i=0;i<p.count;i++){bucket.p.push(p.getX(i),p.getY(i),p.getZ(i));bucket.n.push(n.getX(i),n.getY(i),n.getZ(i));bucket.uv.push(uv?uv.getX(i):0,uv?uv.getY(i):0)}
     geo.dispose();
    }
-   function B(x,y,z,w,d,h,k){if(w>0&&d>0&&h>0)part(new THREE.BoxGeometry(w,h,d),k,x,y,z+h/2)}
+   // Sculpted bevels are opt-in for the Arrow prototype; all other tower assets remain unchanged.
+   const sculpt=type==='arrow'&&tier===1;
+   function sculptBox(w,h,d,k,seed=0){
+    const stone=/^stone|mortar/.test(k),wood=/^wood/.test(k);
+    const b=Math.min(w,h,d)*(stone?.19:wood?.13:.12);
+    if(b<.08)return new THREE.BoxGeometry(w,h,d);
+    const X=w/2-b,Y=h/2-b;
+    const sh=new THREE.Shape();sh.moveTo(-X,-Y);sh.lineTo(X,-Y);sh.lineTo(X,Y);sh.lineTo(-X,Y);sh.closePath();
+    const g=new THREE.ExtrudeGeometry(sh,{depth:d-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelSegments:1,steps:1,curveSegments:1});
+    g.translate(0,0,-d/2+b);
+    if(stone||wood){
+      const p=g.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        const f=Math.sin(x*1.71+y*.83+z*2.13+seed);
+        const q=Math.cos(x*.71-y*1.43+z*.91+seed);
+        const a=b*(stone?.28:.12);
+        p.setXYZ(i,x+a*f,y+a*q,z+a*Math.sin(f+q+seed));
+      }
+      p.needsUpdate=true;g.computeVertexNormals();
+    }
+    // Keep texture grain proportional to the dimensions of each face.
+    const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+      const nx=Math.abs(n.getX(i)),ny=Math.abs(n.getY(i)),nz=Math.abs(n.getZ(i));
+      if(nx>=ny&&nx>=nz)uv.setXY(i,z/12,y/12);
+      else if(ny>=nz)uv.setXY(i,x/12,z/12);
+      else uv.setXY(i,x/12,y/12);
+    }
+    return g;
+   }
+   function B(x,y,z,w,d,h,k){if(w>0&&d>0&&h>0)part(sculpt?sculptBox(w,h,d,k,x*2.13+y*.91+z):new THREE.BoxGeometry(w,h,d),k,x,y,z+h/2)}
    function C(x,y,z,r,h,k,rTop=r,n=16){part(new THREE.CylinderGeometry(rTop,r,h,n),k,x,y,z+h/2)}
    function R(a,b,r,k,r2=r,n=12){let p=v3(...a),q=v3(...b),d=q.clone().sub(p),len=d.length();if(len<.01)return;let rotation=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());let m=p.clone().add(q).multiplyScalar(.5);part(new THREE.CylinderGeometry(r2,r,len,n),k,m.x,m.z,m.y,rotation)}
    function ball(x,y,z,r,k){part(new THREE.SphereGeometry(r,10,6),k,x,y,z)}
@@ -47,7 +79,7 @@ const v3=(x,y,z)=>new THREE.Vector3(x,z,y);
    function coilColumn(x,y,z,h,r){C(x,y,z,r*.65,2,'iron');C(x,y,z+2,r*.39,h-4,'ceramic');for(let q=3;q<h-2;q+=3.4)torus(x,y,z+q,r,.78,'copper');C(x,y,z+h-2,r*.65,2,'steel');ball(x,y,z+h+2,r*.58,'electric')}
    function vessel(x,y,z,r,h,k='venomGlass'){C(x,y,z,r+1,3,'iron');lathe(x,y,z+3,[[0,0],[r*.62,0],[r,3],[r,h-7],[r*.62,h-4],[0,h-4]],k,'z');for(let q of [4,h-3])C(x,y,z+q,r+.55,1.5,'bronze');for(let q of [-1,1])R([x+q*(r-.5),y,z+4],[x+q*(r-.5),y,z+h-1],.55,'verdigris');C(x,y,z+h,r*.38,2.8,'copper')}
    // Architectural kit: distinct silhouettes, textured carved stone and metal joinery.
-   function angledBox(a,b,w,d,k){let p=v3(...a),q=v3(...b),v=q.clone().sub(p),l=v.length();if(l<.01)return;let m=p.clone().add(q).multiplyScalar(.5);part(new THREE.BoxGeometry(w,l,d),k,m.x,m.z,m.y,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()))}
+   function angledBox(a,b,w,d,k){let p=v3(...a),q=v3(...b),v=q.clone().sub(p),l=v.length();if(l<.01)return;let m=p.clone().add(q).multiplyScalar(.5);part(sculpt?sculptBox(w,l,d,k,m.x+m.z):new THREE.BoxGeometry(w,l,d),k,m.x,m.z,m.y,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize()))}
    function arch(x,y,z,r,k='stoneLight',axis=0){let pt=t=>[x+Math.cos(t)*r*Math.cos(axis),y+Math.cos(t)*r*Math.sin(axis),z+Math.sin(t)*r];for(let j=0;j<9;j++){let a=j*Math.PI/9,b=(j+1)*Math.PI/9;angledBox(pt(a),pt(b),3.5,3.5,j%3===0?'gold':k)}}
    function pillar(x,y,z,h,k='stone',w=5){B(x,y,z,w+2,w+2,2,'stoneDark');B(x,y,z+2,w,w,h-4,k);B(x,y,z+h-2,w+2,w+2,2,'stoneLight');for(let q=5;q<h-2;q+=6){B(x,y,z+q,w+.5,w+.5,.6,'bronze')}}
    function octBase(z,r,h,k='stone'){C(0,0,z,r+2,2,'stoneDark',r+1,8);C(0,0,z+2,r,h-4,k,r*.83,8);C(0,0,z+h-2,r+1,2,'stoneLight',r+1,8)}
