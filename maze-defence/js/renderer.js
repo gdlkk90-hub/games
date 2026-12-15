@@ -178,6 +178,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   }
   function mountCrafted(root,head,recoil,t,i=null,idle=null){
    const entry=importedTower(t);if(entry?.model){if(entry.cannon){root.add(entry.cannon.base.clone(true));recoil.add(entry.cannon.upper.clone(true))}else root.add(entry.model.clone(true));return}
+if(['flamejet','sun','shock'].includes(t.type))return;
 let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
