@@ -38,7 +38,7 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   function towerKey(t){return [t.type,t.tier||1,t.branch||0].join(':')}
 
   // Ironworks: original modular assets, UV-mapped materials and batched meshes.
-  const premiumKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','shackle','blade','burning','nature','water','market',...Object.keys(supportBuildings)]);
+  const premiumKinds=new Set(['sun','arrow','cannon','flamejet','flame','ice','poison','shock','antiair','shackle','blade','burning','nature','water','market',...Object.keys(supportBuildings)]);
   const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','blade','burning','shrine','clock','sacred','nature','water']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
@@ -113,7 +113,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
     try{
      gltfLoaderPromise ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
      const loader=await gltfLoaderPromise;
-     const gltf=await loader.loadAsync('assets/models/tower/'+key+'.glb');
+     const gltf=await loader.loadAsync('assets/models/tower/'+key+'.glb?v=20261215-elemental');
      const model=gltf.scene;model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
@@ -182,7 +182,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
    let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
-   if(previewCache.has(key)){g.drawImage(previewCache.get(key),0,0);return out}
+   const asset=importedTower(t);if(previewCache.has(key)&&(!asset||asset.model||asset.failed)){g.drawImage(previewCache.get(key),0,0);return out}
    let pScene=new THREE.Scene();pScene.background=new THREE.Color('#182621');let model=new THREE.Group(),head=new THREE.Group(),recoil=new THREE.Group();model.add(head);head.add(recoil);pScene.add(model);mountCrafted(model,head,recoil,t);head.rotation.y=t.type==='arrow'?0:-.35;
    pScene.add(new THREE.HemisphereLight('#edf4ff','#57554b',2.3));let a=new THREE.DirectionalLight('#ffe4b4',3.1);a.position.set(-50,100,60);pScene.add(a);let b=new THREE.DirectionalLight('#c8e1ff',1);b.position.set(60,30,-40);pScene.add(b);
    const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3()),aspect=w/h;
@@ -205,12 +205,12 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    // Render to the existing canvas synchronously, then copy the preview before the next frame.
    let oldSize=renderer.getSize(new THREE.Vector2()),oldRatio=renderer.getPixelRatio();try{renderer.setPixelRatio(1);renderer.setSize(w*2,h*2,false);renderer.render(pScene,pCam);g.drawImage(target,0,0,w,h)}finally{renderer.setPixelRatio(oldRatio);renderer.setSize(oldSize.x,oldSize.y,false)}
    const pending=importedTower(t);if(pending&&!pending.model&&!pending.failed)pending.promise.then(()=>{if(pending.model){previewCache.delete(key);const updated=previewCrafted(t,w,h);g.clearRect(0,0,w,h);g.drawImage(updated,0,0)}});
-   let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);return out;
+   if(!pending||pending.model||pending.failed){let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);}return out;
   }
 
   function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
-   else if(premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
+   else if(importedNames[t.type]||premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
    let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&t.type==='arrow'){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}return {root,moving,recoil,idle,bolt,key:towerKey(t),imported};
   }
