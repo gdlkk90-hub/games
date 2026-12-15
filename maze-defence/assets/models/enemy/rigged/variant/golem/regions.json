@@ -1,0 +1,1 @@
+{"labels": ["stone", "crystal", "shadow"], "anchors": [[67, 67, 63], [127, 145, 185], [35, 35, 34]], "method": "palette-based UV surface estimate", "variants": ["frost", "arcane", "magma", "crystal"]}
