@@ -1,0 +1,1 @@
+{"labels": ["fur", "light", "shadow"], "anchors": [[79, 67, 81], [155, 145, 120], [35, 30, 32]], "method": "palette-based UV surface estimate", "variants": ["desert", "hell", "frost"]}
