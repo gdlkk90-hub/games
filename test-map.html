@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="flamePalette">Original colours</button><button id="flameStyle">Original bases</button><button id="flameCompare">Compare GLBs</button></div><div id="error"></div>
+<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="flamePalette">Original colours</button><button id="flameStyle">Medieval bases</button><button id="flameCompare">Procedural flames</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 try{
@@ -261,28 +261,27 @@ async function getFlameAsset(file,tier,kind){
 const flameOriginals=new Map();let flameRecolored=true;
 const flamePaletteKey=abyss?'abyss':desert?'desert':'forest';
 function recolorFlameMaterial(original,isBase){
- const m=original.clone();if(!m.color)return m;
+ // Selective base-only recolour: untouched weapon materials, metal fittings and fire accents.
+ if(!isBase||!original.color)return original;
+ const m=original.clone();
  const stoneColor=new T.Color(abyss?0x777080:desert?0xc9ad81:0xc1bbae);
- const metalColor=new T.Color(abyss?0x777381:0x85898a);
- const bronzeColor=new T.Color(0x9c825a);
  m.onBeforeCompile=shader=>{
- shader.uniforms.flameStone={value:stoneColor};shader.uniforms.flameMetal={value:metalColor};shader.uniforms.flameBronze={value:bronzeColor};
- shader.fragmentShader='uniform vec3 flameStone; uniform vec3 flameMetal; uniform vec3 flameBronze;\n'+shader.fragmentShader;
+ shader.uniforms.flameStone={value:stoneColor};
+ shader.fragmentShader='uniform vec3 flameStone;\n'+shader.fragmentShader;
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
  vec3 src=diffuseColor.rgb;
  float lum=dot(src,vec3(.2126,.7152,.0722));
  float mx=max(src.r,max(src.g,src.b)),mn=min(src.r,min(src.g,src.b));
- float warm=smoothstep(.015,.18,src.r-src.b)*smoothstep(.02,.20,mx-mn);
- float hot=warm*smoothstep(.28,.72,src.r)*smoothstep(.06,.30,src.r-src.g);
- vec3 neutral=${isBase?'flameStone':'flameMetal'};
- vec3 target=mix(neutral,flameBronze,warm*.52);
- float tone=.48+.78*sqrt(clamp(lum,0.,1.));
- vec3 mapped=target*tone;
- diffuseColor.rgb=mix(mapped,src,hot*${isBase?'.10':'.32'});
+ float sat=(mx-mn)/max(mx,.0001);
+ float neutral=1.0-smoothstep(.13,.30,sat);
+ float dark=1.0-smoothstep(.16,.35,mx);
+ float notBlack=smoothstep(.008,.038,lum);
+ float mask=neutral*dark*notBlack;
+ vec3 mapped=flameStone*(.50+.70*sqrt(clamp(lum,0.,1.)));
+ diffuseColor.rgb=mix(src,mapped,mask*.88);
  `);
  };
- m.customProgramCacheKey=()=> 'flame-recolor-'+flamePaletteKey+'-'+isBase;
- if(m.isMeshStandardMaterial){m.metalness=Math.min(m.metalness,isBase?.12:.45);m.roughness=Math.max(m.roughness,isBase?.76:.53);}
+ m.customProgramCacheKey=()=> 'flame-selective-base-v2-'+flamePaletteKey;
  return m;
 }
 function registerFlame(root,base){
@@ -294,7 +293,7 @@ function registerFlame(root,base){
 document.querySelector('#flamePalette').onclick=()=>{flameRecolored=!flameRecolored;for(const [mesh,sets] of flameOriginals)mesh.material=flameRecolored?sets.recolored:sets.original;document.querySelector('#flamePalette').textContent=flameRecolored?'Original colours':'Recolour GLBs'};
 
 // Medieval alternative to the industrial GLB pedestal. Original weapon geometry retained.
-const flameBases=[];let medievalFlame=true;
+const flameBases=[];let medievalFlame=false;
 function medievalFlameBase(tier){
  const root=new T.Group();root.name='Medieval_Flame_Base';
  const h=[1.75,2.08,2.55,2.9][tier-1],w=[1.60,1.72,1.87,1.97][tier-1],deck=[2.10,2.20,2.34,2.44][tier-1];
@@ -378,8 +377,8 @@ async function addFortifiedFlame(tier,x,z){
 }
 // Integrated fantasy flame engines: low, broad, structural furnace housings rather than a weapon on a tall shaft.
 const proceduralFlameRow=new T.Group();showcase.add(proceduralFlameRow);
-const originalFlameRow=new T.Group();showcase.add(originalFlameRow);originalFlameRow.visible=false;
-let proceduralFlames=true,originalFlamesStarted=false;
+const originalFlameRow=new T.Group();showcase.add(originalFlameRow);originalFlameRow.visible=true;proceduralFlameRow.visible=false;
+let proceduralFlames=false,originalFlamesStarted=false;
 function buildIntegratedFlame(tier,x,z){
  const g=new T.Group();g.position.set(x,.035,z);proceduralFlameRow.add(g);
  const fixed=new T.Group(),head=new T.Group();fixed.name='Tower_Base';head.name='Weapon_Head';g.add(fixed,head);let dest=fixed;
@@ -448,7 +447,7 @@ function buildIntegratedFlame(tier,x,z){
 for(let i=0;i<4;i++)buildIntegratedFlame(i+1,(i-1.5)*7.8,20.8);
 async function loadOriginalFlames(){if(originalFlamesStarted)return;originalFlamesStarted=true;await addFlameGLB(1,-11.7,20.8);await addFlameGLB(2,-3.9,20.8);await addFortifiedFlame(3,3.9,20.8);await addFortifiedFlame(4,11.7,20.8)}
 document.querySelector('#flameCompare').onclick=()=>{proceduralFlames=!proceduralFlames;proceduralFlameRow.visible=proceduralFlames;originalFlameRow.visible=!proceduralFlames;document.querySelector('#flameCompare').textContent=proceduralFlames?'Compare GLBs':'Procedural flames';if(!proceduralFlames)loadOriginalFlames();};
-flameStatus.textContent='Procedural flame family · ready';
+loadOriginalFlames();
 
 
 let showTowers=true;
