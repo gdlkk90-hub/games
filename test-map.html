@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="flamePalette">Original colours</button><button id="flameStyle">Original bases</button></div><div id="error"></div>
+<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="flamePalette">Original colours</button><button id="flameStyle">Original bases</button><button id="flameCompare">Compare GLBs</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 try{
@@ -336,7 +336,7 @@ document.querySelector('#flameStyle').onclick=()=>{medievalFlame=!medievalFlame;
 let sharedFlameBase;
 
 async function addFlameGLB(tier,x,z){
- const g=new T.Group();g.position.set(x,.035,z);showcase.add(g);
+ const g=new T.Group();g.position.set(x,.035,z);originalFlameRow.add(g);
  const label=document.createElement('div');label.className='tower-tag';const name=tier===1?'Flamethrower':'Inferno';label.textContent='T'+tier+' '+name+' · loading';document.body.appendChild(label);const entry={label,g,height:3};labelNodes.push(entry);
  try{
   const path='./maze-defence/assets/models/tower/flame/Flamethrower_T'+tier;
@@ -361,7 +361,7 @@ async function addFlameGLB(tier,x,z){
 }
 async function addFortifiedFlame(tier,x,z){
  const name=tier===3?'Hellfire':'Vulcan';
- const g=new T.Group();g.position.set(x,.035,z);showcase.add(g);
+ const g=new T.Group();g.position.set(x,.035,z);originalFlameRow.add(g);
  const label=document.createElement('div');label.className='tower-tag';label.textContent='T'+tier+' '+name+' · loading';document.body.appendChild(label);const entry={label,g,height:3};labelNodes.push(entry);
  try{
  statusFlame(tier,'loading');
@@ -376,13 +376,86 @@ async function addFortifiedFlame(tier,x,z){
  registerFlame(model,base);g.add(normalized);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;const upper=model.getObjectByName('Weapon_Mount')||model.getObjectByName('Weapon_Head')||model.getObjectByName('Flame_Weapon')||model.children.find(o=>o!==base&&/weapon|hellfire|vulcan/i.test(o.name));if(base&&upper&&!base.getObjectById(upper.id)&&!upper.getObjectById(base.id))fitMedievalFlame(g,base,upper,tier,entry);label.textContent='T'+tier+' '+name+' · GLB';statusFlame(tier,'ready');
  }catch(err){label.textContent='T'+tier+' '+name+' · load failed';statusFlame(tier,'failed: '+err.message);console.error('Fortified flame GLB:',err)}
 }
-(async()=>{await addFlameGLB(1,-11.7,20.8);await addFlameGLB(2,-3.9,20.8);await addFortifiedFlame(3,3.9,20.8);await addFortifiedFlame(4,11.7,20.8)})();
+// Integrated fantasy flame engines: low, broad, structural furnace housings rather than a weapon on a tall shaft.
+const proceduralFlameRow=new T.Group();showcase.add(proceduralFlameRow);
+const originalFlameRow=new T.Group();showcase.add(originalFlameRow);originalFlameRow.visible=false;
+let proceduralFlames=true,originalFlamesStarted=false;
+function buildIntegratedFlame(tier,x,z){
+ const g=new T.Group();g.position.set(x,.035,z);proceduralFlameRow.add(g);
+ const fixed=new T.Group(),head=new T.Group();fixed.name='Tower_Base';head.name='Weapon_Head';g.add(fixed,head);let dest=fixed;
+ const forgeStone=mat(abyss?0x62586d:desert?0xbda17b:0xa7a89a),forgeEdge=mat(abyss?0x92829e:desert?0xd9bf97:0xc9c8b9),joint=mat(abyss?0x494152:0x6b7066);
+ const ironwork=mat(0x515c60),edgeMetal=mat(0x89918d),bronze=mat(0xa18a60),darkBronze=mat(0x71634a),herald=mat(abyss?0x644886:0x365f8b);
+ const fire=new T.MeshStandardMaterial({color:0xffae4e,emissive:0xff620c,emissiveIntensity:.85,roughness:.9});
+ const ember=new T.MeshStandardMaterial({color:0x713b23,emissive:0xbe3c0b,emissiveIntensity:.35,roughness:1});
+ function m(geo,material,x,y,z){const o=new T.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;dest.add(o);return o}
+ function b(w,h,d,material,x,y,z){return m(new T.BoxGeometry(w,h,d),material,x,y,z)}
+ function cy(rt,rb,h,material,x,y,z,n=10){return m(new T.CylinderGeometry(rt,rb,h,n),material,x,y,z)}
+ function rod(p,q,r,material,r2=r){const a=new T.Vector3(...p),v=new T.Vector3(...q).sub(a),o=cy(r2,r,v.length(),material,...a.addScaledVector(v,.5).toArray(),8);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
+ const h=[1.28,1.48,1.75,1.94][tier-1],r=[.77,.84,.92,.98][tier-1],high=tier>=3;
+ // Broad bevelled stone plinth and sloping furnace foundation.
+ cy(1.12,1.28,.20,forgeEdge,0,.10,0,8);cy(1.02,1.13,.14,forgeStone,0,.27,0,8);
+ cy(r*.83,r*1.20,h-.34,joint,0,.34+(h-.34)/2,0,8);
+ const courses=tier+3,rh=(h-.34)/courses;
+ for(let j=0;j<courses;j++){
+  const y=.34+(j+.5)*rh,k=(y-.34)/(h-.34),rr=r*(1.18-.34*k);
+  for(let n=0;n<8;n++){const a=(n+.5)*Math.PI/4,ww=rr*.735;const o=b(ww-.035,rh-.018,.15,masonry[(n+Math.floor(j/2))%4],Math.sin(a)*rr*.91,y,Math.cos(a)*rr*.91);o.rotation.y=a;}
+ }
+ for(let n=0;n<4;n++){const a=n*Math.PI/2;const o=b(.24,h-.26,.22,forgeEdge,Math.sin(a)*r*.93,(h+.25)/2,Math.cos(a)*r*.93);o.rotation.y=a;o.rotation.x=.04;}
+ cy(r*.92,r*.88,.13,forgeEdge,0,h-.02,0,8);cy(r*.88,r*.96,.13,darkBronze,0,h+.10,0,10);
+ // Furnace opening and arched stonework, set into the front face of the body.
+ const front=-r*.94,fy=.56+h*.21;
+ const shape=new T.Shape();shape.moveTo(-.26,-.28);shape.lineTo(.26,-.28);shape.lineTo(.26,.08);shape.absarc(0,.08,.26,0,Math.PI,false);shape.closePath();
+ m(new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:0x39271c,side:T.DoubleSide}),0,fy,front-.06);
+ for(let i=0;i<7;i++){const a=i*Math.PI/6;const o=b(.13,.14,.13,forgeEdge,Math.cos(a)*.33,fy+.08+Math.sin(a)*.33,front-.08);o.rotation.z=a-Math.PI/2;}
+ for(const s of [-1,1])for(let j=0;j<2;j++)b(.13,.17,.13,forgeEdge,s*.33,fy-.16+j*.18,front-.08);
+ for(let i=-1;i<=1;i++)b(.075,.30+Math.abs(i)*-.07,.025,fire,i*.13,fy-.04,front-.078);
+ b(.63,.08,.19,forgeEdge,0,fy-.31,front-.09);
+ // Royal shield on the rear and integrated side vents.
+ const shield=new T.Shape();shield.moveTo(-.24,.22);shield.lineTo(.24,.22);shield.lineTo(.23,-.12);shield.lineTo(0,-.31);shield.lineTo(-.23,-.12);shield.closePath();
+ m(new T.ShapeGeometry(shield),new T.MeshStandardMaterial({color:herald.color,side:T.DoubleSide}),0,fy,r*.98);
+ b(.055,.31,.035,bronze,0,fy,r*1.01);b(.17,.05,.035,bronze,0,fy+.07,r*1.01);
+ for(const s of [-1,1]){for(let j=0;j<3;j++)b(.065,.11,.36,ember,s*r*.95,fy-.12+j*.15,.12);b(.10,.48,.065,forgeEdge,s*r*.97,fy,.36);b(.10,.48,.065,forgeEdge,s*r*.97,fy,-.12);}
+ // The rotating upper structure is a rounded, compact armoured furnace chamber.
+ dest=head;const y=h+.16,rr=[.65,.72,.80,.88][tier-1],ch=[.76,.91,1.03,1.18][tier-1];
+ cy(rr*.94,rr,.14,ironwork,0,y,0,12);cy(rr*.97,rr*.90,.16,bronze,0,y+.13,0,12);
+ const chamber=m(new T.SphereGeometry(1,12,8),forgeStone,0,y+.14+ch*.45,.04);chamber.scale.set(rr,ch*.57,rr*.90);
+ cy(rr*.60,rr*.90,.18,ironwork,0,y+.14+ch*.87,.04,12);
+ cy(rr*.51,rr*.66,.16,bronze,0,y+.24+ch*.87,.04,12);
+ const cap=m(new T.SphereGeometry(1,10,6),herald,0,y+.28+ch*.87,.04);cap.scale.set(rr*.50,.20,rr*.50);
+ // Curved metal ribs and glowing side slits read as a magical furnace, not a diesel engine.
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++){const zz=-.25+j*.25;const o=b(.055,.22,.13,ember,s*rr*.95,y+.19+ch*.42,zz);o.rotation.z=s*-.09;}
+  for(const zz of [-.43,.43]){rod([s*rr*.67,y+.15,zz],[s*rr*.96,y+.40,zz],.055,darkBronze);rod([s*rr*.96,y+.40,zz],[s*rr*.66,y+.15+ch*.80,zz],.055,bronze);}
+ }
+ // A short broad nozzle grows directly out of the armoured housing.
+ const nozzles=tier===4?[-.38,.38]:[0],nr=[.23,.28,.34,.27][tier-1],length=[.65,.83,.99,1.00][tier-1],ny=y+.15+ch*.49;
+ function tube(rad1,rad2,len,x,z,material){const o=cy(rad1,rad2,len,material,x,ny,z,12);o.rotation.x=-Math.PI/2;return o}
+ for(const nx of nozzles){
+  tube(nr*1.40,nr*1.13,.30,nx,-rr*.63,ironwork);
+  tube(nr*.89,nr*1.10,length,nx,-rr*.62-length*.37,ironwork);
+  const end=-rr*.62-length*.87;
+  tube(nr*1.12,nr*1.12,.13,nx,end+.15,bronze);
+  const sh=new T.Shape();sh.absarc(0,0,nr*1.12,0,Math.PI*2,false);const hole=new T.Path();hole.absarc(0,0,nr*.65,0,Math.PI*2,true);sh.holes.push(hole);
+  m(new T.ExtrudeGeometry(sh,{depth:.09,bevelEnabled:false,curveSegments:12}),edgeMetal,nx,ny,end-.05);
+  m(new T.CircleGeometry(nr*.64,12),new T.MeshBasicMaterial({color:0x211b17,side:T.DoubleSide}),nx,ny,end+.02);
+  const glow=m(new T.RingGeometry(nr*.43,nr*.56,12),new T.MeshBasicMaterial({color:0xff7629,side:T.DoubleSide}),nx,ny,end+.012);
+ }
+ if(tier>=2){for(const s of [-1,1]){const a=[s*rr*.75,y+.19,.30],b1=[s*rr*.98,y+.47,.33],p=[s*rr*.63,y+.69,.36];rod(a,b1,.09,darkBronze);rod(b1,p,.09,bronze);}}
+ if(high){for(const s of [-1,1]){const o=b(.22,.23,.37,forgeEdge,s*rr*.72,y+.13+ch*.69,.32);o.rotation.z=s*.18;const fin=b(.15,.34,.30,herald,s*rr*.65,y+.24+ch*.82,.38);fin.rotation.z=s*.22;}}
+ if(tier===4){const crown=cy(rr*.48,rr*.62,.10,bronze,0,y+.39+ch*.87,.04,8);for(let j=0;j<6;j++){const a=j*Math.PI/3;const o=b(.12,.18,.12,bronze,Math.sin(a)*rr*.51,y+.51+ch*.87,.04+Math.cos(a)*rr*.51);o.rotation.y=a;}}
+ const label=document.createElement('div');label.className='tower-tag';label.textContent='T'+tier+' '+['Flamethrower','Inferno','Hellfire','Vulcan'][tier-1]+' · procedural';document.body.appendChild(label);labelNodes.push({label,g,height:y+ch+1.0});
+}
+for(let i=0;i<4;i++)buildIntegratedFlame(i+1,(i-1.5)*7.8,20.8);
+async function loadOriginalFlames(){if(originalFlamesStarted)return;originalFlamesStarted=true;await addFlameGLB(1,-11.7,20.8);await addFlameGLB(2,-3.9,20.8);await addFortifiedFlame(3,3.9,20.8);await addFortifiedFlame(4,11.7,20.8)}
+document.querySelector('#flameCompare').onclick=()=>{proceduralFlames=!proceduralFlames;proceduralFlameRow.visible=proceduralFlames;originalFlameRow.visible=!proceduralFlames;document.querySelector('#flameCompare').textContent=proceduralFlames?'Compare GLBs':'Procedural flames';if(!proceduralFlames)loadOriginalFlames();};
+flameStatus.textContent='Procedural flame family · ready';
+
 
 let showTowers=true;
 document.querySelector('#towers').onclick=()=>{showTowers=!showTowers;showcase.visible=showTowers;document.querySelector('#towers').textContent=showTowers?'Hide towers':'Show towers'};
 document.querySelector('#inspectTowers').onclick=()=>{controls.target.set(0,1.8,0);camera.position.set(34,42,49);camera.zoom=Math.min(4,innerWidth<innerHeight?3.15:2.7);camera.updateProjectionMatrix();controls.update()};
 document.querySelector('#inspectFlame').onclick=()=>{showTowers=true;showcase.visible=true;document.querySelector('#towers').textContent='Hide towers';controls.target.set(0,0,20.8);camera.position.set(12,24,57);camera.zoom=innerWidth<innerHeight?3.3:3.5;camera.updateProjectionMatrix();controls.update()};
-const labelVec=new T.Vector3();function updateTowerLabels(){camera.updateMatrixWorld();for(const p of labelNodes){labelVec.set(p.g.position.x,p.height,p.g.position.z).project(camera);const visible=showTowers&&labelVec.z>-1&&labelVec.z<1&&Math.abs(labelVec.x)<.97&&Math.abs(labelVec.y)<.90;p.label.style.display=visible?'block':'none';if(visible){p.label.style.left=((labelVec.x+1)*innerWidth/2)+'px';p.label.style.top=((1-labelVec.y)*innerHeight/2)+'px'}}}
+const labelVec=new T.Vector3();function updateTowerLabels(){camera.updateMatrixWorld();for(const p of labelNodes){labelVec.set(p.g.position.x,p.height,p.g.position.z).project(camera);let treeVisible=true;for(let node=p.g;node;node=node.parent){if(!node.visible){treeVisible=false;break}}const visible=showTowers&&treeVisible&&labelVec.z>-1&&labelVec.z<1&&Math.abs(labelVec.x)<.97&&Math.abs(labelVec.y)<.90;p.label.style.display=visible?'block':'none';if(visible){p.label.style.left=((labelVec.x+1)*innerWidth/2)+'px';p.label.style.top=((1-labelVec.y)*innerHeight/2)+'px'}}}
 
 // Abyssal biome dressing: broken stone, amethyst growths and emissive fissures outside buildable tiles.
 if(abyss){
