@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button></div><div id="error"></div>
+<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 try{
@@ -202,12 +202,25 @@ function buildPrototype(family,tier,x,z){
 for(let i=0;i<4;i++){const x=(i-1.5)*7.8;buildPrototype('arrow',i+1,x,-11.7);buildPrototype('cannon',i+1,x,11.7)}
 // Original modular flamejet GLBs, using the same assembly and footprint normalization as the game renderer.
 const flameLoader=new GLTFLoader();
+const flameStatus=document.querySelector('#flameStatus');const flameStates=['waiting','waiting'];function statusFlame(tier,msg){flameStates[tier-1]=msg;flameStatus.textContent='Flamethrower GLBs · T1: '+flameStates[0]+' | T2: '+flameStates[1];}
+async function getFlameAsset(file,tier,kind){
+ const local=new URL(file,location.href);local.searchParams.set('asset','20261216-flame');
+ const relative=file.replace(/^\.\//,'');const raw='https://raw.githubusercontent.com/gdlkk90-hub/games/main/'+relative;
+ for(const url of [local.href,raw]){try{return await flameLoader.loadAsync(url,e=>{if(e.total)statusFlame(tier,kind+' '+Math.round(e.loaded/e.total*100)+'%')})}catch(err){console.warn('Asset attempt failed',url,err)}}
+ throw Error('Could not load '+kind);
+}
+let sharedFlameBase;
+
 async function addFlameGLB(tier,x,z){
  const g=new T.Group();g.position.set(x,.035,z);showcase.add(g);
  const label=document.createElement('div');label.className='tower-tag';const name=tier===1?'Flamethrower':'Inferno';label.textContent='T'+tier+' '+name+' · loading';document.body.appendChild(label);const entry={label,g,height:3};labelNodes.push(entry);
  try{
   const path='./maze-defence/assets/models/tower/flame/Flamethrower_T'+tier;
-  const [b,w]=await Promise.all([flameLoader.loadAsync(path+'_Base.glb'),flameLoader.loadAsync(path+'_Weapon.glb')]);
+  statusFlame(tier,'loading base');
+  sharedFlameBase ||= getFlameAsset(path.replace(/T[12]$/,'T1')+'_Base.glb',1,'base');
+  const originalBase=await sharedFlameBase;const b={scene:originalBase.scene.clone(true)};
+  statusFlame(tier,'loading weapon');
+  const w=await getFlameAsset(path+'_Weapon.glb',tier,'weapon');
   const model=new T.Group(),base=new T.Group(),mount=new T.Group(),weapon=new T.Group();
   base.name='Tower_Base';mount.name='Weapon_Mount';weapon.name='Weapon_Head';
   base.add(b.scene);weapon.add(w.scene);model.add(base,mount);mount.add(weapon);model.updateMatrixWorld(true);
@@ -219,14 +232,15 @@ async function addFlameGLB(tier,x,z){
   weapon.position.set(-center.x,-bounds.min.y,-center.z);mount.position.set(bc.x,bb.max.y,bc.z);
   const scale=2.6/footprint;model.scale.setScalar(scale);model.position.set(-bc.x*scale,-bb.min.y*scale,-bc.z*scale);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  g.add(model);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;label.textContent='T'+tier+' '+name+' · GLB';
- }catch(err){label.textContent='T'+tier+' '+name+' · load failed';console.error('Flamethrower GLB:',err)}
+  g.add(model);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;label.textContent='T'+tier+' '+name+' · GLB';statusFlame(tier,'ready');
+ }catch(err){label.textContent='T'+tier+' '+name+' · load failed';statusFlame(tier,'failed: '+err.message);console.error('Flamethrower GLB:',err)}
 }
-addFlameGLB(1,-3.9,20.8);addFlameGLB(2,3.9,20.8);
+addFlameGLB(1,-3.9,20.8).then(()=>addFlameGLB(2,3.9,20.8));
 
 let showTowers=true;
 document.querySelector('#towers').onclick=()=>{showTowers=!showTowers;showcase.visible=showTowers;document.querySelector('#towers').textContent=showTowers?'Hide towers':'Show towers'};
 document.querySelector('#inspectTowers').onclick=()=>{controls.target.set(0,1.8,0);camera.position.set(34,42,49);camera.zoom=Math.min(4,innerWidth<innerHeight?3.15:2.7);camera.updateProjectionMatrix();controls.update()};
+document.querySelector('#inspectFlame').onclick=()=>{showTowers=true;showcase.visible=true;document.querySelector('#towers').textContent='Hide towers';controls.target.set(0,0,20.8);camera.position.set(16,18,44);camera.zoom=4;camera.updateProjectionMatrix();controls.update()};
 const labelVec=new T.Vector3();function updateTowerLabels(){camera.updateMatrixWorld();for(const p of labelNodes){labelVec.set(p.g.position.x,p.height,p.g.position.z).project(camera);const visible=showTowers&&labelVec.z>-1&&labelVec.z<1&&Math.abs(labelVec.x)<.97&&Math.abs(labelVec.y)<.90;p.label.style.display=visible?'block':'none';if(visible){p.label.style.left=((labelVec.x+1)*innerWidth/2)+'px';p.label.style.top=((1-labelVec.y)*innerHeight/2)+'px'}}}
 
 // Restrict target movement; wider framing when zoomed out, tighter panning bounds.
