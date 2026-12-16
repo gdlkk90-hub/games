@@ -45,7 +45,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
   // Meshy assets are loaded once per variant, with the original geometry as a fallback.
   const importedTowers=new Map();
-  const importedNames={blade:["Blade_Tower","Razor_Tower","Whirlwind_Tower","Executioner_Tower"],ice:["Frost_Orb_Tower","Ice_Spire_Tower","Fortified_Glacial_Ring_Tower","Fortified_Permafrost_Corona_Tower"],poison:["Poison_Tower","Venom_Tower","Fortified_Plague_Tower","Fortified_Corrosion_Tower"],shackle:["Shackle_Tower","Chainbinder_Tower","Fortified_Soulbinder_Tower","Fortified_Warden_Tower"],shock:['Lightning_Tower','Static_Coil_Tower','Fortified_Tesla_Tower','Fortified_Thunderstorm_Tower'],flame:['Sun_Spotlight_Tower','Solar_Spire_Tower','Fortified_Helios_Obelisk_Tower','Fortified_Dawnbringer_Tower'],flamejet:['Flamethrower_Tower','Inferno_Tower','Fortified_Hellfire_Tower','Fortified_Vulcan_Tower'],antiair:['Skyward_Crossbow_Tower','Skyguard_Dual_Crossbow_Tower','Fortified_Sky_Repeater_Tower','Fortified_Sky_Piercer_Tower'],cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Arrow_T1_Rig','Arrow_T2_Rig','Arrow_T3_Rig','Arrow_T4_Rig'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
+  const importedNames={blade:["Blade_Tower","Razor_Tower","Whirlwind_Tower","Executioner_Tower"],ice:["Frost_Orb_Tower","Ice_Spire_Tower","Fortified_Glacial_Ring_Tower","Fortified_Permafrost_Corona_Tower"],poison:["Poison_Tower","Venom_Tower","Fortified_Plague_Tower","Fortified_Corrosion_Tower"],shackle:["Shackle_Tower","Chainbinder_Tower","Fortified_Soulbinder_Tower","Fortified_Warden_Tower"],shock:['Lightning_Tower','Static_Coil_Tower','Fortified_Tesla_Tower','Fortified_Thunderstorm_Tower'],flame:['Sun_Spotlight_Tower','Solar_Spire_Tower','Fortified_Helios_Obelisk_Tower','Fortified_Dawnbringer_Tower'],flamejet:['Flamethrower_T1','Flamethrower_T2','Hellfire_Tower_Rig','Vulcan_Tower_Rig'],antiair:['Skyward_Crossbow_Tower','Skyguard_Dual_Crossbow_Tower','Fortified_Sky_Repeater_Tower','Fortified_Sky_Piercer_Tower'],cannon:['Cannon_Tower','Heavy_Cannon_Tower','Fortified_Siege_Cannon_Tower','Fortified_Mortar_Tower'],arrow:['Arrow_T1_Rig','Arrow_T2_Rig','Arrow_T3_Rig','Arrow_T4_Rig'],nature:['nature-tower','grove-sentinel','ancient-heart','thornwood'],water:['water-tower','tidal-spire','maelstrom','tidal-cannon']};
   let gltfLoaderPromise;
   const elementalClock={value:0};
   // Wind bends only upper vertices; the stone foundation remains anchored.
@@ -104,6 +104,19 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
    upper.rotation.y=heading; // align estimated barrel direction to local +X
    return {base,upper};
   }
+async function loadFlameModular(T,loader,path,tier){
+ const [b,w]=await Promise.all([loader.loadAsync(path+'_Base.glb'),loader.loadAsync(path+'_Weapon.glb')]);
+ const model=new T.Group(),base=new T.Group(),mount=new T.Group(),weapon=new T.Group();
+ base.name='Tower_Base';mount.name='Weapon_Mount';weapon.name='Weapon_Head';
+ base.add(b.scene);weapon.add(w.scene);model.add(base,mount);mount.add(weapon);
+ model.updateMatrixWorld(true);
+ const bb=new T.Box3().setFromObject(base),wb=new T.Box3().setFromObject(weapon),bs=bb.getSize(new T.Vector3()),ws=wb.getSize(new T.Vector3()),bc=bb.getCenter(new T.Vector3());
+ const scale=Math.max(bs.x,bs.z)*(tier===1?1.0:1.18)/Math.max(ws.x,ws.z,.001);
+ weapon.scale.setScalar(scale);model.updateMatrixWorld(true);
+ const box=new T.Box3().setFromObject(weapon),c=box.getCenter(new T.Vector3());
+ weapon.position.set(-c.x,-box.min.y,-c.z);mount.position.set(bc.x,bb.max.y,bc.z);
+ model.updateMatrixWorld(true);return model;
+}
   function importedTower(t){
    const names=importedNames[t.type];if(!names)return null;
    const tier=t.tier||1,variant=tier===3?2+(t.branch?1:0):tier-1,name=names[variant];if(!name)return null;
@@ -113,7 +126,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
     try{
      gltfLoaderPromise ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
      const loader=await gltfLoaderPromise;
-     const gltf=await loader.loadAsync('assets/models/tower/'+key+'.glb?v=20261215-elemental');
+     const gltf=t.type==='flamejet'&&variant<2?{scene:await loadFlameModular(THREE,loader,'assets/models/tower/'+key,variant+1)}:await loader.loadAsync('assets/models/tower/'+key+'.glb?v=20261216-flame');
      const model=gltf.scene;if(['ice','poison','shackle'].includes(t.type)){const W=THREE,weapon=model.getObjectByName(({ice:'Ice_Weapon',poison:'Poison_Weapon',shackle:'Binding_Weapon'})[t.type])||model.getObjectByName('Weapon_Head');if(weapon){model.updateMatrixWorld(true);const mount=weapon.getObjectByName('Weapon_Mount')||model.getObjectByName('Weapon_Mount');const target=weapon.getObjectByName('Weapon_Head')||weapon;const b=new W.Box3().setFromObject(target);if(!b.isEmpty()){const anchor=b.getCenter(new W.Vector3());anchor.y=b.min.y;const parent=target.parent;const local=parent.worldToLocal(anchor.clone());target.position.sub(local).multiplyScalar(1.35).add(local);target.scale.multiplyScalar(1.35);if(mount&&mount!==target){const nested=!!target.getObjectById(mount.id);const factor=.85/(nested?1.35:1);mount.scale.x*=factor;mount.scale.z*=factor;if(nested)mount.scale.y/=1.35;}model.updateMatrixWorld(true);}}}if(['ice','poison'].includes(t.type)){const weapon=model.getObjectByName(t.type==='ice'?'Ice_Weapon':'Poison_Weapon')||model.getObjectByName('Weapon_Head');if(weapon)weapon.traverse(o=>{if(!o.isMesh)return;const fix=m=>{if(!m)return m;const n=m.clone();if(n.map&&n.color)n.color.set(0xffffff);if(n.isMeshStandardMaterial){n.metalness=Math.min(n.metalness,.25);n.roughness=Math.max(n.roughness,.45);}n.needsUpdate=true;return n;};o.material=Array.isArray(o.material)?o.material.map(fix):fix(o.material);});}model.updateMatrixWorld(true);
      const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
      if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<=0)throw Error('Invalid GLB bounds');
@@ -154,7 +167,7 @@ const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBui
      }
      if(['flamejet','antiair','flame','shock'].includes(t.type)){
        const base=model.getObjectByName('Tower_Base')||model.children.find(o=>/base|keep|deck/i.test(o.name));
-       const weapon=model.getObjectByName('Sun_Weapon')||model.getObjectByName('Lightning_Weapon')||model.getObjectByName('Flame_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/weapon|crossbow|flame|sky|inferno|hellfire|vulcan|repeater|piercer|solar|helios|dawnbringer|lightning|tesla|coil|thunderstorm/i.test(o.name))||model.children.find(o=>o!==base);
+       const weapon=(t.type==='flamejet'?(model.getObjectByName('Weapon_Mount')||model.getObjectByName('Weapon_Head')):null)||model.getObjectByName('Sun_Weapon')||model.getObjectByName('Lightning_Weapon')||model.getObjectByName('Flame_Weapon')||model.getObjectByName('Weapon')||model.children.find(o=>o!==base&&/weapon|crossbow|flame|sky|inferno|hellfire|vulcan|repeater|piercer|solar|helios|dawnbringer|lightning|tesla|coil|thunderstorm/i.test(o.name))||model.children.find(o=>o!==base);
        if(!base||!weapon||base===weapon){entry.model=group;for(const k of previewCache.keys())if(k.startsWith(towerKey(t)+':'))previewCache.delete(k);return;}
        group.updateMatrixWorld(true);
        const fixed=new THREE.Group(),upper=new THREE.Group();
