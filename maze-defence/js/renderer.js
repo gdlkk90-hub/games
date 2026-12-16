@@ -15,7 +15,7 @@ async function initWebGL(){
   const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,graphicsSettings().ratio));renderer.setSize(IW,IH,false);
   renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
-  const scene=new THREE.Scene();scene.background=new THREE.Color(mapId==='bastions'?'#b99d7c':mapId==='convergence'?'#30283c':abyssActive()?abyssFloor.void:'#52694e');scene.fog=new THREE.Fog(mapId==='bastions'?'#c7a985':mapId==='convergence'?'#51435e':abyssActive()?abyssFloor.void:'#60755d',mapId==='bastions'?15000:2300,mapId==='bastions'?22000:4000);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(abyssActive()?abyssFloor.void:mapId==='bastions'?'#211b19':mapId==='convergence'?'#171320':'#10151d');scene.fog=null;
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,mapId==='bastions'?26000:6000);
   const ambient=new THREE.HemisphereLight(abyssActive()?abyssFloor.light:'#e8f2ff',mapId==='bastions'?'#a58a6b':mapId==='convergence'?'#65546f':abyssActive()?abyssFloor.ground:'#586b45',abyssActive()?1.45:1.65);scene.add(ambient);
   const sun=new THREE.DirectionalLight(abyssActive()?abyssFloor.light:'#ffe3ad',abyssActive()?1.85:2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
