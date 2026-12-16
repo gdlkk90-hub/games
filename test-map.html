@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
+<style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#e5e1d8;color:#303b32;font:13px system-ui}canvas{display:block;touch-action:none}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#536052}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
+<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>81 × 81 • Floating frontier • Drag / pinch / scroll</small></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button></div><div id="error"></div>
+<script type="module">
+import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+try{
+const scene=new T.Scene();scene.background=new T.Color(0xe5e1d8);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
+const camera=new T.OrthographicCamera(-70,70,70,-70,.1,600);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.14;controls.minPolarAngle=.08;controls.maxPolarAngle=Math.PI*.43;controls.minZoom=.7;controls.maxZoom=4;controls.screenSpacePanning=false;
+const home=()=>{controls.target.set(0,0,0);camera.position.set(105,105,125);camera.zoom=1;camera.updateProjectionMatrix();controls.update()};home();
+function resize(){const a=innerWidth/innerHeight;const h=65*Math.max(1,1/a);camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}resize();addEventListener('resize',resize);
+scene.add(new T.HemisphereLight(0xfff4da,0x647653,2.2));const sun=new T.DirectionalLight(0xffefd5,2.7);sun.position.set(-55,95,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-65,right:65,top:65,bottom:-65,near:1,far:220});sun.shadow.normalBias=.08;scene.add(sun);
+let seed=173;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};const range=(a,b)=>a+(b-a)*rnd();
+const mat=c=>new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.95});
+const grass=mat(0x85b33e),earth=mat(0x89603d),stone=mat(0x858783),wood=mat(0x765033),sand=mat(0xd7ae6b);
+function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
+// Irregular perimeter, with a continuous triangulated cliff and bottom.
+const rim=[];for(let s=0;s<4;s++){for(let i=0;i<24;i++){let u=-50+i*100/24,v=50+range(-1.1,1.1);rim.push(s===0?[u,-v]:s===1?[v,u]:s===2?[-u,v]:[-v,-u])}}
+const cliff=[],colors=[];const shades=[0x805334,0x936641,0x765039,0xa4774c,0x694731];const low=rim.map(([x,z])=>[x*.96,-7-range(0,1.4),z*.96]);
+function tri(a,b,c,col){cliff.push(...a,...b,...c);const k=new T.Color(col);for(let i=0;i<3;i++)colors.push(k.r,k.g,k.b)}
+for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length;const a=[rim[i][0],0,rim[i][1]],b=[rim[j][0],0,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rnd()*5)]);tri(b,low[i],low[j],shades[Math.floor(rnd()*5)]);tri([0,-8,0],low[j],low[i],0x694731);tri([0,0,0],b,a,0x85b33e)}
+const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new T.Float32BufferAttribute(colors,3));cg.computeVertexNormals();mesh(cg,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}),0,0,0);
+// Grass variation over the playable area (one mesh).
+const verts=[],cols=[];for(let x=0;x<81;x++)for(let z=0;z<81;z++){const a=x-40.5,b=z-40.5;verts.push(a,.025,b,a,.025,b+1,a+1,.025,b,a+1,.025,b,a,.025,b+1,a+1,.025,b+1);const c=new T.Color(0x8dbb42).multiplyScalar(range(.91,1.06));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
+const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(verts,3));gg.setAttribute('color',new T.Float32BufferAttribute(cols,3));gg.computeVertexNormals();mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0).castShadow=false;
+const grid=new T.GridHelper(81,81,0xd3df9d,0xb7ce7f);grid.position.y=.06;grid.material.transparent=true;grid.material.opacity=.25;scene.add(grid);
+// Meandering river ribbon, outside the construction grid.
+const riverZ=x=>-45.1+1.3*Math.sin(x*.13)+.55*Math.sin(x*.29);
+function ribbon(fn,start,end,width,y,m){const p=[],idx=[];for(let i=0;i<=100;i++){let x=start+(end-start)*i/100,z=fn(x);p.push(x,y,z-width/2,x,y,z+width/2);if(i<100){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex(idx);g.computeVertexNormals();return mesh(g,m,0,0,0)}
+ribbon(riverZ,-48,48,6,.045,mat(0x8b8b6b)).castShadow=false;
+const water=ribbon(riverZ,-48,48,4.8,.08,new T.MeshStandardMaterial({color:0x269dd4,roughness:.27,metalness:.05}));water.castShadow=false;
+const foam=[];for(let i=0;i<65;i++){let x=range(-47,46),z=riverZ(x)+range(-1.9,1.9);let o=box(range(.4,2),.015,.07,mat(0xa2e1f5),x,.1,z);o.castShadow=false;foam.push({o,x,offset:z-riverZ(x),phase:rnd()*6})}
+// Straight decorative lane, not a gameplay constraint.
+box(3.2,.06,81,sand,0,.06,0);
+// Multi-layer polygonal pines, instanced for performance.
+const trees=[];for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-48.8,48.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<7&&Math.abs(z)>35)continue;if(Math.abs(z-riverZ(x))<3.6)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;trees.push({x,z,s:range(.65,1.5),r:rnd()*6.28})}
+const dummy=new T.Object3D();function batch(g,m,setup){const o=new T.InstancedMesh(g,m,trees.length);trees.forEach((p,i)=>{setup(p,i);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color().setScalar(range(.83,1.12)))});o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+batch(new T.CylinderGeometry(.19,.29,1.4,6),wood,p=>{dummy.position.set(p.x,.7*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r,0)});
+for(let k=0;k<3;k++){const g=new T.CylinderGeometry(.04,1.65-k*.36,2.25-k*.25,6,1);batch(g,mat([0x235e35,0x367b3e,0x4a9044][k]),p=>{dummy.position.set(p.x,(1.75+k*1.03)*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r+k*.35,0)})}
+// Rocks along cliff and forest.
+const rockGeo=new T.DodecahedronGeometry(1,0);for(let i=0;i<100;i++){const s=Math.floor(rnd()*4),u=range(-48,48),v=range(42,49);let x=s%2?u:v*(s===0?1:-1),z=s%2?v*(s===1?1:-1):u;if(Math.abs(x)<6&&Math.abs(z)>35)continue;const o=mesh(rockGeo,stone,x,range(.15,.45),z);o.scale.set(range(.45,1.4),range(.4,1.1),range(.45,1.3));o.rotation.y=rnd()*6}
+for(let i=0;i<45;i++){const p=rim[Math.floor(rnd()*rim.length)];const o=mesh(rockGeo,stone,p[0]*.99,range(-6,-1),p[1]*.99);o.scale.set(range(.4,1.5),range(.5,1.4),range(.4,1.4));o.rotation.y=rnd()*6}
+// Simple standalone keep and crystal portal placeholders.
+const wall=mat(0xb9b9ae),roof=mat(0x326fa9),dark=mat(0x51463b);box(7,4,5,wall,0,2,43);box(2.5,2.9,.2,dark,0,1.45,40.4);
+for(const x of [-3.4,3.4]){box(2.4,6,2.4,wall,x,3,42);for(const dx of [-.85,.85])for(const dz of [-.85,.85])box(.65,.7,.65,wall,x+dx,6.35,42+dz);mesh(new T.CylinderGeometry(.055,.055,2,5),wood,x,7,42);box(1.6,.75,.06,roof,x+.8,7.6,42)}
+for(let x=-2.3;x<=2.3;x+=1.15)box(.65,.7,.7,wall,x,4.35,40.7);
+const crystal=new T.MeshStandardMaterial({color:0x9563ef,emissive:0x6732cf,emissiveIntensity:.5,flatShading:true});for(let i=0;i<5;i++){const x=(i-2)*1.15;const h=1.7+2.8*(1-Math.abs(i-2)/3);const o=mesh(new T.OctahedronGeometry(1,0),crystal,x,h*.6,-40);o.scale.set(.85,h*.6,.85);o.rotation.y=i*.7}mesh(new T.CylinderGeometry(3.8,4.1,.6,10),mat(0x4f4b57),0,.3,-40);
+// Restrict target movement; wider framing when zoomed out, tighter panning bounds.
+function clamp(){const limit=Math.max(0,41-27/camera.zoom);const old=controls.target.clone();controls.target.x=T.MathUtils.clamp(old.x,-limit,limit);controls.target.z=T.MathUtils.clamp(old.z,-limit,limit);controls.target.y=0;camera.position.add(controls.target.clone().sub(old))}
+document.querySelector('#reset').onclick=home;document.querySelector('#grid').onclick=()=>grid.visible=!grid.visible;document.querySelector('#top').onclick=()=>{controls.target.set(0,0,0);camera.position.set(0,160,.01);controls.update()};
+renderer.setAnimationLoop(t=>{controls.update();clamp();for(const f of foam){const x=((f.x+48+t*.0008)%96)-48;f.o.position.x=x;f.o.position.z=riverZ(x)+f.offset;f.o.scale.x=.8+.2*Math.sin(t*.002+f.phase)}renderer.render(scene,camera)});
+}catch(e){document.querySelector('#error').textContent='Map could not initialise: '+e.message;console.error(e)}
+</script></body></html>
