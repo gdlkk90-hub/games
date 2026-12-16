@@ -25,8 +25,8 @@ async function load(){const n=++seq;mode='';auto=false;target.visible=false;yaw=
  if(!mb.isEmpty()){
  const center=mb.getCenter(new T.Vector3());center.y=mb.min.y;
  const anchor=mount.parent.worldToLocal(center.clone());
- mount.position.sub(anchor).multiply(new T.Vector3(.75,.6,.75)).add(anchor);
- mount.scale.multiply(new T.Vector3(.75,.6,.75));
+ mount.position.sub(anchor).multiply(new T.Vector3(...($('tier').value==='3'?[1,.85,1]:[.75,.6,.75]))).add(anchor);
+ mount.scale.multiply(new T.Vector3(...($('tier').value==='3'?[1,.85,1]:[.75,.6,.75])));
  model.updateMatrixWorld(true);
  const after=new T.Box3().setFromObject(mount);
  const wp=weapon.getWorldPosition(new T.Vector3());wp.y+=after.max.y-mb.max.y;
