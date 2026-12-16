@@ -17,7 +17,19 @@ async function load(){const n=++seq;mode='';auto=false;target.visible=false;yaw=
  for(let j=0;j<2;j++){const ids=buckets[j];if(!ids.length)continue;const out=new T.BufferGeometry();for(const [name,attr] of Object.entries(geo.attributes)){const arr=new Float32Array(ids.length*attr.itemSize);ids.forEach((id,k)=>{for(let q=0;q<attr.itemSize;q++)arr[k*attr.itemSize+q]=attr.array[id*attr.itemSize+q]});out.setAttribute(name,new T.BufferAttribute(arr,attr.itemSize,attr.normalized));}const material=Array.isArray(mesh.material)?mesh.material[group.materialIndex]:mesh.material;const part=new T.Mesh(out,material);(j?barrel:platform).add(part);if(j)upper+=ids.length/3;else lower+=ids.length/3;}
  }geo.dispose();}
  if(lower&&upper){weapon.removeFromParent();mount=platform;mount.name='Weapon_Mount';weapon=barrel;weapon.name='Weapon_Head';model.updateMatrixWorld(true);mount.attach(barrel);const anchor=new T.Vector3(center.x,cut,center.z);const local=mount.worldToLocal(anchor.clone());const holder=new T.Group();holder.position.copy(local);mount.add(holder);holder.updateMatrixWorld(true);holder.attach(barrel);weapon=holder;weapon.name='Weapon_Head';barrel.name='Cannon_Barrel_Mesh';}else{platform.removeFromParent();barrel.removeFromParent();throw Error('Cannon split failed; no safe separate mount detected');}
- }if(!mount||!mount.getObjectById(weapon.id)||mount===weapon){mount=new T.Group();model.add(mount);model.updateMatrixWorld(true);mount.position.copy(model.worldToLocal(weapon.getWorldPosition(new T.Vector3())));mount.updateMatrixWorld(true);mount.attach(weapon);}if($('family').value==='cannon'){
+ }if(!mount||!mount.getObjectById(weapon.id)||mount===weapon){mount=new T.Group();model.add(mount);model.updateMatrixWorld(true);mount.position.copy(model.worldToLocal(weapon.getWorldPosition(new T.Vector3())));mount.updateMatrixWorld(true);mount.attach(weapon);}if($('family').value==='cannon'&&+$('tier').value<4){
+ // Experimental muzzle extension in the authored forward direction (-X).
+ model.updateMatrixWorld(true);
+ const bb=new T.Box3().setFromObject(weapon),sz=bb.getSize(new T.Vector3());
+ const extra=[.20,.25,.35][+$('tier').value-1]*sz.x;
+ const start=bb.min.x+sz.x*.48, top=bb.min.y+sz.y*.45;
+ weapon.traverse(o=>{if(!o.isMesh)return;o.geometry=o.geometry.clone();const p=o.geometry.attributes.position;
+ const inv=o.matrixWorld.clone().invert(),v=new T.Vector3();
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+ if(v.x<start&&v.y>top){v.x-=extra*Math.min(1,(start-v.x)/Math.max(.00001,start-bb.min.x));v.applyMatrix4(inv);p.setXYZ(i,v.x,v.y,v.z);}}
+ p.needsUpdate=true;o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();});
+ }
+ if($('family').value==='cannon'){
  model.updateMatrixWorld(true);
  // Detach the barrel before resizing the platform, preserving its world scale.
  model.attach(weapon);model.updateMatrixWorld(true);
