@@ -97,6 +97,11 @@ async function loadFlameModular(T,loader,path,tier){
  const scale=Math.max(bs.x,bs.z)*(tier===1?1.0:1.18)/Math.max(ws.x,ws.z,.001);
  weapon.scale.setScalar(scale);model.updateMatrixWorld(true);
  const box=new T.Box3().setFromObject(weapon),c=box.getCenter(new T.Vector3());
+ if(tier===2){
+ const foot=new T.Box3(),p=new T.Vector3(),limit=box.min.y+(box.max.y-box.min.y)*.10;
+ weapon.traverse(o=>{const pos=o.geometry?.attributes?.position;if(!pos)return;for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);if(p.y<=limit)foot.expandByPoint(p);}});
+ if(!foot.isEmpty()){const fc=foot.getCenter(new T.Vector3());c.x=fc.x;c.z=fc.z;}
+ }
  weapon.position.set(-c.x,-box.min.y,-c.z);mount.position.set(bc.x,bb.max.y,bc.z);
  model.updateMatrixWorld(true);return model;
 }

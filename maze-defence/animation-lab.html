@@ -12,6 +12,11 @@ async function loadFlameModular(T,loader,path,tier){
  const scale=Math.max(bs.x,bs.z)*(tier===1?1.0:1.18)/Math.max(ws.x,ws.z,.001);
  weapon.scale.setScalar(scale);model.updateMatrixWorld(true);
  const box=new T.Box3().setFromObject(weapon),c=box.getCenter(new T.Vector3());
+ if(tier===2){
+ const foot=new T.Box3(),p=new T.Vector3(),limit=box.min.y+(box.max.y-box.min.y)*.10;
+ weapon.traverse(o=>{const pos=o.geometry?.attributes?.position;if(!pos)return;for(let i=0;i<pos.count;i++){p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);if(p.y<=limit)foot.expandByPoint(p);}});
+ if(!foot.isEmpty()){const fc=foot.getCenter(new T.Vector3());c.x=fc.x;c.z=fc.z;}
+ }
  weapon.position.set(-c.x,-box.min.y,-c.z);mount.position.set(bc.x,bb.max.y,bc.z);
  model.updateMatrixWorld(true);return model;
 }
@@ -62,7 +67,7 @@ async function load(){const n=++seq;mode='';auto=false;target.visible=false;yaw=
  level.position.copy(model.worldToLocal(mount.getWorldPosition(new T.Vector3())));level.updateMatrixWorld(true);
  level.attach(mount);level.attach(weapon);mount=level;
  }
- const b=new T.Box3().setFromObject(base),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),scale=1/Math.max(s.x,s.z);model.scale.multiplyScalar(scale);model.position.sub(new T.Vector3(c.x,b.min.y,c.z).multiplyScalar(scale));model.updateMatrixWorld(true);yaw=new T.Group();scene.add(yaw);yaw.position.copy(mount.getWorldPosition(new T.Vector3()));yaw.updateMatrixWorld(true);model.attach(yaw);yaw.attach(mount);pivot=new T.Group();mount.add(pivot);pivot.position.copy(weapon.position);pivot.updateMatrixWorld(true);pivot.attach(weapon);rest=pivot.position.clone();bolt=new T.Mesh(new T.CylinderGeometry(.012,.012,.35,8),new T.MeshStandardMaterial({color:0xd5b16e}));bolt.rotation.z=-Math.PI/2;bolt.visible=false;pivot.add(bolt);$('status').textContent=$('family').value==='cannon'?'Cannon rig: level mount and independent barrel. Inspect experimental split for seams.':'Rig loaded: base, mount and head found. Drag to inspect.';}catch(e){$('status').textContent=e.message;}}
+ const b=new T.Box3().setFromObject(base),c=b.getCenter(new T.Vector3()),s=b.getSize(new T.Vector3()),scale=1/Math.max(s.x,s.z);model.scale.multiplyScalar(scale);model.position.sub(new T.Vector3(c.x,b.min.y,c.z).multiplyScalar(scale));model.updateMatrixWorld(true);yaw=new T.Group();scene.add(yaw);yaw.position.copy(mount.getWorldPosition(new T.Vector3()));yaw.updateMatrixWorld(true);model.attach(yaw);yaw.attach(mount);pivot=new T.Group();mount.add(pivot);if(family==='flamejet'&&tier===2)pivot.position.set(0,0,0);else pivot.position.copy(weapon.position);pivot.updateMatrixWorld(true);pivot.attach(weapon);rest=pivot.position.clone();bolt=new T.Mesh(new T.CylinderGeometry(.012,.012,.35,8),new T.MeshStandardMaterial({color:0xd5b16e}));bolt.rotation.z=-Math.PI/2;bolt.visible=false;pivot.add(bolt);$('status').textContent=$('family').value==='cannon'?'Cannon rig: level mount and independent barrel. Inspect experimental split for seams.':'Rig loaded: base, mount and head found. Drag to inspect.';}catch(e){$('status').textContent=e.message;}}
 $('tier').onchange=load;$('rotate').onclick=()=>{mode=mode==='rotate'?'':'rotate';target.visible=false};$('aim').onclick=()=>{mode=mode==='aim'?'':'aim';target.visible=mode==='aim'};$('fire').onclick=()=>shot=clock.getElapsedTime();$('auto').onclick=()=>{auto=!auto;$('auto').textContent=auto?'Stop auto-fire':'Auto-fire'};$('reload').onclick=()=>reload=clock.getElapsedTime();$('reset').onclick=()=>{mode='';auto=false;target.visible=false;$('pitch').value=0;if(yaw)yaw.rotation.y=0;shot=reload=-99;$('auto').textContent='Auto-fire'};
 $('export').onclick=async()=>{
  if(!model||!pivot||!yaw){$('status').textContent='Wait for a rigged model to load.';return;}
