@@ -62,61 +62,59 @@ const waterMat=new T.ShaderMaterial({
 if(!desert){const water=ribbon(riverZ,crossing?-49:-48,crossing?49:48,riverW,.085,waterMat);water.castShadow=false;}
 // Maze defence: uninterrupted buildable grass; no prebuilt road.
 // Multi-layer polygonal pines, instanced for performance.
-const trees=[];for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-60.8,54.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<7.5&&Math.abs(z)>35)continue;if(!desert&&Math.abs(z-riverZ(x))<riverW(x)/2+1.2)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;trees.push({x,z,s:range(.65,1.5),r:rnd()*6.28})}
+const trees=[];for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-60.8,54.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<8.5&&Math.abs(z)>35)continue;if(!desert&&Math.abs(z-riverZ(x))<riverW(x)/2+1.2)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;trees.push({x,z,s:range(.65,1.5),r:rnd()*6.28})}
 const dummy=new T.Object3D();function batch(g,m,setup){const o=new T.InstancedMesh(g,m,trees.length);trees.forEach((p,i)=>{setup(p,i);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color().setScalar(range(.83,1.12)))});o.castShadow=true;o.receiveShadow=true;scene.add(o)}
 if(!desert)batch(new T.CylinderGeometry(.19,.29,1.4,6),wood,p=>{dummy.position.set(p.x,.7*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r,0)});
 if(!desert)for(let k=0;k<3;k++){const g=new T.CylinderGeometry(.04,1.65-k*.36,2.25-k*.25,6,1);batch(g,mat([0x235e35,0x367b3e,0x4a9044][k]),p=>{dummy.position.set(p.x,(1.75+k*1.03)*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r+k*.35,0)})}
 // Rocks along cliff and forest.
 const rockGeo=new T.DodecahedronGeometry(1,0);for(let i=0;i<100;i++){const s=Math.floor(rnd()*4),u=range(-48,48),v=range(42,49);let x=s%2?u:v*(s===0?1:-1),z=s%2?v*(s===1?1:-1):u;if(Math.abs(x)<7.5&&Math.abs(z)>35)continue;const o=mesh(rockGeo,stone,x,range(.15,.45),z);o.scale.set(range(.45,1.4),range(.4,1.1),range(.45,1.3));o.rotation.y=rnd()*6}
 for(let i=0;i<45;i++){const p=rim[Math.floor(rnd()*rim.length)];const o=mesh(rockGeo,stone,p[0]*.99,range(-6,-1),p[1]*.99);o.scale.set(range(.4,1.5),range(.5,1.4),range(.4,1.4));o.rotation.y=rnd()*6}
-// Detailed low-poly royal keep and enemy encampment.
-const wall=mat(0xb8b8ad),trim=mat(0xd3c9b2),roof=mat(0x28578e),roofLight=mat(0x467ab0),dark=mat(0x403b34),red=mat(0x9b332c),iron=mat(0x45484a),cloth=mat(0xb94b37),gold=mat(0xc5a15a);
+// Biome-matched masonry keep, inspired by the original Aetheris castle.
+const wall=mat(desert?0xc2a477:0xb0afa3),trim=mat(desert?0xe0c396:0xd6d3c5),roof=mat(0x375b85),roofLight=mat(0x53759b),dark=mat(0x38332c),red=mat(0x8b322b),iron=mat(0x45484a),gold=mat(0xc5a15a);
 function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
 function banner(x,y,z,m){box(.09,2.1,.09,wood,x,y,z);box(1.05,.07,.09,gold,x+.48,y+.8,z);box(.89,1.15,.045,m,x+.48,y+.2,z);box(.18,.48,.055,gold,x+.48,y+.2,z)}
-function arch(x,z,y,r,m){const shape=new T.Shape();shape.moveTo(-r,0);shape.lineTo(r,0);shape.lineTo(r,y-r);shape.absarc(0,y-r,r,0,Math.PI,false);shape.lineTo(-r,0);return mesh(new T.ShapeGeometry(shape),m,x,0,z)}
-function keepTower(x,z,h,r){cylinder(r*.98,r*1.12,.65,8,trim,x,.325,z);cylinder(r,r*1.02,h,8,wall,x,h/2,z);cylinder(r*1.13,r*1.13,.35,8,trim,x,h-.3,z);cylinder(r*1.14,r*1.14,.35,8,trim,x,h*.42,z);cylinder(0,r*1.3,h*.57,8,roof,x,h+h*.285,z);cylinder(r*1.3,r*1.3,.18,8,roofLight,x,h,z);cylinder(.055,.055,.75,6,gold,x,h*1.57+.37,z);mesh(new T.SphereGeometry(.15,6,4),gold,x,h*1.57+.78,z);for(let j=0;j<4;j++){let ang=j*Math.PI/2;const o=box(.36,1.05,.09,dark,x+Math.sin(ang)*r*.995,h*.72,z+Math.cos(ang)*r*.995);o.rotation.y=ang}}
-const castleStart=scene.children.length;
-box(11,.32,9,trim,0,.16,43);
-box(7.6,4.5,5.1,wall,0,2.55,43);
-box(8,.32,5.5,trim,0,4.83,43);
-box(4.7,5.6,3.7,wall,0,3.1,44);
-const central=cylinder(0,3.3,3.2,4,roof,0,7.5,44);central.rotation.y=Math.PI/4;
-for(const x of [-4.15,4.15])for(const z of [40.2,46])keepTower(x,z,z<43?5.9:6.7,1.28);
-const gate=arch(0,40.42,3.25,1.24,dark);gate.rotation.y=Math.PI;gate.position.z=40.39;
-for(let i=-3;i<=3;i++)box(.14,2.25,.13,wood,i*.32,1.15,40.31);
-for(let i=-3;i<=3;i++){box(.66,.55,.65,trim,i*1.13,5.2,40.55)}
-for(const x of [-2.35,2.35]){box(.7,1.35,.10,roof,x,2.8,40.4);box(.09,1.35,.12,gold,x,2.8,40.35);box(.8,.08,.15,gold,x,3.5,40.35)}
-banner(-3.8,6.4,40,roof);banner(3.0,6.4,40,roof);
-for(const o of scene.children.slice(castleStart))o.position.z+=4;
-// Rocky enemy cave, entirely outside the playable grid, facing south.
-const caveZ=-47.2, caveFront=-42.4;
-const caveStone=[mat(0x50545a),mat(0x65686c),mat(0x777873),mat(0x41454b)];
-const caveDark=new T.MeshBasicMaterial({color:0x100e13,side:T.DoubleSide});
-box(10.8,.08,9.0,mat(0xa58a60),0,.08,-45.3);
-// Hollow tunnel with a dark rear wall and irregular faceted rock arch.
-const inner=[[-2.25,0],[-2.3,2.0],[-1.7,3.5],[-.65,4.15],[.65,4.05],[1.75,3.35],[2.25,1.9],[2.25,0]];
-const outer=[[-4.4,0],[-4.6,2.8],[-3.5,5.0],[-1.6,6.3],[1.0,6.7],[3.5,5.2],[4.5,2.6],[4.6,0]];
+const masonry=(desert?[0xc3a375,0xb6966c,0xd0b38a,0xc9aa7c]:[0xa5a69a,0xbdbcb0,0x969b94,0xc9c7ba]).map(mat);
+function blockWall(x,z,w,d,h){box(w,h,d,wall,x,h/2+.35,z);for(let row=0;row<Math.floor(h/.48);row++){const y=.59+row*.48;for(let i=0;i<Math.floor(w/.7);i++){let xx=x-w/2+.35+i*.7+(row%2)*.15;for(const sign of [-1,1])box(.65,.43,.07,masonry[(i+row*3+(sign>0?1:0))%4],xx,y,z+sign*d/2)}for(let i=0;i<Math.floor(d/.7);i++){let zz=z-d/2+.35+i*.7+(row%2)*.15;for(const sign of [-1,1])box(.07,.43,.65,masonry[(i+row*3+(sign>0?2:0))%4],x+sign*w/2,y,zz)}}}
+function battlements(x,z,w,d,y){box(w+.32,.25,d+.32,trim,x,y,z);for(let i=0;i<Math.floor(w/.9);i++)for(const sign of [-1,1])box(.58,.62,.52,trim,x-w/2+.45+i*.9,y+.39,z+sign*d/2);for(let i=1;i<Math.floor(d/.9)-1;i++)for(const sign of [-1,1])box(.52,.62,.58,trim,x+sign*w/2,y+.39,z-d/2+.45+i*.9)}
+function keepTower(x,z,h,r,covered){cylinder(r*1.1,r*1.15,.5,10,trim,x,.6,z);cylinder(r,r,h,10,wall,x,.35+h/2,z);for(let j=0;j<Math.floor(h/.48);j++){const y=.58+j*.48;for(let k=0;k<10;k++){const ang=(k+(j%2)*.5)*Math.PI/5;const o=box(.57,.43,.13,masonry[(j+k)%4],x+Math.sin(ang)*r*.96,y,z+Math.cos(ang)*r*.96);o.rotation.y=ang}}cylinder(r*1.17,r*1.13,.3,10,trim,x,h+.35,z);for(let k=0;k<8;k++){const ang=k*Math.PI/4;const o=box(.48,.63,.43,trim,x+Math.sin(ang)*r*1.03,h+.76,z+Math.cos(ang)*r*1.03);o.rotation.y=ang}if(covered){cylinder(r*.66,r*.98,.65,10,roof,x,h+1.0,z);cylinder(r*.34,r*.72,.65,10,roofLight,x,h+1.58,z);cylinder(0,r*.40,.85,10,roof,x,h+2.22,z)}for(let k=0;k<4;k++){const ang=k*Math.PI/2;const o=box(.24,.75,.1,dark,x+Math.sin(ang)*r*1.01,h*.68,z+Math.cos(ang)*r*1.01);o.rotation.y=ang}}
+const kz=47.4;
+box(10.5,.34,9.2,stone,0,.17,kz);box(9.9,.26,8.65,trim,0,.4,kz);
+blockWall(0,kz,7.6,6.3,3.4);battlements(0,kz,7.6,6.3,3.85);
+blockWall(0,kz+1.35,4.4,3.55,5.9);battlements(0,kz+1.35,4.4,3.55,6.35);
+for(const x of [-3.65,3.65]){keepTower(x,kz-2.75,4.7,1.2,true);keepTower(x,kz+2.65,3.7,1.12,false)}
+keepTower(0,kz+1.55,6.9,1.18,true);
+// Arched gate with visible stone voussoirs, recessed doorway and entrance steps.
+const gz=kz-3.20;const gateShape=new T.Shape();gateShape.moveTo(-.86,.55);gateShape.lineTo(.86,.55);gateShape.lineTo(.86,2.18);gateShape.absarc(0,2.18,.86,0,Math.PI,false);gateShape.closePath();mesh(new T.ShapeGeometry(gateShape),new T.MeshBasicMaterial({color:0x302a25,side:T.DoubleSide}),0,0,gz-.09);
+for(let j=0;j<8;j++){const ang=j*Math.PI/7;const o=box(.34,.40,.22,trim,Math.cos(ang)*1.02,2.18+Math.sin(ang)*1.02,gz-.15);o.rotation.z=ang-Math.PI/2}
+for(const x of [-1.03,1.03])for(let j=0;j<4;j++)box(.32,.43,.24,trim,x,.78+j*.43,gz-.15);
+for(let j=0;j<3;j++)box(2.5+j*.22,.15,.4,trim,0,.39-j*.11,gz-.45-j*.38);
+for(const x of [-1.65,1.65]){box(.18,.52,.22,iron,x,1.75,gz-.24);mesh(new T.OctahedronGeometry(.18),new T.MeshStandardMaterial({color:0xffbb55,emissive:0xff8822,emissiveIntensity:.9}),x,2.05,gz-.28)}
+banner(-1.0,6.9,kz-.65,roof);
+// Cave built into a substantial rock hill, with biome-specific rock colours and closed rear.
+const caveZ=-48.3,caveFront=-43.0;
+const colorsRock=desert?[0xa98256,0xb69263,0xc3a377,0x8d6948,0xb08a60]:[0x626b61,0x747b6e,0x85897a,0x515952,0x697266];
+const caveStone=colorsRock.map(mat),caveDark=new T.MeshBasicMaterial({color:0x131410,side:T.DoubleSide});
+const inner=[[-2.05,0],[-2.15,1.65],[-1.75,3.0],[-.65,3.8],[.72,3.65],[1.8,2.9],[2.15,1.5],[2.05,0]];
+const outer=[[-4.9,0],[-5.1,2.4],[-4.0,4.8],[-2.0,6.1],[.9,6.4],[3.9,4.8],[5.1,2.4],[5.0,0]];
 const cv=[],cc=[];function caveTri(a,b,d,color){cv.push(...a,...b,...d);const k=new T.Color(color);for(let j=0;j<3;j++)cc.push(k.r,k.g,k.b)}
-const front=inner.map(([x,y],i)=>[x,y,caveFront+.17*Math.sin(i*2)]),rimRock=outer.map(([x,y],i)=>[x,y,caveFront-.7-.5*Math.sin(i*3)]),rear=outer.map(([x,y],i)=>[x*.72,y*.83,caveZ-3.3+.25*Math.sin(i)]),tunnel=inner.map(([x,y])=>[x*.72,y*.77,caveZ-.7]);
-const colorsRock=[0x50545a,0x65686c,0x777873,0x41454b,0x5a5c60];
-for(let i=0;i<7;i++){const j=i+1;const col=colorsRock[i%5];caveTri(front[i],rimRock[i],rimRock[j],col);caveTri(front[i],rimRock[j],front[j],colorsRock[(i+1)%5]);caveTri(rimRock[i],rear[i],rear[j],colorsRock[(i+2)%5]);caveTri(rimRock[i],rear[j],rimRock[j],col);caveTri(front[i],front[j],tunnel[j],0x292a2d);caveTri(front[i],tunnel[j],tunnel[i],0x37383a);caveTri(rear[i],[0,1,caveZ-3.5],rear[j],0x50545a)}
+const front=inner.map(([x,y],i)=>[x,y,caveFront+.14*Math.sin(i*2)]),rimRock=outer.map(([x,y],i)=>[x,y,caveFront-1.1-.5*Math.sin(i*3)]),rear=outer.map(([x,y],i)=>[x*.85,y*.85,-52.3+.25*Math.sin(i)]),tunnel=inner.map(([x,y])=>[x*.77,y*.78,caveZ-.6]);
+for(let i=0;i<7;i++){const j=i+1;const col=colorsRock[i%5];caveTri(front[i],rimRock[i],rimRock[j],col);caveTri(front[i],rimRock[j],front[j],colorsRock[(i+1)%5]);caveTri(rimRock[i],rear[i],rear[j],colorsRock[(i+2)%5]);caveTri(rimRock[i],rear[j],rimRock[j],col);caveTri(front[i],front[j],tunnel[j],desert?0x624930:0x383f36);caveTri(front[i],tunnel[j],tunnel[i],desert?0x493727:0x272d27);caveTri(rear[i],[0,0,-52.9],rear[j],colorsRock[(i+3)%5])}
 const caveGeo=new T.BufferGeometry();caveGeo.setAttribute('position',new T.Float32BufferAttribute(cv,3));caveGeo.setAttribute('color',new T.Float32BufferAttribute(cc,3));caveGeo.computeVertexNormals();mesh(caveGeo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1}),0,0,0);
-const mouthShape=new T.Shape();mouthShape.moveTo(tunnel[0][0],tunnel[0][1]);for(let i=1;i<tunnel.length;i++)mouthShape.lineTo(tunnel[i][0],tunnel[i][1]);mouthShape.closePath();mesh(new T.ShapeGeometry(mouthShape),caveDark,0,.01,caveZ-.72);
-// Jagged boulders flank the cave without blocking the opening.
-for(const sign of [-1,1])for(let i=0;i<6;i++){const x=sign*(3.3+i*.38),z=caveFront-.5-(i%3)*1.25;const o=mesh(rockGeo,caveStone[i%4],x,.62+(i%3)*.38,z);o.scale.set(.75+(i%2)*.42,1.05+(i%3)*.37,.85);o.rotation.set(.15*i,.77*i,.17*sign)}
-// Enemy banners and fire braziers.
-const flames=[];for(const x of [-3.25,3.25]){banner(x-.45,2.5,caveFront+.25,red);cylinder(.18,.27,1.05,6,iron,x,.525,caveFront+.55);cylinder(.43,.22,.32,7,iron,x,1.15,caveFront+.55);for(let j=0;j<3;j++){const o=mesh(new T.ConeGeometry(.18,.66,5),new T.MeshStandardMaterial({color:j%2?0xffc14d:0xf36a23,emissive:0xf56b11,emissiveIntensity:1}),x+(j-1)*.13,1.55,caveFront+.55);flames.push(o)}}
+const mouthShape=new T.Shape();mouthShape.moveTo(tunnel[0][0],tunnel[0][1]);for(let i=1;i<tunnel.length;i++)mouthShape.lineTo(tunnel[i][0],tunnel[i][1]);mouthShape.closePath();mesh(new T.ShapeGeometry(mouthShape),caveDark,0,.01,caveZ-.62);
+function hillRock(x,y,z,sx,sy,sz,k){const o=mesh(rockGeo,caveStone[k%5],x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(.12*(k%3),k*.77,.13*((k%3)-1));return o}
+for(const sign of [-1,1]){hillRock(sign*4.5,1.5,-46,2.25,2.4,2.65,1);hillRock(sign*3.6,2.8,-49.8,2.5,3.7,2.9,2);hillRock(sign*5.8,.8,-48,1.9,1.5,2.7,3);hillRock(sign*2.6,1.0,-52.2,2.3,2.4,1.7,4);for(let i=0;i<5;i++)hillRock(sign*(3.0+i*.72),.25+(i%2)*.15,-43.9-(i%3)*.5,.55+i*.14,.55+(i%3)*.24,.75,i)}
+hillRock(0,2.15,-51.8,3.4,3.1,2.0,1);hillRock(-1.15,4.3,-49.6,2.8,2.5,2.1,3);hillRock(1.9,4.1,-49.3,2.2,2.3,2.5,2);
+// Small vegetation clumps at the hill base, not inside the cave opening.
+if(!desert){for(let i=0;i<12;i++){const sign=i%2?1:-1;const x=sign*(4.4+(i%6)*.48),z=-46-(i%3)*2.15;const o=mesh(rockGeo,mat(i%2?0x53733b:0x6e8744),x,.32,z);o.scale.set(.68,.40,.57)}}
+const flames=[];for(const x of [-3.0,3.0]){banner(x-.45,2.4,caveFront+.22,red);cylinder(.18,.28,.85,6,iron,x,.425,caveFront+.55);cylinder(.39,.22,.28,7,iron,x,.95,caveFront+.55);for(let j=0;j<3;j++){const o=mesh(new T.ConeGeometry(.17,.62,5),new T.MeshStandardMaterial({color:j%2?0xffc14d:0xf36a23,emissive:0xf56b11,emissiveIntensity:1}),x+(j-1)*.12,1.3,caveFront+.55);flames.push(o)}}
 // Environmental dressing, kept outside the 31x31 buildable field except flat road marks.
 let ds=711;const dr=()=>{ds=(Math.imul(ds,1664525)+1013904223)>>>0;return ds/4294967296};const rr=(a,b)=>a+(b-a)*dr();
 function detailBatch(geo,material,items,shadow=false){if(!items.length)return;const m=new T.InstancedMesh(geo,material,items.length);items.forEach((p,i)=>{dummy.position.set(...p.pos);dummy.rotation.set(...(p.rot||[0,0,0]));dummy.scale.set(...p.scale);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);if(p.color)m.setColorAt(i,new T.Color(p.color));});m.castShadow=shadow;m.receiveShadow=true;scene.add(m)}
 const bushes=[],grassBlades=[],pebbles=[],flowers=[],reeds=[];
-function safeBorder(x,z){return (Math.abs(x)>41.4||Math.abs(z)>41.4)&&Math.abs(x)<48.1&&z>-60.1&&z<54.1&&!(Math.abs(x)<8&&Math.abs(z)>39)&&(desert||Math.abs(z-riverZ(x))>riverW(x)/2+.85)}
+function safeBorder(x,z){return (Math.abs(x)>41.4||Math.abs(z)>41.4)&&Math.abs(x)<48.1&&z>-60.1&&z<54.1&&!(Math.abs(x)<8.5&&Math.abs(z)>39)&&(desert||Math.abs(z-riverZ(x))>riverW(x)/2+.85)}
 for(let i=0;i<1450;i++){const x=rr(-48,48),z=rr(-60,54);if(!safeBorder(x,z))continue;const s=rr(.22,.65);if(i%4===0){for(let j=0;j<3;j++)bushes.push({pos:[x+rr(-.35,.35),s*.6,z+rr(-.35,.35)],scale:[s,s*.8,s],rot:[0,rr(0,6.28),0],color:[0x426e32,0x527e36,0x678b38][j]});}else{for(let j=0;j<4;j++)grassBlades.push({pos:[x+rr(-.22,.22),s*.42,z+rr(-.22,.22)],scale:[.07,s,.055],rot:[rr(-.3,.3),rr(0,6.28),rr(-.3,.3)],color:i%2?0x648c36:0x9cb74d});if(i%7===0)flowers.push({pos:[x,s*.65,z],scale:[.09,.09,.09],color:i%3?0xe7dfb1:0xd9b653});}if(i%5===0)pebbles.push({pos:[x,.10,z],scale:[s*.7,s*.34,s*.5],rot:[0,rr(0,6.28),0],color:i%2?0x8e8a78:0xa39a83})}
 if(!desert)for(let i=0;i<65;i++){const x=rr(-46,46),side=i%2?1:-1,z=riverZ(x)+side*(riverW(x)/2+rr(.38,.70));if(Math.abs(x)<8)continue;for(let j=0;j<4;j++)reeds.push({pos:[x+rr(-.18,.18),.32,z+rr(-.16,.16)],scale:[.06,rr(.35,.70),.07],rot:[0,rr(0,6.28),rr(-.2,.2)],color:0x7d9541})}
 if(!desert){detailBatch(rockGeo,mat(0xffffff),bushes);detailBatch(new T.ConeGeometry(1,1,3),mat(0xffffff),grassBlades);}detailBatch(rockGeo,mat(0xffffff),pebbles);if(!desert)detailBatch(new T.IcosahedronGeometry(1,0),mat(0xffffff),flowers);detailBatch(new T.ConeGeometry(1,1,3),mat(0xffffff),reeds);
-// Castle stonework, approach lamps and small paving slabs.
-for(let j=0;j<3;j++)for(let i=0;i<6;i++){let x=-2.7+i*1.05+(j%2)*.19;if(Math.abs(x)<1.35)continue;box(.83,.28,.045,trim,x,.55+j*.48,44.39)}
-for(const x of [-2.25,2.25]){cylinder(.085,.13,1.4,6,iron,x,.7,42.1);cylinder(.22,.16,.28,6,iron,x,1.47,42.1);mesh(new T.OctahedronGeometry(.16),new T.MeshStandardMaterial({color:0xffcb71,emissive:0xff8c29,emissiveIntensity:.8}),x,1.68,42.1)}
 // Desert scenery and stone bridge, with no roads through either maze.
 if(desert){
  const sandstone=mat(0xb88c54),sandTop=mat(0xcfa56b),cactus=mat(0x71814b);
