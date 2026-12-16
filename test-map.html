@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="inspectSun">Sun</button><button id="inspectBinding">Binding</button><button id="flamePalette">Original colours</button><button id="flameStyle">Medieval bases</button><button id="flameCompare">Procedural flames</button></div><div id="error"></div>
+<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="inspectSun">Sun</button><button id="inspectBinding">Binding</button><button id="inspectPoison">Poison</button><button id="inspectIce">Ice</button><button id="flamePalette">Original colours</button><button id="flameStyle">Medieval bases</button><button id="flameCompare">Procedural flames</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 try{
@@ -529,6 +529,58 @@ function buildMagicTower(family,tier,x,z){
 }
 for(let i=0;i<4;i++){const x=(i-1.5)*7.8;buildMagicTower('sun',i+1,x,-24.7);buildMagicTower('binding',i+1,x,31.2);}
 
+// Poison and Ice: separate functional silhouettes based on the supplied model sheets.
+const elementalRow=new T.Group();showcase.add(elementalRow);
+function buildElemental(family,tier,x,z){
+ const ice=family==='ice',i=tier-1,root=new T.Group();root.position.set(x,.035,z);elementalRow.add(root);
+ const base=new T.Group(),head=new T.Group();base.name='Tower_Base';head.name='Weapon_Head';root.add(base,head);let dest=base;
+ const stone=mat(0x55535f),edge=mat(0x85828b),dark=mat(0x36343e),gold=mat(0xc39b42),goldHi=mat(0xe0b959),cloth=mat(ice?0x234b8c:0x375c22);
+ const colors=(ice?[0x5b6073,0x697184,0x4d5363]:[0x54515a,0x63606a,0x494650]).map(mat);
+ const glow=new T.MeshStandardMaterial({color:ice?0x36c7ff:0x8bdc19,emissive:ice?0x168cdd:0x64af04,emissiveIntensity:.85,roughness:.45});
+ const crystalMat=new T.MeshStandardMaterial({color:0x42c9ff,emissive:0x168dcc,emissiveIntensity:.45,roughness:.27,flatShading:true});
+ function m(geo,ma,x,y,z){const o=new T.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;dest.add(o);return o}
+ function b(w,h,d,ma,x,y,z){return m(new T.BoxGeometry(w,h,d),ma,x,y,z)}
+ function cy(rt,rb,h,ma,x,y,z,n=8){return m(new T.CylinderGeometry(rt,rb,h,n),ma,x,y,z)}
+ function rad(w,h,d,ma,a,r,y){const o=b(w,h,d,ma,Math.sin(a)*r,y,Math.cos(a)*r);o.rotation.y=a;return o}
+ function beam(a,b1,w,d,ma){const p=new T.Vector3(...a),q=new T.Vector3(...b1),v=q.clone().sub(p),mid=p.add(q).multiplyScalar(.5);const o=b(w,v.length(),d,ma,mid.x,mid.y,mid.z);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
+ function ring(ro,ri,h,y,ma,n=8){const s=new T.Shape(),hole=new T.Path();for(let k=0;k<n;k++){const a=k*2*Math.PI/n;k?s.lineTo(Math.cos(a)*ro,Math.sin(a)*ro):s.moveTo(Math.cos(a)*ro,Math.sin(a)*ro)}s.closePath();for(let k=n-1;k>=0;k--){const a=k*2*Math.PI/n;k===n-1?hole.moveTo(Math.cos(a)*ri,Math.sin(a)*ri):hole.lineTo(Math.cos(a)*ri,Math.sin(a)*ri)}hole.closePath();s.holes.push(hole);const o=m(new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false}),ma,0,y+h/2,0);o.rotation.x=Math.PI/2;return o}
+ function shard(x,y,z,r,h,tilt=0){const g=new T.Group();g.position.set(x,y,z);g.rotation.z=tilt;dest.add(g);const old=dest;dest=g;cy(r,r*.72,h*.48,crystalMat,0,0,0,6);cy(0,r,h*.52,crystalMat,0,h*.50,0,6);dest=old;return g}
+ function pipe(pts,r,ma){const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)));return m(new T.TubeGeometry(curve,12,r,8,false),ma,0,0,0)}
+ function banner(a,r,y){const g=new T.Group();g.rotation.y=a;dest.add(g);const old=dest;dest=g;const s=new T.Shape();s.moveTo(-.29,.39);s.lineTo(.29,.39);s.lineTo(.29,-.22);s.lineTo(0,-.43);s.lineTo(-.29,-.22);s.closePath();m(new T.ShapeGeometry(s),new T.MeshStandardMaterial({color:gold.color,side:T.DoubleSide}),0,y,r);const o=m(new T.ShapeGeometry(s),new T.MeshStandardMaterial({color:cloth.color,side:T.DoubleSide}),0,y,r+.016);o.scale.set(.83,.83,1);const white=new T.MeshBasicMaterial({color:0xf0ebd8,side:T.DoubleSide});if(ice){for(let k=0;k<6;k++){const a=k*Math.PI/3,p=b(.028,.33,.018,white,0,y,r+.035);p.rotation.z=a;for(const s of [-1,1]){const q=b(.022,.10,.018,white,-Math.sin(a)*.115+Math.cos(a)*s*.038,y+Math.cos(a)*.115+Math.sin(a)*s*.038,r+.038);q.rotation.z=a+s*.65}}}else{m(new T.CircleGeometry(.13,12),white,0,y+.035,r+.035);b(.16,.10,.02,white,0,y-.085,r+.036);const eye=new T.MeshBasicMaterial({color:cloth.color,side:T.DoubleSide});for(const s of [-1,1])m(new T.CircleGeometry(.037,8),eye,s*.053,y+.032,r+.045);for(let j=-1;j<=1;j++)b(.022,.055,.022,white,j*.047,y-.14,r+.04)}dest=old}
+ const h=[1.34,1.44,1.55,1.66][i],r=[.86,.89,.93,.96][i],top=h+.24;
+ cy(1.15,1.27,.20,stone,0,.10,0);cy(1.05,1.15,.13,edge,0,.265,0);cy(r*.80,r*1.15,h-.30,stone,0,.33+(h-.30)/2,0);
+ const rows=5,rh=(h-.30)/rows;
+ for(let j=0;j<rows;j++){const rr=r*(1.15-.35*(j+.5)/rows)*Math.cos(Math.PI/8);for(let k=0;k<8;k++)rad(rr*.75-.024,rh-.02,.08,colors[(j+k)%3],k*Math.PI/4,rr,.33+(j+.5)*rh)}
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;rad(.34,.30,.32,stone,a,1.06,.29);rad(.28,.12,.27,gold,a,.99,.48);if(k%2===0){const o=rad(.20,h*.63,.20,edge,a,r*.88,.53+h*.22);o.rotation.x=.10}else{rad(.23,.59,.09,dark,a,r*.88,.80);rad(.14,.43,.10,glow,a,r*.94,.80);if(ice&&tier>=2){const g=shard(Math.sin(a)*1.01,.67,Math.cos(a)*1.01,.105,.32);g.rotation.y=a}}}
+ cy(1.04,r*.79,.19,edge,0,h+.08,0);ring(1.10,.65,.19,top,stone);for(let k=0;k<8;k++)rad(.28,.25,.24,k%2===0?gold:edge,k*Math.PI/4,.99,top);
+ banner(0,r*.99,h*.59);banner(Math.PI,r*.99,h*.59);
+ dest=head;cy(.55,.63,.15,dark,0,top+.16,0);cy(.51,.55,.10,gold,0,top+.28,0);
+ if(ice){
+  const yy=top+.86;
+  if(tier===1||tier===3){const orb=m(new T.IcosahedronGeometry(tier===1?.39:.45,1),crystalMat,0,yy,0);floatingGems.push({o:orb,y:yy,phase:i});}
+  if(tier===1){for(const s of [-1,1]){const pts=[[s*.28,top+.32,0],[s*.56,top+.52,0],[s*.66,top+.85,0],[s*.52,top+1.16,0],[s*.35,top+1.33,0]];for(let j=0;j<4;j++)beam(pts[j],pts[j+1],.19,.21,j===3?goldHi:edge);}}
+  if(tier===2||tier===4){shard(0,top+.78,0,tier===2?.34:.40,tier===2?1.05:1.30);for(let k=0;k<(tier===2?3:5);k++){const a=k*Math.PI*2/(tier===2?3:5);const o=shard(Math.sin(a)*.53,top+.59,Math.cos(a)*.53,.19,.66);o.rotation.set(Math.cos(a)*.27,0,-Math.sin(a)*.27)}}
+  if(tier>=3){ring(.91,.68,.18,top+.80,edge);for(let k=0;k<4;k++){const a=k*Math.PI/2;rad(.26,.25,.23,gold,a,.83,top+.81);beam([Math.sin(a)*.40,top+.31,Math.cos(a)*.40],[Math.sin(a)*.80,top+.78,Math.cos(a)*.80],.22,.22,edge);if(tier===3)shard(Math.sin(a)*.82,top+1.03,Math.cos(a)*.82,.17,.52);else beam([Math.sin(a)*.78,top+.81,Math.cos(a)*.78],[Math.sin(a)*.64,top+1.45,Math.cos(a)*.64],.20,.23,goldHi);}}
+ }else{
+  function tank(x,z,y,hh){cy(.22,.22,hh,glow,x,y,z,10);for(const s of [-1,1]){cy(.27,.27,.13,gold,x,y+s*hh/2,z,8);cy(.20,.25,.10,dark,x,y+s*(hh/2+.09),z,8)}}
+  if(tier===1||tier===4){
+   const yy=top+.64,rr=tier===4?.82:.72;
+   cy(rr,.42,.55,dark,0,yy,0);ring(rr+.08,rr-.08,.17,yy+.27,edge);cy(rr-.095,rr-.095,.025,glow,0,yy+.29,0,16);
+   for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;rad(.23,.22,.21,gold,a,rr,yy+.28);if(tier===4){const spike=cy(0,.17,.34,goldHi,Math.sin(a)*rr,yy+.48,Math.cos(a)*rr,4);spike.rotation.z=-Math.sin(a)*.20;}}
+   for(const s of [-1,1]){if(tier===1){tank(s*.94,0,top+.12,.47);pipe([[s*.52,yy-.09,0],[s*.95,yy-.09,0],[s*.95,top+.39,0]],.13,dark);pipe([[s*.95,top-.15,0],[s*.83,top-.30,0],[s*.50,top-.27,0]],.12,dark);}else{pipe([[s*.62,yy+.03,0],[s*.99,yy-.08,0],[s*1.02,top+.03,0],[s*.71,top-.06,0]],.14,glow);cy(.20,.20,.14,gold,s*.99,yy-.08,0);}}
+  }else{
+   const yy=top+.61,rr=tier===2?.59:.64;
+   if(tier===2){cy(rr,rr,.58,glow,0,yy,0,12);for(let k=0;k<6;k++)rad(.13,.62,.15,dark,k*Math.PI/3,rr,yy);cy(rr+.06,rr+.06,.13,edge,0,yy+.32,0);const dome=m(new T.SphereGeometry(rr,12,6,0,Math.PI*2,0,Math.PI/2),dark,0,yy+.38,0);cy(0,.25,.15,goldHi,0,yy+.99,0);}
+   else{const chamber=cy(rr,rr,.82,dark,0,yy,.12,12);chamber.rotation.x=Math.PI/2;for(const s of [-1,1])tank(s*.82,.26,yy-.16,.48);}
+   const nr=tier===2?.25:.40,len=tier===2?.67:1.04,front=-.48-len;const barrel=cy(nr,nr*1.15,len,dark,0,yy,-.48-len/2,12);barrel.rotation.x=Math.PI/2;
+   for(const z of [-.52,front+.10]){const o=cy(nr*1.22,nr*1.22,.13,gold,0,yy,z,12);o.rotation.x=Math.PI/2}
+   const s=new T.Shape();s.absarc(0,0,nr*1.21,0,Math.PI*2,false);const hole=new T.Path();hole.absarc(0,0,nr*.72,0,Math.PI*2,true);s.holes.push(hole);m(new T.ExtrudeGeometry(s,{depth:.10,bevelEnabled:false}),goldHi,0,yy,front-.08);m(new T.CircleGeometry(nr*.70,12),glow,0,yy,front+.02);
+  }
+ }
+ root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root);const label=document.createElement('div');label.className='tower-tag';label.textContent='T'+tier+' '+(ice?['Frost Orb','Ice Spire','Glacial Ring','Permafrost Corona']:['Poison','Venom','Plague','Corrosion'])[i];document.body.appendChild(label);labelNodes.push({label,g:root,height:bounds.max.y+.40});
+}
+for(let i=0;i<4;i++){const z=(i-1.5)*7.8;buildElemental('poison',i+1,-26,z);buildElemental('ice',i+1,26,z);}
+
 let showTowers=true;
 document.querySelector('#towers').onclick=()=>{showTowers=!showTowers;showcase.visible=showTowers;document.querySelector('#towers').textContent=showTowers?'Hide towers':'Show towers'};
 document.querySelector('#inspectTowers').onclick=()=>{controls.target.set(0,1.8,0);camera.position.set(34,42,49);camera.zoom=Math.min(4,innerWidth<innerHeight?3.15:2.7);camera.updateProjectionMatrix();controls.update()};
@@ -536,6 +588,9 @@ document.querySelector('#inspectFlame').onclick=()=>{showTowers=true;showcase.vi
 function focusMagic(z){showTowers=true;showcase.visible=true;document.querySelector('#towers').textContent='Hide towers';controls.target.set(0,0,z);camera.position.set(10,24,z+36);camera.zoom=innerWidth<innerHeight?3.3:3.5;camera.updateProjectionMatrix();controls.update()}
 document.querySelector('#inspectSun').onclick=()=>focusMagic(-24.7);
 document.querySelector('#inspectBinding').onclick=()=>focusMagic(31.2);
+function focusElemental(x){showTowers=true;showcase.visible=true;document.querySelector('#towers').textContent='Hide towers';controls.target.set(x,0,0);camera.position.set(x+36,24,10);camera.zoom=3.1;camera.updateProjectionMatrix();controls.update()}
+document.querySelector('#inspectPoison').onclick=()=>focusElemental(-26);
+document.querySelector('#inspectIce').onclick=()=>focusElemental(26);
 const labelVec=new T.Vector3();function updateTowerLabels(){camera.updateMatrixWorld();for(const p of labelNodes){labelVec.set(p.g.position.x,p.height,p.g.position.z).project(camera);let treeVisible=true;for(let node=p.g;node;node=node.parent){if(!node.visible){treeVisible=false;break}}const visible=showTowers&&treeVisible&&labelVec.z>-1&&labelVec.z<1&&Math.abs(labelVec.x)<.97&&Math.abs(labelVec.y)<.90;p.label.style.display=visible?'block':'none';if(visible){p.label.style.left=((labelVec.x+1)*innerWidth/2)+'px';p.label.style.top=((1-labelVec.y)*innerHeight/2)+'px'}}}
 
 // Abyssal biome dressing: broken stone, amethyst growths and emissive fissures outside buildable tiles.
