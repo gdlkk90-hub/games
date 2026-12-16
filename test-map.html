@@ -19,7 +19,7 @@ const grass=mat(0x85b33e),earth=mat(0x89603d),stone=mat(0x858783),wood=mat(0x765
 function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 // Irregular perimeter, with a continuous triangulated cliff and bottom.
-const rim=[];for(let s=0;s<4;s++){for(let i=0;i<24;i++){let u=-50+i*100/24,v=50+range(-1.1,1.1);rim.push(s===0?[u,-v-12]:s===1?[v,u-12*(50-u)/100]:s===2?[-u,v]:[-v,-u-12*(50+u)/100])}}
+const rim=[];for(let s=0;s<4;s++){for(let i=0;i<24;i++){let u=-50+i*100/24,v=50+range(-1.1,1.1);rim.push(s===0?[u,-v-12]:s===1?[v,u-12*(50-u)/100+6*(50+u)/100]:s===2?[-u,v+6]:[-v,-u-12*(50+u)/100+6*(50-u)/100])}}
 const cliff=[],colors=[];const shades=[0x805334,0x936641,0x765039,0xa4774c,0x694731];const low=rim.map(([x,z])=>[x*.96,-7-range(0,1.4),z*.96]);
 function tri(a,b,c,col){cliff.push(...a,...b,...c);const k=new T.Color(col);for(let i=0;i<3;i++)colors.push(k.r,k.g,k.b)}
 for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length;const a=[rim[i][0],0,rim[i][1]],b=[rim[j][0],0,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rnd()*5)]);tri(b,low[i],low[j],shades[Math.floor(rnd()*5)]);tri([0,-8,0],low[j],low[i],0x694731);tri([0,0,0],b,a,0x85b33e)}
@@ -60,9 +60,9 @@ const waterMat=new T.ShaderMaterial({
 });
 const water=ribbon(riverZ,-48,48,riverW,.085,waterMat);water.castShadow=false;
 // Straight decorative lane, not a gameplay constraint.
-box(3.2,.06,81,sand,0,.06,0);box(3.2,.055,2.0,sand,0,.055,-41.5);
+box(3.2,.06,81,sand,0,.06,0);box(3.2,.055,2.0,sand,0,.055,-41.5);box(3.2,.055,4.0,sand,0,.055,42.5);
 // Multi-layer polygonal pines, instanced for performance.
-const trees=[];for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-60.8,48.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<7.5&&Math.abs(z)>35)continue;if(Math.abs(z-riverZ(x))<3.6)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;trees.push({x,z,s:range(.65,1.5),r:rnd()*6.28})}
+const trees=[];for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-60.8,54.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<7.5&&Math.abs(z)>35)continue;if(Math.abs(z-riverZ(x))<3.6)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;trees.push({x,z,s:range(.65,1.5),r:rnd()*6.28})}
 const dummy=new T.Object3D();function batch(g,m,setup){const o=new T.InstancedMesh(g,m,trees.length);trees.forEach((p,i)=>{setup(p,i);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color().setScalar(range(.83,1.12)))});o.castShadow=true;o.receiveShadow=true;scene.add(o)}
 batch(new T.CylinderGeometry(.19,.29,1.4,6),wood,p=>{dummy.position.set(p.x,.7*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r,0)});
 for(let k=0;k<3;k++){const g=new T.CylinderGeometry(.04,1.65-k*.36,2.25-k*.25,6,1);batch(g,mat([0x235e35,0x367b3e,0x4a9044][k]),p=>{dummy.position.set(p.x,(1.75+k*1.03)*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r+k*.35,0)})}
@@ -75,6 +75,7 @@ function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,
 function banner(x,y,z,m){box(.09,2.1,.09,wood,x,y,z);box(1.05,.07,.09,gold,x+.48,y+.8,z);box(.89,1.15,.045,m,x+.48,y+.2,z);box(.18,.48,.055,gold,x+.48,y+.2,z)}
 function arch(x,z,y,r,m){const shape=new T.Shape();shape.moveTo(-r,0);shape.lineTo(r,0);shape.lineTo(r,y-r);shape.absarc(0,y-r,r,0,Math.PI,false);shape.lineTo(-r,0);return mesh(new T.ShapeGeometry(shape),m,x,0,z)}
 function keepTower(x,z,h,r){cylinder(r*.98,r*1.12,.65,8,trim,x,.325,z);cylinder(r,r*1.02,h,8,wall,x,h/2,z);cylinder(r*1.13,r*1.13,.35,8,trim,x,h-.3,z);cylinder(r*1.14,r*1.14,.35,8,trim,x,h*.42,z);cylinder(0,r*1.3,h*.57,8,roof,x,h+h*.285,z);cylinder(r*1.3,r*1.3,.18,8,roofLight,x,h,z);cylinder(.055,.055,.75,6,gold,x,h*1.57+.37,z);mesh(new T.SphereGeometry(.15,6,4),gold,x,h*1.57+.78,z);for(let j=0;j<4;j++){let ang=j*Math.PI/2;const o=box(.36,1.05,.09,dark,x+Math.sin(ang)*r*.995,h*.72,z+Math.cos(ang)*r*.995);o.rotation.y=ang}}
+const castleStart=scene.children.length;
 box(11,.32,9,trim,0,.16,43);
 box(7.6,4.5,5.1,wall,0,2.55,43);
 box(8,.32,5.5,trim,0,4.83,43);
@@ -86,6 +87,7 @@ for(let i=-3;i<=3;i++)box(.14,2.25,.13,wood,i*.32,1.15,40.31);
 for(let i=-3;i<=3;i++){box(.66,.55,.65,trim,i*1.13,5.2,40.55)}
 for(const x of [-2.35,2.35]){box(.7,1.35,.10,roof,x,2.8,40.4);box(.09,1.35,.12,gold,x,2.8,40.35);box(.8,.08,.15,gold,x,3.5,40.35)}
 banner(-3.8,6.4,40,roof);banner(3.0,6.4,40,roof);
+for(const o of scene.children.slice(castleStart))o.position.z+=4;
 // Enemy camp on the inner side of the river, open toward the battlefield.
 const campZ=-46;
 box(12,.10,8.5,mat(0x9b7950),0,.12,campZ);
