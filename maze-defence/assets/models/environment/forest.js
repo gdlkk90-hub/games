@@ -8,14 +8,14 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
     function clearOfStructures(x,y,pad=0){
       let e=halfField-24+60;if(mapId==='labyrinth'&&Math.abs(Math.abs(x)-halfField)<285+pad&&Math.abs(Math.abs(y)-halfField)<285+pad)return false;
       // Clear the actual cave and keep footprints on every compass side.
-      if(!clearOfEndpoints(x,y,pad))return false;
+      if(Math.max(Math.abs(x),Math.abs(y))>worldHalf-38-pad)return false;if(!clearOfEndpoints(x,y,pad))return false;
       return Math.max(Math.abs(x),Math.abs(y))>halfField+20+pad&&riverClear(x,y,15+pad);
     }
     function plant(x,y,far=false){
       if(!clearOfStructures(x,y,far?5:10))return false;
       if(!far&&positions.some(p=>Math.hypot(p[0]-x,p[1]-y)<24))return false;
       if(!far)positions.push([x,y]);
-      let base=landHeight(x,y)+.5,h=42+rng()*55,r=12+rng()*12,rot=rng()*Math.PI*2,oak=rng()<.30;
+      let base=landHeight(x,y)+.5,h=42+rng()*55,r=12+rng()*12,rot=rng()*Math.PI*2,oak=rng()<.17;
       if(far){
         h*=1.12;r*=1.13;add('farTrunk',x,y,base+h*.24,3,h*.48,3,rot);
         add(oak?'farOak':'farPine',x,y,base+h*.64,r,h*.68,r,rot);
@@ -30,7 +30,7 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
         add('oakDark',x+r*.15,y,base+h*.85,r*.60,h*.19,r*.60,rot);
       }else{
         add('trunk',x,y,base+h*.27,2.8,h*.54,2.8,rot);
-        for(let layer=0;layer<3;layer++){let ratio=1-layer*.20;add(['dark','mid','light'][layer],x,y,base+h*(.42+layer*.21),r*ratio,h*.54,r*ratio,rot+layer*.35)}
+        for(let layer=0;layer<3;layer++){let ratio=1-layer*.20;add(['dark','mid','light'][layer],x,y,base+h*(.42+layer*.21),r*ratio,h*.54,r*ratio,rot+layer*.13)}
       }
       if(rng()<.38)add('bush',x+9,y-8,base+4,8+rng()*4,5,7,rot);
       if(rng()<.2)add('rock',x-11,y+12,base+4,6+rng()*4,4+rng()*4,8,rot);
@@ -38,13 +38,13 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
       return true;
     }
     // Dense mixed forest around all sides, including the corners and the land behind the caves.
-    for(let y=-1050;y<=1050;y+=43)for(let x=-1050;x<=1050;x+=43){
+    const nearLimit=Math.min(worldHalf-40,halfField+360);for(let y=-nearLimit;y<=nearLimit;y+=43)for(let x=-nearLimit;x<=nearLimit;x+=43){
       if(Math.max(Math.abs(x),Math.abs(y))<halfField+15)continue;
       if(rng()<.88)plant(x+(rng()-.5)*30,y+(rng()-.5)*30);
     }
     // Broader woods across the ENTIRE surrounding landscape, using cheaper low-poly trees.
     for(let y=-worldHalf+36;y<worldHalf;y+=75)for(let x=-worldHalf+36;x<worldHalf;x+=75){
-      if(Math.max(Math.abs(x),Math.abs(y))<1070)continue;
+      if(Math.max(Math.abs(x),Math.abs(y))<nearLimit+20)continue;
       if(rng()<.79)plant(x+(rng()-.5)*48,y+(rng()-.5)*48,true);
     }
     // Woodland floor and flowers, without blocking the river or the endpoints.
@@ -54,7 +54,7 @@ function createForest(kit){const {THREE,halfField,tileWidth,worldHalf,landHeight
       if(j%9===0)add('bush',x,y,base+3,6,4,5,rng()*6);
     }
     const farCone=new THREE.ConeGeometry(1,1,6),farBall=new THREE.IcosahedronGeometry(1,0),farStem=new THREE.CylinderGeometry(.8,1,1,5);
-    const assets={trunk:[cylinder,mat('#654b35')],dark:[pineGeo,mat('#284d38')],mid:[pineGeo,mat('#3a6647')],light:[pineGeo,mat('#628953')],oakDark:[sphereGeo,mat('#426e42')],oakLight:[sphereGeo,mat('#779950')],rock:[rockGeo,mat('#737c6d')],bush:[sphereGeo,mat('#65854b')],grass:[pineGeo,mat('#78964f')],flower:[sphereGeo,mat('#edcb76')],stump:[cylinder,mat('#916b43')],log:[cylinder,mat('#79593e')],farPine:[farCone,mat('#395f40')],farOak:[farBall,mat('#537849')],farTrunk:[farStem,mat('#654b35')]};
+    const assets={trunk:[cylinder,mat('#654b35')],dark:[pineGeo,mat('#214b35')],mid:[pineGeo,mat('#315d37')],light:[pineGeo,mat('#4b7440')],oakDark:[sphereGeo,mat('#426e42')],oakLight:[sphereGeo,mat('#779950')],rock:[rockGeo,mat('#737c6d')],bush:[sphereGeo,mat('#65854b')],grass:[pineGeo,mat('#78964f')],flower:[sphereGeo,mat('#edcb76')],stump:[cylinder,mat('#916b43')],log:[cylinder,mat('#79593e')],farPine:[farCone,mat('#395f40')],farOak:[farBall,mat('#537849')],farTrunk:[farStem,mat('#654b35')]};
     // Spatial batches allow the GPU to cull the woods outside the camera view.
     const dummy=new THREE.Object3D();for(let [k,items] of Object.entries(list)){
       if(!items.length)continue;let [geo,material]=assets[k],groups=new Map();
