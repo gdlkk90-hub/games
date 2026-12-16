@@ -134,6 +134,15 @@ if(crossing){
 }
 
 // Eight procedural tower prototypes. One tile footprint, shared castle masonry.
+// Shared kingdom materials, scoped to tower geometry only.
+const towerPalette={
+ stone:mat(abyss?0x655b70:desert?0x9b856e:0x777570),
+ edge:mat(abyss?0x92849e:desert?0xc2a88b:0xa7a199),
+ blocks:(abyss?[0x685e73,0x756a7c,0x5d5368]:desert?[0xa38d75,0xb09a80,0x927d68]:[0x7c7974,0x89857e,0x706e69]).map(mat),
+ iron:mat(0x343b42),steel:mat(0x777e82),
+ gold:mat(abyss?0x9b7ca9:0xb69a58),goldHi:mat(abyss?0xb99bc8:0xd4b776)
+};
+
 const showcase=new T.Group();scene.add(showcase);
 const towerNames=['Archer','Marksman','Repeater','Ballista','Cannon','Heavy Cannon','Siege Cannon','Bombard'];
 const labelNodes=[];
@@ -143,11 +152,11 @@ function buildPrototype(family,tier,x,z){
  const g=new T.Group();g.position.set(x,.035,z);showcase.add(g);
  const base=new T.Group(),head=new T.Group();base.name='Tower_Base';head.name='Weapon_Head';g.add(base,head);let dest=base;
  const arrow=family==='arrow',idx=tier-1;
- const gold=mat(abyss?0x9b7ca9:0xb69a58),goldHi=mat(abyss?0xb99bc8:0xd4b776);
+ const gold=towerPalette.gold,goldHi=towerPalette.goldHi;
  const herald=mat(abyss?0x61467e:0x355b89),heraldEdge=mat(abyss?0x9270aa:0x5d7fa7);
- const iron=mat(0x343b42),metal=mat(0x777e82),woodDark=mat(0x493728);
- const gunStone=mat(abyss?0x4e465b:desert?0x81705e:0x51545a),gunEdge=mat(abyss?0x82748f:desert?0xb09a7e:0x92928a);
- const blocks=(abyss?[0x5b5067,0x51495d,0x675a74]:desert?[0x8e7862,0x96816a,0x7f6b59]:[0x555961,0x62636a,0x4e5158]).map(mat);
+ const iron=towerPalette.iron,metal=towerPalette.steel,woodDark=mat(0x493728);
+ const gunStone=towerPalette.stone,gunEdge=towerPalette.edge;
+ const blocks=towerPalette.blocks;
  function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;dest.add(o);return o}
  function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
  function cyl(rt,rb,h,m,x,y,z,n=8){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
@@ -211,8 +220,8 @@ function buildPrototype(family,tier,x,z){
  }else{
   // Reference guard family: octagonal flared masonry, gold shoes, blue tiled hip roofs.
   const r=[.86,.88,.91,.95][idx],h=[1.46,1.52,1.60,1.72][idx];top=h+.23;
-  const guardStone=mat(abyss?0x665a70:desert?0xaa9273:0x85817d),guardEdge=mat(abyss?0x92849e:desert?0xd2b797:0xb6ada0);
-  const guardBlocks=(abyss?[0x685e73,0x756a7c,0x5d5368]:desert?[0xab9374,0xb79d7d,0x9c856a]:[0x88817c,0x938a83,0x797571]).map(mat);
+  const guardStone=towerPalette.stone,guardEdge=towerPalette.edge;
+  const guardBlocks=towerPalette.blocks;
   cyl(1.16,1.28,.20,guardStone,0,.10,0);cyl(1.06,1.16,.14,guardEdge,0,.27,0);
   cyl(r*.82,r*1.16,h-.33,guardStone,0,.34+(h-.33)/2,0);
   const rows=5,rh=(h-.33)/rows;
@@ -390,7 +399,7 @@ let proceduralFlames=true,originalFlamesStarted=false;
 function buildIntegratedFlame(tier,x,z){
  const g=new T.Group();g.position.set(x,.035,z);proceduralFlameRow.add(g);
  const fixed=new T.Group(),head=new T.Group();fixed.name='Tower_Base';head.name='Weapon_Head';g.add(fixed,head);let dest=fixed;
- const stone=mat(abyss?0x51485c:0x59555c),edge=mat(0x89838a),iron=mat(0x39363d),steel=mat(0x777078),gold=mat(0xc99b37),hi=mat(0xe4bb5a),red=mat(0x952822);
+ const stone=towerPalette.stone,edge=towerPalette.edge,iron=towerPalette.iron,steel=towerPalette.steel,gold=towerPalette.gold,hi=towerPalette.goldHi,red=mat(0x952822);
  const glow=new T.MeshStandardMaterial({color:0xffa324,emissive:0xff6808,emissiveIntensity:.9,roughness:.38});
  const black=new T.MeshBasicMaterial({color:0x151216,side:T.DoubleSide});
  function m(geo,ma,x,y,z){const o=new T.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;dest.add(o);return o}
@@ -437,10 +446,10 @@ function buildMagicTower(family,tier,x,z){
  const sunFamily=family==='sun',i=tier-1;
  const root=new T.Group();root.position.set(x,.035,z);magicRow.add(root);
  const base=new T.Group(),head=new T.Group();base.name='Tower_Base';head.name='Weapon_Head';root.add(base,head);let dest=base;
- const gold=mat(abyss?0xa78baf:0xc49a43),goldLight=mat(abyss?0xc4a5cf:0xe0b85d);
- const stoneBody=mat(sunFamily?(desert?0x93816a:0x77706b):0x575361);
- const edge=mat(sunFamily?0xa49a8e:0x81788c);
- const stones=(sunFamily?[0x80766e,0x91867c,0x716963]:[0x5d5869,0x696273,0x514d5d]).map(mat);
+ const gold=towerPalette.gold,goldLight=towerPalette.goldHi;
+ const stoneBody=towerPalette.stone;
+ const edge=towerPalette.edge;
+ const stones=towerPalette.blocks;
  const cloth=mat(sunFamily?0x264b81:0x623b85);
  const glowColor=sunFamily?0xffba35:0xb45aff;
  const gemMaterials=(sunFamily?[0xffe278,0xffb325,0xed8a16,0xffcf46]:[0xda8dff,0xa44bea,0x7830c4,0xc16cfa]).map(v=>new T.MeshStandardMaterial({color:v,emissive:v,emissiveIntensity:.48,roughness:.36,flatShading:true}));
@@ -506,8 +515,8 @@ const elementalRow=new T.Group();showcase.add(elementalRow);
 function buildElemental(family,tier,x,z){
  const ice=family==='ice',i=tier-1,root=new T.Group();root.position.set(x,.035,z);elementalRow.add(root);
  const base=new T.Group(),head=new T.Group();base.name='Tower_Base';head.name='Weapon_Head';root.add(base,head);let dest=base;
- const stone=mat(0x55535f),edge=mat(0x85828b),dark=mat(0x36343e),gold=mat(0xc39b42),goldHi=mat(0xe0b959),cloth=mat(ice?0x234b8c:0x375c22);
- const colors=(ice?[0x5b6073,0x697184,0x4d5363]:[0x54515a,0x63606a,0x494650]).map(mat);
+ const stone=towerPalette.stone,edge=towerPalette.edge,dark=towerPalette.iron,gold=towerPalette.gold,goldHi=towerPalette.goldHi,cloth=mat(ice?0x234b8c:0x375c22);
+ const colors=towerPalette.blocks;
  const glow=new T.MeshStandardMaterial({color:ice?0x36c7ff:0x8bdc19,emissive:ice?0x168cdd:0x64af04,emissiveIntensity:.85,roughness:.45});
  const crystalMat=new T.MeshStandardMaterial({color:0x42c9ff,emissive:0x168dcc,emissiveIntensity:.45,roughness:.27,flatShading:true});
  function m(geo,ma,x,y,z){const o=new T.Mesh(geo,ma);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;dest.add(o);return o}
