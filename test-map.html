@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
-<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="flamePalette">Original colours</button></div><div id="error"></div>
+<body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="river">Water Crossing · River</option><optgroup label="Abyssal Ruins"><option value="abyss-forest">Abyssal · Hollow Forest</option><option value="abyss-desert">Abyssal · Ashen Wastes</option><option value="abyss-river">Abyssal · Void Crossing</option></optgroup></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="flamePalette">Original colours</button><button id="flameStyle">Original bases</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 try{
@@ -264,7 +264,7 @@ function recolorFlameMaterial(original,isBase){
  const m=original.clone();if(!m.color)return m;
  const stoneColor=new T.Color(abyss?0x777080:desert?0xc9ad81:0xc1bbae);
  const metalColor=new T.Color(abyss?0x777381:0x85898a);
- const bronzeColor=new T.Color(0xb08a50);
+ const bronzeColor=new T.Color(0x9c825a);
  m.onBeforeCompile=shader=>{
  shader.uniforms.flameStone={value:stoneColor};shader.uniforms.flameMetal={value:metalColor};shader.uniforms.flameBronze={value:bronzeColor};
  shader.fragmentShader='uniform vec3 flameStone; uniform vec3 flameMetal; uniform vec3 flameBronze;\n'+shader.fragmentShader;
@@ -275,10 +275,10 @@ function recolorFlameMaterial(original,isBase){
  float warm=smoothstep(.015,.18,src.r-src.b)*smoothstep(.02,.20,mx-mn);
  float hot=warm*smoothstep(.28,.72,src.r)*smoothstep(.06,.30,src.r-src.g);
  vec3 neutral=${isBase?'flameStone':'flameMetal'};
- vec3 target=mix(neutral,flameBronze,warm*.82);
+ vec3 target=mix(neutral,flameBronze,warm*.52);
  float tone=.48+.78*sqrt(clamp(lum,0.,1.));
  vec3 mapped=target*tone;
- diffuseColor.rgb=mix(mapped,src,hot*${isBase?'.18':'.68'});
+ diffuseColor.rgb=mix(mapped,src,hot*${isBase?'.10':'.32'});
  `);
  };
  m.customProgramCacheKey=()=> 'flame-recolor-'+flamePaletteKey+'-'+isBase;
@@ -292,6 +292,46 @@ function registerFlame(root,base){
  flameOriginals.set(o,{original,recolored});o.material=flameRecolored?recolored:original;});
 }
 document.querySelector('#flamePalette').onclick=()=>{flameRecolored=!flameRecolored;for(const [mesh,sets] of flameOriginals)mesh.material=flameRecolored?sets.recolored:sets.original;document.querySelector('#flamePalette').textContent=flameRecolored?'Original colours':'Recolour GLBs'};
+
+// Medieval alternative to the industrial GLB pedestal. Original weapon geometry retained.
+const flameBases=[];let medievalFlame=true;
+function medievalFlameBase(tier){
+ const root=new T.Group();root.name='Medieval_Flame_Base';
+ const h=[1.75,2.08,2.55,2.9][tier-1],w=[1.60,1.72,1.87,1.97][tier-1],deck=[2.10,2.20,2.34,2.44][tier-1];
+ const mortar=mat(abyss?0x494351:desert?0x9f8563:0x85877e),accent=mat(abyss?0x69488d:0x365e89),bronze=mat(0x907349),beam=mat(0x73553a);
+ function add(geo,m,x,y,z){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;root.add(o);return o}
+ function b(w,h,d,m,x,y,z){return add(new T.BoxGeometry(w,h,d),m,x,y,z)}
+ function oct(size,height,y,m){const r=size/2,cut=.19,sh=new T.Shape();[[-r+cut,-r],[r-cut,-r],[r,-r+cut],[r,r-cut],[r-cut,r],[-r+cut,r],[-r,r-cut],[-r,-r+cut]].forEach(([x,z],i)=>i?sh.lineTo(x,z):sh.moveTo(x,z));sh.closePath();const o=add(new T.ExtrudeGeometry(sh,{depth:height,bevelEnabled:false}),m,0,y+height/2,0);o.rotation.x=Math.PI/2;}
+ oct(2.53,.16,.08,stone);oct(2.34,.17,.245,trim);oct(w+.24,.16,.41,wall);
+ const shaft=h-.50;b(w,shaft,w,mortar,0,.49+shaft/2,0);
+ const rows=Math.ceil(shaft/.27),rh=shaft/rows;
+ for(let j=0;j<rows;j++){const yy=.49+(j+.5)*rh;for(let face=0;face<2;face++)for(const sign of [-1,1]){const n=3,step=(w-.14)/n,limits=[-(w-.14)/2];for(let i=1;i<=n;i++){const p=-(w-.14)/2+(i-(j%2?.5:0))*step;if(p<(w-.14)/2-.04)limits.push(p)}limits.push((w-.14)/2);for(let k=0;k<limits.length-1;k++){const l=limits[k+1]-limits[k]-.022,xx=(limits[k+1]+limits[k])/2,m=masonry[(j+k+face)%4];if(face===0)b(l,rh-.024,.07,m,xx,yy,sign*w/2);else b(.07,rh-.024,l,m,sign*w/2,yy,xx)}}for(const sx of [-1,1])for(const sz of [-1,1])b(.21,rh-.015,.21,trim,sx*(w/2-.035),yy,sz*(w/2-.035))}
+ oct(w+.20,.13,h-.19,wall);oct(deck,.19,h,trim);b(deck-.17,.08,deck-.17,beam,0,h+.125,0);
+ for(const sx of [-1,1])for(const sz of [-1,1]){if(tier<=2){b(.15,.39,.15,beam,sx*(deck/2-.13),h+.29,sz*(deck/2-.13));b(.22,.07,.22,bronze,sx*(deck/2-.13),h+.52,sz*(deck/2-.13))}else{b(.29,.34,.29,wall,sx*(deck/2-.15),h+.28,sz*(deck/2-.15));b(.34,.08,.34,trim,sx*(deck/2-.15),h+.49,sz*(deck/2-.15))}}
+ for(const s of [-1,1]){const zz=s*(w/2+.065),cy=.49+shaft*.63;const sh=new T.Shape();sh.moveTo(-.28,.28);sh.lineTo(.28,.28);sh.lineTo(.28,-.20);sh.lineTo(0,-.39);sh.lineTo(-.28,-.20);sh.closePath();add(new T.ShapeGeometry(sh),new T.MeshStandardMaterial({color:accent.color,side:T.DoubleSide,roughness:.85}),0,cy,zz);b(.65,.065,.07,bronze,0,cy+.30,zz);b(.06,.33,.035,bronze,0,cy,zz+s*.025);b(.20,.055,.035,bronze,0,cy+.04,zz+s*.025)}
+ if(tier>=3)for(const s of [-1,1]){b(.17,.23,deck-.25,wall,s*(deck/2-.11),h+.23,0);for(const zz of [-.48,.48]){b(.25,.24,.30,wall,s*(deck/2-.11),h+.43,zz);b(.29,.07,.34,trim,s*(deck/2-.11),h+.58,zz)}}
+ return {root,top:h+.17};
+}
+function fitMedievalFlame(g,base,weapon,tier,entry){
+ if(!base||!weapon||base===weapon)return;
+ g.updateMatrixWorld(true);
+ const oldBaseVisible=base.visible;
+ const mount=weapon.parent;
+ const oldPos=weapon.position.clone();
+ const box=new T.Box3().setFromObject(weapon);
+ if(box.isEmpty())return;
+ const built=medievalFlameBase(tier);g.add(built.root);
+ // Preserve the original hierarchy; move the upper assembly vertically in parent-local space.
+ const origin=mount.worldToLocal(new T.Vector3(0,0,0)),delta=mount.worldToLocal(new T.Vector3(0,g.position.y+built.top-box.min.y,0)).sub(origin);
+ const newPos=oldPos.clone().add(delta);
+ const record={g,base,weapon,oldBaseVisible,oldPos,newPos,built,entry};flameBases.push(record);
+ applyFlameBase(record);
+}
+function applyFlameBase(r){
+ r.base.visible=medievalFlame?false:r.oldBaseVisible;r.built.root.visible=medievalFlame;r.weapon.position.copy(medievalFlame?r.newPos:r.oldPos);
+ r.g.updateMatrixWorld(true);const bounds=new T.Box3();r.g.traverse(o=>{if(!o.isMesh)return;let p=o;while(p){if(!p.visible)return;p=p.parent}bounds.union(new T.Box3().setFromObject(o))});if(!bounds.isEmpty())r.entry.height=bounds.max.y-r.g.position.y+.45;
+}
+document.querySelector('#flameStyle').onclick=()=>{medievalFlame=!medievalFlame;for(const r of flameBases)applyFlameBase(r);document.querySelector('#flameStyle').textContent=medievalFlame?'Original bases':'Medieval bases'};
 
 let sharedFlameBase;
 
@@ -316,7 +356,7 @@ async function addFlameGLB(tier,x,z){
   weapon.position.set(-center.x,-bounds.min.y,-center.z);mount.position.set(bc.x,bb.max.y,bc.z);
   const scale=2.6/footprint;model.scale.setScalar(scale);model.position.set(-bc.x*scale,-bb.min.y*scale,-bc.z*scale);
   model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-  registerFlame(model,base);g.add(model);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;label.textContent='T'+tier+' '+name+' · GLB';statusFlame(tier,'ready');
+  registerFlame(model,base);g.add(model);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;fitMedievalFlame(g,base,mount,tier,entry);label.textContent='T'+tier+' '+name+' · GLB';statusFlame(tier,'ready');
  }catch(err){label.textContent='T'+tier+' '+name+' · load failed';statusFlame(tier,'failed: '+err.message);console.error('Flamethrower GLB:',err)}
 }
 async function addFortifiedFlame(tier,x,z){
@@ -333,7 +373,7 @@ async function addFortifiedFlame(tier,x,z){
  const scale=base?2.6/Math.max(size.x,size.z):Math.min(2.6/Math.max(size.x,size.z), (tier===3?4.225:4.42)/Math.max(full.y,.001));
  const normalized=new T.Group();normalized.add(model);normalized.scale.setScalar(scale);normalized.position.set(-center.x*scale,-baseBounds.min.y*scale,-center.z*scale);
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- registerFlame(model,base);g.add(normalized);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;label.textContent='T'+tier+' '+name+' · GLB';statusFlame(tier,'ready');
+ registerFlame(model,base);g.add(normalized);g.updateMatrixWorld(true);entry.height=new T.Box3().setFromObject(g).max.y+.45;const upper=model.getObjectByName('Weapon_Mount')||model.getObjectByName('Weapon_Head')||model.getObjectByName('Flame_Weapon')||model.children.find(o=>o!==base&&/weapon|hellfire|vulcan/i.test(o.name));if(base&&upper&&!base.getObjectById(upper.id)&&!upper.getObjectById(base.id))fitMedievalFlame(g,base,upper,tier,entry);label.textContent='T'+tier+' '+name+' · GLB';statusFlame(tier,'ready');
  }catch(err){label.textContent='T'+tier+' '+name+' · load failed';statusFlame(tier,'failed: '+err.message);console.error('Fortified flame GLB:',err)}
 }
 (async()=>{await addFlameGLB(1,-11.7,20.8);await addFlameGLB(2,-3.9,20.8);await addFortifiedFlame(3,3.9,20.8);await addFortifiedFlame(4,11.7,20.8)})();
