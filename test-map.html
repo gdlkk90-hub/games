@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
-<style>*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{display:block;touch-action:none}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}</style>
+<style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}</style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head>
 <body><header><h1>AETHERIS · TERRAIN TEST</h1><small>81 × 81 • Floating frontier • Drag / pinch / scroll</small></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="top">Top view</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 try{
-const scene=new T.Scene();scene.background=null;
-const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0x000000,0);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color(0x10151d);
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setClearColor(0x10151d,1);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.body.prepend(renderer.domElement);
 const camera=new T.OrthographicCamera(-70,70,70,-70,.1,600);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.14;controls.minPolarAngle=.08;controls.maxPolarAngle=Math.PI*.43;controls.minZoom=.7;controls.maxZoom=4;controls.screenSpacePanning=false;
 const home=()=>{controls.target.set(0,0,0);camera.position.set(105,105,125);camera.zoom=1;camera.updateProjectionMatrix();controls.update()};home();
@@ -69,14 +69,38 @@ for(let k=0;k<3;k++){const g=new T.CylinderGeometry(.04,1.65-k*.36,2.25-k*.25,6,
 // Rocks along cliff and forest.
 const rockGeo=new T.DodecahedronGeometry(1,0);for(let i=0;i<100;i++){const s=Math.floor(rnd()*4),u=range(-48,48),v=range(42,49);let x=s%2?u:v*(s===0?1:-1),z=s%2?v*(s===1?1:-1):u;if(Math.abs(x)<6&&Math.abs(z)>35)continue;const o=mesh(rockGeo,stone,x,range(.15,.45),z);o.scale.set(range(.45,1.4),range(.4,1.1),range(.45,1.3));o.rotation.y=rnd()*6}
 for(let i=0;i<45;i++){const p=rim[Math.floor(rnd()*rim.length)];const o=mesh(rockGeo,stone,p[0]*.99,range(-6,-1),p[1]*.99);o.scale.set(range(.4,1.5),range(.5,1.4),range(.4,1.4));o.rotation.y=rnd()*6}
-// Simple standalone keep and crystal portal placeholders.
-const wall=mat(0xb9b9ae),roof=mat(0x326fa9),dark=mat(0x51463b);box(7,4,5,wall,0,2,43);box(2.5,2.9,.2,dark,0,1.45,40.4);
-for(const x of [-3.4,3.4]){box(2.4,6,2.4,wall,x,3,42);for(const dx of [-.85,.85])for(const dz of [-.85,.85])box(.65,.7,.65,wall,x+dx,6.35,42+dz);mesh(new T.CylinderGeometry(.055,.055,2,5),wood,x,7,42);box(1.6,.75,.06,roof,x+.8,7.6,42)}
-for(let x=-2.3;x<=2.3;x+=1.15)box(.65,.7,.7,wall,x,4.35,40.7);
-const crystal=new T.MeshStandardMaterial({color:0x9563ef,emissive:0x6732cf,emissiveIntensity:.5,flatShading:true});for(let i=0;i<5;i++){const x=(i-2)*1.15;const h=1.7+2.8*(1-Math.abs(i-2)/3);const o=mesh(new T.OctahedronGeometry(1,0),crystal,x,h*.6,-40);o.scale.set(.85,h*.6,.85);o.rotation.y=i*.7}mesh(new T.CylinderGeometry(3.8,4.1,.6,10),mat(0x4f4b57),0,.3,-40);
+// Detailed low-poly royal keep and enemy encampment.
+const wall=mat(0xb8b8ad),trim=mat(0xd3c9b2),roof=mat(0x28578e),roofLight=mat(0x467ab0),dark=mat(0x403b34),red=mat(0x9b332c),iron=mat(0x45484a),cloth=mat(0xb94b37),gold=mat(0xc5a15a);
+function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
+function banner(x,y,z,m){box(.09,2.1,.09,wood,x,y,z);box(1.05,.07,.09,gold,x+.48,y+.8,z);box(.89,1.15,.045,m,x+.48,y+.2,z);box(.18,.48,.055,gold,x+.48,y+.2,z)}
+function arch(x,z,y,r,m){const shape=new T.Shape();shape.moveTo(-r,0);shape.lineTo(r,0);shape.lineTo(r,y-r);shape.absarc(0,y-r,r,0,Math.PI,false);shape.lineTo(-r,0);return mesh(new T.ShapeGeometry(shape),m,x,0,z)}
+function keepTower(x,z,h,r){cylinder(r*.98,r*1.12,.65,8,trim,x,.325,z);cylinder(r,r*1.02,h,8,wall,x,h/2,z);cylinder(r*1.13,r*1.13,.35,8,trim,x,h-.3,z);cylinder(r*1.14,r*1.14,.35,8,trim,x,h*.42,z);cylinder(0,r*1.3,h*.57,8,roof,x,h+h*.285,z);cylinder(r*1.3,r*1.3,.18,8,roofLight,x,h,z);cylinder(.055,.055,.75,6,gold,x,h*1.57+.37,z);mesh(new T.SphereGeometry(.15,6,4),gold,x,h*1.57+.78,z);for(let j=0;j<4;j++){let ang=j*Math.PI/2;const o=box(.36,1.05,.09,dark,x+Math.sin(ang)*r*.995,h*.72,z+Math.cos(ang)*r*.995);o.rotation.y=ang}}
+box(11,.32,9,trim,0,.16,43);
+box(7.6,4.5,5.1,wall,0,2.55,43);
+box(8,.32,5.5,trim,0,4.83,43);
+box(4.7,5.6,3.7,wall,0,3.1,44);
+const central=cylinder(0,3.3,3.2,4,roof,0,7.5,44);central.rotation.y=Math.PI/4;
+for(const x of [-4.15,4.15])for(const z of [40.2,46])keepTower(x,z,z<43?5.9:6.7,1.28);
+const gate=arch(0,40.42,3.25,1.24,dark);gate.rotation.y=Math.PI;gate.position.z=40.39;
+for(let i=-3;i<=3;i++)box(.14,2.25,.13,wood,i*.32,1.15,40.31);
+for(let i=-3;i<=3;i++){box(.66,.55,.65,trim,i*1.13,5.2,40.55)}
+for(const x of [-2.35,2.35]){box(.7,1.35,.10,roof,x,2.8,40.4);box(.09,1.35,.12,gold,x,2.8,40.35);box(.8,.08,.15,gold,x,3.5,40.35)}
+banner(-3.8,6.4,40,roof);banner(3.0,6.4,40,roof);
+// Enemy camp on the inner side of the river, open toward the battlefield.
+const campZ=-36.5;
+box(12,.10,8.5,mat(0x9b7950),0,.12,campZ);
+function stake(x,z,h=2.1){cylinder(.19,.23,h,5,wood,x,h/2,z);cylinder(0,.23,.46,5,wood,x,h+.23,z)}
+for(let i=0;i<19;i++){let x=-5.7+i*.63;stake(x,campZ-3.9);if(Math.abs(x)>1.7)stake(x,campZ+3.9)}
+for(let i=0;i<12;i++)for(const x of [-5.7,5.7])stake(x,campZ-3.5+i*.63);
+for(const x of [-2.1,2.1]){stake(x,campZ+4.0,3.0);banner(x-.3,2.5,campZ+4.13,red)}
+function tent(x,z,w,d,h,m){box(w,.15,d,wood,x,.2,z);const g=new T.BufferGeometry();const p=[-w/2,0,-d/2,w/2,0,-d/2,0,h,-d/2,-w/2,0,d/2,w/2,0,d/2,0,h,d/2];g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,1,2,5,1,5,4,0,1,4,0,4,3]);g.computeVertexNormals();mesh(g,m,x,.27,z);box(.58,1.0,.06,dark,x,.77,z+d/2+.03);cylinder(.055,.055,h+.3,6,wood,x,(h+.3)/2,z+d/2+.08)}
+tent(-3.1,campZ-1.1,3.2,3.2,2.5,red);tent(3.1,campZ-1.1,3.2,3.2,2.5,cloth);tent(0,campZ-2.0,2.4,2.6,2,mat(0x694940));
+for(const x of [-4.4,4.4]){box(.95,.9,.95,wood,x,.55,campZ+2);box(1,.13,1,iron,x,.99,campZ+2);box(.12,.95,1.01,iron,x,.55,campZ+2)}
+for(let i=0;i<9;i++){const a=i*Math.PI*2/9;const o=mesh(rockGeo,stone,Math.cos(a)*.78,.25,campZ+1.4+Math.sin(a)*.78);o.scale.set(.31,.26,.28)}
+const flames=[];for(let i=0;i<5;i++){const a=i*2.4;const o=mesh(new T.ConeGeometry(.35,.95,5),new T.MeshStandardMaterial({color:i%2?0xffa22b:0xf56320,emissive:0xf56b11,emissiveIntensity:.9}),Math.cos(a)*.29,.72,campZ+1.4+Math.sin(a)*.29);flames.push(o)}
 // Restrict target movement; wider framing when zoomed out, tighter panning bounds.
 function clamp(){const limit=Math.max(0,41-27/camera.zoom);const old=controls.target.clone();controls.target.x=T.MathUtils.clamp(old.x,-limit,limit);controls.target.z=T.MathUtils.clamp(old.z,-limit,limit);controls.target.y=0;camera.position.add(controls.target.clone().sub(old))}
 document.querySelector('#reset').onclick=home;document.querySelector('#grid').onclick=()=>grid.visible=!grid.visible;document.querySelector('#top').onclick=()=>{controls.target.set(0,0,0);camera.position.set(0,160,.01);controls.update()};
-renderer.setAnimationLoop(t=>{controls.update();clamp();waterMat.uniforms.uTime.value=t*.001;renderer.render(scene,camera)});
+renderer.setAnimationLoop(t=>{controls.update();clamp();waterMat.uniforms.uTime.value=t*.001;flames.forEach((o,i)=>{o.scale.y=.8+.2*Math.sin(t*.006+i*2.1);o.rotation.z=.12*Math.sin(t*.004+i)});renderer.render(scene,camera)});
 }catch(e){document.querySelector('#error').textContent='Map could not initialise: '+e.message;console.error(e)}
 </script></body></html>
