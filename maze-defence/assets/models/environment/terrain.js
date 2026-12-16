@@ -25,11 +25,11 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const roadTiles=new THREE.InstancedMesh(roadGeo,new THREE.MeshStandardMaterial({map:roadTex,color:mapId==='convergence'?'#bcb1ce':abyssActive()?abyssFloor.light:'#d9ccb0',roughness:.95}),C*R);
   roadTiles.count=0;roadTiles.receiveShadow=true;roadTiles.frustumCulled=false;staticGroup.add(roadTiles);
   const grassPalette=mapId==='bastions'?['#a88762','#b79670','#bea07a','#aa8b65','#b2926b']:abyssActive()?Array(5).fill(abyssFloor.floor):['#4b6937','#52743b','#59783e','#4e6d38','#607e44'];
-  const portalVisuals=[],caveEffects=[],canyonFoam=[];let lastRoutes=null;
-  function terrain(){syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
+  const portalVisuals=[],caveEffects=[],canyonFoam=[];const waterClock={value:0};let lastRoutes=null;
+  function terrain(){waterClock.value=performance.now()*.001;syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;let paths=new Set(routes.flat()),n=0;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
     color.set(grassPalette[Math.max(0,Math.min(4,Math.floor(2+patch*1.35+(i*71%7-3)*.08)))]);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#635b51');tiles.setColorAt(i,color);
-    if(false&&paths.has(i)&&!mapLayouts[mapId].bridges?.has(i)){matrix.makeTranslation(x-WX,terrainHeight(x,y)+.13,y-WY);roadTiles.setMatrixAt(n++,matrix)}
+    // No permanent painted maze route; routes remain available to the simulation.
   }roadTiles.count=n;roadTiles.instanceMatrix.needsUpdate=true;tiles.instanceColor.needsUpdate=true}
 
   // Original scenery, entirely outside the construction grid except for the four reserved endpoints.
@@ -55,7 +55,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   // Scenery follows the actual lane endpoints, including randomized north/west keeps.
   const layout=mapLayouts[mapId],caveSides=mapId==='convergence'?[]:(layout.caves||lanes).map(l=>l.direction),keepSides=layout.edgeKeep||mapId==='triad'?[layout.baseDirection]:layout.central?[]:lanes.map(l=>optionDirections[(optionDirections.indexOf(l.direction)+2)%4]);
   function sideLocal(x,y,side,offset=0){const origin=halfField-S/2+offset;switch(side){case 'N':return [-x,-y-origin];case 'E':return [-y,x-origin];case 'S':return [x,y-origin];case 'W':return [y,-x-origin]}}
-  function caveLocal(x,y,k){return sideLocal(x,y,caveSides[k],60)}
+  function caveLocal(x,y,k){const lane=(layout.caves||lanes)[k];if(!lane)return sideLocal(x,y,caveSides[k],60);const [px,py]=center(lane.entry),a=lane.rotation??0,dx=x-(px-WX+Math.sin(a)*60),dy=y-(py-WY+Math.cos(a)*60);return [dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)]}
   function clearOfEndpoints(x,y,pad=0){
     for(let k=0;k<caveSides.length;k++){const [u,v]=caveLocal(x,y,k);if(Math.abs(u)<110+pad&&v>-70-pad&&v<200+pad)return false}
     for(const side of keepSides){const [u,v]=sideLocal(x,y,side);if(Math.abs(u)<95+pad&&v>-35-pad&&v<270+pad)return false}
@@ -297,6 +297,19 @@ const floatingCliffs=new THREE.Mesh(cliffGeometry,new THREE.MeshStandardMaterial
     }
   }
   // Twin Bastions: a deep, bridge-free canyon with a moving whitewater river.
+  function animateRiverMaterial(m){
+    m.onBeforeCompile=shader=>{
+      shader.uniforms.flowTime=waterClock;
+      shader.vertexShader='varying vec3 flowPos;\n'+shader.vertexShader;
+      shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nflowPos=position;');
+      shader.fragmentShader='uniform float flowTime; varying vec3 flowPos;\n'+shader.fragmentShader;
+      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      float ripple=sin(flowPos.z*.065-flowTime*3.0+sin(flowPos.x*.09)*1.7)*sin(flowPos.x*.16+flowTime*.9);
+      float streak=pow(max(0.0,sin(flowPos.z*.035-flowTime*2.2+sin(flowPos.x*.11)*2.0)),14.0);
+      diffuseColor.rgb+=vec3(.018,.035,.04)*ripple+vec3(.07,.10,.11)*streak;
+      `);
+    };m.customProgramCacheKey=()=> 'aetheris-flowing-water-v1';return m;
+  }
   if(mapId==='bastions'){
     const river=new THREE.Group();staticGroup.add(river);
     const verts=[],cols=[],indices=[],steps=680,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
@@ -306,7 +319,7 @@ const floatingCliffs=new THREE.Mesh(cliffGeometry,new THREE.MeshStandardMaterial
       if(j<steps)for(let k=0;k<4;k++){const i=j*5+k;indices.push(i,i+5,i+1,i+1,i+5,i+6)}
     }
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();
-    const surface=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.08,side:THREE.DoubleSide}));river.add(surface);
+    const surface=new THREE.Mesh(geo,animateRiverMaterial(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.08,side:THREE.DoubleSide})));river.add(surface);
     const foamGeo=new THREE.PlaneGeometry(1,1);foamGeo.rotateX(-Math.PI/2);
     const foamMat=new THREE.MeshBasicMaterial({color:'#d9f5ef',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
     for(let j=0;j<150;j++){const mesh=new THREE.Mesh(foamGeo,foamMat),offset=(rand()-.5)*190;mesh.scale.set(2+rand()*7,1,12+rand()*50);mesh.position.y=-170.5;river.add(mesh);canyonFoam.push({mesh,offset,start:rand()*worldHalf*2,speed:55+rand()*70})}
@@ -336,7 +349,7 @@ const floatingCliffs=new THREE.Mesh(cliffGeometry,new THREE.MeshStandardMaterial
       if(j<steps)for(let k=0;k<4;k++){const a=j*5+k;indices.push(a,a+1,a+5,a+1,a+6,a+5)}
     }
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
-    const surface=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.27,side:THREE.DoubleSide}));surface.receiveShadow=true;river.add(surface);
+    const surface=new THREE.Mesh(geo,animateRiverMaterial(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.27,side:THREE.DoubleSide})));surface.receiveShadow=true;river.add(surface);
     for(let j=0;j<110;j++){
       const y=-worldHalf+25+j*(worldHalf*2-50)/109;
       if(Math.abs(y)<halfField+35)continue;
@@ -483,7 +496,7 @@ const floatingCliffs=new THREE.Mesh(cliffGeometry,new THREE.MeshStandardMaterial
   }
 if(mapId==='convergence'){
   // Fallen arcane city surrounds the arena; all scenery stays outside playable ground.
-  const safe=(x,y,p=0)=>{const dx=Math.abs(x/S),dy=Math.abs(y/S),hi=Math.max(dx,dy),lo=Math.min(dx,dy);return hi>C/2+p/S};
+  const safe=(x,y,p=0)=>{if(Math.max(Math.abs(x),Math.abs(y))>worldHalf-100-p)return false;const dx=Math.abs(x/S),dy=Math.abs(y/S),hi=Math.max(dx,dy),lo=Math.min(dx,dy);return hi>C/2+p/S};
   const stone=['#514958','#696170','#817585','#403947'];
   const glow=new THREE.MeshStandardMaterial({color:'#b48aff',emissive:'#8050d9',emissiveIntensity:1.1,roughness:.55});
   for(let j=0;j<420;j++){
@@ -514,7 +527,7 @@ if(mapId==='convergence'){
     else{for(let k=0;k<3;k++)rock(scenery,x+(rand()-.5)*45,y+(rand()-.5)*45,base+5,8+rand()*18,5+rand()*15,8+rand()*15,desertStone[(j+k)%4],rand()*6)}
   }
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
-if(mapId!=='crossing'&&mapId!=='bastions')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery});}
+if(mapId!=='crossing'&&mapId!=='bastions')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery,animateRiverMaterial});}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
