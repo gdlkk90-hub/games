@@ -401,7 +401,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
     const orientation=rotation??(k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI));
-    const g=new THREE.Group();const triadScale=mapId==='triad'&&!abyssActive()?(keep?1.65:1.45):1;let offset=(keep?74:60)*triadScale;
+    const g=new THREE.Group();const triadScale=!abyssActive()&&(mapId==='triad'||mapId==='citadel')?(keep?1.65:1.45):1;let offset=(keep?74:60)*triadScale;
     g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar((keep?1.30:1.24)*triadScale);parent.add(g);
     if(keep&&abyssActive())buildAbyssKeep(THREE,g);else if(keep)trialStructure(g,'keep');else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else trialStructure(g,'cave');
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
@@ -678,7 +678,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     const core=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshStandardMaterial({color:'#ffe4a1',emissive:'#e5b44e',emissiveIntensity:1.3}));core.scale.set(19,36,19);core.position.y=49;objective.add(core);
    }else if(abyssActive()&&!['labyrinth','siege'].includes(mapId)){buildAbyssKeep(THREE,objective)}else if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
-   }else{objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
+   }else{if(mapId==='citadel'&&!abyssActive())objective.scale.set(1.0,1.32,1.0);else objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }
 if(mapId==='convergence'){
   // Fallen arcane city surrounds the arena; all scenery stays outside playable ground.
