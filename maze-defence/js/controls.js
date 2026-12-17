@@ -15,7 +15,7 @@ function cameraHUD(){ $('camReadout').textContent=Math.round(cam.zoom*100)+'% zo
 function resetCamera(){Object.assign(cam,{x:0,y:0,zoom:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH});hover=-1;cameraHUD()}
 function pan(dx,dy){cam.x=clamp(cam.x+dx,-IW*cam.zoom,IW*cam.zoom);cam.y=clamp(cam.y+dy,-IH*cam.zoom,IH*cam.zoom);hover=-1}
 function orbit(dx,dy){if(view!=='iso')return;cam.yaw=(cam.yaw+dx)%(Math.PI*2);cam.pitch=clamp(cam.pitch+dy,.24,1.42);hover=-1;cameraHUD()}
-function zoomAt(f,sx=IW/2,sy=IH/2){let old=cam.zoom,next=clamp(old*f,.55,3);let k=next/old;cam.x=sx-IW/2-(sx-IW/2-cam.x)*k;cam.y=sy-IH/2-(sy-IH/2-cam.y)*k;cam.zoom=next;pan(0,0);cameraHUD()}
+function zoomAt(f,sx=IW/2,sy=IH/2){let old=cam.zoom,next=clamp(old*f,.4,10);let k=next/old;cam.x=sx-IW/2-(sx-IW/2-cam.x)*k;cam.y=sy-IH/2-(sy-IH/2-cam.y)*k;cam.zoom=next;pan(0,0);cameraHUD()}
 // Touch gestures use CSS-pixel thresholds so a small phone and desktop scale consistently.
 let drag=null;
 const fingers=new Map();let touchMoved=false,touchStart=null;
@@ -65,3 +65,17 @@ const keys=new Set(),cameraKeys=new Set(['w','a','s','d','arrowup','arrowdown','
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){clearFieldSelection();return}if(!cameraKeys.has(k))return;e.preventDefault();if(k==='home'){resetCamera();return}if(['+','=','-'].includes(k)){if(!e.repeat)zoomAt(k==='-'?.85:1.18);return}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 function cameraStep(dt){let speed=420*dt,turn=1.6*dt,tilt=.9*dt;let has=(...k)=>k.some(v=>keys.has(v));let dx=(Number(has('a','arrowleft'))-Number(has('d','arrowright')))*speed,dy=(Number(has('w','arrowup'))-Number(has('s','arrowdown')))*speed;if(dx||dy)pan(dx,dy);let a=(Number(has('e'))-Number(has('q')))*turn,b=(Number(has('r'))-Number(has('f')))*tilt;if(a||b)orbit(a,b)}
 $('camReset').onclick=resetCamera;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{let k=b.dataset.cam;if(k==='left'||k==='right')orbit(k==='left'?-Math.PI/8:Math.PI/8,0);else if(k==='up'||k==='down')orbit(0,k==='up'?.14:-.14);else zoomAt(k==='in'?1.2:1/1.2)});cameraHUD();
+
+(function mobileCameraOverlay(){
+ const field=document.getElementById('battlefield');
+ if(!field)return;
+ const style=document.createElement('style');
+ style.textContent='.mobile-camera-overlay{display:none}@media(pointer:coarse),(max-width:760px){.mobile-camera-overlay{position:absolute;top:8px;right:8px;z-index:12;display:grid;grid-template-columns:repeat(2,36px);gap:4px;touch-action:none}.mobile-camera-overlay button{width:36px;height:36px;padding:0;border:1px solid #a39270;border-radius:7px;background:#171b20db;color:#f2dfb5;font-size:19px;line-height:1;touch-action:none}.mobile-camera-overlay button:active{background:#65543a}}';
+ document.head.append(style);
+ if(getComputedStyle(field).position==='static')field.style.position='relative';
+ const panel=document.createElement('div');panel.className='mobile-camera-overlay';
+ for(const [symbol,title,action] of [['↶','Rotate left (Q)',()=>orbit(-Math.PI/12,0)],['↷','Rotate right (E)',()=>orbit(Math.PI/12,0)],['↑','Tilt up (R)',()=>orbit(0,.12)],['↓','Tilt down (F)',()=>orbit(0,-.12)],['+','Zoom in',()=>zoomAt(1.3)],['−','Zoom out',()=>zoomAt(1/1.3)],['⌂','Reset camera',resetCamera]]){
+  const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',e=>{e.stopPropagation();action()});panel.append(b);
+ }
+ field.append(panel);
+})();
