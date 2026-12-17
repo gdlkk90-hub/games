@@ -1,5 +1,0 @@
-registerMap('siege',31,n=>{const m=Math.floor(n/2),c=(n-2)*n+m,footprint=new Set(Array.from({length:9},(_,i)=>(n-3+Math.floor(i/3))*n+m-1+i%3));return {name:'The Siege',size:n,central:true,objectiveTile:c,objective:'IRONHOLD',shortObjective:'IRONHOLD',lanes:[
-mapLane(m,c-n,'#edb765','NORTH SPAWN','NORTH GATE','N SPAWN','N GATE','N',Math.PI),
-mapLane(m*n+n-1,c+1,'#8ed5f4','EAST SPAWN','EAST GATE','E SPAWN','E GATE','E',Math.PI/2),
-mapLane(m*n,c-1,'#ec9b92','WEST SPAWN','WEST GATE','W SPAWN','W GATE','W',-Math.PI/2)
-],reserved:footprint,ruins:new Set(),description:'31 × 31 siege battlefield. Protect Ironhold on the southern edge. Structures can be destroyed by siege units; repair between waves.',routeHeading:'N / E / W routes',hint:'Defend Ironhold in the south from three equally long approaches. Siege units attack your defences. Repair damaged structures between waves; destroyed walls open shortcuts.'}});
