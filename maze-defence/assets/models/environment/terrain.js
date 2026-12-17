@@ -8,7 +8,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const portalVisuals=[],caveEffects=[],canyonFoam=[];const waterClock={value:0};let lastRoutes=null;
   function terrain(){waterClock.value=performance.now()*.001;syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[0]).multiplyScalar(.84+((Math.imul(i+1,2654435761)>>>0)%1000)/1000*.26);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#635b51');tiles.setColorAt(i,color);
+    color.set(grassPalette[0]).multiplyScalar(.92+((Math.imul(i+1,2654435761)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#635b51');tiles.setColorAt(i,color);
     // No permanent painted maze route; routes remain available to the simulation.
   }tiles.instanceColor.needsUpdate=true}
 
@@ -16,11 +16,11 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const scenery=new THREE.Group();staticGroup.add(scenery);
   const rockGeo=new THREE.IcosahedronGeometry(1,1), pineGeo=new THREE.ConeGeometry(1,1,9), coneGeo=new THREE.ConeGeometry(1,1,12), sphereGeo=new THREE.IcosahedronGeometry(1,1);
   // Continuous terrain instead of a floating rectangular board.
-  const halfField=tileWidth/2,worldHalf=mapId==='bastions'?Math.max(tileWidth/2+29*S,65*S/2+180):halfField+Math.max(5*S,halfField*.24),riverLevel=-3.5;
+  const halfField=tileWidth/2,worldHalf=mapId==='bastions'?Math.max(tileWidth/2+29*S,65*S/2+180):halfField+Math.max(8*S,halfField*.24),riverLevel=-3.5;
   const smooth=(a,b,v)=>{let t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)};
   // One shared landscape function for the river channel, trees, grass and both cave slopes.
-  function riverY(x){return -worldHalf+S*1.15+S*.5*Math.sin(x/S*.34)+S*.21*Math.sin(x/S*.75)}
-  function riverWidth(x){return S*.92+S*.17*Math.sin(x/S*.49+1.3)}
+  function riverY(x){return -worldHalf+S*1.65+S*.32*Math.sin(x/S*.34)+S*.14*Math.sin(x/S*.75)}
+  function riverWidth(x){return S*.72+S*.10*Math.sin(x/S*.49+1.3)}
   function crossingRiverX(y){const d=Math.max(0,Math.abs(y)-halfField);return smooth(0,300,d)*(110*Math.sin(d*.0035)*Math.sign(y)+65*Math.sin(d*.007))}
   function crossingRiverWidth(y){return S*1.5+smooth(0,250,Math.max(0,Math.abs(y)-halfField))*(12*Math.sin(y*.006)-12)}
   function canyonRiverX(y){return 22*Math.sin(y*.003)+12*Math.sin(y*.009)}
@@ -598,7 +598,7 @@ if(mapId==='convergence'){
     else{for(let k=0;k<3;k++)rock(scenery,x+(rand()-.5)*45,y+(rand()-.5)*45,base+5,8+rand()*18,5+rand()*15,8+rand()*15,desertStone[(j+k)%4],rand()*6)}
   }
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
-if(mapId!=='crossing'&&mapId!=='bastions')createTrialRiver();}
+if(mapId!=='crossing'&&mapId!=='bastions'&&mapId!=='convergence')createTrialRiver();}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
