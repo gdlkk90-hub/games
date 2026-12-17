@@ -673,13 +673,19 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
   for(let i=0;i<n;i++)tri(p,col,rows[4][i],[x,landHeight(x,z)+h*.93,z],rows[4][(i+1)%n],stone.clone().lerp(top,.55));const o=surface(p,col);o.castShadow=true;group.add(o);
  }
  function localCanyonLimit(z,r){return 9*u+r+80}
- // Floating slabs are more common in magical realms; normal maps retain sparse natural chips.
- const count=abyss||arcane?8:desert?4:5;
- for(let k=0;k<count;k++){const a=k/count*Math.PI*2+R(-.16,.16),dx=Math.cos(a),dz=Math.sin(a),r=worldHalf/Math.max(Math.abs(dx),Math.abs(dz));for(let j=0;j<(abyss||arcane?3:2);j++){
- const w=u*(j===0?R(1.2,2.3):R(.35,.85)),dist=r+(j+1)*u*1.8+w, x=dx*dist-dz*R(-u,u),z=dz*dist+dx*R(-u,u);if(Math.max(Math.abs(x),Math.abs(z))<worldHalf+w*.8+u)continue;
- const p=[],col=[],rows=[],n=8,h=w*R(.8,1.5);for(let q=0;q<3;q++){let row=[];for(let i=0;i<n;i++){let a=i/n*6.283,rr=[1,.83,.35][q]*R(.83,1.15);row.push([Math.cos(a)*w*.5*rr,-q*h*.42+R(-.08,.08)*h,Math.sin(a)*w*.47*rr])}rows.push(row)}
- for(let i=0;i<n;i++){let k=(i+1)%n;tri(p,col,[0,.05*h,0],rows[0][k],rows[0][i],top.clone().multiplyScalar(R(.75,1.05)));for(let q=0;q<2;q++){let c=stone.clone().multiplyScalar(R(.75,1.15));tri(p,col,rows[q][i],rows[q+1][i],rows[q][k],c);tri(p,col,rows[q][k],rows[q+1][i],rows[q+1][k],c)}tri(p,col,[0,-h,0],rows[2][i],rows[2][k],stone)}
- const o=surface(p,col),y=-(desert?5:2.5)*u-R(0,3)*u-j*u;o.position.set(x,y,z);group.add(o);fragments.push({o,y,phase:R(0,6.28),amp:u*R(.10,.3),speed:R(.12,.27),yaw:R(0,6.28)});
+ // Permanent detached cliff chips on every map, with closely grouped small shards.
+ const count=abyss||arcane?8:6;
+ for(let k=0;k<count;k++){const a=(k+.25)/count*Math.PI*2+R(-.12,.12),dx=Math.cos(a),dz=Math.sin(a),r=worldHalf/Math.max(Math.abs(dx),Math.abs(dz));
+ const normal=!abyss&&!arcane,clusterShift=R(-.65,.65)*u;
+ for(let j=0;j<3;j++){
+ const w=u*(j===0?R(1.55,2.8):j===1?R(.72,1.25):R(.35,.75)),dist=r+(j===0?2.1:2.5+j*.85)*u+w*.65;
+ const tangent=clusterShift+(j===0?0:(j%2?1:-1)*(1.2+j*.35)*u),x=dx*dist-dz*tangent,z=dz*dist+dx*tangent;
+ // Clamp the whole slab beyond the island edge, including irregular edge variation.
+ const bound=worldHalf+u*1.25+w*.65,adjust=Math.max(1,bound/Math.max(Math.abs(x),Math.abs(z))),xx=x*adjust,zz=z*adjust;
+ const p=[],col=[],rows=[],n=9,h=w*R(.65,1.3);
+ for(let q=0;q<4;q++){let row=[];for(let t=0;t<n;t++){let angle=t/n*6.283,rr=[1,.98,.76,.38][q]*R(.84,1.14);row.push([Math.cos(angle)*w*.5*rr,-[0,.14,.52,.87][q]*h+R(-.055,.055)*h,Math.sin(angle)*w*.47*rr])}rows.push(row)}
+ for(let t=0;t<n;t++){let m=(t+1)%n;tri(p,col,[0,.045*h,0],rows[0][m],rows[0][t],top.clone().multiplyScalar(R(.87,1.08)));for(let q=0;q<3;q++){const cc=(q===0&&normal&&!desert?top.clone().lerp(stone,.66):stone.clone()).multiplyScalar(R(.76,1.12));tri(p,col,rows[q][t],rows[q+1][t],rows[q][m],cc);tri(p,col,rows[q][m],rows[q+1][t],rows[q+1][m],cc)}tri(p,col,[0,-h,0],rows[3][t],rows[3][m],stone)}
+ const o=surface(p,col),y=-(desert?2.4:1.1)*u-R(0,1.65)*u-j*u*.7;o.position.set(xx,y,zz);group.add(o);fragments.push({o,y,phase:R(0,6.28),amp:u*R(.06,.19),speed:R(.10,.23),yaw:R(0,6.28),primary:j===0});
  }}
  // Shared noise shader on world-space horizontal fog wisps, safely below the playing surface.
  const fogMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time,tint:{value:fog},strength:{value:abyss?.22:arcane?.17:desert?.12:.13}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;uniform float strength;
@@ -692,7 +698,7 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  for(let k=0;k<(abyss||arcane?16:10);k++){const a=k*2.39996,dx=Math.cos(a),dz=Math.sin(a),r=(worldHalf+2.5*u)/Math.max(Math.abs(dx),Math.abs(dz))+R(0,4)*u,x=dx*r,z=dz*r,y=-u*R(1.8,5.5)-(desert?100:0),o=new T.Mesh(new T.PlaneGeometry(u*R(5,10),u*R(3,6)),fogMat);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.userData.portalDynamic=true;group.add(o);clouds.push({o,x,z,phase:R(0,6.28)})}
  // Leafless trunks only for Abyssal terrain; ordinary maps retain their existing vegetation.
  if(abyss&&!desert&&!arcane){const bark=new T.MeshStandardMaterial({color:0x493e50,roughness:1,flatShading:true});const V=(x,y,z)=>new T.Vector3(x,y,z);for(let side=0;side<4;side++)for(let j=0;j<2;j++){const t=(j?1:-1)*halfField*.45,d=halfField+border*.26,x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;if(!endpoint(x,z,u)||sites.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+u))continue;const g=new T.Group();g.position.set(x,landHeight(x,z)+(ridgeHeight?ridgeHeight(x,z):0),z);g.rotation.y=R(0,6.28);g.scale.setScalar(u*.43);group.add(g);function limb(a,b,r1,r2){const v=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r2,r1,v.length(),5),bark);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());m.castShadow=true;g.add(m)}limb(V(0,0,0),V(.2,2,0),.3,.19);limb(V(.2,2,0),V(-.2,4.6,.1),.19,.025);for(let k=0;k<5;k++){const a=k*1.256,y=R(1.4,3.2),b=V(Math.cos(a)*.8,y+.5,Math.sin(a)*.8);limb(V(0,y,0),b,.12,.065);limb(b,V(b.x*1.6,y+1.5,b.z*1.6),.065,.012)}}}
- return ()=>{const s=performance.now()*.001;time.value=s;const detail=graphicsSettings().scenery;for(let i=0;i<fragments.length;i++){const f=fragments[i];f.o.visible=i<Math.ceil(fragments.length*detail);f.o.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.o.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.10;f.o.rotation.z=Math.sin(s*.12+f.phase)*.035}for(let i=0;i<clouds.length;i++){const p=clouds[i];p.o.visible=detail>.35&&i<Math.ceil(clouds.length*detail);p.o.position.x=p.x+Math.sin(s*.06+p.phase)*u*.5;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*u*.4}};
+ return ()=>{const s=performance.now()*.001;time.value=s;const detail=graphicsSettings().scenery;for(let i=0;i<fragments.length;i++){const f=fragments[i];f.o.visible=f.primary||i%3===1&&detail>=.65||detail>=1;f.o.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.o.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.10;f.o.rotation.z=Math.sin(s*.12+f.phase)*.035}for(let i=0;i<clouds.length;i++){const p=clouds[i];p.o.visible=detail>.35&&i<Math.ceil(clouds.length*detail);p.o.position.x=p.x+Math.sin(s*.06+p.phase)*u*.5;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*u*.4}};
 }
 
 function sculptAbyssRim(T,parent,{half,edge,unit,baseHeight,clear,slate,dark,accent,seed=713}){
