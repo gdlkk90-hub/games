@@ -1,6 +1,6 @@
 /* Direct extraction of the forest scene from test-map.html; no gameplay state. */
 (function(global){
-function buildForestTestScene(T,{parent,half=40.3,rotation=0,gridVisible=true}){
+function buildForestTestScene(T,{parent,half=40.3,rotation=0,gridVisible=true,count=31}){
 const scene=new T.Group();parent.add(scene);scene.scale.setScalar(half/40.3);scene.rotation.y=rotation;
 const abyss=false,desert=false,crossing=false,crossingLanes=[0];
 let seed=173;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};const range=(a,b)=>a+(b-a)*rnd();
@@ -10,9 +10,9 @@ function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castSha
 function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 const sharedPreview=global.AetherisWorld.frontier(T,{half:40.3,creek:true,clear:(x,z,p=0)=>!(z<-40&&Math.abs(x)<8.5+p&&z>-55-p)});
 scene.add(sharedPreview.group);const groundY=sharedPreview.height;
-const verts=[],cols=[];for(let x=0;x<31;x++)for(let z=0;z<31;z++){const a=x*2.6-40.3,b=z*2.6-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+2.6,a+2.6,.025,b,a+2.6,.025,b,a,.025,b+2.6,a+2.6,.025,b+2.6);const c=sharedPreview?globalThis.AetherisWorld.grassColor(T,z*31+x):new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
+const verts=[],cols=[];for(let x=0;x<count;x++)for(let z=0;z<count;z++){const a=x*(80.6/count)-40.3,b=z*(80.6/count)-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+80.6/count,a+80.6/count,.025,b,a+80.6/count,.025,b,a,.025,b+80.6/count,a+80.6/count,.025,b+80.6/count);const c=sharedPreview?globalThis.AetherisWorld.grassColor(T,z*count+x):new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
 const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(verts,3));gg.setAttribute('color',new T.Float32BufferAttribute(cols,3));gg.computeVertexNormals();mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0).castShadow=false;
-const grid=new T.Group();const linePoints=[];for(let i=0;i<=31;i++){let p=-40.3+i*2.6;if(crossing){if(i<=14||i>=17)linePoints.push(-40.3,0,p,40.3,0,p);linePoints.push(p,0,-40.3,p,0,-3.9,p,0,3.9,p,0,40.3)}else linePoints.push(-40.3,0,p,40.3,0,p,p,0,-40.3,p,0,40.3)}const gridLines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(linePoints,3)),new T.LineBasicMaterial({color:abyss?0x9a80ba:desert?0x9a7749:0x7f9a61,transparent:true,opacity:.20}));grid.add(gridLines);grid.position.y=.06;scene.add(grid);
+const grid=new T.Group();const linePoints=[];for(let i=0;i<=count;i++){let p=-40.3+i*80.6/count;if(crossing){if(i<=14||i>=17)linePoints.push(-40.3,0,p,40.3,0,p);linePoints.push(p,0,-40.3,p,0,-3.9,p,0,3.9,p,0,40.3)}else linePoints.push(-40.3,0,p,40.3,0,p,p,0,-40.3,p,0,40.3)}const gridLines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(linePoints,3)),new T.LineBasicMaterial({color:abyss?0x9a80ba:desert?0x9a7749:0x7f9a61,transparent:true,opacity:.20}));grid.add(gridLines);grid.position.y=.06;scene.add(grid);
 grid.visible=gridVisible;
 const wall=mat(abyss?0x65616d:desert?0xc2a477:0xb0afa3),trim=mat(abyss?0x92879e:desert?0xe0c396:0xd6d3c5),roof=mat(abyss?0x51376f:0x375b85),roofLight=mat(abyss?0x75558d:0x53759b),dark=mat(0x38332c),red=mat(0x8b322b),iron=mat(0x45484a),gold=mat(0xc5a15a);
 function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
@@ -257,11 +257,11 @@ const geo={box:new T.BoxGeometry(1,1,1),rock:new T.DodecahedronGeometry(1,0),sha
 const buckets=new Map(),dummy=new T.Object3D();function item(kind,m,x,y,z,w,h,d,ry=0,rz=0,c=null){let k=kind+'-'+m.uuid;if(!buckets.has(k))buckets.set(k,{kind,m,a:[]});buckets.get(k).a.push({x,y,z,w,h,d,ry,rz,c})}
 function mesh(g,m,x,y,z,parent=scene){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
 // Main-game Abyss terrain baseline, adapted to this standalone 41x41 preview.
-const S=2,C=41,abyssTier=depth,halfField=half,worldHalf=half+Math.max(8*S,half*.24);
+const S=82/gameC,C=gameC,abyssTier=depth,halfField=half,worldHalf=half+Math.max(8*S,half*.24);
 const landmarks=[[0,-48,9,6],[0,48,9,7],[-47,-8,5,6],[46,10,5,6],[-17,-46,5,5],[18,46,5,5]];
 function clearOfEndpoints(x,z,p=0){return !landmarks.some(([a,b,w,h])=>Math.abs(x-a)<w+p&&Math.abs(z-b)<h+p)}
 function buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed=713}){
- if(globalThis.AetherisWorld&&new URLSearchParams(location.search).get('world')!=='legacy')return globalThis.AetherisWorld.buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed});
+ if(globalThis.AetherisWorld)return globalThis.AetherisWorld.buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed});
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand(),clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
  const n=rim.length,rows=19,grid=[],positions=[],colors=[],triangles=[],top=new T.Color(slate),rock=new T.Color(dark);
  const peaks=Array.from({length:12},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/12,h:R(.35,.72),w:R(.20,.38),r:R(.57,.80)}));
@@ -285,9 +285,9 @@ function tri(a,b,c,col){vertices.push(...a,...b,...c);const k=new T.Color(col);f
 for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length,a=[rim[i][0],0,rim[i][1]],b=[rim[j][0],0,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rr()*5)]);tri(b,low[i],low[j],shades[Math.floor(rr()*5)]);tri([0,-S*9,0],low[j],low[i],0x16121c)}
 const cliff=new T.BufferGeometry();cliff.setAttribute('position',new T.Float32BufferAttribute(vertices,3));cliff.setAttribute('color',new T.Float32BufferAttribute(cols,3));cliff.computeVertexNormals();mesh(cliff,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.95}),0,0,0);
 const ridgeHeight=buildIntegratedAbyssTop(T,scene,{rim,half,unit:S,base:0,clear:clearOfEndpoints,slate,dark,seed:613+C*31+abyssTier*117});
-const floorGeo=new T.BoxGeometry(1.985,.18,1.985),floorMat=mat('#ffffff'),floor=new T.InstancedMesh(floorGeo,floorMat,C*C),tileColor=new T.Color(),dummyTile=new T.Object3D();
+const floorGeo=new T.BoxGeometry(S*.9925,.18,S*.9925),floorMat=mat('#ffffff'),floor=new T.InstancedMesh(floorGeo,floorMat,C*C),tileColor=new T.Color(),dummyTile=new T.Object3D();
 for(let i=0;i<C*C;i++){let x=(i%C)*S-half+S/2,z=Math.floor(i/C)*S-half+S/2;dummyTile.position.set(x,-.055,z);dummyTile.updateMatrix();floor.setMatrixAt(i,dummyTile.matrix);tileColor.set('#62566f').lerp(new T.Color(slate),.12).multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);floor.setColorAt(i,tileColor)}floor.receiveShadow=true;scene.add(floor);
-const gridPts=[];for(let i=0;i<=41;i++){let x=-half+i*2;gridPts.push(x,.045,-half,x,.045,half,-half,.045,x,half,.045,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.09}));scene.add(grid);
+const gridPts=[];for(let i=0;i<=C;i++){let x=-half+i*S;gridPts.push(x,.045,-half,x,.045,half,-half,.045,x,half,.045,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.09}));scene.add(grid);
 const kit=createAbyssEnvironmentKit(T,{slate,dark,accent,seed:491+depth*117}),modules=new T.Group();
 function safe(x,z,p=0){return Math.max(Math.abs(x),Math.abs(z))>half+p&&Math.max(Math.abs(x),Math.abs(z))<worldHalf-p&&clearOfEndpoints(x,z,p)}
 function place(kind,index,x,z,sx,sy,sz,rotation,sink=.2){const o=kit.make(kind,index);o.position.set(x,ridgeHeight(x,z)-sink,z);o.scale.set(sx,sy,sz);o.rotation.y=rotation;modules.add(o)}
