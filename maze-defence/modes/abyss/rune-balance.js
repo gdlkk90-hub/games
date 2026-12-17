@@ -1277,6 +1277,7 @@ const runeBalance={
 };
 runeBalance.shatterRadius={label:'Shatter radius',unit:'percent',bounds:[[2,10],[12,20],[22,30],[32,40],[42,50]]};
 const runePlannedPools={
+"water":["damage","magicPierce","bossDamage","haste","range","duration","splash"],"nature":["damage","magicPierce","bossDamage","haste","range","duration","splash"],
   "arrow": [
     "damage",
     "haste",
@@ -1431,6 +1432,7 @@ const runePlannedPools={
 const runeActivePools=runePlannedPools;
 // Three archetypes per family; shared rarity artwork and signature powers.
 const runeArchetypes={
+"water":[{"id":"power","name":"Tidal Heart","keys":["damage","magicPierce","bossDamage"]},{"id":"finesse","name":"Ocean's Grace","keys":["haste","range","duration"]},{"id":"specialisation","name":"Maelstrom","keys":["splash","duration","damage"]}],"nature":[{"id":"power","name":"Thornheart","keys":["damage","magicPierce","bossDamage"]},{"id":"finesse","name":"Verdant Soul","keys":["haste","range","duration"]},{"id":"specialisation","name":"Ancient Roots","keys":["duration","splash","damage"]}],
   "arrow": [
     {
       "id": "power",
