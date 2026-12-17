@@ -1,0 +1,72 @@
+function build(i,k){return coopTransaction('build',i,()=>buildCore(i,k))}
+function buildCore(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||!canBuildTile(i)||grid[i]||gold<buildCost(k)||active||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave,...(coopActive()?{owner:coop.actor??coop.slot??0}:{})};initStructureHP(grid[i]);const p=findRoutes();if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;routes=p;rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);return true}
+function upgrade(i,branch=0){return coopTransaction('upgrade',i,()=>upgradeCore(i,branch))}
+function upgradeCore(i,branch=0){if(!challengeCanEdit())return false;const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3){t.branch=branch;const style=masterySelected(t.type,t.owner);if(style)t.masteryStyle=style}initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);recordConstruction('upgrade',cost);return true}
+// Custom refund percentages apply to every sale; keep standard same-wave protection at 70%.
+function refundRate(t){return advanced.refund===70&&t.builtWave===wave&&!active?1:Math.min(1,advScale('refund')+abyssEconomy('sellRefund'))}
+function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
+function sellStructure(i){return coopTransaction('sell',i,()=>sellStructureCore(i))}
+function sellStructureCore(i){if(!challengeCanEdit())return false;
+ const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t)return false;
+ const oldRoutes=routes;grid[i]=null;const next=findRoutes();
+ if(!next){grid[i]=t;routes=oldRoutes;return false}
+ const refund=sellRefund(t);gold+=refund;routes=next;rememberUndo('Sell '+defs[t.type].name,i,{...t},refund);recordConstruction('sell',refund);return true
+}
+function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
+ if(active||over){say('Construction is available between waves.',true);return false}
+ if(!canBuildTile(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
+ if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(gameMode==='challenge'?'Markets are disabled in Challenge mode.':'Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
+ if(!build(i,k)){say(`Blocked! All ${lanes.length} routes must stay open.`,true);return false}
+ selected=-1;choice=k;showBuildDock();
+ say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
+}
+let battlefieldTool='build';
+function fieldToolAllowed(){return !active&&!over&&!pendingBlessing&&challengeCanEdit()&&mpCanAct()&&vsPrep()&&!vsViewingOpponent()&&(!coopActive()||coopCanBuild(coop.slot))}
+function fieldToolTarget(t){return !!t&&(!coopActive()||coopCanEdit(coop.slot,t))}
+function setBattlefieldTool(tool){clearFieldSelection();battlefieldTool=tool;syncBattlefieldTools()}
+function syncBattlefieldTools(){for(const k of ['sell','upgrade','inspect']){const b=$('tool'+k[0].toUpperCase()+k.slice(1));if(!b)continue;b.disabled=k!=='inspect'&&!fieldToolAllowed();b.setAttribute('aria-pressed',String(battlefieldTool===k))}const el=$('battlefield');if(el)el.dataset.tool=battlefieldTool;if(battlefieldTool!=='build'){$('fieldHint').textContent=({sell:'Sell mode · Tap structures to sell',upgrade:'Upgrade mode · Tap towers',inspect:'Inspect mode · Tap tower or enemy'})[battlefieldTool];$('fieldClose').hidden=false}}
+function interact(e){if(battlefieldTool==='sell'||battlefieldTool==='upgrade'){if(!fieldToolAllowed()){say('Available between waves only.',true);return}const i=tile(e),t=grid[i];if(!fieldToolTarget(t))return;if(battlefieldTool==='sell'){if(mpGuest()){mpCommand('sell',i);return}const amount=sellRefund(t);if(sellStructure(i)){recalcSupport();hud();say(defs[t.type].name+' sold. +'+amount+'G')}else say('Cannot sell now.',true);return}if(!upgrades[t.type]||(t.tier||1)>=3){say('No further upgrades available.',true);return}if((t.tier||1)===2){inspect(i);return}if(mpGuest()){mpCommand('upgrade',i,{branch:0});return}if(upgrade(i,0)){recalcSupport();hud();say(stats(grid[i]).name+' upgraded!')}else say('Cannot upgrade now.',true);return}
+if(battlefieldTool==='inspect'){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}if(vsViewingOpponent()||!mpCanAct())return;const i=tile(e);if(grid[i])inspect(i);else{clearFieldSelection();battlefieldTool='inspect';syncBattlefieldTools()}return}
+if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(vsViewingOpponent()){clearMobSelection();return}if(!mpCanAct())return;clearMobSelection();
+ const i=tile(e);
+ if(i<0){clearFieldSelection();return}
+ if(grid[i]){choice=null;inspect(i);return}
+ if(!canBuildTile(i)){clearFieldSelection();say('Spawn, gate, objective and permanent ruin tiles cannot be built on.',true);return}
+ if(active||over){clearFieldSelection();say('Construction is available between waves.',true);return}
+ if(choice&&defs[choice]){placeSelected(i,choice);return}
+ selected=i;choice=null;showBuildDock();
+}
+
+function rememberUndo(label,i,before,goldDelta){
+ undoHistory.push({label,i,before,goldDelta});
+}
+function canUndo(){if(coopActive())return coopCanUndo(coop.slot);return challengeCanEdit()&&!mpSession()&&!active&&!over&&!pendingBlessing&&undoHistory.length>0}
+function undoConstruction(){
+ if(!canUndo())return false;
+ const action=undoHistory.at(-1),current=grid[action.i],nextGold=gold-action.goldDelta;
+ if(nextGold<0)return false;
+ grid[action.i]=action.before?{...action.before}:null;
+ const next=findRoutes();
+ if(!next){grid[action.i]=current;return false}
+ gold=nextGold;routes=next;undoHistory.pop();recordUndo(action);return action;
+}
+function undoLastAction(){
+ if(coopActive())return coopUndoClick();
+ const action=undoConstruction();
+ if(!action)return false;
+ clearFieldSelection();recalcSupport();hud();say('Undone: '+action.label+'.');return true;
+}
+function updateUndoButton(){
+ const b=$('undo');if(!b)return;
+ b.disabled=!canUndo();
+ const next=undoHistory.at(-1);
+ b.textContent='↶ Undo'+(undoHistory.length?' ('+undoHistory.length+')':'');
+ b.title=active?'Undo is available between waves':next?'Undo: '+next.label+' (Ctrl+Z)':'No construction actions to undo';
+}
+function initUndoUI(){
+ $('undo').onclick=undoLastAction;
+ window.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z'||e.repeat||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')||document.querySelector('dialog[open]'))return;
+  if(canUndo()){e.preventDefault();undoLastAction()}
+ });
+}

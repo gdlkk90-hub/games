@@ -1,0 +1,9 @@
+// Grid navigation follows the test-map restrictions.
+function xy(i){return [i%C,Math.floor(i/C)]}
+function center(i){const [x,y]=xy(i);return [(x+.5)*S,(y+.5)*S]}
+function neighbors(i){const x=i%C,y=Math.floor(i/C),a=[];if(x+1<C)a.push(i+1);if(y+1<R)a.push(i+C);if(x>0)a.push(i-1);if(y>0)a.push(i-C);return a}
+function canBuildTile(i){return Number.isInteger(i)&&i>=0&&i<C*R&&mapLayouts[mapId].buildable.has(i)&&!endpoints.has(i)}
+function routePassable(i,goal,start){const m=mapLayouts[mapId];if(i<0||i>=C*R||m.blocked.has(i))return false;if(i!==goal&&i!==start&&endpoints.has(i)&&!m.bridges?.has(i)&&!m.stairs?.has(i))return false;return !grid[i]||!!defs[grid[i].type]?.trap}
+function findRoute(lane){if(!lane||!Number.isInteger(lane.entry)||!Number.isInteger(lane.exit))return null;const {entry,exit}=lane;if(!routePassable(entry,exit,entry)||!routePassable(exit,exit,entry))return null;const count=C*R,prev=new Int32Array(count).fill(-1),queue=new Int32Array(count);let read=0,write=0;prev[entry]=entry;queue[write++]=entry;while(read<write){const at=queue[read++];if(at===exit){const result=[at];while(result.at(-1)!==entry)result.push(prev[result.at(-1)]);return result.reverse()}for(const next of neighbors(at)){if(prev[next]!==-1||!routePassable(next,exit,entry))continue;prev[next]=at;queue[write++]=next}}return null}
+function findRoutes(){const found=lanes.map(findRoute);return found.every(Boolean)?found:null}
+function routeLabel(){return (routes||[]).map(r=>r.length-1).join(' / ')}
