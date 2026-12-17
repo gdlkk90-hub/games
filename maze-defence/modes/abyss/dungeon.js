@@ -24,4 +24,13 @@ function buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,cylinderA
  batch(stoneGeo,rockItems,stone,true);batch(baseGeo,bases,stone,true);batch(columnGeo,columns,stone,true);
  batch(crystalGeo,crystals,new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:.85,roughness:.32,metalness:.1,flatShading:true}));
 }
-function buildAbyssGate({THREE,box,rock,stoneWall},g){const f=abyssFloor;box(g,0,22,0,100,100,4,f.stone);for(const sign of [-1,1]){stoneWall(g,sign*32,0,4,22,36,65,f.stone);box(g,sign*32,-8,65,29,32,10,f.floor);rock(g,sign*52,32,0,45,75,60,f.stone,sign*.4)}stoneWall(g,0,6,55,64,38,24,f.stone);box(g,0,36,4,45,2,52,f.void);const portal=new THREE.Mesh(new THREE.PlaneGeometry(39,48),new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:1.2,side:THREE.DoubleSide}));portal.position.set(0,27,33);g.add(portal);for(let j=0;j<5;j++)box(g,0,-16-j*6,.05,38,5,.8,f.floor)}
+function buildAbyssGate({THREE,box,rock,stoneWall},g){
+ const f=abyssFloor,stone=new THREE.MeshStandardMaterial({color:f.stone,roughness:.86,flatShading:true}),trim=new THREE.MeshStandardMaterial({color:0x918599,roughness:.65,metalness:.25}),light=new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:1.7,roughness:.32});
+ function part(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
+ part(new THREE.BoxGeometry(75,5,44),stone,0,2.5,0);part(new THREE.BoxGeometry(64,3,35),trim,0,6,0);
+ const ring=part(new THREE.TorusGeometry(29,5,6,36),stone,0,40,0);ring.scale.y=1.12;
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,m=part(new THREE.BoxGeometry(9,9,12),i%3===0?trim:stone,Math.cos(a)*29,40+Math.sin(a)*32.5,0);m.rotation.z=a;}
+ for(const z of [-5.5,5.5]){const rim=part(new THREE.TorusGeometry(24,1.5,6,48),light,0,40,z);rim.scale.y=1.12;}
+ const surface=new THREE.Mesh(new THREE.CircleGeometry(24,48),new THREE.ShaderMaterial({uniforms:{tint:{value:new THREE.Color(f.glow)}},side:THREE.DoubleSide,vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 vUv;uniform vec3 tint;void main(){vec2 p=(vUv-.5)*2.;float r=length(p);float a=atan(p.y,p.x);float swirl=pow(.5+.5*sin(5.*a-16.*r),3.);float halo=smoothstep(.55,1.,r);vec3 col=tint*(.35+swirl*.9+halo*.65)+vec3(.22)*pow(1.-r,3.);gl_FragColor=vec4(col,1.); #include <colorspace_fragment>\n}'.replace(' #include','\n#include') }));surface.position.set(0,40,0);surface.scale.y=1.12;surface.userData.portalDynamic=true;g.add(surface);
+ for(const side of [-1,1]){part(new THREE.BoxGeometry(11,24,17),stone,side*34,15,0);const crystal=part(new THREE.OctahedronGeometry(8),light,side*34,34,0);crystal.scale.y=1.65;for(let j=0;j<3;j++){const m=part(new THREE.OctahedronGeometry(4+j),light,side*(39+j*4),8+j*2,-9+j*7);m.scale.y=1.7;m.rotation.z=side*.23;}}
+}
