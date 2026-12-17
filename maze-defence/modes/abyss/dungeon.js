@@ -1,9 +1,27 @@
-function buildAbyssDungeon({THREE,scenery,halfField,box,rock,cylinderAt,clearOfEndpoints,landHeight}){
- const f=abyssFloor,outer=halfField+360,glow=new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:1.8,roughness:.55}),poolMat=new THREE.MeshStandardMaterial({color:f.void,emissive:f.glow,emissiveIntensity:abyssTier>=4?.8:.2,roughness:.6});
- function crystal(x,y,z,h){const m=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),glow);m.position.set(x,z+h/2,y);m.scale.set(h*.23,h*.5,h*.23);m.rotation.z=.14;scenery.add(m)}
- for(let side=0;side<4;side++){const a=side*Math.PI/2,local=(u,v)=>[u*Math.cos(a)+v*Math.sin(a),-u*Math.sin(a)+v*Math.cos(a)];
- for(let u=-outer;u<=outer;u+=85){const [x,y]=local(u,outer);if(!clearOfEndpoints(x,y,5))continue;rock(scenery,x,y,0,90,140+((u+outer)%7)*13,95,f.stone,u*.013);box(scenery,x,y,0,66,66,15,f.stone);if(Math.round((u+outer)/85)%3===0){const [px,py]=local(u,outer-80);if(clearOfEndpoints(px,py,25)){cylinderAt(scenery,px,py,0,19,105,f.stone,15,8);box(scenery,px,py,103,45,45,12,f.floor);crystal(px,py,115,30)}}}
- for(let u=-halfField+70;u<halfField;u+=135){const [x,y]=local(u,halfField+120);if(!clearOfEndpoints(x,y,25))continue;const z=Math.max(0,landHeight(x,y));if(abyssTier<=2){box(scenery,x,y,z,44,44,8,f.stone);cylinderAt(scenery,x,y,z+8,13,50,f.stone,10,8);crystal(x,y,z+58,24)}else{rock(scenery,x,y,z,30,48,35,f.stone,u*.02);crystal(x+16,y,z,48);crystal(x-13,y+15,z,30)}}
- if(abyssTier>=3)for(const u of [-halfField*.65,halfField*.65]){const [x,y]=local(u,halfField+215);if(!clearOfEndpoints(x,y,35))continue;const p=new THREE.Mesh(new THREE.BoxGeometry(95,2,55),poolMat);p.position.set(x,Math.max(0,landHeight(x,y))+2,y);p.rotation.y=a;scenery.add(p);for(let j=0;j<3;j++){const [xx,yy]=local(u+(j-1)*30,halfField+215);crystal(xx,yy,p.position.y,abyssTier>=4?18:32)}}
- }}
+function buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,cylinderAt,clearOfEndpoints,landHeight}){
+ const f=abyssFloor,u=S/2.6,border=worldHalf-halfField;
+ let seed=817+abyssTier*97;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*rand();
+ const palette=['#393543','#51495b','#61576a','#292631'].map(c=>new THREE.Color(c).lerp(new THREE.Color(f.stone),.45));
+ const stoneGeo=new THREE.DodecahedronGeometry(1,0),crystalGeo=new THREE.CylinderGeometry(0,.65,1,5,1),baseGeo=new THREE.CylinderGeometry(.85,1,1,7),columnGeo=new THREE.BoxGeometry(1,1,1);
+ const rockItems=[],crystals=[],bases=[],columns=[];
+ const clear=(x,z,p)=>Math.max(Math.abs(x),Math.abs(z))>halfField+p&&Math.max(Math.abs(x),Math.abs(z))<worldHalf-p&&clearOfEndpoints(x,z,p);
+ const pos=(side,t,d)=>side===0?[t,-d]:side===1?[d,t]:side===2?[-t,d]:[-d,-t];
+ for(let side=0;side<4;side++){
+  for(let t=-worldHalf+u*2;t<worldHalf-u*2;t+=range(3.4,6.5)*u){
+   const [x,z]=pos(side,t,halfField+border*range(.68,.88));if(!clear(x,z,u*1.4))continue;
+   const h=range(.65,2.5)*u,w=range(.8,2.5)*u;rockItems.push({x,z,y:landHeight(x,z)+h*.32,w,h,d:w*range(.75,1.2),r:range(0,6.28)});
+  }
+  for(let t=-halfField;t<halfField;t+=range(5.5,9)*u){
+   const [x,z]=pos(side,t,halfField+border*range(.28,.58));if(!clear(x,z,u*1.3))continue;
+   const y=landHeight(x,z),scale=range(.7,1.5);
+   if(rand()<.30){bases.push({x,z,y:y+.22*u,w:1.5*u,h:.44*u,d:1.5*u,r:rand()*6.28});const h=range(1.7,3.7)*u;columns.push({x,z,y:y+h/2,w:.7*u,h,d:.8*u,r:rand()*6.28});columns.push({x,z,y:y+h,w:1.02*u,h:.25*u,d:1.02*u,r:0});if(rand()<.65)crystals.push({x,z,y:y+h+.55*u,w:.38*u,h:1.0*u,d:.38*u,r:rand()*6.28,tilt:0});}
+   else{rockItems.push({x,z,y:y+.3*u,w:u,h:.8*u,d:u,r:rand()*6.28});for(let j=0;j<3;j++){const a=rand()*6.28,h=range(.8,2.5)*u*scale,rr=j===0?0:.55*u;crystals.push({x:x+Math.cos(a)*rr,z:z+Math.sin(a)*rr,y:y+h*.46,w:h*.29,h,d:h*.29,r:a,tilt:range(-.26,.26)});}}
+  }
+ }
+ const dummy=new THREE.Object3D();
+ function batch(geo,items,material,colors=false){if(!items.length)return;const m=new THREE.InstancedMesh(geo,material,items.length);for(let i=0;i<items.length;i++){const p=items[i];dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.r,p.tilt||0);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);if(colors)m.setColorAt(i,palette[i%palette.length]);}m.castShadow=true;m.receiveShadow=true;scenery.add(m);}
+ const stone=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.96,flatShading:true});
+ batch(stoneGeo,rockItems,stone,true);batch(baseGeo,bases,stone,true);batch(columnGeo,columns,stone,true);
+ batch(crystalGeo,crystals,new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:.85,roughness:.32,metalness:.1,flatShading:true}));
+}
 function buildAbyssGate({THREE,box,rock,stoneWall},g){const f=abyssFloor;box(g,0,22,0,100,100,4,f.stone);for(const sign of [-1,1]){stoneWall(g,sign*32,0,4,22,36,65,f.stone);box(g,sign*32,-8,65,29,32,10,f.floor);rock(g,sign*52,32,0,45,75,60,f.stone,sign*.4)}stoneWall(g,0,6,55,64,38,24,f.stone);box(g,0,36,4,45,2,52,f.void);const portal=new THREE.Mesh(new THREE.PlaneGeometry(39,48),new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:1.2,side:THREE.DoubleSide}));portal.position.set(0,27,33);g.add(portal);for(let j=0;j<5;j++)box(g,0,-16-j*6,.05,38,5,.8,f.floor)}
