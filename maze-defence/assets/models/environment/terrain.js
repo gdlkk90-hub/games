@@ -109,12 +109,12 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const standardIsland=!['bastions','crossing','convergence'].includes(mapId);
   let forestGround=null,landscapeGeo=null,integratedRidge=null,sharedFrontier=null;
   const sharedWorld=globalThis.AetherisWorld,legacyWorld=new URLSearchParams(location.search).get('world')==='legacy';
-  if(!legacyWorld&&!abyssActive()&&['frontier','crossroads','triad','citadel'].includes(mapId)&&sharedWorld){
+  if(!legacyWorld&&!abyssActive()&&['frontier','crossroads','triad','citadel','labyrinth','siege'].includes(mapId)&&sharedWorld){
     try{
       const entries=[...(layout.caves||lanes).map(l=>l.entry),...(layout.edgeKeep?[layout.keepTile]:[])];
       const scale=halfField/40.3;
       const clear=(x,z,p=0)=>entries.every(i=>{const [a,b]=center(i);return Math.hypot(x-a+WX,z-b+WY)>9*scale+p});
-      sharedFrontier=sharedWorld.frontier(THREE,{half:halfField,base:-.08,clear});
+      sharedFrontier=sharedWorld.frontier(THREE,{half:halfField,base:-.08,clear,creek:mapId==='frontier',ruins:['labyrinth','siege'].includes(mapId)});
       scenery.add(sharedFrontier.group);
     }catch(error){console.warn('Shared world unavailable; using legacy terrain',error);sharedFrontier=null}
   }
