@@ -1,7 +1,8 @@
 // Main lobby: draft settings are separate from the live battlefield.
 const lobbyVisible=!mapParams.has('mp')&&!mapParams.has('battle')&&(!mapParams.has('map')||mapParams.get('lobby')==='1');
 function initLobby(){
- const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible;game.hidden=lobbyVisible;
+ const l=$('gameLobby'),game=$('gameShell');l.hidden=!lobbyVisible||mapParams.get('realm')!=='aetheris';game.hidden=lobbyVisible;
+ if(lobbyVisible&&!mapParams.get('realm')&&mapParams.get('abyss')!=='1'){ $('realmMainMenu').hidden=false;document.body.classList.add('in-realm-home'); }
  document.body.classList.toggle('in-lobby',lobbyVisible);
  $('mainMenu').onclick=()=>{if(wave>0&&!over&&!confirm('Return to main menu? Your current battle will end.'))return;const u=new URL(location.href);for(const k of ['mp','room','battle','base','beginner','challenge','resume','saveId','abyss','abyssTier','ascension','coopFloor','coopAsc','leaderboard','localRecords'])u.searchParams.delete(k);u.searchParams.delete('realm');u.searchParams.set('realm',mpSession()?'aeternum':'aetheris');u.searchParams.set('lobby','1');u.searchParams.set('mode',gameMode);u.searchParams.set('difficulty',difficulty);location.assign(u.href)};
  if(!lobbyVisible)return;
