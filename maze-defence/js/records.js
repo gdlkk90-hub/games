@@ -51,7 +51,7 @@ function renderRankPublication(r){
  status.textContent=own?.message||(eligible&&uid&&accountRankAutoEnabled(uid)?'Global leaderboard sync pending…':'');
 }
 function rankSetPublication(r,uid,phase,message){rankPublication.set(r,{uid,phase,message});if(rankReportDisplayed===r)renderRankPublication(r)}
-function accountRankEligible(group){
+function accountRankEligible(group){if(advanced.unlimitedGold)return false;
  if(abyssActive())return abyssVariant.kind==='standard'&&abyssAscension===0&&!grid.some(t=>t?.masteryStyle);
  if(challengeKey||!['campaign','endless','hardcore'].includes(gameMode))return false;
  if(gameMode==='campaign')return group.group==='standard';
