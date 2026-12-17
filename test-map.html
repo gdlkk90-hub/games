@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script src="maze-defence/assets/models/environment/world-engine.js?v=2.1"></script></head>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script src="maze-defence/assets/models/environment/world-engine.js?v=2.2"></script></head>
 <body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="bastions">Twin Bastions · Desert canyon</option><option value="river">Shattered Crossing · Three bridges</option><option value="crossroads">The Crossroads · Two sides</option><option value="triad">The Triad · Three sides</option><option value="citadel">The Citadel · Four sides</option><option value="convergence">The Convergence</option><option value="labyrinth">The Labyrinth</option><option value="siege">The Siege</option></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="city" hidden>City</button><button id="landDebris">Debris</button><button id="landMist">Mist</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="inspectSun">Sun</button><button id="inspectBinding">Binding</button><button id="inspectPoison">Poison</button><button id="inspectIce">Ice</button><button id="flamePalette">Original colours</button><button id="flameStyle">Medieval bases</button><button id="flameCompare">Compare GLBs</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -442,12 +442,12 @@ function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advR
  const at=i=>[(i%C+.5)*S-half,(Math.floor(i/C)+.5)*S-half];
  function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;scene.add(o);return o}
  function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
-const frontierStyled=['crossroads','triad','citadel'].includes(mapId);
+const frontierStyled=['crossroads','triad','citadel','labyrinth','siege'].includes(mapId);
 let frontierDebris=null,frontierMist=null,frontierTick=()=>{};
 if(frontierStyled&&globalThis.AetherisWorld&&new URLSearchParams(location.search).get('world')!=='legacy'){
  const scale=half/40.3,entries=[...(layout.caves||lanes).map(l=>l.entry),...(layout.edgeKeep?[layout.keepTile]:[])];
  const clear=(x,z,p=0)=>entries.every(i=>{const [a,b]=at(i);return Math.hypot(x-a,z-b)>9*scale+p});
- const world=globalThis.AetherisWorld.frontier(T,{half,clear});scene.add(world.group);frontierDebris=world.debris;frontierMist=world.mist;frontierTick=t=>world.tick(t);
+ const world=globalThis.AetherisWorld.frontier(T,{half,clear,ruins:['labyrinth','siege'].includes(mapId)});scene.add(world.group);frontierDebris=world.debris;frontierMist=world.mist;frontierTick=t=>world.tick(t);
 }else if(frontierStyled){
  const abyss=false,desert=false,crossing=false,scale=half/40.3,frontierGroup=new T.Group();frontierGroup.scale.setScalar(scale);scene.add(frontierGroup);
  const wood=mat(0x765033),stone=mat(0x858783);
@@ -607,10 +607,13 @@ function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castSha
 function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 const crossingLanes=crossing?[-23.4,0,23.4]:[0];
 const caveClear=(x,z,p=0)=>z<-40&&crossingLanes.some(v=>Math.abs(x-v)<8.5+p)&&z>-55-p;
+const sharedPreview=variant==='forest'&&globalThis.AetherisWorld&&new URLSearchParams(location.search).get('world')!=='legacy'?globalThis.AetherisWorld.frontier(T,{half:40.3,creek:true,clear:(x,z,p)=>!caveClear(x,z,p)}):null;
+let groundY,rim,shades;
+if(sharedPreview){scene.add(sharedPreview.group);groundY=sharedPreview.height;}else{
 // Irregular perimeter, with a continuous triangulated cliff and bottom.
-const rim=[];for(let s=0;s<4;s++){for(let i=0;i<24;i++){let u=-50+i*100/24,v=50+range(-1.1,1.1);rim.push(s===0?[u,-v-12]:s===1?[v,u-12*(50-u)/100+6*(50+u)/100]:s===2?[-u,v+6]:[-v,-u-12*(50+u)/100+6*(50-u)/100])}}
+rim=[];for(let s=0;s<4;s++){for(let i=0;i<24;i++){let u=-50+i*100/24,v=50+range(-1.1,1.1);rim.push(s===0?[u,-v-12]:s===1?[v,u-12*(50-u)/100+6*(50+u)/100]:s===2?[-u,v+6]:[-v,-u-12*(50+u)/100+6*(50-u)/100])}}
 // Natural terrain: a continuous irregular apron and layered cliff share their outer vertices.
-const cliff=[],colors=[],shades=abyss?[0x40384d,0x51435e,0x302939,0x62506e,0x292330]:desert?[0xa66f40,0xc08b50,0x986039,0xd0a064,0x875633]:[0x766b58,0x91816a,0x655b4d,0x85735a,0x524b43];
+const cliff=[],colors=[];shades=abyss?[0x40384d,0x51435e,0x302939,0x62506e,0x292330]:desert?[0xa66f40,0xc08b50,0x986039,0xd0a064,0x875633]:[0x766b58,0x91816a,0x655b4d,0x85735a,0x524b43];
 const normalHills=[[-47,-39,5,11,3.4],[46,-28,5,13,3.1],[-45,23,5,13,3.5],[43,46,10,6,3.6],[-29,48,10,6,2.9],[25,-46,11,5,2.4]];
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 function outerHeight(x,z){if(abyss)return 0;const d=Math.max(Math.abs(x),Math.abs(z));if(d<=41||caveClear(x,z,1.5)||Math.abs(x)<10&&Math.abs(z)>35)return 0;if(!desert){const rz=crossing?0:-57.1+1.3*Math.sin(x*.13)+.55*Math.sin(x*.29);if(Math.abs(z-rz)<(crossing?5.8:4.8))return 0}let h=0;for(const [a,b,w,l,v] of normalHills){h=Math.max(h,v*Math.exp(-1.65*(((x-a)/w)**2+((z-b)/l)**2)))}return h*ease((d-41)/3)*(desert?1.3:1)}
@@ -623,8 +626,10 @@ const groundColor=new T.Color(abyss?(desert?0x66515c:0x4b465e):desert?0xbfa06b:0
 function groundTri(a,b,c){const n=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2])).normalize();if(n.y<0){[b,c]=[c,b];n.negate()}const col=groundColor.clone().lerp(soilColor,Math.min(.65,(1-n.y)*1.4)).multiplyScalar(range(.94,1.07));tri(a,b,c,col);groundFaces.push([a,b,c])}
 for(let k=0;k<13;k++)for(let i=0;i<rim.length;i++){let j=(i+1)%rim.length;groundTri(groundRows[k][i],groundRows[k+1][i],groundRows[k][j]);groundTri(groundRows[k][j],groundRows[k+1][i],groundRows[k+1][j])}
 for(let i=0;i<rim.length;i++){let j=(i+1)%rim.length;tri([0,-.035,0],[groundRows[0][j][0],-.035,groundRows[0][j][2]],[groundRows[0][i][0],-.035,groundRows[0][i][2]],groundColor)}
-function groundY(x,z){if(Math.max(Math.abs(x),Math.abs(z))<=40.3)return 0;for(const [a,b,c] of groundFaces){const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-9)continue;const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/d,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/d,w=1-u-v;if(Math.min(u,v,w)>=-1e-7)return u*a[1]+v*b[1]+w*c[1]}return 0}
+groundY=function(x,z){if(Math.max(Math.abs(x),Math.abs(z))<=40.3)return 0;for(const [a,b,c] of groundFaces){const d=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(d)<1e-9)continue;const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/d,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/d,w=1-u-v;if(Math.min(u,v,w)>=-1e-7)return u*a[1]+v*b[1]+w*c[1]}return 0};
 const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new T.Float32BufferAttribute(colors,3));cg.computeVertexNormals();mesh(cg,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.95}),0,0,0);
+
+}
 // Grass variation over the playable area (one mesh).
 const verts=[],cols=[];for(let x=0;x<31;x++)for(let z=0;z<31;z++){const a=x*2.6-40.3,b=z*2.6-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+2.6,a+2.6,.025,b,a+2.6,.025,b,a,.025,b+2.6,a+2.6,.025,b+2.6);const c=new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
 const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(verts,3));gg.setAttribute('color',new T.Float32BufferAttribute(cols,3));gg.computeVertexNormals();mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0).castShadow=false;
@@ -633,8 +638,8 @@ const grid=new T.Group();const linePoints=[];for(let i=0;i<=31;i++){let p=-40.3+
 const riverZ=x=>crossing?0:-57.1+1.3*Math.sin(x*.13)+.55*Math.sin(x*.29);
 const riverW=x=>crossing?7.8:4.8+.45*Math.sin(x*.19)+.22*Math.cos(x*.41);
 function ribbon(fn,start,end,width,y,m){const p=[],uv=[],idx=[];for(let i=0;i<=192;i++){let x=start+(end-start)*i/192,z=fn(x),w=typeof width==='function'?width(x):width;p.push(x,y,z-w/2,x,y,z+w/2);uv.push(i/192,0,i/192,1);if(i<192){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,m,0,0,0)}
-if(!desert)ribbon(riverZ,crossing?-49:-48,crossing?49:48,x=>riverW(x)+1.5,.045,mat(abyss?0x625368:0x93866a)).castShadow=false;
-if(!desert)ribbon(riverZ,crossing?-49:-48,crossing?49:48,x=>riverW(x)+.55,.065,mat(abyss?0x62467e:0x497f70)).castShadow=false;
+if(!desert&&!sharedPreview)ribbon(riverZ,crossing?-49:-48,crossing?49:48,x=>riverW(x)+1.5,.045,mat(abyss?0x625368:0x93866a)).castShadow=false;
+if(!desert&&!sharedPreview)ribbon(riverZ,crossing?-49:-48,crossing?49:48,x=>riverW(x)+.55,.065,mat(abyss?0x62467e:0x497f70)).castShadow=false;
 const waterMat=new T.ShaderMaterial({
  uniforms:{uTime:{value:0},uAbyss:{value:abyss?1:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
@@ -659,16 +664,18 @@ const waterMat=new T.ShaderMaterial({
  #include <colorspace_fragment>
  }`
 });
-if(!desert){const water=ribbon(riverZ,crossing?-49:-48,crossing?49:48,riverW,.085,waterMat);water.castShadow=false;}
+if(!desert&&!sharedPreview){const water=ribbon(riverZ,crossing?-49:-48,crossing?49:48,riverW,.085,waterMat);water.castShadow=false;}
 // Maze defence: uninterrupted buildable grass; no prebuilt road.
-// Multi-layer polygonal pines, instanced for performance.
-const trees=[];for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-60.8,54.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<8.5&&Math.abs(z)>35||caveClear(x,z,1.2))continue;if(!desert&&Math.abs(z-riverZ(x))<riverW(x)/2+1.2)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;if(!abyss&&!desert&&Math.sin(x*.19+z*.12)+Math.cos(z*.21-x*.09)<-.35)continue;trees.push({x,z,s:range(.70,1.65),r:rnd()*6.28})}
-const dummy=new T.Object3D();function batch(g,m,setup){const o=new T.InstancedMesh(g,m,trees.length);trees.forEach((p,i)=>{setup(p,i);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color().setScalar(range(.83,1.12)))});o.castShadow=true;o.receiveShadow=true;scene.add(o)}
+const trees=[],dummy=new T.Object3D(),rockGeo=new T.DodecahedronGeometry(1,0);
+if(!sharedPreview){// Multi-layer polygonal pines, instanced for performance.
+for(let i=0;i<540;i++){let x=range(-48.8,48.8),z=range(-60.8,54.8);if(Math.abs(x)<41&&Math.abs(z)<41)continue;if(Math.abs(x)<8.5&&Math.abs(z)>35||caveClear(x,z,1.2))continue;if(!desert&&Math.abs(z-riverZ(x))<riverW(x)/2+1.2)continue;if(trees.some(p=>(p.x-x)**2+(p.z-z)**2<2.7))continue;if(!abyss&&!desert&&Math.sin(x*.19+z*.12)+Math.cos(z*.21-x*.09)<-.35)continue;trees.push({x,z,s:range(.70,1.65),r:rnd()*6.28})}
+function batch(g,m,setup){const o=new T.InstancedMesh(g,m,trees.length);trees.forEach((p,i)=>{setup(p,i);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix);o.setColorAt(i,new T.Color().setScalar(range(.83,1.12)))});o.castShadow=true;o.receiveShadow=true;scene.add(o)}
 if(!desert)batch(new T.CylinderGeometry(.19,.29,1.4,6),wood,p=>{dummy.position.set(p.x,groundY(p.x,p.z)+.7*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r,0)});
 if(!desert)for(let k=0;k<3;k++){const g=new T.CylinderGeometry(.04,1.65-k*.36,2.25-k*.25,6,1);batch(g,mat((abyss?[0x302a43,0x423450,0x635077]:[0x214b35,0x315d37,0x4b7440])[k]),p=>{dummy.position.set(p.x,groundY(p.x,p.z)+(1.75+k*1.03)*p.s,p.z);dummy.scale.setScalar(p.s);dummy.rotation.set(0,p.r+k*.35,0)})}
 // Rocks along cliff and forest.
-const rockGeo=new T.DodecahedronGeometry(1,0);for(let i=0;i<100;i++){const s=Math.floor(rnd()*4),u=range(-48,48),v=range(42,49);let x=s%2?u:v*(s===0?1:-1),z=s%2?v*(s===1?1:-1):u;if(Math.abs(x)<7.5&&Math.abs(z)>35||caveClear(x,z,1))continue;if(!desert&&Math.abs(z-riverZ(x))<riverW(x)/2+1)continue;const o=mesh(rockGeo,stone,x,groundY(x,z)+range(.12,.35),z);o.scale.set(range(.45,1.4),range(.4,1.1),range(.45,1.3));o.rotation.y=rnd()*6}
+for(let i=0;i<100;i++){const s=Math.floor(rnd()*4),u=range(-48,48),v=range(42,49);let x=s%2?u:v*(s===0?1:-1),z=s%2?v*(s===1?1:-1):u;if(Math.abs(x)<7.5&&Math.abs(z)>35||caveClear(x,z,1))continue;if(!desert&&Math.abs(z-riverZ(x))<riverW(x)/2+1)continue;const o=mesh(rockGeo,stone,x,groundY(x,z)+range(.12,.35),z);o.scale.set(range(.45,1.4),range(.4,1.1),range(.45,1.3));o.rotation.y=rnd()*6}
 for(let i=0;i<45;i++){const p=rim[Math.floor(rnd()*rim.length)];const o=mesh(rockGeo,stone,p[0]*.99,range(-6,-1),p[1]*.99);o.scale.set(range(.4,1.5),range(.5,1.4),range(.4,1.4));o.rotation.y=rnd()*6}
+}
 // Biome-matched masonry keep, inspired by the original Aetheris castle.
 const wall=mat(abyss?0x65616d:desert?0xc2a477:0xb0afa3),trim=mat(abyss?0x92879e:desert?0xe0c396:0xd6d3c5),roof=mat(abyss?0x51376f:0x375b85),roofLight=mat(abyss?0x75558d:0x53759b),dark=mat(0x38332c),red=mat(0x8b322b),iron=mat(0x45484a),gold=mat(0xc5a15a);
 function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
@@ -733,6 +740,7 @@ if(!desert&&!abyss){const mossMats=[mat(0x627b41),mat(0x496537),mat(0x7c884a)];c
 for(const sign of [-1,1])for(let i=0;i<8;i++){const x=sign*range(4.6,7.3),z=range(-52,-44.2),s=range(.23,.57);const o=mesh(rockGeo,mossMats[i%3],x,s*.25,z);o.scale.set(s*1.2,s*.62,s);}}
 for(const x of [-3.05,3.05]){const warm=new T.PointLight(0xffa34f,8,5,2);warm.position.set(x,1.45,caveFront+.75);caveGroup.add(warm);cylinder(.12,.20,.85,7,iron,x,.425,caveFront+.47);cylinder(.28,.17,.20,8,iron,x,.91,caveFront+.47);for(let j=0;j<3;j++){const o=mesh(new T.ConeGeometry(.12,.43,6),new T.MeshStandardMaterial({color:j%2?0xffdc80:0xf88332,emissive:0xf56b11,emissiveIntensity:1}),x+(j-1)*.075,1.17,caveFront+.47);flames.push(o)}}
 }
+if(!sharedPreview){
 // Environmental dressing, kept outside the 31x31 buildable field except flat road marks.
 let ds=711;const dr=()=>{ds=(Math.imul(ds,1664525)+1013904223)>>>0;return ds/4294967296};const rr=(a,b)=>a+(b-a)*dr();
 function detailBatch(geo,material,items,shadow=false){if(!items.length)return;const m=new T.InstancedMesh(geo,material,items.length);items.forEach((p,i)=>{dummy.position.set(p.pos[0],p.pos[1]+groundY(p.pos[0],p.pos[2]),p.pos[2]);dummy.rotation.set(...(p.rot||[0,0,0]));dummy.scale.set(...p.scale);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix);if(p.color)m.setColorAt(i,new T.Color(p.color));});m.castShadow=shadow;m.receiveShadow=true;scene.add(m)}
@@ -741,6 +749,7 @@ function safeBorder(x,z){return (Math.abs(x)>41.4||Math.abs(z)>41.4)&&Math.abs(x
 for(let i=0;i<1450;i++){const x=rr(-48,48),z=rr(-60,54);if(!safeBorder(x,z))continue;const s=rr(.22,.65);if(i%4===0){for(let j=0;j<3;j++)bushes.push({pos:[x+rr(-.35,.35),s*.6,z+rr(-.35,.35)],scale:[s,s*.8,s],rot:[0,rr(0,6.28),0],color:[0x355b32,0x466b37,0x58763b][j]});}else{for(let j=0;j<4;j++)grassBlades.push({pos:[x+rr(-.22,.22),s*.42,z+rr(-.22,.22)],scale:[.07,s,.055],rot:[rr(-.3,.3),rr(0,6.28),rr(-.3,.3)],color:i%2?0x4b7135:0x718b42});if(i%7===0)flowers.push({pos:[x,s*.65,z],scale:[.09,.09,.09],color:i%3?0xe7dfb1:0xd9b653});}if(i%5===0)pebbles.push({pos:[x,.10,z],scale:[s*.7,s*.34,s*.5],rot:[0,rr(0,6.28),0],color:i%2?0x8e8a78:0xa39a83})}
 if(!desert)for(let i=0;i<65;i++){const x=rr(-46,46),side=i%2?1:-1,z=riverZ(x)+side*(riverW(x)/2+rr(.38,.70));if(Math.abs(x)<8)continue;for(let j=0;j<4;j++)reeds.push({pos:[x+rr(-.18,.18),.32,z+rr(-.16,.16)],scale:[.06,rr(.35,.70),.07],rot:[0,rr(0,6.28),rr(-.2,.2)],color:0x7d9541})}
 if(!desert&&!abyss){detailBatch(rockGeo,mat(0xffffff),bushes);detailBatch(new T.ConeGeometry(1,1,3),mat(0xffffff),grassBlades);}detailBatch(rockGeo,mat(0xffffff),pebbles);if(!desert&&!abyss)detailBatch(new T.IcosahedronGeometry(1,0),mat(0xffffff),flowers);detailBatch(new T.ConeGeometry(1,1,3),mat(0xffffff),reeds);
+}
 // Desert scenery and stone bridge, with no roads through either maze.
 if(desert){
  const sandstone=mat(abyss?0x745766:0xb88c54),sandTop=mat(abyss?0x947482:0xcfa56b),cactus=mat(abyss?0x594257:0x71814b);
@@ -809,11 +818,14 @@ if(crossing){
 
 }
 
+let outerScenery,normalMist;const outerFragments=[],mistClock={value:0};
+if(sharedPreview){outerScenery=sharedPreview.debris;normalMist=sharedPreview.mist;}else{
 // Detached islands with grass caps, exposed soil and stone strata; slow independent motion.
-const outerScenery=new T.Group(),outerFragments=[];scene.add(outerScenery);
+outerScenery=new T.Group();scene.add(outerScenery);
 if(!abyss){for(let k=0;k<9;k++){const a=k*6.283/9+range(-.15,.15),dx=Math.cos(a),dz=Math.sin(a),radius=1/Math.max(Math.abs(dx)/50,Math.abs(dz)/(dz<0?62:56));for(let j=0;j<2;j++){const w=j?range(.9,2.3):range(3.8,6.6),r=radius+8+w+j*4,x=dx*r-dz*j*3,z=dz*r+dx*j*3,g=new T.Group(),p=[],colors=[],rows=[];for(let t=0;t<4;t++){let row=[];for(let i=0;i<8;i++){const angle=i*Math.PI/4,scale=[1,.95,.73,.32][t]*range(.85,1.15);row.push([Math.cos(angle)*w*.5*scale,-t*w*.30,Math.sin(angle)*w*.42*scale])}rows.push(row)}function f(a,b,c,color){p.push(...a,...b,...c);const v=new T.Color(color).multiplyScalar(range(.87,1.1));for(let i=0;i<3;i++)colors.push(v.r,v.g,v.b)}for(let i=0;i<8;i++){const n=(i+1)%8;f([0,.1,0],rows[0][n],rows[0][i],desert?0xc3a16b:0x55783c);for(let t=0;t<3;t++){const color=t===0?0x8a7655:shades[(i+t)%5];f(rows[t][i],rows[t+1][i],rows[t][n],color);f(rows[t][n],rows[t+1][i],rows[t+1][n],color)}f([0,-w*1.1,0],rows[3][i],rows[3][n],shades[4])}const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const o=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.95}));g.add(o);const y=-range(2,8)-j*2;g.position.set(x,y,z);outerScenery.add(g);outerFragments.push({g,y,phase:range(0,6.28),speed:range(.12,.3)})}}}
-const normalMist=new T.Group();scene.add(normalMist);const mistClock={value:0};const mistMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:mistClock,tint:{value:new T.Color(desert?0xc4aa85:0xb2c7c6)}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=(v-.5)*2.;float mask=pow(max(0.,1.-dot(p,p)),2.);float d=n(v*5.+vec2(time*.035,0.))*.65+n(v*12.)*.35;gl_FragColor=vec4(tint,mask*d*.13);}`});
+normalMist=new T.Group();scene.add(normalMist);const mistMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:mistClock,tint:{value:new T.Color(desert?0xc4aa85:0xb2c7c6)}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}void main(){vec2 p=(v-.5)*2.;float mask=pow(max(0.,1.-dot(p,p)),2.);float d=n(v*5.+vec2(time*.035,0.))*.65+n(v*12.)*.35;gl_FragColor=vec4(tint,mask*d*.13);}`});
 if(!abyss)for(let k=0;k<13;k++){const a=k*2.39996,x=Math.cos(a)*range(61,82),z=Math.sin(a)*range(65,86),o=new T.Mesh(new T.PlaneGeometry(range(22,38),range(10,18)),mistMat);o.position.set(x,-range(5,15),z);o.rotation.x=-Math.PI/2;normalMist.add(o)}
+}
 // Small weathered ruin terraces away from water and entrance structures.
 if(!abyss){const ruinMat=mat(desert?0xaa906c:0x898b7d),capMat=mat(desert?0xc2ac87:0xa6a798);for(const [x,z,rot] of [[-44,16,Math.PI/2],[44,-17,-Math.PI/2]]){const g=new T.Group();g.position.set(x,groundY(x,z)-.25,z);g.rotation.y=rot;scene.add(g);for(let j=0;j<5;j++){const h=.25+j*.22,o=new T.Mesh(new T.BoxGeometry(2.8,h,.48),j%2?ruinMat:capMat);o.position.set(0,h/2,j*.47);o.castShadow=o.receiveShadow=true;g.add(o)}for(let j=0;j<4;j++){const o=new T.Mesh(new T.BoxGeometry(.7,.55,1),ruinMat);o.position.set(-1.6,.3+j*.52,2.7);o.rotation.y=range(-.09,.09);o.castShadow=true;g.add(o)}}}
 // Eight procedural tower prototypes. One tile footprint, shared castle masonry.
@@ -1278,7 +1290,7 @@ if(abyss){
 function clamp(){const limit=Math.max(0,45-27/camera.zoom);const old=controls.target.clone();controls.target.x=T.MathUtils.clamp(old.x,-limit,limit);controls.target.z=T.MathUtils.clamp(old.z,-limit,limit);controls.target.y=0;camera.position.add(controls.target.clone().sub(old))}
 document.querySelector('#reset').onclick=home;document.querySelector('#grid').onclick=()=>grid.visible=!grid.visible;document.querySelector('#top').onclick=()=>{controls.target.set(0,0,0);camera.position.set(0,160,.01);controls.update()};
 document.querySelector('#landDebris').onclick=()=>outerScenery.visible=!outerScenery.visible;document.querySelector('#landMist').onclick=()=>normalMist.visible=!normalMist.visible;
-renderer.setAnimationLoop(t=>{mistClock.value=t*.001;for(const f of outerFragments){f.g.position.y=f.y+.28*Math.sin(t*.001*f.speed+f.phase);f.g.rotation.y=.045*Math.sin(t*.0001+f.phase)}controls.update();clamp();waterMat.uniforms.uTime.value=t*.001;flames.forEach((o,i)=>{o.scale.y=.8+.2*Math.sin(t*.006+i*2.1);o.rotation.z=.12*Math.sin(t*.004+i)});for(const g of floatingGems){g.o.rotation.y=t*.0005;g.o.position.y=g.y+.055*Math.sin(t*.002+g.phase)}renderer.render(scene,camera);updateTowerLabels()});
+renderer.setAnimationLoop(t=>{sharedPreview?.tick(t);mistClock.value=t*.001;for(const f of outerFragments){f.g.position.y=f.y+.28*Math.sin(t*.001*f.speed+f.phase);f.g.rotation.y=.045*Math.sin(t*.0001+f.phase)}controls.update();clamp();waterMat.uniforms.uTime.value=t*.001;flames.forEach((o,i)=>{o.scale.y=.8+.2*Math.sin(t*.006+i*2.1);o.rotation.z=.12*Math.sin(t*.004+i)});for(const g of floatingGems){g.o.rotation.y=t*.0005;g.o.position.y=g.y+.055*Math.sin(t*.002+g.phase)}renderer.render(scene,camera);updateTowerLabels()});
 }
 }catch(e){document.querySelector('#error').textContent='Map could not initialise: '+e.message;console.error(e)}
 </script></body></html>
