@@ -124,7 +124,7 @@ let coopTrialFloor=mapParams.has('mp')&&!String(mapParams.get('room')||'').start
 let coopTrialAscension=coopTrialFloor===10?Math.max(0,Math.min(100000,Math.floor(Number(mapParams.get('coopAsc'))||0))):0;
 let coopTrialCursed=coopTrialFloor>=3&&mapParams.get('coopVariant')==='cursed';
 function coopTrialActive(){return coopTrialFloor>0}
-function abyssCombatActive(){return abyssActive()||coopTrialActive()}
+function abyssCombatActive(){return abyssActive()||coopTrialActive()||(typeof coop!=='undefined'&&coopActive()&&coop.personalRunes===true)}
 function abyssActive(){return mapParams.get('mode')==='abyss'&&mapParams.has('battle')&&!mapParams.has('mp')&&mapParams.get('lobby')!=='1'}
 function progressObject(x){return x&&typeof x==='object'&&!Array.isArray(x)?x:{}}
 function progressChestCounts(x){return Object.fromEntries(['normal','quality','high','legendary'].map(k=>[k,Math.max(0,Math.min(1000000,Math.floor(Number(x?.[k])||0)))]))}
