@@ -440,10 +440,48 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     const foamMat=new THREE.MeshBasicMaterial({color:'#d9f5ef',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
     for(let j=0;j<150;j++){const mesh=new THREE.Mesh(foamGeo,foamMat),offset=(rand()-.5)*190;mesh.scale.set(2+rand()*7,1,12+rand()*50);mesh.position.y=-170.5;river.add(mesh);canyonFoam.push({mesh,offset,start:rand()*worldHalf*2,speed:55+rand()*70})}
     const strata=['#a98256','#b69263','#c3a377','#8d6948'];
-    for(let y=-halfField+S/2;y<halfField;y+=S)for(const side of [-1,1]){
-      const w=canyonHalfWidth(y),x=side*(w-21);
-      for(let j=0;j<3;j++)rock(battlefieldScenery,x-side*j*29,y+(rand()-.5)*12,-34-j*55,21+rand()*10,42+rand()*15,29+rand()*5,strata[(j+(side>0?1:0))%4],rand()*6);
+    // Continuous eroded sandstone canyon, confined to the reserved canyon strip.
+    // The original terrain surface is retained; strata sit above it but below buildable tiles.
+    const bandColors=['#9e6944','#bc8957','#d0a36e','#a46b46','#b87d4e','#d5ad79','#bc9566','#d9b582'];
+    const cliffP=[],cliffC=[],levels=[-218,-177,-150,-141,-111,-102,-72,-62,-36,-26,-12,-3];
+    const bandWidths=[.03,.10,.21,.24,.36,.40,.55,.60,.76,.80,.94,1];
+    const stepCount=Math.ceil(worldHalf*2/(S*.38));
+    const col=new THREE.Color();
+    function sandstoneTri(a,b,c,k,variation){cliffP.push(...a,...b,...c);col.set(bandColors[k%bandColors.length]).multiplyScalar(variation);for(let n=0;n<3;n++)cliffC.push(col.r,col.g,col.b)}
+    for(const side of [-1,1]){
+      const rows=[];
+      for(let n=0;n<=stepCount;n++){
+        const y=-worldHalf+2*worldHalf*n/stepCount;
+        // Interpolate reserved widths on tile boundaries, never extend onto a buildable bank.
+        const w=canyonHalfWidth(y),near=Math.min(w,canyonHalfWidth(y-S*.49),canyonHalfWidth(y+S*.49));
+        const tip=near-10,foot=Math.max(115,Math.abs(canyonRiverX(y))+112+8*Math.sin(y*.007)+7);
+        const broad=.5+.5*Math.sin(y*.012+side*2.1),detail=Math.sin(y*.047+side)*4+Math.sin(y*.081)*2;
+        const row=[];
+        for(let k=0;k<levels.length;k++){
+          const t=bandWidths[k],ledge=(k%2===0?4:-5)*(k===0?0:1);
+          let x=foot+(tip-foot)*t+Math.sin(y*.015+k*.22+side)*9*Math.sin(Math.PI*t)+detail*Math.sin(Math.PI*t)+ledge;
+          x=Math.min(tip,Math.max(foot-4,x));
+          // Hug the existing canyon heightfield instead of allowing it to hide the ledges.
+          // Invert the original smoothstep by bisection to keep each band on its visible side.
+          const h=levels[k]+(k===levels.length-1?0:Math.sin(y*.008+side)*3+Math.sin(y*.032+k)*1.6);
+          let lo=115,hi=tip;
+          for(let it=0;it<12;it++){const m=(lo+hi)/2;if(landHeight(side*m,y)<h-2)lo=m;else hi=m}
+          x=Math.min(x,hi-2);
+          row.push([side*x,h,y]);
+        }
+        rows.push(row);
+      }
+      for(let n=0;n<stepCount;n++)for(let k=0;k<levels.length-1;k++){
+        const a=rows[n][k],b=rows[n+1][k],d=rows[n][k+1],e=rows[n+1][k+1],v=.91+.12*(.5+.5*Math.sin(n*.47+side+k*.35));
+        sandstoneTri(a,b,d,k,v);sandstoneTri(b,e,d,k,v*.98);
+      }
+      // Connect the crest to the existing sandy bank; no gap at the lip.
+      for(let n=0;n<stepCount;n++){const a=rows[n].at(-1),b=rows[n+1].at(-1),p=[side*(canyonHalfWidth(a[2])-5),landHeight(side*(canyonHalfWidth(a[2])-5),a[2])+.4,a[2]],q=[side*(canyonHalfWidth(b[2])-5),landHeight(side*(canyonHalfWidth(b[2])-5),b[2])+.4,b[2]];sandstoneTri(a,b,p,7,1);sandstoneTri(b,q,p,7,1)}
+      // Sparse angular scree at the foot and on naturally wider shelves.
+      for(let n=3;n<stepCount-3;n+=3+Math.floor(rand()*5)){const row=rows[n],k=2+Math.floor(rand()*5),p=row[k],s=5+rand()*9;rock(battlefieldScenery,p[0]-side*s*.35,p[2],p[1]+2,s*1.4,s*.65,s*1.1,bandColors[k%8],rand()*6.28)}
     }
+    const strataGeo=new THREE.BufferGeometry();strataGeo.setAttribute('position',new THREE.Float32BufferAttribute(cliffP,3));strataGeo.setAttribute('color',new THREE.Float32BufferAttribute(cliffC,3));strataGeo.computeVertexNormals();
+    const sandstoneCliffs=new THREE.Mesh(strataGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98,side:THREE.DoubleSide}));sandstoneCliffs.receiveShadow=true;sandstoneCliffs.castShadow=true;battlefieldScenery.add(sandstoneCliffs);
     for(const i of layout.outcrops){const [a,b]=center(i);rock(battlefieldScenery,a-WX,b-WY,12,18+rand()*5,18+rand()*16,20,strata[i%4],i*.6)}
     // Two waterfalls enter the far canyon beyond the buildable area.
     const fallMat=new THREE.MeshStandardMaterial({color:'#b9e1e4',transparent:true,opacity:.78,roughness:.3,side:THREE.DoubleSide});
