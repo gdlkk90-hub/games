@@ -93,9 +93,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));cg.computeVertexNormals();forestGround=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,roughness:.95}));forestGround.receiveShadow=true;scenery.add(forestGround);
     if(abyssActive()){
       integratedRidge=buildIntegratedAbyssTop(THREE,scenery,{rim,half:halfField,unit:S,base:-2.2,clear:clearOfEndpoints,slate:abyssArtTheme().stone,dark:abyssArtTheme().rock,seed:613+C*31+abyssTier*117});
-      // Emissive cracks cling to the triangular cliff faces; no geometry above playable tiles.
-      const veins=[];for(let i=0;i<rim.length;i++){if(rnd()>.42)continue;const j=(i+1)%rim.length,a=[rim[i][0],-2.2,rim[i][1]],b=[rim[j][0],-2.2,rim[j][1]],d=low[i];const pt=(s,t)=>[a[0]*(1-s-t)+b[0]*s+d[0]*t,a[1]*(1-s-t)+b[1]*s+d[1]*t,a[2]*(1-s-t)+b[2]*s+d[2]*t];let prev=pt(.31,.08);for(let k=1;k<=5;k++){const t=.08+k*.14,s=Math.min(.92-t,.20+rnd()*.12);const q=pt(s,t);const w=S*.025,dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1;const off=(v,sign)=>[v[0]*1.002+dx/len*w*sign,v[1]+.15,v[2]*1.002+dz/len*w*sign];veins.push(...off(prev,-1),...off(q,-1),...off(prev,1),...off(prev,1),...off(q,-1),...off(q,1));prev=q}}
-      if(veins.length){const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.Float32BufferAttribute(veins,3));const vm=new THREE.Mesh(vg,new THREE.MeshBasicMaterial({color:abyssArtTheme().glow,side:THREE.DoubleSide}));vm.userData.portalDynamic=true;scenery.add(vm)}
+      buildAbyssV12Fissures(THREE,scenery,{half:halfField,edge:worldHalf,unit:S,landHeight,clear:clearOfEndpoints,rim,low,base:-2.2,accent:abyssArtTheme().glow,seed:613+C*31+abyssTier*117});
     }
   }else{
   landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,mapId==='bastions'?200:144,mapId==='bastions'?200:144);landscapeGeo.rotateX(-Math.PI/2);
@@ -631,6 +629,7 @@ if(mapId==='convergence'){
   for(const side of [-1,1]){batch(new THREE.CylinderGeometry(.12,.15,.75,6),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x+side*.32*u,p.y+h*.57*u,p.z);dummy.scale.setScalar(u);dummy.rotation.set(0,0,-side*.9)});batch(new THREE.CylinderGeometry(.12,.15,.55,6),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x+side*.58*u,p.y+h*.75*u,p.z);dummy.scale.setScalar(u);dummy.rotation.set(0,0,0)});}
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 if(mapId!=='crossing'&&mapId!=='bastions'&&mapId!=='convergence')createTrialRiver();}
+  if(abyssActive()&&standardIsland)buildAbyssV12Stairs(THREE,scenery,{half:halfField,edge:worldHalf,unit:S,landHeight,clear:clearOfEndpoints,seed:817+abyssTier*97});
   updateOuterRealm=createOuterRealm(THREE,scenery,{halfField,worldHalf,landHeight,clearOfEndpoints,riverClear,layout,integratedRidge});
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
@@ -717,4 +716,31 @@ function buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,s
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.portalDynamic=true;parent.add(mesh);
  // Sample the actual rendered triangles so scenery is never positioned on an imaginary slope.
  return (x,z)=>{if(Math.max(Math.abs(x),Math.abs(z))<=half)return 0;for(const [a,b,c] of triangles){const den=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(den)<1e-9)continue;const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/den,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/den,w=1-u-v;if(Math.min(u,v,w)>=-1e-7)return Math.max(0,u*a[1]+v*b[1]+w*c[1]-base)}return 0};
+}
+
+function buildAbyssV12Fissures(T,parent,{half,edge,unit,landHeight,clear,rim,low,base,accent,seed}){
+ const scale=unit/2;let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296},R=(a,b)=>a+(b-a)*rand();
+ const core=[],halo=[],dark=[],up=new T.Vector3(0,1,0);
+ function ribbon(arr,a,b,w1,w2,normal){const v=new T.Vector3(...b).sub(new T.Vector3(...a)),side=v.cross(normal).normalize();const p=(q,w,s)=>[q[0]+side.x*w*s,q[1]+side.y*w*s,q[2]+side.z*w*s];arr.push(...p(a,w1,-1),...p(b,w2,-1),...p(a,w1,1),...p(a,w1,1),...p(b,w2,-1),...p(b,w2,1))}
+ function crack(pts,w,n){for(let k=1;k<pts.length;k++){const a=w*(1-.65*(k-1)/(pts.length-1)),b=w*(1-.85*k/(pts.length-1));ribbon(dark,pts[k-1],pts[k],a*1.8,b*1.8,n);ribbon(halo,pts[k-1],pts[k],a*4,b*4,n);ribbon(core,pts[k-1],pts[k],a,b,n)}}
+ function safe(x,z){const d=Math.max(Math.abs(x),Math.abs(z));return d>half+.8*scale&&d<edge-2*scale&&clear(x,z,.4*scale)}
+ function ground(x,z,dx,dz,len,w,branch=true){const pts=[];for(let k=0;k<=Math.ceil(len/.65);k++){if(!safe(x,z))break;pts.push([x,landHeight(x,z)+.055*scale,z]);x+=(dx*.65+R(-.23,.23))*scale;z+=(dz*.65+R(-.23,.23))*scale}if(pts.length<2)return;crack(pts,w*scale,up);if(branch&&pts.length>4){const p=pts[Math.floor(pts.length*.43)];ground(p[0],p[2],dx*.3-dz*.85,dz*.3+dx*.85,len*.46,w*.52,false)}}
+ for(let side=0;side<4;side++)for(let k=0;k<Math.max(6,Math.ceil(half/unit/3));k++){const count=Math.max(6,Math.ceil(half/unit/3)),t=-half+unit*2+k*(half*2-unit*4)/(count-1)+R(-2,2)*scale,d=half+(edge-half)*R(.30,.66),x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;ground(x,z,side%2?R(-.35,.35):R(.65,1),side%2?R(.65,1):R(-.35,.35),R(4,9),R(.035,.075))}
+ for(let i=0;i<rim.length;i++){if(rand()>.24)continue;const j=(i+1)%rim.length,a=new T.Vector3(rim[i][0],base,rim[i][1]),b=new T.Vector3(rim[j][0],base,rim[j][1]),d=new T.Vector3(...low[i]),n=b.clone().sub(a).cross(d.clone().sub(a)).normalize();if(n.dot(new T.Vector3(a.x,0,a.z))<0)n.negate();const point=(s,t)=>a.clone().multiplyScalar(1-s-t).addScaledVector(b,s).addScaledVector(d,t).addScaledVector(n,.06*scale).toArray(),pts=[];for(let k=0;k<8;k++){const t=.02+k*.11;pts.push(point(Math.min(.97-t,.15+rand()*.18),t))}crack(pts,R(.045,.10)*scale,n);crack([pts[2],point(.09,.42),point(.035,.58)],.035*scale,n)}
+ function add(p,m,order){if(!p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));const o=new T.Mesh(g,m);o.renderOrder=order;o.userData.portalDynamic=true;parent.add(o);return o}
+ add(dark,new T.MeshBasicMaterial({color:0x201027,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}),1);
+ const hm=new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.20,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide});const h=add(halo,hm,2);if(h)h.onBeforeRender=()=>{hm.opacity=.19+.035*Math.sin(performance.now()*.0008)};
+ add(core,new T.MeshBasicMaterial({color:new T.Color(accent).lerp(new T.Color(0xffffff),.22),side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}),3);
+}
+function buildAbyssV12Stairs(T,parent,{half,edge,unit,landHeight,clear,seed}){
+ const s=unit/2,run=.64*s,rise=.29*s,width=3.2*s,count=5;
+ let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const mats=[0x655c70,0x595164,0x706579,0x514858].map(color=>new T.MeshStandardMaterial({color,roughness:.95,flatShading:true}));
+ const g=new T.Group();parent.add(g);const geo=new T.BoxGeometry(1,1,1);
+ function block(root,x,y,z,w,h,d,m){const o=new T.Mesh(geo,mats[m%4]);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=true;o.receiveShadow=true;root.add(o);return o}
+ for(let side=0;side<4;side++){let placed=false;for(const frac of [.48,-.48,.70,-.70]){if(placed)break;const t=half*frac,d=half+(edge-half)*.55,x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t,rot=[-Math.PI/2,Math.PI,Math.PI/2,0][side],len=(count*run+2*s),samples=[];let ok=true;for(let k=0;k<=count+3;k++)for(const across of [-width/2,0,width/2]){const along=k*run,wx=x+Math.sin(rot)*along+Math.cos(rot)*across,wz=z+Math.cos(rot)*along-Math.sin(rot)*across,dist=Math.max(Math.abs(wx),Math.abs(wz));if(dist<half+unit*.3||dist>edge-unit*.65||!clear(wx,wz,unit*.5))ok=false;samples.push(landHeight(wx,wz))}if(!ok)continue;
+ const root=new T.Group();root.position.set(x,0,z);root.rotation.y=rot;g.add(root);const base=Math.max(...samples)+.06*s,bottom=Math.min(...samples)-.25*s;
+ for(let k=0;k<count;k++){const top=base+(k+1)*rise,h=top-bottom;const o=block(root,0,top-h/2,k*run,width,h,run+.07*s,k);o.rotation.y=(rand()-.5)*.04;for(let j=0;j<3;j++)block(root,(j-1)*width/3,top+.025*s,k*run,width/3-.035*s,.055*s,run-.055*s,k+j+1)}
+ const top=base+count*rise,h=top-bottom;block(root,0,top-h/2,count*run+.65*s,width+.65*s,h,1.9*s,1);for(const k of [-1,1])block(root,k*(width/2+.28*s),top-.45*s,count*run+.5*s,.48*s,1.35*s,1.5*s,3);placed=true;
+ }}
 }
