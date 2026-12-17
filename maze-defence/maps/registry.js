@@ -39,7 +39,7 @@ mapLane(m*n,c-1,'#a7d89e','WEST SPAWN','WEST GATE','W SPAWN','W GATE','W',-Math.
 
 registerMap('crossroads',41,n=>edgeKeepLayout(n,battleDirection('N'),2));
 
-registerMap('frontier',31,n=>edgeKeepLayout(n,battleDirection('N'),1));
+registerMap('frontier',31,n=>edgeKeepLayout(n,'S',1));
 function triadLayout(n,baseDirection){
  const m=edgeKeepLayout(n,baseDirection,3);
  // Use precisely the same border tile and outward-facing placement as the regular keep.
@@ -78,11 +78,12 @@ registerMap('bastions',101,n=>{
  }
  return {name:'Twin Bastions',size:n,central:false,multiKeep:true,lanes,reserved,ruins:new Set(),water,cliffs,canyon,outcrops,description:n+' × '+n+' desert canyon. Four entrances, two keeps, no bridges.',routeHeading:'West / East canyon defenses',hint:'Defend both keeps with shared lives and gold. The deep canyon separates the two mazes; all four routes must remain open.'};
 });
-registerMap('crossing',71,n=>{
- const m=Math.floor(n/2),rows=[Math.floor(n/4),m,n-1-Math.floor(n/4)],water=new Set(),bridges=new Set(),reserved=new Set();
- for(let y=0;y<n;y++)for(let x=m-1;x<=m+1;x++){const i=y*n+x;(rows.includes(y)?bridges:water).add(i);reserved.add(i)}
- const exit=m*n+n-1,lanes=rows.map((y,i)=>mapLane(y*n,exit,['#edb765','#8ed5f4','#ec9b92'][i],['UPPER','MIDDLE','LOWER'][i]+' SPAWN','EAST KEEP','W'+(i+1)+' SPAWN','E KEEP','W',-Math.PI/2));
- return {name:'Shattered Crossing',size:n,central:false,multiKeep:true,lanes,reserved,ruins:new Set(),water,bridges,description:'A river with three permanent crossings.',routeHeading:'Three bridge approaches',hint:'Ground enemies cross the three bridges. Water and bridge tiles cannot be built on; flying enemies bypass the river.'};
+// Exact preview: 31 cells, north caves at x=-23.4,0,23.4; south keep at x=0.
+registerMap('crossing',31,n=>{
+ const m=15,cols=[6,15,24],water=new Set(),bridges=new Set(),reserved=new Set(),heights=new Map();
+ for(let y=14;y<=16;y++)for(let x=0;x<n;x++){const i=y*n+x;(cols.includes(x)?bridges:water).add(i);reserved.add(i);if(cols.includes(x))heights.set(i,24*(1-((y-15)*40/85)**2)*48/40)}
+ const exit=30*n+m,lanes=cols.map((x,i)=>mapLane(x,exit,['#edb765','#8ed5f4','#ec9b92'][i],'NORTH CAVE '+(i+1),'SOUTH KEEP','N'+(i+1),'S KEEP','N',Math.PI));
+ return {name:'Shattered Crossing',size:31,central:false,multiKeep:true,lanes,reserved,ruins:new Set(),water,bridges,heights,description:'A river with three permanent crossings.',routeHeading:'Three bridge approaches',hint:'Cross the three stone bridges to reach the southern keep.'};
 });
 registerMap('convergence',101,n=>{
  const m=Math.floor(n/2),c=m*n+m,points=[[m,0,c-n,'N',Math.PI],[n-1,m-8,c+1,'E',Math.PI/2],[n-1,m+8,c+1,'E',Math.PI/2],[m,n-1,c+n,'S',0],[0,m+8,c-1,'W',-Math.PI/2],[0,m-8,c-1,'W',-Math.PI/2]];
