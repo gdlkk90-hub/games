@@ -20,7 +20,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   let updateOuterRealm=()=>{};
   function terrain(){updateOuterRealm();waterClock.value=performance.now()*.001;syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.12).multiplyScalar(1+patch*.025);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
+    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.42).multiplyScalar(1+patch*.025);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
     // No permanent painted maze route; routes remain available to the simulation.
   }tiles.instanceColor.needsUpdate=true}
 
@@ -651,7 +651,7 @@ return terrain;
 // Biome-specific atmospheric scenery. Purely decorative, never modifies map cells.
 function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoints,riverClear,layout,integratedRidge}){
  const abyss=abyssActive(),desert=mapId==='bastions',arcane=mapId==='convergence',ruins=mapId==='labyrinth'||mapId==='siege',crossing=mapId==='crossing';
- const palette=abyss?[0x51435f,0x292337,0x8365b0]:desert?[0xb18b56,0x755038,0xd3a475]:arcane?[0x61576d,0x35303f,0x9a83c1]:ruins?[0x62665e,0x40453e,0x909d8c]:[0x627e48,0x69533f,0xa6b9b4];
+ const palette=abyss?[abyssArtTheme().stone,abyssArtTheme().rock,abyssArtTheme().glow]:desert?[0xb18b56,0x755038,0xd3a475]:arcane?[0x61576d,0x35303f,0x9a83c1]:ruins?[0x62665e,0x40453e,0x909d8c]:[0x627e48,0x69533f,0xa6b9b4];
  const top=new T.Color(palette[0]),stone=new T.Color(palette[1]),fog=new T.Color(palette[2]),border=worldHalf-halfField;
  const u=S,group=new T.Group();parent.add(group);let seed=613+C*31+(abyss?abyssTier*117:0);const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rnd();
  const fragments=[],clouds=[],time={value:0};
