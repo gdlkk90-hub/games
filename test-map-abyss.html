@@ -9,7 +9,7 @@ document.querySelector('#subtitle').textContent=name+' · 41 × 41 construction 
 const scene=new T.Scene();scene.background=new T.Color('#100b19');scene.fog=new T.FogExp2('#100b19',.0024);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.outputColorSpace=T.SRGBColorSpace;document.body.prepend(renderer.domElement);
 const camera=new T.OrthographicCamera(-80,80,80,-80,.1,650),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minPolarAngle=.06;controls.maxPolarAngle=1.35;controls.minZoom=.55;controls.maxZoom=5;
-function home(){controls.target.set(0,-2,0);camera.position.set(116,105,132);camera.zoom=1;camera.updateProjectionMatrix();controls.update()}home();
+function home(){controls.target.set(0,-2,0);camera.position.set(116,105,132);camera.zoom=.86;camera.updateProjectionMatrix();controls.update()}home();
 function resize(){const a=innerWidth/innerHeight,h=76*Math.max(1,1/a);camera.left=-h*a;camera.right=h*a;camera.top=h;camera.bottom=-h;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}resize();addEventListener('resize',resize);
 scene.add(new T.HemisphereLight('#e5d8f0','#493348',1.9));const key=new T.DirectionalLight('#f1e4e6',3.0);key.position.set(-65,100,35);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:250});key.shadow.normalBias=.08;scene.add(key);const fill=new T.DirectionalLight(accent,.85);fill.position.set(40,30,-70);scene.add(fill);
 let seed=491+depth*117;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rnd();
@@ -29,15 +29,29 @@ let cliff=new T.BufferGeometry();cliff.setAttribute('position',new T.Float32Buff
 // Flat continuous playable slate. Texture uses world-scale noise, not repeated identical tile patterns.
 const floor=mesh(new T.PlaneGeometry(82,82),mat('#50465c'),0,.035,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
 const gridPts=[];for(let i=0;i<=41;i++){let x=-half+i*2;gridPts.push(x,.065,-half,x,.065,half,-half,.065,x,half,.065,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.18}));scene.add(grid);
-// Flat apron joins the exact irregular cliff edge; solid modules supply all relief.
-for(let i=0;i<N;i++){const j=(i+1)%N,a=rings[0][i],b=rings[0][j];tri([0,0,0],b,a,new T.Color(slate).multiplyScalar(.82));}
+// Hybrid relief: one continuous surface attached to the original cliff rim.
+const landmarks=[[0,-48,9,6],[0,48,9,7],[-47,-8,5,6],[46,10,5,6],[-17,-46,5,5],[18,46,5,5]];
+const masses=[[-49,-48,11,9,7.5],[-52,-30,7,13,4.5],[49,-47,10,12,5.2],[51,34,8,15,4.8],[-49,48,12,10,6.4],[37,51,14,7,3.5],[-51,24,7,10,3.8]];
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function clearance(x,z){let v=1;for(const [a,b,w,d] of landmarks){const q=Math.max(Math.abs(x-a)/w,Math.abs(z-b)/d);v=Math.min(v,smooth((q-1)*1.5))}return v}
+function relief(x,z){const d=Math.max(Math.abs(x),Math.abs(z));if(d<=half+1)return 0;let h=0;for(const [a,b,w,l,ht] of masses){const q=((x-a)/w)**2+((z-b)/l)**2;h=Math.max(h,ht*Math.exp(-q*1.6))}return h*smooth((d-half-1)/5)*clearance(x,z)}
+// Raise the actual upper cliff vertices, so slopes and the underside share a seam.
+for(const p of rings[0])p[1]=relief(p[0],p[2]);
+vertices.length=0;cols.length=0;
+for(let i=0;i<N;i++){const k=(i+1)%N;for(let j=0;j<4;j++){const col=stoneColors[(i+j)%stoneColors.length].clone().multiplyScalar([.85,.69,.52,.40][j]*R(.88,1.12));tri(rings[j][i],rings[j+1][i],rings[j][k],col);tri(rings[j][k],rings[j+1][i],rings[j+1][k],col)}tri([0,-32,0],rings[4][i],rings[4][k],new T.Color(dark))}
 cliff.setAttribute('position',new T.Float32BufferAttribute(vertices,3));cliff.setAttribute('color',new T.Float32BufferAttribute(cols,3));cliff.computeVertexNormals();cliff.computeBoundingSphere();
-const ridgeHeight=()=>0;
+const rows=15,apron=[],faces=[],pv=[],cv=[];
+for(let j=0;j<=rows;j++){const t=j/rows,row=[];for(let i=0;i<N;i++){const [ex,ey,ez]=rings[0][i],q=half/Math.max(Math.abs(ex),Math.abs(ez)),k=q+(1-q)*t,x=ex*k,z=ez*k;row.push([x,j===rows?ey:relief(x,z),z])}apron.push(row)}
+function face(a,b,c){if(new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2])).y<0)[b,c]=[c,b];faces.push([a,b,c]);pv.push(...a,...b,...c);const col=new T.Color(slate).lerp(new T.Color(dark),.16+Math.min(.22,Math.abs(a[1]-c[1])*.08)).multiplyScalar(R(.93,1.08));for(let i=0;i<3;i++)cv.push(col.r,col.g,col.b)}
+for(let j=0;j<rows;j++)for(let i=0;i<N;i++){const k=(i+1)%N;face(apron[j][i],apron[j+1][i],apron[j][k]);face(apron[j][k],apron[j+1][i],apron[j+1][k])}
+const ag=new T.BufferGeometry();ag.setAttribute('position',new T.Float32BufferAttribute(pv,3));ag.setAttribute('color',new T.Float32BufferAttribute(cv,3));ag.computeVertexNormals();mesh(ag,rockMat,0,0,0);
+function ridgeHeight(x,z){for(const [a,b,c] of faces){const den=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(den)<1e-8)continue;const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/den,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/den,w=1-u-v;if(Math.min(u,v,w)>=-1e-6)return u*a[1]+v*b[1]+w*c[1]}return 0}
 const kit=createAbyssEnvironmentKit(T,{slate,dark,accent,seed:491+depth*117}),modules=new T.Group();
-function place(kind,index,x,z,s,rotation,y=0){const o=kit.make(kind,index);o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=rotation;modules.add(o);return o}
-// Curated asymmetric compositions. Large outcrops are anchored to corners and outer shelves.
-scene.add(assembleAbyssMassifs(T,kit,{half,edge,unit:2,seed:491+depth*117,clear:(x,z,r)=>!((Math.abs(x)<8+r&&Math.abs(z)>40)||(Math.abs(z+8)<4+r&&x<-40)||(Math.abs(z-10)<4+r&&x>40))}));
-for(const [i,x,z,s] of [[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]])place('tree',i,x,z,s,R(0,6.28));
+function put(kind,index,x,z,sx,sy,sz,rot,sink=.3){const o=kit.make(kind,index);o.position.set(x,ridgeHeight(x,z)-sink,z);o.scale.set(sx,sy,sz);o.rotation.y=rot;o.updateMatrixWorld(true);const b=new T.Box3().setFromObject(o);if(b.min.x<half+.8&&b.max.x>-half-.8&&b.min.z<half+.8&&b.max.z>-half-.8)return;for(const [a,d,w,h] of landmarks)if(b.min.x<a+w&&b.max.x>a-w&&b.min.z<d+h&&b.max.z>d-h)return;modules.add(o)}
+for(let i=0;i<masses.length;i++){const [x,z,w,d,h]=masses[i],a=Math.atan2(-x,-z);put('cliff',i%4,x,z,4.4,h*.48,4.2,a,1.7);put('rock',(i+1)%5,x+Math.sin(a)*2,z+Math.cos(a)*2,5.4,h*.66,4.8,a+.45,1.3);put('terrace',i%3,x+Math.sin(a)*3,z+Math.cos(a)*3,4.1,2.7,3.8,a,.8);
+for(let k=0;k<12;k++){const angle=R(0,6.28),r=R(2,6.5),xx=x+Math.cos(angle)*r,zz=z+Math.sin(angle)*r,s=R(.55,1.65);put('rock',(i+k)%5,xx,zz,s*1.45,s*.55,s,R(0,6.28),.2)}
+put('crystal',i%3,x+Math.sin(a)*4,z+Math.cos(a)*4,1.9,2.5,1.8,a,.25)}
+for(const [i,x,z,s] of [[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]]){const o=kit.make('tree',i);o.position.set(x,ridgeHeight(x,z),z);o.scale.set(s*1.25,s,s*1.25);o.rotation.y=R(0,6.28);modules.add(o)}
 scene.add(kit.merge(modules));
 // Fissures along rock faces and non-buildable apron. Thin branches with subdued glow.
 const fissures=[];function fissure(points,width){for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1,ox=-dz/len*width,oz=dx/len*width;fissures.push(a[0]+ox,a[1],a[2]+oz,b[0]+ox,b[1],b[2]+oz,a[0]-ox,a[1],a[2]-oz,a[0]-ox,a[1],a[2]-oz,b[0]+ox,b[1],b[2]+oz,b[0]-ox,b[1],b[2]-oz)}}
@@ -104,7 +118,7 @@ const mistMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.Dou
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float n=0.,a=.5;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return n;}
-void main(){vec2 p=(v-.5)*2.;float mask=pow(max(0.,1.-dot(p,p)),1.7);float n=fbm(v*vec2(6.,3.)+vec2(time*.035,-time*.018));float w=smoothstep(.28,.76,n);gl_FragColor=vec4(tint*(.38+w*.34),mask*w*.43);}`});
+void main(){vec2 p=(v-.5)*2.;float mask=pow(max(0.,1.-dot(p,p)),1.7);float n=fbm(v*vec2(6.,3.)+vec2(time*.035,-time*.018));float w=smoothstep(.28,.76,n);gl_FragColor=vec4(tint*(.38+w*.34),mask*w*.55);}`});
 const mistClouds=[];for(let k=0;k<26;k++){let a=k*2.39996,r=R(67,95),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<62){const q=63/Math.max(Math.abs(x),Math.abs(z));x*=q;z*=q}let o=new T.Mesh(new T.PlaneGeometry(R(21,40),R(9,21)),mistMat);o.position.set(x,R(-32,-12),z);mist.add(o);mistClouds.push({o,x,y:o.position.y,z,phase:R(0,6.28)})}
 for(let k=0;k<12;k++){let a=k*Math.PI/6,x=Math.cos(a)*69,z=Math.sin(a)*69,q=Math.max(1,61/Math.max(Math.abs(x),Math.abs(z)));let o=new T.Mesh(new T.PlaneGeometry(18,9),mistMat);o.position.set(x*q,-3.5,z*q);o.rotation.x=-Math.PI/2;mist.add(o)}
 // Detached cliff chips: flat tops, irregular angular shelves, tapering undersides.
