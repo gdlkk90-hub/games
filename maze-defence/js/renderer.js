@@ -268,11 +268,11 @@ async function loadFlameModular(T,loader,path,tier){
    referenceModels.set(key,g);return g.clone(true);
   }
 
-  function revisedElement(t){return (t.type==='poison'&&((t.tier||1)===1||(t.tier===3&&t.branch)))||(t.type==='ice'&&t.tier===3);}
+  function revisedElement(t){return (t.type==='poison'&&((t.tier||1)===1||(t.tier===3&&t.branch)))||t.type==='ice';}
   const revisedElementCache=new Map();
   function revisedElementModel(t){
    const key=towerKey(t);if(revisedElementCache.has(key))return revisedElementCache.get(key).clone(true);
-   const g=new THREE.Group(),ice=t.type==='ice',heavy=t.tier===3,stone=mat('#41414b'),edge=mat('#686875'),gold=mat('#cda043',.35,.5),green=new THREE.MeshStandardMaterial({color:0x398900,emissive:0x216900,emissiveIntensity:.25,roughness:.65}),acid=new THREE.MeshStandardMaterial({color:0x69b900,emissive:0x387900,emissiveIntensity:.35,roughness:.55}),frost=new THREE.MeshStandardMaterial({color:0x249fdf,emissive:0x07598e,emissiveIntensity:.35,roughness:.32});
+   const g=new THREE.Group(),ice=t.type==='ice',heavy=t.tier===3,stone=mat('#41414b'),edge=mat('#686875'),gold=mat('#cda043',.35,.5),green=new THREE.MeshStandardMaterial({color:0x168000,emissive:0x087000,emissiveIntensity:.55,roughness:.65}),acid=new THREE.MeshStandardMaterial({color:0x39aa00,emissive:0x168000,emissiveIntensity:.65,roughness:.55}),frost=new THREE.MeshStandardMaterial({color:0x249fdf,emissive:0x07598e,emissiveIntensity:.35,roughness:.32});
    const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o};
    const cyl=(a,b,h,x,y,z,m,n=8,p=g)=>add(new THREE.CylinderGeometry(a,b,h,n),m,x,y,z,p);
    const box=(w,h,d,x,y,z,m,p=g)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,p);
@@ -281,11 +281,29 @@ async function loadFlameModular(T,loader,path,tier){
    for(let j=0;j<8;j++){const p=new THREE.Group();p.rotation.y=j*Math.PI/4;g.add(p);box(heavy?5:3.5,18,4,0,14,13,edge,p).rotation.x=-.16;box(2,10,1,0,14,15.4,ice?frost:green,p);box(5,3,4,0,4,17,gold,p);box(5,3,4,0,25,14,gold,p);}
    box(8,12,.7,0,16,16,gold);box(6.8,11,.8,0,16,16.5,mat(ice?'#164c91':'#285518'));
    const top=new THREE.Group();top.position.y=27;g.add(top);cyl(9,11,3,0,1.5,0,stone,12,top);
-   if(ice){const crystal=(x,y,z,r,h,p)=>{const o=add(new THREE.OctahedronGeometry(r),frost,x,y,z,p);o.scale.y=h/r;return o};crystal(0,17,0,7,15,top);ring(11,1.5,8,gold,top);for(let j=0;j<6;j++){const p=new THREE.Group();p.rotation.y=j*Math.PI/3;top.add(p);box(4,9,4,0,5,10,stone,p).rotation.x=-.25;const o=crystal(0,13,10,3.4,heavy?10:8,p);o.rotation.x=.35;box(4,2,4,0,8,10,gold,p);} }
+   if(ice){
+    const v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;
+    const deep=mat('#075b9e',.12,.4),light=mat('#55c9f4',.1,.35);
+    const shard=(x,y,z,r,h,p,tilt=0)=>{const o=add(new THREE.CylinderGeometry(0,r,h,5,1),frost,x,y,z,p);o.rotation.x=tilt;const foot=add(new THREE.CylinderGeometry(r,r*.65,h*.28,5),deep,x,y-h*.55,z,p);foot.rotation.x=tilt;return o};
+    cyl(11,13,4,0,3,0,stone,8,top);ring(11,1.1,5,gold,top);
+    if(v===0){add(new THREE.IcosahedronGeometry(8,1),frost,0,13,0,top);for(let j=0;j<3;j++){const p=new THREE.Group();p.rotation.y=j*2*Math.PI/3;top.add(p);shard(0,8,10,2.8,10,p,.25);}}
+    else {shard(0,v===3?19:15,0,v===3?7:5,v===3?29:22,top);for(let j=0;j<(v===1?4:v===2?6:8);j++){const p=new THREE.Group();p.rotation.y=j*2*Math.PI/(v===1?4:v===2?6:8);top.add(p);box(4,7,4,0,4,11,stone,p);shard(0,11+(j%2)*3,10,v===3?4:3,v===3?23:15,p,.32);box(4,2,4,0,6,11,gold,p);}if(v===2)ring(13,1.2,11,light,top);if(v===3){ring(13,1.4,7,deep,top);ring(9,1,16,light,top);}}
+   }
    else{cyl(13,7,8,0,7,0,stone,12,top);ring(12.5,1.6,11.5,edge,top);cyl(11.5,11.5,.5,0,11,0,heavy?acid:green,12,top);for(let j=0;j<(heavy?4:2);j++){const p=new THREE.Group();p.rotation.y=j*Math.PI*2/(heavy?4:2)+Math.PI/2;top.add(p);cyl(3,3,8,0,4,13,green,8,p);cyl(3.6,3.6,2,0,0,13,gold,8,p);cyl(3.6,3.6,2,0,8,13,gold,8,p);box(3,3,5,0,9,10,stone,p);}for(let j=0;j<4;j++){const p=new THREE.Group();p.rotation.y=j*Math.PI/2;top.add(p);box(4,3,3,0,12,12,gold,p);}}
    revisedElementCache.set(key,g);return g.clone(true);
   }
+  function bindingChains(root,t){
+   const v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;
+   const metal=mat('#454952',.65,.45),trim=mat('#b38b40',.5,.45);
+   const chains=new THREE.Group();chains.name='BindingChains';root.add(chains);
+   const geo=new THREE.TorusGeometry(1.65,.36,5,10);
+   for(let j=0;j<(v<2?2:4);j++){const p=new THREE.Group();p.rotation.y=j*2*Math.PI/(v<2?2:4)+Math.PI/4;chains.add(p);
+    for(let k=0;k<8;k++){const o=new THREE.Mesh(geo,k===0||k===7?trim:metal);o.scale.y=1.35;o.position.set(0,9+k*2.6,17-Math.sin(k*Math.PI/7)*2);o.rotation.y=k%2*Math.PI/2;o.castShadow=true;p.add(o);}
+    if(v>=2){const cuff=new THREE.Mesh(new THREE.TorusGeometry(3,.7,6,12),trim);cuff.position.set(0,8,17);p.add(cuff);}
+   }
+  }
   function mountCrafted(root,head,recoil,t,i=null,idle=null){
+   if(t.type==='shackle')bindingChains(root,t);
    if(revisedElement(t)){root.add(revisedElementModel(t));return;}
    if(t.type==='shock'){root.add(lightningModel(t));return;}
    if(['nature','water','blade'].includes(t.type)){root.add(referenceModel(t));return;}
