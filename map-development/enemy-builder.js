@@ -1,3 +1,5 @@
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 export function createEnemyFactory(THREE,enemyGroup){
   const enemyRigs=new Map(),rigMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.77,metalness:.08,flatShading:true});
   const humanCloth=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.91,metalness:0,flatShading:false}),humanMetal=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.47,metalness:.58,flatShading:false});
@@ -238,15 +240,16 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
     return {specs,isBug,floating,human};
   }
   const authored=new Map();
+  const modelCache=new Map(),loader=new GLTFLoader(),assetURL=p=>new URL('../maze-defence/'+p,import.meta.url).href;
   function loadAuthored(d){
     const key=d.modelPath+'|'+(d.texturePath||'');if(authored.has(key))return authored.get(key);
     const entry={modelPath:d.modelPath};authored.set(key,entry);
+    if(!modelCache.has(d.modelPath))modelCache.set(d.modelPath,loader.loadAsync(assetURL(d.modelPath)));
     entry.promise=(async()=>{try{
-      enemyLoader ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
-      const [gltf,utils]=await Promise.all([(await enemyLoader).loadAsync('maze-defence/'+d.modelPath),import('https://esm.sh/three@0.160.1/examples/jsm/utils/SkeletonUtils.js')]);
-      if(d.texturePath){const tex=await new THREE.TextureLoader().loadAsync('maze-defence/'+d.texturePath);tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;gltf.scene.traverse(o=>{if(o.isMesh){const apply=m=>{const c=m.clone();c.map=tex;c.color?.set(0xffffff);return c};o.material=Array.isArray(o.material)?o.material.map(apply):apply(o.material)}})}
-      entry.scene=gltf.scene;entry.clone=utils.clone;entry.clips=gltf.animations;
-    }catch(err){console.warn('Foundry model fallback',key,err)}})();return entry;
+      const gltf=await modelCache.get(d.modelPath);entry.scene=cloneSkeleton(gltf.scene);entry.clone=cloneSkeleton;entry.clips=gltf.animations||[];
+      if(d.texturePath){try{const tex=await new THREE.TextureLoader().loadAsync(assetURL(d.texturePath));tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;entry.scene.traverse(o=>{if(o.isMesh){const apply=m=>{const c=m.clone();c.map=tex;c.color?.set(0xffffff);return c};o.material=Array.isArray(o.material)?o.material.map(apply):apply(o.material)}})}catch(err){console.warn('Variant texture missing; using base texture',d.texturePath,err)}}
+      return true;
+    }catch(err){entry.error=String(err);console.error('Foundry model failed',key,err);return false}})();return entry;
   }
   function updateAuthored(o,e,clock,dead,fall){
     const a=o.authoredEntry;if(!a?.scene)return false;
@@ -264,5 +267,6 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
     return o;
   }
 
+createEnemyRig.preload=kind=>loadAuthored(enemyStats[kind]).promise;
 return createEnemyRig;
 }
