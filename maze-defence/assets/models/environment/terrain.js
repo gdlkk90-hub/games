@@ -62,8 +62,17 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     h*=1-(1-smooth(30,66,Math.abs(u)))*(1-smooth(62,100,v));
     return h<.02?0:h;
   }
+  // Dune Frontier: broad, low asymmetric desert hills, only on the outer apron.
+  function duneFrontierRelief(x,y){
+    const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;
+    if(edge<=2*S||y>halfField-2*S||Math.abs(x)<canyonHalfWidth(y)+3*S||!clearOfEndpoints(x,y,2*S))return 0;
+    const u=S/2.6,band=worldHalf-halfField,scale=halfField/40.3;
+    const hills=[[-47,-39,5,11,3.4],[46,-28,5,13,3.1],[-45,23,5,13,3.5],[25,-46,11,5,2.4]];
+    let h=0;for(const [a,b,w,l,v] of hills){const cx=a*scale,cy=b*scale;h=Math.max(h,v*u*Math.exp(-1.65*(((x-cx)/(w*scale))**2+((y-cy)/(l*scale))**2)))}
+    return h*smooth(2*S,Math.min(band*.45,6*S),edge)*smooth(canyonHalfWidth(y)+3*S,canyonHalfWidth(y)+5*S,Math.abs(x))*1.3;
+  }
   function landHeight(x,y){
-    if(mapId==='bastions'){const d=Math.abs(x),w=canyonHalfWidth(y),edge=Math.max(Math.abs(x),Math.abs(y))-halfField;const high=-3+smooth(50,420,edge)*(40+35*Math.sin(x*.005)*Math.cos(y*.006));return -220+(high+220)*smooth(115,w-6,d)}
+    if(mapId==='bastions'){const d=Math.abs(x),w=canyonHalfWidth(y),edge=Math.max(Math.abs(x),Math.abs(y))-halfField;const high=-3+duneFrontierRelief(x,y);return -220+(high+220)*smooth(115,w-6,d)}
     if(mapId==='convergence'){const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;return -3+smooth(60,420,edge)*(12+18*Math.sin(x*.004)*Math.cos(y*.005))}
     if(!['bastions','crossing','convergence'].includes(mapId))return -2.2+(integratedRidge?integratedRidge(x,y):0);
     let base=baseLand(x,y),h=base;
@@ -106,7 +115,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   }else{
   landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,mapId==='bastions'?200:144,mapId==='bastions'?200:144);landscapeGeo.rotateX(-Math.PI/2);
   const landPos=landscapeGeo.getAttribute('position'),landCols=[];
-  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:mapId==='bastions'?['#bfa06b','#bfa06b','#bfa06b','#bfa06b']:['#55783c','#55783c','#55783c','#55783c']).map(c=>new THREE.Color(c));
+  const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:mapId==='bastions'?['#b69a66','#bfa06b','#c3a16b','#c9aa75']:['#55783c','#55783c','#55783c','#55783c']).map(c=>new THREE.Color(c));
   const bankSoil=new THREE.Color(mapId==='bastions'?'#9b7556':abyssActive()?abyssFloor.stone:'#898a68');
   for(let q=0;q<landPos.count;q++){
     let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);{const p=edgeTransform(x,y);landPos.setX(q,p[0]);landPos.setZ(q,p[1]);}landPos.setY(q,h);
@@ -114,7 +123,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     let f=Math.max(0,Math.min(2.999,1.45+v*1.15)),idx=Math.floor(f);
     let c=landPalette[idx].clone().lerp(landPalette[idx+1],f-idx);
     let bank=1-smooth(localRiverWidth(x,y)+2,localRiverWidth(x,y)+26,riverDistance(x,y));
-    if(mapId!=='convergence')c.lerp(bankSoil,bank*.72);landCols.push(c.r,c.g,c.b);
+    if(mapId==='bastions'){const sl=Math.abs(landHeight(x+S*.2,y)-landHeight(x-S*.2,y))/(S*.4);c.lerp(bankSoil,Math.min(.68,sl*.55+bank*.25));}else if(mapId!=='convergence')c.lerp(bankSoil,bank*.72);landCols.push(c.r,c.g,c.b);
   }
   landscapeGeo.setAttribute('color',new THREE.Float32BufferAttribute(landCols,3));landscapeGeo.computeVertexNormals();
   forestGround=new THREE.Mesh(landscapeGeo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));forestGround.receiveShadow=true;scenery.add(forestGround);
@@ -689,10 +698,10 @@ if(mapId==='convergence'){
   const desertStone=[0xa98158,0xb88c54,0xcfa56b],u=S/2.6;
   const clearDesert=(x,y,p)=>{if(Math.max(Math.abs(x),Math.abs(y))<halfField+p||Math.abs(x)<canyonHalfWidth(y)+p)return false;if(y>halfField-p&&y<halfField+25*S+112+p&&Math.abs(x)<65*S/2+p)return false;for(const l of lanes)for(const i of [l.entry,l.exit]){const [a,b]=center(i);if(Math.hypot(x-(a-WX),y-(b-WY))<p+200)return false}return true};
   const items=[[],[],[]],cacti=[];const range=(a,b)=>a+(b-a)*rand();
-  for(let j=0;j<580;j++){const x=range(-worldHalf+3*S,worldHalf-3*S),z=range(-worldHalf+3*S,worldHalf-3*S);if(!clearDesert(x,z,2*S))continue;const y=landHeight(x,z);if(j%5===0)cacti.push({x,y,z,s:range(.65,1.5),r:range(0,6.28)});else items[j%3].push({x,y,z,s:range(.45,1.7),r:range(0,6.28)});}
+  for(let j=0;j<1100;j++){const x=range(-worldHalf+3*S,worldHalf-3*S),z=range(-worldHalf+3*S,worldHalf-3*S);if(!clearDesert(x,z,2*S))continue;const y=landHeight(x,z);if(j%5===0)cacti.push({x,y,z,s:range(.65,1.5),r:range(0,6.28)});else{const s=range(.45,1.7);items[j%3].push({x,y,z,s,r:range(0,6.28)});if(j%4===0)for(let k=0;k<3;k++){const xx=x+range(-1.4,1.4)*u,zz=z+range(-1.4,1.4)*u;if(clearDesert(xx,zz,S))items[(j+k)%3].push({x:xx,y:landHeight(xx,zz),z:zz,s:range(.18,.55),r:range(0,6.28)})}}}
   const dummy=new THREE.Object3D();
   function batch(geo,color,list,place){if(!list.length)return;const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,flatShading:true,roughness:.95}),list.length);list.forEach((p,i)=>{place(p);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});m.castShadow=true;m.receiveShadow=true;scenery.add(m);}
-  items.forEach((list,k)=>batch(new THREE.DodecahedronGeometry(1,0),desertStone[k],list,p=>{dummy.position.set(p.x,p.y+p.s*u*.42,p.z);dummy.scale.set(p.s*u,p.s*u*.68,p.s*u*.85);dummy.rotation.set(0,p.r,0)}));
+  items.forEach((list,k)=>batch(new THREE.DodecahedronGeometry(1,0),desertStone[k],list,p=>{dummy.position.set(p.x,p.y+p.s*u*.42,p.z);dummy.scale.set(p.s*u*1.18,p.s*u*.68,p.s*u*.92);dummy.rotation.set(0,p.r,0)}));
   batch(new THREE.CylinderGeometry(.22,.29,1,7),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x,p.y+h*u/2,p.z);dummy.scale.set(u,h*u,u);dummy.rotation.set(0,p.r,0)});
   for(const side of [-1,1]){batch(new THREE.CylinderGeometry(.12,.15,.75,6),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x+side*.32*u,p.y+h*.57*u,p.z);dummy.scale.setScalar(u);dummy.rotation.set(0,0,-side*.9)});batch(new THREE.CylinderGeometry(.12,.15,.55,6),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x+side*.58*u,p.y+h*.75*u,p.z);dummy.scale.setScalar(u);dummy.rotation.set(0,0,0)});}
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
@@ -719,7 +728,7 @@ return terrain;
 // Biome-specific atmospheric scenery. Purely decorative, never modifies map cells.
 function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoints,riverClear,layout,integratedRidge}){
  const abyss=abyssActive(),desert=mapId==='bastions',arcane=mapId==='convergence',ruins=mapId==='labyrinth'||mapId==='siege',crossing=mapId==='crossing';
- const palette=abyss?[abyssArtTheme().stone,abyssArtTheme().rock,abyssArtTheme().glow]:desert?[0xb18b56,0x755038,0xd3a475]:arcane?[0x61576d,0x35303f,0x9a83c1]:ruins?[0x62665e,0x40453e,0x909d8c]:[0x627e48,0x69533f,0xa6b9b4];
+ const palette=abyss?[abyssArtTheme().stone,abyssArtTheme().rock,abyssArtTheme().glow]:desert?[0xc3a16b,0x986039,0xc4aa85]:arcane?[0x61576d,0x35303f,0x9a83c1]:ruins?[0x62665e,0x40453e,0x909d8c]:[0x627e48,0x69533f,0xa6b9b4];
  const top=new T.Color(palette[0]),stone=new T.Color(palette[1]),fog=new T.Color(palette[2]),border=worldHalf-halfField;
  const u=S,group=new T.Group();parent.add(group);let seed=613+C*31+(abyss?abyssTier*117:0);const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rnd();
  const fragments=[],clouds=[],time={value:0};
@@ -730,7 +739,7 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  const endpoint=(x,z,r)=>{if(!clearOfEndpoints(x,z,r))return false;for(const l of [...lanes,...(layout.caves||[])])for(const i of [l.entry,l.exit]){if(i==null)continue;const [a,b]=center(i);if(Math.hypot(x-(a-WX),z-(b-WY))<r+3.2*u)return false}return true};
  const sites=[];
  const ridgeHeight=integratedRidge;
- if(!ridgeHeight)for(let side=0;side<4;side++)for(let k=0;k<3;k++){
+ if(!ridgeHeight&&!desert)for(let side=0;side<4;side++)for(let k=0;k<3;k++){
   if(desert&&side===2)continue;const t=(k-1)*halfField*.68+R(-.1,.1)*halfField,d=halfField+border*.55,r=Math.min(border*.30,u*R(2.0,3.5)),x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;
   if(r<u*.8||!endpoint(x,z,r)||(!abyss&&!arcane&&!riverClear(x,z,r+u*.5)))continue;
   if(desert&&Math.abs(x)<localCanyonLimit(z,r))continue;
@@ -752,7 +761,7 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  const bound=worldHalf+u*1.25+w*.65,adjust=Math.max(1,bound/Math.max(Math.abs(x),Math.abs(z))),xx=x*adjust,zz=z*adjust;
  const p=[],col=[],rows=[],n=9,h=w*R(.65,1.3);
  for(let q=0;q<4;q++){let row=[];for(let t=0;t<n;t++){let angle=t/n*6.283,rr=[1,.98,.76,.38][q]*R(.84,1.14);row.push([Math.cos(angle)*w*.5*rr,-[0,.14,.52,.87][q]*h+R(-.055,.055)*h,Math.sin(angle)*w*.47*rr])}rows.push(row)}
- for(let t=0;t<n;t++){let m=(t+1)%n;tri(p,col,[0,.045*h,0],rows[0][m],rows[0][t],top.clone().multiplyScalar(R(.87,1.08)));for(let q=0;q<3;q++){const cc=(q===0&&normal&&!desert?top.clone().lerp(stone,.66):stone.clone()).multiplyScalar(R(.76,1.12));tri(p,col,rows[q][t],rows[q+1][t],rows[q][m],cc);tri(p,col,rows[q][m],rows[q+1][t],rows[q+1][m],cc)}tri(p,col,[0,-h,0],rows[3][t],rows[3][m],stone)}
+ for(let t=0;t<n;t++){let m=(t+1)%n;tri(p,col,[0,.045*h,0],rows[0][m],rows[0][t],top.clone().multiplyScalar(R(.87,1.08)));for(let q=0;q<3;q++){const cc=(q===0&&normal?top.clone().lerp(stone,desert?.48:.66):stone.clone()).multiplyScalar(R(.76,1.12));tri(p,col,rows[q][t],rows[q+1][t],rows[q][m],cc);tri(p,col,rows[q][m],rows[q+1][t],rows[q+1][m],cc)}tri(p,col,[0,-h,0],rows[3][t],rows[3][m],stone)}
  const o=surface(p,col),y=-(desert?2.4:1.1)*u-R(0,1.65)*u-j*u*.7;o.position.set(xx,y,zz);group.add(o);fragments.push({o,y,phase:R(0,6.28),amp:u*R(.06,.19),speed:R(.10,.23),yaw:R(0,6.28),primary:j===0});
  }}
  // Shared noise shader on world-space horizontal fog wisps, safely below the playing surface.
