@@ -456,6 +456,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     };m.customProgramCacheKey=()=> 'aetheris-flowing-water-v1';return m;
   }
   if(mapId==='bastions'){
+    if(!legacyWorld&&sharedWorld?.bastionsCanyon)sharedWorld.bastionsCanyon(THREE,{staticGroup,battlefieldScenery,scenery,worldHalf,halfField,unit:S,canyonRiverX,canyonHalfWidth,landHeight,layout,center,WX,WY,rock,rand,animateRiverMaterial,canyonFoam});else{
     const river=new THREE.Group();staticGroup.add(river);
     const verts=[],cols=[],indices=[],steps=680,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
     for(let j=0;j<=steps;j++){
@@ -515,6 +516,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     // Two waterfalls enter the far canyon beyond the buildable area.
     const fallMat=new THREE.MeshStandardMaterial({color:'#b9e1e4',transparent:true,opacity:.78,roughness:.3,side:THREE.DoubleSide});
     for(const side of [-1,1]){const y=-halfField-180;const x=side*(canyonHalfWidth(y)-30);const fall=new THREE.Mesh(new THREE.PlaneGeometry(78,165),fallMat);fall.rotation.y=Math.PI/2;fall.position.set(x,-83,y);river.add(fall);for(let j=0;j<7;j++)rock(scenery,x+side*30,y+(j-3)*16,-45,35,65,19,strata[j%4],j*.4)}
+    }
   }
   // Shattered Crossing: reusable stone bridge setpiece, exactly three tiles wide across the river.
   if(mapId==='crossing'&&layout.bridges){
@@ -543,6 +545,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     const bridgeWidth=S-1,span=S*3,half=span/2;
     for(const row of rows){
       const [cx,cy]=center(row*C+mx),g=new THREE.Group();g.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(g);
+      if(!legacyWorld&&sharedWorld?.crossingBridge){sharedWorld.crossingBridge(THREE,g,{unit:S,box,mat,abyss:abyssActive()});continue}
       const deckY=x=>.35+2.2*Math.max(0,1-(x/half)**2);
       // Deep masonry arch, with a visibly open channel beneath the deck.
       const inner=half-14,archY=x=>-27+25*Math.sqrt(Math.max(0,1-(x/inner)**2));
@@ -601,6 +604,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
   // A single non-playable desert city connects the existing two gatehouses.
   // Coordinates are entirely behind the southern edge; the river flows under the deck.
   if(mapId==='bastions'){
+    if(!legacyWorld&&sharedWorld?.bastionsCity)sharedWorld.bastionsCity(THREE,{battlefieldScenery,halfField,unit:S,lanes,center,WX,box,cylinderAt,meshPart,sphereGeo,mat,rand});else{
     const town=new THREE.Group();town.position.set(0,0,halfField);battlefieldScenery.add(town);
     const W=65*S,D=25*S,front=112,back=front+D,wallH=116;
     const sandstone=['#ad8962','#c3a17b','#d5b58c','#98734f'],trim='#ddc29d',roofColors=['#a16b49','#86644e','#b28b65','#8d7770'];
@@ -675,6 +679,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
       const x=side*(385+j*80),y=front+D*.52-76;
       for(const a of [-1,1])for(const b of [-1,1])box(town,x+a*22,y+b*15,0,3,3,24,'#76563c');
       box(town,x,y,24,48,35,3,j%2?'#b47b51':'#d8b78b');
+    }
     }
   }
   if(layout.edgeKeep){
