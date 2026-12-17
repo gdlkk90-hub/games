@@ -29,7 +29,8 @@ async function initWebGL(){
   function mat(color,metal=0,rough=.83,emissive=false){let key=[color,metal,rough,emissive].join(':');if(!matCache.has(key))matCache.set(key,new THREE.MeshStandardMaterial({color,metalness:metal,roughness:rough,emissive:emissive?color:0,emissiveIntensity:emissive?.35:0}));return matCache.get(key)}
   function meshPart(parent,geo,x,y,z,w,h,d,material){let m=new THREE.Mesh(geo,material);m.position.set(x,z,y);m.scale.set(w,h,d);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
   function box(parent,x,y,z,w,d,h,c,metal=0){return meshPart(parent,unitBox,x,y,z+h/2,w,h,d,mat(c,metal))}
-const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth);
+const kitModule=abyssActive()?await import('../assets/../../assets/abyss-environment-kit.js?v=2'):null;
+const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth,{kitModule,camera});
   // Triangulate the existing original polygon meshes into GPU buffers, with physically based shading.
   const metalColors=new Set(['#53666b','#a87c46','#e5b76a','#788a93','#b6c0c2','#aab7b9','#d5d8ca','#c6d5da','#bc8a5b']);
   const surface=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.05,side:THREE.DoubleSide});
