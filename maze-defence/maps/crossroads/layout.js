@@ -1,1 +1,1 @@
-registerMap('crossroads',21,n=>edgeKeepLayout(n,battleDirection('N'),2));
+registerMap('crossroads',41,n=>edgeKeepLayout(n,battleDirection('N'),2));
