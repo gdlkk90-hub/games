@@ -97,6 +97,40 @@ for(let side=0;side<4;side++)for(let j=0;j<edgeSteps;j++){
 const cliffGeometry=new THREE.BufferGeometry();cliffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cliffPos,3));cliffGeometry.setAttribute('color',new THREE.Float32BufferAttribute(cliffCol,3));cliffGeometry.computeVertexNormals();
 const floatingCliffs=new THREE.Mesh(cliffGeometry,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1,side:THREE.DoubleSide}));floatingCliffs.receiveShadow=true;scenery.add(floatingCliffs);
 
+  // Trial-map water shader and ribbon, using the active island perimeter.
+  function createTrialRiver(){
+    const waterMat=new THREE.ShaderMaterial({
+ uniforms:{uTime:waterClock,uAbyss:{value:abyssActive()?1:0}},
+ vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+ fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uAbyss;
+ void main(){
+ vec2 p=vec2(vUv.x*96.,vUv.y*5.);
+ float edge=abs(vUv.y-.5)*2.;
+ float shallow=smoothstep(.43,.99,edge);
+ vec3 col=mix(vec3(.025,.19,.32),vec3(.065,.59,.58),shallow);
+ float x=p.x-uTime*.85;
+ float w=sin(x*2.1+p.y*3.7+sin(p.y*2.+x*.25)*1.4);
+ float w2=sin(x*.92-p.y*5.2+sin(x*.42)*1.7);
+ float ripple=pow(max(0.,w*.6+w2*.4),8.);
+ col+=vec3(.22,.42,.46)*ripple*.52;
+ float caustic=pow(max(0.,sin(x*3.2+p.y*5.+sin(x*1.4-p.y*2.)*2.)),12.)*pow(max(0.,cos(x*.9-p.y*3.)),2.);
+ col+=vec3(.12,.35,.29)*caustic*shallow;
+ float foam=smoothstep(.91,.99,edge+.018*sin(x*2.8)+.009*sin(x*6.));
+ col=mix(col,vec3(.58,.85,.83),foam*.63);
+ float glint=pow(max(0.,sin(x*1.25+p.y*1.9)),18.)*pow(max(0.,cos(x*.36-p.y*2.7)),9.);
+ col+=vec3(.35,.44,.46)*glint;
+ col=mix(col,vec3(col.b*.65+col.r*.35,col.g*.22,col.b*.92+col.g*.28),uAbyss);gl_FragColor=vec4(col,1.);
+ #include <colorspace_fragment>
+ }`
+});
+
+    waterMat.side=THREE.DoubleSide;
+    function ribbon(add,y,material){const pos=[],uv=[],idx=[];for(let i=0;i<=192;i++){const x=-worldHalf+2*worldHalf*i/192,z=riverY(x),w=riverWidth(x)+add;pos.push(x,y,z-w,x,y,z+w);uv.push(i/192,0,i/192,1);if(i<192){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();const m=new THREE.Mesh(geo,material);m.userData.portalDynamic=true;scenery.add(m);}
+    ribbon(S*.24,.38,new THREE.MeshStandardMaterial({color:0x93866a,side:THREE.DoubleSide}));
+    ribbon(S*.08,.43,new THREE.MeshStandardMaterial({color:0x497f70,side:THREE.DoubleSide}));
+    ribbon(0,.50,waterMat);
+  }
+
   // Distant terrain sits below the buildable grid; paths and tile clicking remain flat.
   const meadow=new THREE.Mesh(new THREE.BoxGeometry(tileWidth+1,2,tileDepth+1),mat(abyssActive()?abyssFloor.ground:'#465d3d'));meadow.position.y=-2.05;meadow.receiveShadow=true;if(mapId!=='crossing'&&mapId!=='convergence'&&mapId!=='bastions')scenery.add(meadow);
   // Reusable rock/wood parts keep the environment consistent with the crafted towers.
@@ -272,7 +306,7 @@ for(let j=0;j<3;j++)box(2.5+j*.22,.15,.4,trim,0,.39-j*.11,gz-.45-j*.38);
 for(const x of [-1.65,1.65]){box(.18,.52,.22,iron,x,1.75,gz-.24);mesh(new T.OctahedronGeometry(.18),new T.MeshStandardMaterial({color:0xffbb55,emissive:0xff8822,emissiveIntensity:.9}),x,2.05,gz-.28)}
 banner(-1.0,6.9,kz-.65,roof);
 
- scene.scale.setScalar(S/2.6*.72);
+ scene.scale.setScalar(S/2.6*.72);scene.position.z=16;
  }else{
  // Cave built into a substantial rock hill, with biome-specific rock colours and closed rear.
 const caveZ=-48.3,caveFront=-43.0;
@@ -294,7 +328,7 @@ const flames=[];for(const x of [-3.0,3.0]){banner(x-.45,2.4,caveFront+.22,red);c
 
  scene.rotation.y=Math.PI;scene.scale.setScalar(S/2.6*.85);
  // Original cave coordinates are translated to the local entrance anchor.
- const content=new T.Group();for(const o of [...scene.children])content.add(o);content.position.z=43;scene.add(content);
+ const content=new T.Group();for(const o of [...scene.children])content.add(o);content.position.z=43;scene.position.z=10;scene.add(content);
  }
 }
 
@@ -564,7 +598,7 @@ if(mapId==='convergence'){
     else{for(let k=0;k<3;k++)rock(scenery,x+(rand()-.5)*45,y+(rand()-.5)*45,base+5,8+rand()*18,5+rand()*15,8+rand()*15,desertStone[(j+k)%4],rand()*6)}
   }
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
-if(mapId!=='crossing'&&mapId!=='bastions')createRiver({THREE,worldHalf,riverY,riverWidth,riverLevel,landHeight,rock,scenery,animateRiverMaterial});}
+if(mapId!=='crossing'&&mapId!=='bastions')createTrialRiver();}
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
