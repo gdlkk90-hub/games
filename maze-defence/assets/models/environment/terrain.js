@@ -79,15 +79,23 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     return h;
   }
   // Standard maps now use the trial island mesh directly. Tactical maps retain their heightfields.
+  // Deterministic fractured coastline: only the outer apron moves, never gameplay cells.
+  function jaggedRim(x,z){
+    const d=Math.max(Math.abs(x),Math.abs(z)),fade=Math.pow(Math.max(0,Math.min(1,(d-halfField)/(worldHalf-halfField))),3);
+    const amp=Math.min(S*1.45,(worldHalf-halfField)*.18);
+    const wave=(t,phase)=>amp*(.55*Math.sin(t/S*.54+phase)+.29*Math.sin(t/S*1.21+phase*2)+.16*Math.sin(t/S*2.13-phase));
+    return [x+Math.sign(x)*wave(z,x<0?1.7:.3)*fade*Math.pow(Math.abs(x)/worldHalf,12),z+Math.sign(z)*wave(x,z<0?2.8:4.1)*fade*Math.pow(Math.abs(z)/worldHalf,12)];
+  }
   function desertRim(x,z){const fade=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-halfField)/(worldHalf-halfField)));const wave=t=>S*(.48*Math.sin(t/S*.19)+.23*Math.sin(t/S*.47));return [x+Math.sign(x)*wave(z)*fade*Math.pow(Math.abs(x)/worldHalf,8),z+Math.sign(z)*wave(x)*fade*Math.pow(Math.abs(z)/worldHalf,8)];}
+  const edgeTransform=(x,z)=>abyssActive()?(mapId==='bastions'?desertRim(x,z):[x,z]):jaggedRim(x,z);
   const standardIsland=!['bastions','crossing','convergence'].includes(mapId);
   let forestGround=null,landscapeGeo=null,integratedRidge=null;
   if(standardIsland){
     let seed=173;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*rnd();
     const rim=[],u=S/2.6,steps=Math.max(24,Math.round(C*.8));
-    for(let side=0;side<4;side++)for(let i=0;i<steps;i++){let p=-worldHalf+2*worldHalf*i/steps,v=worldHalf+range(abyssActive()?-2.4:-1.1,abyssActive()?1.8:1.1)*u;rim.push(side===0?[p,-v]:side===1?[v,p]:side===2?[-p,v]:[-v,-p]);}
+    for(let side=0;side<4;side++)for(let i=0;i<steps;i++){let p=-worldHalf+2*worldHalf*i/steps,v=worldHalf+range(abyssActive()?-2.4:-1.1,abyssActive()?1.8:1.1)*u;const q=side===0?[p,-v]:side===1?[v,p]:side===2?[-p,v]:[-v,-p];rim.push(abyssActive()?q:jaggedRim(...q));}
     const cliff=[],colors=[],shades=abyssActive()?[abyssArtTheme().rock,abyssArtTheme().stone,0x17151e,0x2a2633,0x100f17]:[0x805334,0x936641,0x765039,0xa4774c,0x694731];
-    const low=rim.map(([x,z])=>{const k=abyssActive()?range(.79,.94):.96;return [x*k,abyssActive()?-S*range(4.8,8.5):(-7-range(0,1.4))*u,z*k]});
+    const low=rim.map(([x,z])=>{const k=abyssActive()?range(.79,.94):range(.91,.98);return [x*k,abyssActive()?-S*range(4.8,8.5):(-7-range(0,1.4))*u,z*k]});
     function tri(a,b,c,col){cliff.push(...a,...b,...c);const k=new THREE.Color(col);for(let j=0;j<3;j++)colors.push(k.r,k.g,k.b)}
     for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length,a=[rim[i][0],-2.2,rim[i][1]],b=[rim[j][0],-2.2,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rnd()*5)]);tri(b,low[i],low[j],shades[Math.floor(rnd()*5)]);tri([0,abyssActive()?-S*9:-8*u,0],low[j],low[i],abyssActive()?0x16121c:0x694731);if(!abyssActive())tri([0,-2.2,0],b,a,0x55783c);}
     const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));cg.computeVertexNormals();forestGround=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,roughness:.95}));forestGround.receiveShadow=true;scenery.add(forestGround);
@@ -101,7 +109,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const landPalette=(abyssActive()?Array(4).fill(abyssFloor.ground):mapId==='convergence'?['#302a3a','#45404d','#59515f','#706575']:mapId==='bastions'?['#bfa06b','#bfa06b','#bfa06b','#bfa06b']:['#55783c','#55783c','#55783c','#55783c']).map(c=>new THREE.Color(c));
   const bankSoil=new THREE.Color(mapId==='bastions'?'#9b7556':abyssActive()?abyssFloor.stone:'#898a68');
   for(let q=0;q<landPos.count;q++){
-    let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);if(mapId==='bastions'){const p=desertRim(x,y);landPos.setX(q,p[0]);landPos.setZ(q,p[1]);}landPos.setY(q,h);
+    let x=landPos.getX(q),y=landPos.getZ(q),h=landHeight(x,y);{const p=edgeTransform(x,y);landPos.setX(q,p[0]);landPos.setZ(q,p[1]);}landPos.setY(q,h);
     let v=Math.sin(x*.006)*Math.cos(y*.009)+Math.sin((x+y)*.013)*.4;
     let f=Math.max(0,Math.min(2.999,1.45+v*1.15)),idx=Math.floor(f);
     let c=landPalette[idx].clone().lerp(landPalette[idx+1],f-idx);
@@ -117,12 +125,13 @@ const cliffPos=[],cliffCol=[];
 const cliffPalette=(mapId==='bastions'?['#a66f40','#c08b50','#986039','#875633']:mapId==='convergence'||abyssActive()?['#393342','#504559','#605269','#302b3a']:['#594331','#70523b','#846348','#493b31']).map(x=>new THREE.Color(x));
 const cliffDepth=mapId==='bastions'?310:Math.max(135,4*S);
 function cliffTri(a,b,d,k){cliffPos.push(...a,...b,...d);const col=cliffPalette[k%4];for(let j=0;j<3;j++)cliffCol.push(col.r,col.g,col.b)}
-const edgeSteps=Math.ceil(worldHalf*2/Math.max(S*2,55));
+function cliffLayer(x,z,k){const t=Math.sin(x/S*.91+z/S*.61),v=Math.cos(x/S*.43-z/S*.78),a=abyssActive()?0:Math.min(S*.65,30);const r=k===1?.986:.965;const d=Math.max(Math.abs(x),Math.abs(z))||1;return [x*r+x/d*a*(t*.7+v*.3),k===1?-cliffDepth*.52+a*.25*v:-cliffDepth+a*.4*t,z*r+z/d*a*(t*.7+v*.3)]}
+const edgeSteps=mapId==='bastions'?200:144;
 for(let side=0;side<4;side++)for(let j=0;j<edgeSteps;j++){
  const u=-worldHalf+2*worldHalf*j/edgeSteps,v=-worldHalf+2*worldHalf*(j+1)/edgeSteps;
  const xy=t=>side===0?[t,-worldHalf]:side===1?[worldHalf,t]:side===2?[-t,worldHalf]:[-worldHalf,-t];
  const [ax,az]=xy(u),[bx,bz]=xy(v),ay=landHeight(ax,az),by=landHeight(bx,bz);
- const [px,pz]=mapId==='bastions'?desertRim(ax,az):[ax,az],[qx,qz]=mapId==='bastions'?desertRim(bx,bz):[bx,bz];const a=[px,ay,pz],b=[qx,by,qz],m1=[px*.986,-cliffDepth*.52,pz*.986],m2=[qx*.986,-cliffDepth*.52,qz*.986],d1=[px*.965,-cliffDepth-8*Math.sin(j*1.7),pz*.965],d2=[qx*.965,-cliffDepth-8*Math.sin((j+1)*1.7),qz*.965];
+ const [px,pz]=edgeTransform(ax,az),[qx,qz]=edgeTransform(bx,bz);const a=[px,ay,pz],b=[qx,by,qz],m1=cliffLayer(px,pz,1),m2=cliffLayer(qx,qz,1),d1=cliffLayer(px,pz,2),d2=cliffLayer(qx,qz,2);
  cliffTri(a,m1,b,(j+side)%4);cliffTri(b,m1,m2,(j+side+1)%4);cliffTri(m1,d1,m2,(j+side+2)%4);cliffTri(m2,d1,d2,(j+side+3)%4);cliffTri([0,-cliffDepth-9,0],d2,d1,3);
 }
 const cliffGeometry=new THREE.BufferGeometry();cliffGeometry.setAttribute('position',new THREE.Float32BufferAttribute(cliffPos,3));cliffGeometry.setAttribute('color',new THREE.Float32BufferAttribute(cliffCol,3));cliffGeometry.computeVertexNormals();
