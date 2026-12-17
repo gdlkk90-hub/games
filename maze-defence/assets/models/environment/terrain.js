@@ -1,15 +1,25 @@
 function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth){
   // Trial-map flat coloured tiles: no legacy noise texture or paved route mesh.
  const tileMat=new THREE.MeshStandardMaterial({roughness:1});
+ if(abyssActive()){
+  tileMat.onBeforeCompile=shader=>{shader.uniforms.abyssTint={value:new THREE.Color(abyssArtTheme().glow)};shader.vertexShader='varying vec3 abyssTilePos;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nabyssTilePos=position;');shader.fragmentShader='varying vec3 abyssTilePos;uniform vec3 abyssTint;\n'+shader.fragmentShader;shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 p=abyssTilePos.xz/${S.toFixed(4)};
+   float seam=smoothstep(.40,.49,max(abs(p.x),abs(p.y)));
+   float crack=abs(p.y-.16*sin(p.x*11.)-.07*sin(p.x*27.));
+   float vein=(1.-smoothstep(.007,.022,crack))*smoothstep(-.32,-.10,p.x)*(1.-smoothstep(.12,.38,p.x));
+   diffuseColor.rgb*=1.-seam*.16-vein*.19;
+   diffuseColor.rgb+=abyssTint*vein*.025;
+  `);};tileMat.customProgramCacheKey=()=> 'abyss-slate-v2';
+ }
  const tiles=new THREE.InstancedMesh(new THREE.BoxGeometry(S-.10,2,S-.10),tileMat,C*R);tiles.receiveShadow=true;staticGroup.add(tiles);
  const matrix=new THREE.Matrix4(),color=new THREE.Color();
  for(let i=0;i<C*R;i++){const [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='bastions'&&mapLayouts[mapId].canyon.has(i)?-260:mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:terrainHeight(x,y)-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#55763b'))}tiles.instanceMatrix.needsUpdate=true;
- const grassPalette=mapId==='bastions'?['#c3a16b']:abyssActive()?['#72717d']:['#55763b'];
+ const grassPalette=mapId==='bastions'?['#c3a16b']:abyssActive()?['#494653']:['#55763b'];
   let scenerySeed=173;const rand=()=>{scenerySeed=(Math.imul(scenerySeed,1664525)+1013904223)>>>0;return scenerySeed/4294967296};
   const portalVisuals=[],caveEffects=[],canyonFoam=[];const waterClock={value:0};let lastRoutes=null;
   function terrain(){waterClock.value=performance.now()*.001;syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssFloor.floor),.48).multiplyScalar(1+patch*.045);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
+    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.30).multiplyScalar(1+patch*.085);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
     // No permanent painted maze route; routes remain available to the simulation.
   }tiles.instanceColor.needsUpdate=true}
 
@@ -75,11 +85,16 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     let seed=173;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*rnd();
     const rim=[],u=S/2.6,steps=Math.max(24,Math.round(C*.8));
     for(let side=0;side<4;side++)for(let i=0;i<steps;i++){let p=-worldHalf+2*worldHalf*i/steps,v=worldHalf+range(abyssActive()?-2.4:-1.1,abyssActive()?1.8:1.1)*u;rim.push(side===0?[p,-v]:side===1?[v,p]:side===2?[-p,v]:[-v,-p]);}
-    const cliff=[],colors=[],shades=abyssActive()?[0x40384d,0x51435e,0x302939,0x62506e,0x292330]:[0x805334,0x936641,0x765039,0xa4774c,0x694731];
-    const low=rim.map(([x,z])=>{const k=abyssActive()?range(.85,.95):.96;return [x*k,(-7-range(0,abyssActive()?3.5:1.4))*u,z*k]});
+    const cliff=[],colors=[],shades=abyssActive()?[abyssArtTheme().rock,abyssArtTheme().stone,0x17151e,0x2a2633,0x100f17]:[0x805334,0x936641,0x765039,0xa4774c,0x694731];
+    const low=rim.map(([x,z])=>{const k=abyssActive()?range(.80,.92):.96;return [x*k,abyssActive()?-S*range(4.8,8.5):(-7-range(0,1.4))*u,z*k]});
     function tri(a,b,c,col){cliff.push(...a,...b,...c);const k=new THREE.Color(col);for(let j=0;j<3;j++)colors.push(k.r,k.g,k.b)}
-    for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length,a=[rim[i][0],-2.2,rim[i][1]],b=[rim[j][0],-2.2,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rnd()*5)]);tri(b,low[i],low[j],shades[Math.floor(rnd()*5)]);tri([0,-8*u,0],low[j],low[i],abyssActive()?0x292330:0x694731);tri([0,-2.2,0],b,a,abyssActive()?abyssFloor.ground:0x55783c);}
+    for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length,a=[rim[i][0],-2.2,rim[i][1]],b=[rim[j][0],-2.2,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rnd()*5)]);tri(b,low[i],low[j],shades[Math.floor(rnd()*5)]);tri([0,abyssActive()?-S*9:-8*u,0],low[j],low[i],abyssActive()?0x16121c:0x694731);tri([0,-2.2,0],b,a,abyssActive()?abyssFloor.ground:0x55783c);}
     const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));cg.computeVertexNormals();forestGround=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,roughness:.95}));forestGround.receiveShadow=true;scenery.add(forestGround);
+    if(abyssActive()){
+      // Emissive cracks cling to the triangular cliff faces; no geometry above playable tiles.
+      const veins=[];for(let i=0;i<rim.length;i++){if(rnd()>.42)continue;const j=(i+1)%rim.length,a=[rim[i][0],-2.2,rim[i][1]],b=[rim[j][0],-2.2,rim[j][1]],d=low[i];const pt=(s,t)=>[a[0]*(1-s-t)+b[0]*s+d[0]*t,a[1]*(1-s-t)+b[1]*s+d[1]*t,a[2]*(1-s-t)+b[2]*s+d[2]*t];let prev=pt(.31,.08);for(let k=1;k<=5;k++){const t=.08+k*.14,s=Math.min(.92-t,.20+rnd()*.12);const q=pt(s,t);const w=S*.025,dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1;const off=(v,sign)=>[v[0]*1.002+dx/len*w*sign,v[1]+.15,v[2]*1.002+dz/len*w*sign];veins.push(...off(prev,-1),...off(q,-1),...off(prev,1),...off(prev,1),...off(q,-1),...off(q,1));prev=q}}
+      if(veins.length){const vg=new THREE.BufferGeometry();vg.setAttribute('position',new THREE.Float32BufferAttribute(veins,3));const vm=new THREE.Mesh(vg,new THREE.MeshBasicMaterial({color:abyssArtTheme().glow,side:THREE.DoubleSide}));vm.userData.portalDynamic=true;scenery.add(vm)}
+    }
   }else{
   landscapeGeo=new THREE.PlaneGeometry(worldHalf*2,worldHalf*2,mapId==='bastions'?200:144,mapId==='bastions'?200:144);landscapeGeo.rotateX(-Math.PI/2);
   const landPos=landscapeGeo.getAttribute('position'),landCols=[];
@@ -341,7 +356,7 @@ const flames=[];for(const x of [-3.0,3.0]){banner(x-.45,2.4,caveFront+.22,red);c
     const orientation=rotation??(k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI));
     const g=new THREE.Group();let offset=keep?74:60;
     g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.30:1.24);parent.add(g);
-    if(keep)trialStructure(g,'keep');else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else trialStructure(g,'cave');
+    if(keep&&abyssActive())buildAbyssKeep(THREE,g);else if(keep)trialStructure(g,'keep');else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else trialStructure(g,'cave');
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves remain scenery only.
     if(standardIsland)return;
@@ -576,7 +591,7 @@ const flames=[];for(const x of [-3.0,3.0]){banner(x-.45,2.4,caveFront+.22,red);c
     cylinderAt(objective,0,0,0,52,5,'#51465e',52,12);cylinderAt(objective,0,0,5,44,4,'#a58a62',44,12);
     for(const r of [30,40]){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,1.6,6,48),new THREE.MeshStandardMaterial({color:'#e9bf65',emissive:'#dca54c',emissiveIntensity:.8}));ring.rotation.x=Math.PI/2;ring.position.y=10;objective.add(ring)}
     const core=new THREE.Mesh(new THREE.OctahedronGeometry(1),new THREE.MeshStandardMaterial({color:'#ffe4a1',emissive:'#e5b44e',emissiveIntensity:1.3}));core.scale.set(19,36,19);core.position.y=49;objective.add(core);
-   }else if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
+   }else if(abyssActive()&&!['labyrinth','siege'].includes(mapId)){buildAbyssKeep(THREE,objective)}else if(mapId==='labyrinth'){buildLabyrinthSanctuary({THREE,box,stoneWall,cylinderAt,torchAt,roof,meshPart,sphereGeo,mat},objective,lanes);
     for(const i of mapRuins){const [x,y]=center(i);const g=new THREE.Group();g.position.set(x-WX,0,y-WY);battlefieldScenery.add(g);buildLabyrinthRuin({box,stoneWall,rock},g,i)}
    }else{objective.scale.set(.85,.80,.85);(mapId==='siege'?buildSiegeFortress:buildCitadel)({THREE,box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},objective,lanes)}
   }
