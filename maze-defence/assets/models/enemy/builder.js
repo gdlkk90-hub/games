@@ -238,15 +238,19 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
     return {specs,isBug,floating,human};
   }
   const authored=new Map();
+  const modelCache=new Map(),assetURL=p=>new URL(p,document.baseURI).href;
+  let foundryModules;
   function loadAuthored(d){
     const key=d.modelPath+'|'+(d.texturePath||'');if(authored.has(key))return authored.get(key);
     const entry={modelPath:d.modelPath};authored.set(key,entry);
+    foundryModules ||= Promise.all([import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js'),import('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/SkeletonUtils.js')]);
+    if(!modelCache.has(d.modelPath))modelCache.set(d.modelPath,foundryModules.then(([m])=>new m.GLTFLoader().loadAsync(assetURL(d.modelPath))));
     entry.promise=(async()=>{try{
-      enemyLoader ||= import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js').then(m=>new m.GLTFLoader());
-      const [gltf,utils]=await Promise.all([(await enemyLoader).loadAsync(d.modelPath),import('https://esm.sh/three@0.160.1/examples/jsm/utils/SkeletonUtils.js')]);
-      if(d.texturePath){const tex=await new THREE.TextureLoader().loadAsync(d.texturePath);tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;gltf.scene.traverse(o=>{if(o.isMesh){const apply=m=>{const c=m.clone();c.map=tex;c.color?.set(0xffffff);return c};o.material=Array.isArray(o.material)?o.material.map(apply):apply(o.material)}})}
-      entry.scene=gltf.scene;entry.clone=utils.clone;entry.clips=gltf.animations;
-    }catch(err){console.warn('Foundry model fallback',key,err)}})();return entry;
+      const [gltf,[,utils]]=await Promise.all([modelCache.get(d.modelPath),foundryModules]);
+      entry.scene=utils.clone(gltf.scene);entry.clone=utils.clone;entry.clips=gltf.animations||[];
+      if(d.texturePath){try{const tex=await new THREE.TextureLoader().loadAsync(assetURL(d.texturePath));tex.flipY=false;tex.colorSpace=THREE.SRGBColorSpace;entry.scene.traverse(o=>{if(o.isMesh){const apply=m=>{const c=m.clone();c.map=tex;c.color?.set(0xffffff);return c};o.material=Array.isArray(o.material)?o.material.map(apply):apply(o.material)}})}catch(err){console.warn('Variant texture missing; using base texture',d.texturePath,err)}}
+      return true;
+    }catch(err){entry.error=String(err);console.error('Foundry model failed',key,err);modelCache.delete(d.modelPath);authored.delete(key);return false}})();return entry;
   }
   function updateAuthored(o,e,clock,dead,fall){
     const a=o.authoredEntry;if(!a?.scene)return false;
@@ -264,5 +268,6 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
     return o;
   }
 
+createEnemyRig.preload=kind=>loadAuthored(enemyStats[kind]).promise;
 return createEnemyRig;
 }
