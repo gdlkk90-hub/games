@@ -16,7 +16,7 @@ function advancedFromURL(){if(abyssActive()||abyssScheduled())return sanitizeAdv
 const advanced=advancedFromURL();
 function advScale(k){return advanced[k]/100}
 function isBossWave(n){return advanced.bosses&&n>=Number(advanced.bossEvery)&&n%Number(advanced.bossEvery)===0}
-function advancedMapSize(id,normal){return ['frontier','crossroads','triad','citadel'].includes(id)?({Small:21,Medium:27,Large:31}[advanced.mapSize]||normal):normal}
+function advancedMapSize(id,normal){return ['frontier','crossroads','triad','citadel'].includes(id)?({Small:41,Medium:71,Large:101}[advanced.mapSize]||normal):normal}
 function unlimitedLives(){return modeUnlimitedLives()}
 function startingLives(){return modeStartingLives()}
 function startingGold(){return modeStartingGold()}
