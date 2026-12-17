@@ -14,13 +14,13 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
  const tiles=new THREE.InstancedMesh(new THREE.BoxGeometry(S-.10,2,S-.10),tileMat,C*R);tiles.receiveShadow=true;staticGroup.add(tiles);
  const matrix=new THREE.Matrix4(),color=new THREE.Color();
  for(let i=0;i<C*R;i++){const [x,y]=center(i);matrix.makeTranslation(x-WX,mapId==='bastions'&&mapLayouts[mapId].canyon.has(i)?-260:mapId==='crossing'&&(mapLayouts[mapId].water?.has(i)||mapLayouts[mapId].bridges?.has(i))?-25:terrainHeight(x,y)-1,y-WY);tiles.setMatrixAt(i,matrix);tiles.setColorAt(i,color.set('#55763b'))}tiles.instanceMatrix.needsUpdate=true;
- const grassPalette=mapId==='bastions'?['#c3a16b']:abyssActive()?['#494653']:['#55763b'];
+ const grassPalette=mapId==='bastions'?['#c3a16b']:abyssActive()?['#62566f']:['#55763b'];
   let scenerySeed=173;const rand=()=>{scenerySeed=(Math.imul(scenerySeed,1664525)+1013904223)>>>0;return scenerySeed/4294967296};
   const portalVisuals=[],caveEffects=[],canyonFoam=[];const waterClock={value:0};let lastRoutes=null;
   let updateOuterRealm=()=>{};
   function terrain(){updateOuterRealm();waterClock.value=performance.now()*.001;syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.30).multiplyScalar(1+patch*.085);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
+    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.12).multiplyScalar(1+patch*.025);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
     // No permanent painted maze route; routes remain available to the simulation.
   }tiles.instanceColor.needsUpdate=true}
 
@@ -87,7 +87,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     const rim=[],u=S/2.6,steps=Math.max(24,Math.round(C*.8));
     for(let side=0;side<4;side++)for(let i=0;i<steps;i++){let p=-worldHalf+2*worldHalf*i/steps,v=worldHalf+range(abyssActive()?-2.4:-1.1,abyssActive()?1.8:1.1)*u;rim.push(side===0?[p,-v]:side===1?[v,p]:side===2?[-p,v]:[-v,-p]);}
     const cliff=[],colors=[],shades=abyssActive()?[abyssArtTheme().rock,abyssArtTheme().stone,0x17151e,0x2a2633,0x100f17]:[0x805334,0x936641,0x765039,0xa4774c,0x694731];
-    const low=rim.map(([x,z])=>{const k=abyssActive()?range(.80,.92):.96;return [x*k,abyssActive()?-S*range(4.8,8.5):(-7-range(0,1.4))*u,z*k]});
+    const low=rim.map(([x,z])=>{const k=abyssActive()?range(.79,.94):.96;return [x*k,abyssActive()?-S*range(4.8,8.5):(-7-range(0,1.4))*u,z*k]});
     function tri(a,b,c,col){cliff.push(...a,...b,...c);const k=new THREE.Color(col);for(let j=0;j<3;j++)colors.push(k.r,k.g,k.b)}
     for(let i=0;i<rim.length;i++){const j=(i+1)%rim.length,a=[rim[i][0],-2.2,rim[i][1]],b=[rim[j][0],-2.2,rim[j][1]];tri(a,low[i],b,shades[Math.floor(rnd()*5)]);tri(b,low[i],low[j],shades[Math.floor(rnd()*5)]);tri([0,abyssActive()?-S*9:-8*u,0],low[j],low[i],abyssActive()?0x16121c:0x694731);if(!abyssActive())tri([0,-2.2,0],b,a,0x55783c);}
     const cg=new THREE.BufferGeometry();cg.setAttribute('position',new THREE.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));cg.computeVertexNormals();forestGround=new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,side:THREE.DoubleSide,roughness:.95}));forestGround.receiveShadow=true;scenery.add(forestGround);
@@ -689,7 +689,7 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  const o=surface(p,col),y=-(desert?2.4:1.1)*u-R(0,1.65)*u-j*u*.7;o.position.set(xx,y,zz);group.add(o);fragments.push({o,y,phase:R(0,6.28),amp:u*R(.06,.19),speed:R(.10,.23),yaw:R(0,6.28),primary:j===0});
  }}
  // Shared noise shader on world-space horizontal fog wisps, safely below the playing surface.
- const fogMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time,tint:{value:fog},strength:{value:abyss?.22:arcane?.17:desert?.12:.13}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;uniform float strength;
+ const fogMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time,tint:{value:fog},strength:{value:abyss?.35:arcane?.17:desert?.12:.13}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;uniform float strength;
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
  float fbm(vec2 p){float n=0.,a=.5;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return n;}
@@ -704,15 +704,15 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
 
 function buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed=713}){
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand(),clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
- const n=rim.length,rows=13,grid=[],positions=[],colors=[],triangles=[],top=new T.Color(slate),rock=new T.Color(dark);
- const peaks=Array.from({length:10},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/10,h:R(.65,1.1),w:R(.16,.29),r:R(.57,.80)}));
+ const n=rim.length,rows=19,grid=[],positions=[],colors=[],triangles=[],top=new T.Color(slate),rock=new T.Color(dark);
+ const peaks=Array.from({length:12},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/12,h:R(.35,.72),w:R(.20,.38),r:R(.57,.80)}));
  const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
  for(let j=0;j<=rows;j++){let row=[];for(let i=0;i<n;i++){const [ex,ez]=rim[i],rad=Math.max(Math.abs(ex),Math.abs(ez)),t=j/rows,inner=half/rad,x=ex*(inner+(1-inner)*t),z=ez*(inner+(1-inner)*t),a=Math.atan2(z,x),width=rad-half;
- let h=0;for(const p of peaks){const k=Math.max(0,1-Math.abs(angle(a,p.a))/p.w),r=Math.max(0,1-Math.abs(t-p.r)/.48);h=Math.max(h,p.h*width*Math.pow(k,.78)*Math.pow(r,.9))}
+ let h=0;for(const p of peaks){const k=Math.max(0,1-Math.abs(angle(a,p.a))/p.w),r=Math.max(0,1-Math.abs(t-p.r)/.48);h=Math.max(h,p.h*width*Math.pow(k,1.3)*Math.pow(r,1.2))}
  let clearance=clear(x,z,unit*.6)?1:0;if(clearance&&!clear(x,z,unit*1.4))clearance=.30;
- h*=smooth((t-.10)/.35)*smooth((1-t)/.18)*clearance;
+ h*=smooth((t-.10)/.35)*smooth((1-t)/.18)*clearance;const step=unit*.65;h=Math.floor(h/step)*step+(h%step)*.38;h*=.85+.15*Math.sin(a*37+t*16);
  if(j===0||j===rows)h=0;row.push([x,base+h,z])}grid.push(row)}
- function tri(a,b,c){const u=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),v=new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]);let normal=u.cross(v);if(normal.y<0){const tmp=b;b=c;c=tmp;normal.negate()}normal.normalize();const col=top.clone().lerp(rock,Math.min(.65,(1-normal.y)*.65)).multiplyScalar(R(.94,1.06));positions.push(...a,...b,...c);for(let k=0;k<3;k++)colors.push(col.r,col.g,col.b);triangles.push([a,b,c])}
+ function tri(a,b,c){const u=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),v=new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]);let normal=u.cross(v);if(normal.y<0){const tmp=b;b=c;c=tmp;normal.negate()}normal.normalize();const col=top.clone().lerp(rock,Math.min(.76,(1-normal.y)*.85)).multiplyScalar(R(.86,1.12));positions.push(...a,...b,...c);for(let k=0;k<3;k++)colors.push(col.r,col.g,col.b);triangles.push([a,b,c])}
  for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const k=(i+1)%n;tri(grid[j][i],grid[j+1][i],grid[j][k]);tri(grid[j][k],grid[j+1][i],grid[j+1][k])}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.portalDynamic=true;parent.add(mesh);
  // Sample the actual rendered triangles so scenery is never positioned on an imaginary slope.
