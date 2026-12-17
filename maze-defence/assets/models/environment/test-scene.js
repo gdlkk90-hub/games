@@ -636,7 +636,7 @@ function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera
  const p=profile(id,C,unit);
  if(['frontier','crossing','desert'].includes(id)){
   if(C!==31)throw Error('Reference preview requires its original 31×31 grid');
-  return buildExactPreviewScene(T,{parent,variant:id==='crossing'?'river':id==='desert'?'desert':'forest',unit});
+  const anchor=new T.Group();parent.add(anchor);if((id==='frontier'||id==='desert')&&layout.baseDirection==='N')anchor.rotation.y=Math.PI;return buildExactPreviewScene(T,{parent:anchor,variant:id==='crossing'?'river':id==='desert'?'desert':'forest',unit});
  }
  const root=new T.Group();parent.add(root);root.scale.setScalar(p.scale);
  if(id==='abyss')return buildAbyssTestScene(T,{parent:root,halfField:41,C:41,S:2,depth,layout,kitModule,camera});

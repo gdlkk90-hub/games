@@ -37,16 +37,16 @@ mapLane((n-1)*n+m,c+n,'#ec9b92','SOUTH SPAWN','SOUTH GATE','S SPAWN','S GATE','S
 mapLane(m*n,c-1,'#a7d89e','WEST SPAWN','WEST GATE','W SPAWN','W GATE','W',-Math.PI/2)
 ],reserved:centralTiles(n),ruins:new Set(),description:n+' × '+n+' battlefield. Defend one central castle from four invading armies.',routeHeading:'N / E / S / W routes',hint:'Protect the central castle from North, East, South and West. All four ground routes must stay open.'}});
 
-registerMap('crossroads',41,n=>edgeKeepLayout(n,battleDirection('N'),2));
+registerMap('crossroads',41,n=>selectableLayout('crossroads',n,mapParams.get('base')||'random'));
 
-registerMap('frontier',31,n=>edgeKeepLayout(n,'S',1));
+registerMap('frontier',31,n=>selectableLayout('frontier',n,mapParams.get('base')||'random'));
 function triadLayout(n,baseDirection){
  const m=edgeKeepLayout(n,baseDirection,3);
  // Use precisely the same border tile and outward-facing placement as the regular keep.
  return {...m,bastion:true,objectiveTile:m.keepTile,objective:'THE BASTION',shortObjective:'BASTION',keepLabel:'THE BASTION',description:n+' × '+n+' battlefield. Three armies converge on the '+baseDirectionName(baseDirection)+' edge Bastion.',hint:'Protect the Bastion at the '+baseDirectionName(baseDirection)+' keep location. All three routes must remain open.'};
 }
 function baseDirectionName(d){return {N:'north',E:'east',S:'south',W:'west'}[d]}
-registerMap('triad',71,n=>triadLayout(n,battleDirection('N')));
+registerMap('triad',71,n=>selectableLayout('triad',n,mapParams.get('base')||'random'));
 
 registerMap('labyrinth',31,n=>{const m=Math.floor(n/2),c=m*n+m,ruins=new Set(),reserved=centralTiles(n);
 // Fixed fragmented ancient walls; gaps leave room to design new routes.
@@ -105,4 +105,18 @@ function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advR
 function battlefieldLayout(id,size){const layout=mapFactories[id].factory(size);const blocked=new Set([...(layout.ruins||[]),...(layout.water||[]),...(layout.cliffs||[]),...(layout.canyon||[]),...(layout.outcrops||[]),...(layout.voidTiles||[])]);for(const i of layout.bridges||[])blocked.delete(i);for(const i of layout.stairs||[])blocked.delete(i);layout.blocked=blocked;layout.reserved=new Set([...layout.reserved,...blocked,...(layout.bridges||[]),...(layout.stairs||[]),...layout.lanes.flatMap(l=>[l.entry,l.exit])]);layout.buildable=new Set(Array.from({length:size*size},(_,i)=>i).filter(i=>!layout.reserved.has(i)));return layout}
 
 function authoredMapSize(id){return mapFactories[id].size}
-function abyssReferenceLayout(){return battlefieldLayout('frontier',41)}
+function abyssReferenceLayout(){return selectableLayout('frontier',41,'S')}
+// Fixed candidate locations, shared by the setup preview and deployed battle.
+const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','S','W'],triad:['N','E','S']};
+function defenderChoices(id){return defenderSpots[id]||[]}
+function selectableLayout(id,n,preference){
+ const spots=defenderChoices(id);if(!spots.length)return id==='abyss'?abyssReferenceLayout():battlefieldLayout(id,n);
+ const base=spots.includes(preference)?preference:spots[Math.floor(Math.random()*spots.length)];
+ const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1,S:(n-1)*n+m,W:m*n},rot={N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2},names={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST'},colors=['#edb765','#8ed5f4','#ec9b92'];
+ const keep=tiles[base],lanes=spots.filter(d=>d!==base).map((d,i)=>({...mapLane(tiles[d],keep,colors[i],names[d]+' SPAWN',names[base]+' KEEP',d+' SPAWN',base+' KEEP',d,rot[d]),active:true})),reserved=new Set([keep,...lanes.map(l=>l.entry)]);
+ return {name:{frontier:'The Frontier',desert:'Dune Frontier',crossroads:'The Crossroads',triad:'The Triad'}[id],size:n,central:false,edgeKeep:true,baseDirection:base,keepTile:keep,keepRotation:rot[base],keepLabel:names[base]+' KEEP',lanes,caves:lanes,reserved,blocked:new Set(),ruins:new Set(),buildable:new Set(Array.from({length:n*n},(_,i)=>i).filter(i=>!reserved.has(i))),description:n+' × '+n+' · '+lanes.length+' enemy entrances',routeHeading:lanes.map(l=>l.direction).join(' / ')+' → '+base+' keep'};
+}
+
+function chooseDefender(id,value,rng=Math.random){const a=defenderChoices(id);return a.includes(value)?value:a.length?a[Math.min(a.length-1,Math.floor(rng()*a.length))]:'N'}
+function positionButtons(select,id,value){const spots=defenderChoices(id),next=spots.includes(value)?value:'random',names={random:'Random',N:'North',S:'South',E:'East',W:'West'};if(!spots.length)return;select.replaceChildren(...['random',...spots].map(d=>new Option(names[d],d)));select.value=next;select.hidden=true;let row=select.nextElementSibling;if(!row||!row.classList.contains('defender-buttons')){row=document.createElement('div');row.className='defender-buttons';select.after(row)}row.replaceChildren();for(const d of ['random',...spots]){const b=document.createElement('button');b.type='button';b.className='action';b.textContent=names[d];b.setAttribute('aria-pressed',String(d===next));b.onclick=()=>{select.value=d;select.dispatchEvent(new Event('change',{bubbles:true}))};row.append(b)}}
+function setupMapPreview(canvas,id,preference){const n=authoredMapSize(id),spots=defenderChoices(id),random=spots.length&&!spots.includes(preference),l=spots.length?selectableLayout(id,n,random?spots[0]:preference):battlefieldLayout(id,n),c=canvas.getContext('2d'),w=canvas.width,s=(w-24)/n;c.clearRect(0,0,w,w);c.fillStyle='#10191d';c.fillRect(0,0,w,w);for(let i=0;i<n*n;i++){const x=i%n,y=Math.floor(i/n);c.fillStyle=l.bridges?.has(i)?'#bfb099':l.water?.has(i)?'#3987a4':l.voidTiles?.has(i)?'#151322':l.cliffs?.has(i)||l.ruins?.has(i)?'#82705d':id==='bastions'?'#ae9469':id==='convergence'?'#655a78':(x+y)%2?'#54733e':'#607e44';c.fillRect(12+x*s,12+y*s,s+.4,s+.4)}const mark=(i,color)=>{c.fillStyle=color;c.beginPath();c.arc(12+(i%n+.5)*s,12+(Math.floor(i/n)+.5)*s,5,0,7);c.fill()};if(random){const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1,S:(n-1)*n+m,W:m*n};for(const d of spots)mark(tiles[d],'#e3bb75')}else for(const lane of l.lanes){mark(lane.entry,'#e47d63');mark(lane.exit,'#d2deed')}canvas.title=l.name+' · '+n+' × '+n+' · '+l.lanes.length+' entrances';return canvas.title}
