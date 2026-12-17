@@ -33,14 +33,20 @@ function clearOfEndpoints(x,z,p=0){return lanes.every(l=>[l.entry,l.exit].every(
 function canyonRiverX(y){return 22*Math.sin(y*.003)+12*Math.sin(y*.009)}
 function canyonHalfWidth(y){const row=Math.max(0,Math.min(C-1,Math.round(y/S+50)));return (5+Math.round(1.1*Math.sin(row*.23)+.55*Math.cos(row*.41))+.5)*S}
   function duneFrontierRelief(x,y){
-    const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;
-    if(edge<=2*S||y>halfField-2*S||Math.abs(x)<canyonHalfWidth(y)+3*S||!clearOfEndpoints(x,y,2*S))return 0;
-    const u=halfField/40.3,band=worldHalf-halfField,scale=halfField/40.3;
-    const hills=[[-47,-39,5,11,3.4],[46,-28,5,13,3.1],[-45,23,5,13,3.5],[43,46,10,6,3.6],[-29,48,10,6,2.9],[25,-46,11,5,2.4]];
-    let h=0;for(const [a,b,w,l,v] of hills){const cx=a*scale,cy=b*scale;h=Math.max(h,v*u*Math.exp(-1.65*(((x-cx)/(w*scale))**2+((y-cy)/(l*scale))**2)))}
-    return h*smooth(2*S,Math.min(band*.45,6*S),edge)*smooth(canyonHalfWidth(y)+3*S,canyonHalfWidth(y)+5*S,Math.abs(x))*1.3;
+    const edge=Math.max(Math.abs(x),Math.abs(y))-halfField,band=worldHalf-halfField;
+    if(edge<=S||Math.abs(x)<canyonHalfWidth(y)+2*S||!clearOfEndpoints(x,y,1.5*S))return 0;
+    // Keep the entire city foundation and its approaches level.
+    if(y>halfField-2*S&&Math.abs(x)<65*S/2+3*S)return 0;
+    const sites=[];
+    for(const sign of [-1,1]){
+      for(const t of [-.86,-.39,.12,.59,.93])sites.push([sign*(halfField+band*.70),t*halfField,band*.40,halfField*.25,band*(.22+.045*Math.cos(t*8+sign))]);
+      for(const t of [.30,.72,1.02])sites.push([sign*t*halfField,-halfField-band*.64,halfField*.22,band*.43,band*(.23+.04*Math.sin(t*9+sign))]);
+      sites.push([sign*(halfField+band*.46),halfField+band*.50,band*.37,band*.42,band*.26]);
+    }
+    let h=0;for(const [cx,cz,w,l,v] of sites){const q=((x-cx)/w)**2+((y-cz)/l)**2;h=Math.max(h,v*Math.exp(-1.65*q))}
+    const ripple=1+.07*Math.sin(x/S*.29+y/S*.13)+.035*Math.cos(y/S*.47-x/S*.18);
+    return h*ripple*smooth(S,4*S,edge)*smooth(canyonHalfWidth(y)+2*S,canyonHalfWidth(y)+5*S,Math.abs(x));
   }
-
 function landHeight(x,y){return -220+(217+duneFrontierRelief(x,y))*smooth(115,canyonHalfWidth(y)-6,Math.abs(x))}
 const cache=new Map(),mat=c=>{if(!cache.has(c))cache.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.95,flatShading:true}));return cache.get(c)};
 const unitBox=new THREE.BoxGeometry(1,1,1),sphereGeo=new THREE.IcosahedronGeometry(1,1),rockGeo=new THREE.DodecahedronGeometry(1,0);
@@ -568,7 +574,7 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
 }
 
 
- function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group();o.position.set(x+Math.sin(rotation)*60,0,z+Math.cos(rotation)*60);o.rotation.y=rotation;o.scale.setScalar(1.24);scene.add(o);trialStructure(o,keep?'keep':'cave')}
+ function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group(),s=mapId==='triad'?(keep?1.65:1.45):1;const off=(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar((keep?1.30:1.24)*s);scene.add(o);trialStructure(o,keep?'keep':'cave')}
  for(const l of layout.caves||lanes){if(arcane){const [x,z]=at(l.entry),o=mesh(new T.TorusGeometry(S*.83,S*.14,8,32),new T.MeshStandardMaterial({color:0x9a75cc,emissive:0x9a55ff,emissiveIntensity:1}),x,S,z);o.rotation.y=l.rotation;const disk=mesh(new T.CircleGeometry(S*.75,32),new T.MeshBasicMaterial({color:0x7648c8,side:T.DoubleSide,transparent:true,opacity:.8}),x,S,z);disk.rotation.y=l.rotation}else gate(l.entry,l.rotation)}
  if(layout.edgeKeep)gate(layout.keepTile,layout.keepRotation,true);else if(arcane){mesh(new T.OctahedronGeometry(S*1.6),new T.MeshStandardMaterial({color:0xbda2ff,emissive:0x7950c8,emissiveIntensity:.8}),0,S*2,0)}else{const i=layout.objectiveTile??Math.floor(C/2)*C+Math.floor(C/2),[x,z]=at(i),o=new T.Group();o.position.set(x,0,z);if(mapId==='citadel')o.scale.setScalar(1.18);scene.add(o);trialStructure(o,'keep')}
  if(!frontierStyled)for(let i=0;i<220;i++){const x=range(-edge+S,edge-S),z=range(-edge+S,edge-S);if(Math.max(Math.abs(x),Math.abs(z))<half+S*3||lanes.some(l=>{const [a,b]=at(l.entry);return Math.hypot(x-a,z-b)<S*5}))continue;const r=range(S*.35,S);if(arcane){const o=mesh(new T.OctahedronGeometry(r),rockMat,x,r*.5,z);o.scale.y=1.8}else{mesh(new T.CylinderGeometry(r*.12,r*.18,r,6),mat(0x765033),x,r*.5,z);for(let k=0;k<3;k++)mesh(new T.ConeGeometry(r*(.85-k*.18),r*1.3,6),mat([0x214b35,0x315d37,0x4b7440][k]),x,r*(1+k*.55),z)}}
