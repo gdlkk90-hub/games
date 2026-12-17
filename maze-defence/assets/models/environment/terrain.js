@@ -63,13 +63,21 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
     return h<.02?0:h;
   }
   // Dune Frontier: broad, low asymmetric desert hills, only on the outer apron.
+  // Large-scale sculpted dune ridges, continuous with the outer terrain mesh.
   function duneFrontierRelief(x,y){
-    const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;
-    if(edge<=2*S||y>halfField-2*S||Math.abs(x)<canyonHalfWidth(y)+3*S||!clearOfEndpoints(x,y,2*S))return 0;
-    const u=S/2.6,band=worldHalf-halfField,scale=halfField/40.3;
-    const hills=[[-47,-39,5,11,3.4],[46,-28,5,13,3.1],[-45,23,5,13,3.5],[25,-46,11,5,2.4]];
-    let h=0;for(const [a,b,w,l,v] of hills){const cx=a*scale,cy=b*scale;h=Math.max(h,v*u*Math.exp(-1.65*(((x-cx)/(w*scale))**2+((y-cy)/(l*scale))**2)))}
-    return h*smooth(2*S,Math.min(band*.45,6*S),edge)*smooth(canyonHalfWidth(y)+3*S,canyonHalfWidth(y)+5*S,Math.abs(x))*1.3;
+    const edge=Math.max(Math.abs(x),Math.abs(y))-halfField,band=worldHalf-halfField;
+    if(edge<=S||Math.abs(x)<canyonHalfWidth(y)+2*S||!clearOfEndpoints(x,y,1.5*S))return 0;
+    // Keep the entire city foundation and its approaches level.
+    if(y>halfField-2*S&&Math.abs(x)<65*S/2+3*S)return 0;
+    const sites=[];
+    for(const sign of [-1,1]){
+      for(const t of [-.86,-.39,.12,.59,.93])sites.push([sign*(halfField+band*.70),t*halfField,band*.40,halfField*.25,band*(.22+.045*Math.cos(t*8+sign))]);
+      for(const t of [.30,.72,1.02])sites.push([sign*t*halfField,-halfField-band*.64,halfField*.22,band*.43,band*(.23+.04*Math.sin(t*9+sign))]);
+      sites.push([sign*(halfField+band*.46),halfField+band*.50,band*.37,band*.42,band*.26]);
+    }
+    let h=0;for(const [cx,cz,w,l,v] of sites){const q=((x-cx)/w)**2+((y-cz)/l)**2;h=Math.max(h,v*Math.exp(-1.65*q))}
+    const ripple=1+.07*Math.sin(x/S*.29+y/S*.13)+.035*Math.cos(y/S*.47-x/S*.18);
+    return h*ripple*smooth(S,4*S,edge)*smooth(canyonHalfWidth(y)+2*S,canyonHalfWidth(y)+5*S,Math.abs(x));
   }
   function landHeight(x,y){
     if(mapId==='bastions'){const d=Math.abs(x),w=canyonHalfWidth(y),edge=Math.max(Math.abs(x),Math.abs(y))-halfField;const high=-3+duneFrontierRelief(x,y);return -220+(high+220)*smooth(115,w-6,d)}
@@ -393,8 +401,8 @@ for(const x of [-3.05,3.05]){const caveScale=S/2.6*.85*1.24;const warm=new T.Poi
     let i=keep?lane.exit:lane.entry,[x,y]=center(i);
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
     const orientation=rotation??(k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI));
-    const g=new THREE.Group();let offset=keep?74:60;
-    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar(keep?1.30:1.24);parent.add(g);
+    const g=new THREE.Group();const triadScale=mapId==='triad'&&!abyssActive()?(keep?1.65:1.45):1;let offset=(keep?74:60)*triadScale;
+    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar((keep?1.30:1.24)*triadScale);parent.add(g);
     if(keep&&abyssActive())buildAbyssKeep(THREE,g);else if(keep)trialStructure(g,'keep');else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else trialStructure(g,'cave');
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves remain scenery only.
@@ -695,15 +703,25 @@ if(mapId==='convergence'){
   for(let y=-37;y<=37;y++)for(let x=-37;x<=37;x++){const px=x*S,py=y*S;if(!safe(px,py,24)||Math.max(Math.abs(px),Math.abs(py))>worldHalf-30||Math.max(Math.abs(x),Math.abs(y))>35||rand()<.32)continue;box(scenery,px,py,landHeight(px,py),S-3,S-3,1.4,stone[Math.floor(rand()*stone.length)])}
 }else if(mapId==='bastions'){
   // Desert trial-map dressing: sparse angular sandstone and cacti, instanced.
-  const desertStone=[0xa98158,0xb88c54,0xcfa56b],u=S/2.6;
+  const desertStone=[0xa98158,0xb88c54,0xcfa56b],u=Math.max(S/2.6,halfField/40.3);
   const clearDesert=(x,y,p)=>{if(Math.max(Math.abs(x),Math.abs(y))<halfField+p||Math.abs(x)<canyonHalfWidth(y)+p)return false;if(y>halfField-p&&y<halfField+25*S+112+p&&Math.abs(x)<65*S/2+p)return false;for(const l of lanes)for(const i of [l.entry,l.exit]){const [a,b]=center(i);if(Math.hypot(x-(a-WX),y-(b-WY))<p+200)return false}return true};
   const items=[[],[],[]],cacti=[];const range=(a,b)=>a+(b-a)*rand();
-  for(let j=0;j<1100;j++){const x=range(-worldHalf+3*S,worldHalf-3*S),z=range(-worldHalf+3*S,worldHalf-3*S);if(!clearDesert(x,z,2*S))continue;const y=landHeight(x,z);if(j%5===0)cacti.push({x,y,z,s:range(.65,1.5),r:range(0,6.28)});else{const s=range(.45,1.7);items[j%3].push({x,y,z,s,r:range(0,6.28)});if(j%4===0)for(let k=0;k<3;k++){const xx=x+range(-1.4,1.4)*u,zz=z+range(-1.4,1.4)*u;if(clearDesert(xx,zz,S))items[(j+k)%3].push({x:xx,y:landHeight(xx,zz),z:zz,s:range(.18,.55),r:range(0,6.28)})}}}
+  for(let j=0;j<1600;j++){const x=range(-worldHalf+3*S,worldHalf-3*S),z=range(-worldHalf+3*S,worldHalf-3*S);if(!clearDesert(x,z,2*S))continue;const y=landHeight(x,z);if(j%5===0)cacti.push({x,y,z,s:range(.65,1.5),r:range(0,6.28)});else{const s=range(.45,1.7);items[j%3].push({x,y,z,s,r:range(0,6.28)});if(j%4===0)for(let k=0;k<3;k++){const xx=x+range(-1.4,1.4)*u,zz=z+range(-1.4,1.4)*u;if(clearDesert(xx,zz,S))items[(j+k)%3].push({x:xx,y:landHeight(xx,zz),z:zz,s:range(.18,.55),r:range(0,6.28)})}}}
   const dummy=new THREE.Object3D();
   function batch(geo,color,list,place){if(!list.length)return;const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color,flatShading:true,roughness:.95}),list.length);list.forEach((p,i)=>{place(p);dummy.updateMatrix();m.setMatrixAt(i,dummy.matrix)});m.castShadow=true;m.receiveShadow=true;scenery.add(m);}
-  items.forEach((list,k)=>batch(new THREE.DodecahedronGeometry(1,0),desertStone[k],list,p=>{dummy.position.set(p.x,p.y+p.s*u*.42,p.z);dummy.scale.set(p.s*u*1.18,p.s*u*.68,p.s*u*.92);dummy.rotation.set(0,p.r,0)}));
+  items.forEach((list,k)=>batch(new THREE.DodecahedronGeometry(1,0),desertStone[k],list,p=>{dummy.position.set(p.x,p.y+p.s*u*.42,p.z);dummy.scale.set(p.s*u*1.55,p.s*u*.85,p.s*u*1.24);dummy.rotation.set(0,p.r,0)}));
   batch(new THREE.CylinderGeometry(.22,.29,1,7),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x,p.y+h*u/2,p.z);dummy.scale.set(u,h*u,u);dummy.rotation.set(0,p.r,0)});
   for(const side of [-1,1]){batch(new THREE.CylinderGeometry(.12,.15,.75,6),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x+side*.32*u,p.y+h*.57*u,p.z);dummy.scale.setScalar(u);dummy.rotation.set(0,0,-side*.9)});batch(new THREE.CylinderGeometry(.12,.15,.55,6),0x71814b,cacti,p=>{const h=1.5+p.s;dummy.position.set(p.x+side*.58*u,p.y+h*.75*u,p.z);dummy.scale.setScalar(u);dummy.rotation.set(0,0,0)});}
+  // Ruined sandstone terraces and angular mesa crowns on the non-playable perimeter.
+  for(const side of [-1,1])for(const t of [-.72,-.12,.55]){
+    const x=side*(halfField+(worldHalf-halfField)*.57),z=t*halfField,r=S*2.3;
+    if(!clearDesert(x,z,r+S))continue;
+    const h=landHeight(x,z);
+    for(let k=0;k<3;k++){const radius=r*(1-k*.18);cylinderAt(scenery,x,z,h-12+k*S*.42,radius,S*.48,['#a98256','#b88c54','#cfa56b'][k],radius*.91,7)}
+    for(let k=0;k<4;k++){const a=k*1.57+side*.4,xx=x+Math.cos(a)*r*.75,zz=z+Math.sin(a)*r*.75;rock(scenery,xx,zz,landHeight(xx,zz)+S*.23,S*.95,S*.78,S*.83,desertStone[k%3],a)}
+    const sx=x-side*r*1.3;for(let k=0;k<5;k++){const xx=sx+side*k*S*.22,hh=landHeight(xx,z);box(scenery,xx,z,hh-4,S*.24,S*1.15,8+k*2,'#c2a77b')}
+    for(const dz of [-S*.52,S*.52]){const xx=x-side*r*.58,zz=z+dz,hh=landHeight(xx,zz);box(scenery,xx,zz,hh,S*.38,S*.38,S*.17,'#b28c5c');cylinderAt(scenery,xx,zz,hh+S*.17,S*.13,S*(.8+(dz>0?.4:0)),'#c7ae82',S*.11,7)}
+  }
 }else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 if(mapId!=='crossing'&&mapId!=='bastions'&&mapId!=='convergence')createTrialRiver();}
   if(abyssActive()&&standardIsland)buildAbyssV12Stairs(THREE,scenery,{half:halfField,edge:worldHalf,unit:S,landHeight,clear:clearOfEndpoints,seed:817+abyssTier*97});
@@ -751,11 +769,11 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  }
  function localCanyonLimit(z,r){return 9*u+r+80}
  // Permanent detached cliff chips on every map, with closely grouped small shards.
- const count=abyss||arcane?8:6;
+ const count=desert?12:abyss||arcane?8:6;
  for(let k=0;k<count;k++){const a=(k+.25)/count*Math.PI*2+R(-.12,.12),dx=Math.cos(a),dz=Math.sin(a),r=worldHalf/Math.max(Math.abs(dx),Math.abs(dz));
  const normal=!abyss&&!arcane,clusterShift=R(-.65,.65)*u;
  for(let j=0;j<3;j++){
- const w=u*(j===0?R(1.55,2.8):j===1?R(.72,1.25):R(.35,.75)),dist=r+(j===0?2.1:2.5+j*.85)*u+w*.65;
+ const w=u*(desert?1.9:1)*(j===0?R(1.55,2.8):j===1?R(.72,1.25):R(.35,.75)),dist=r+(j===0?2.1:2.5+j*.85)*u+w*.65;
  const tangent=clusterShift+(j===0?0:(j%2?1:-1)*(1.2+j*.35)*u),x=dx*dist-dz*tangent,z=dz*dist+dx*tangent;
  // Clamp the whole slab beyond the island edge, including irregular edge variation.
  const bound=worldHalf+u*1.25+w*.65,adjust=Math.max(1,bound/Math.max(Math.abs(x),Math.abs(z))),xx=x*adjust,zz=z*adjust;
