@@ -1,5 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris · Abyssal Map B</title><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><style>*{box-sizing:border-box}body{margin:0;background:#0a0911;color:#e7e1f0;font:13px system-ui;overflow:hidden}canvas{display:block;touch-action:none}header{position:fixed;top:14px;left:16px;pointer-events:none}h1{font-size:17px;letter-spacing:.12em;margin:0 0 4px}small{color:#aea5bd}select,button{background:#211b2c;color:#e7e1f0;border:1px solid #62516f;border-radius:6px;padding:8px;font:inherit;pointer-events:auto}select{margin-top:10px;display:block}.tools{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;width:max-content;max-width:96vw;background:#14101be8;border:1px solid #453751;border-radius:10px;padding:8px}button{cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}</style></head><body><header><h1>ABYSSAL RUINS · MAP B</h1><small id="subtitle"></small><select id="depth" aria-label="Dungeon depth"></select></header><div class="tools"><button id="home">Reset</button><button id="grid">Grid</button><button id="mist">Mist</button><button id="debris">Debris</button><button id="top">Top view</button><button id="portal">Portal</button><button id="keep">Keep</button></div><div id="error"></div><script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {createAbyssEnvironmentKit} from './assets/abyss-environment-kit.js?v=1';
 try{
 const themes=[['Forgotten Crypt','#b68afa','#51435f','#292337'],['Hollow Catacombs','#b28aff','#51425c','#292132'],['Corrupted Depths','#d450ff','#4e3558','#281a30'],['Infernal Vault','#ff6b28','#63443b','#301c1c'],['Heart of the Abyss','#ff304c','#50343f','#241923'],['Ashen Dominion','#ff933e','#55504b','#302b2a'],['Obsidian Hell','#c757ff','#3d354d','#181520'],['Crimson Purgatory','#ff2647','#543039','#28151b'],['The Devouring Void','#b735ff','#46325e','#21142d'],['Eternal Damnation','#ff4821','#5e332b','#2c1718']];
 const params=new URLSearchParams(location.search),depth=Math.min(10,Math.max(1,Number(params.get('depth'))||1)),[name,accent,slate,dark]=themes[depth-1];
@@ -26,51 +27,37 @@ const vertices=[],cols=[];function tri(a,b,c,col){vertices.push(...a,...b,...c);
 for(let i=0;i<N;i++){let n=(i+1)%N;for(let j=0;j<4;j++){let col=stoneColors[Math.floor(rnd()*stoneColors.length)].clone().multiplyScalar([.83,.64,.54,.42][j]*R(.75,1.25));tri(rings[j][i],rings[j+1][i],rings[j][n],col);tri(rings[j][n],rings[j+1][i],rings[j+1][n],col.clone().multiplyScalar(R(.75,1.2)))}tri([0,-32,0],rings[4][i],rings[4][n],new T.Color(dark))}
 let cliff=new T.BufferGeometry();cliff.setAttribute('position',new T.Float32BufferAttribute(vertices,3));cliff.setAttribute('color',new T.Float32BufferAttribute(cols,3));cliff.computeVertexNormals();mesh(cliff,rockMat,0,0,0);
 // Flat continuous playable slate. Texture uses world-scale noise, not repeated identical tile patterns.
-const floor=mesh(new T.PlaneGeometry(82,82),mat('#62566f'),0,.035,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
-const gridPts=[];for(let i=0;i<=41;i++){let x=-half+i*2;gridPts.push(x,.065,-half,x,.065,half,-half,.065,x,half,.065,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.09}));scene.add(grid);
-function buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed=713}){
- const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand(),clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
- const n=rim.length,rows=19,grid=[],positions=[],colors=[],triangles=[],top=new T.Color(slate),rock=new T.Color(dark);
- const peaks=Array.from({length:12},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/12,h:R(.35,.72),w:R(.20,.38),r:R(.57,.80)}));
- const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
- for(let j=0;j<=rows;j++){let row=[];for(let i=0;i<n;i++){const [ex,ez]=rim[i],rad=Math.max(Math.abs(ex),Math.abs(ez)),t=j/rows,inner=half/rad,x=ex*(inner+(1-inner)*t),z=ez*(inner+(1-inner)*t),a=Math.atan2(z,x),width=rad-half;
- let h=0;for(const p of peaks){const k=Math.max(0,1-Math.abs(angle(a,p.a))/p.w),r=Math.max(0,1-Math.abs(t-p.r)/.48);h=Math.max(h,p.h*width*Math.pow(k,1.3)*Math.pow(r,1.2))}
- let clearance=clear(x,z,unit*.6)?1:0;if(clearance&&!clear(x,z,unit*1.4))clearance=.30;
- h*=smooth((t-.10)/.35)*smooth((1-t)/.18)*clearance;const step=unit*.65;h=Math.floor(h/step)*step+(h%step)*.38;h*=.85+.15*Math.sin(a*37+t*16);
- if(j===0||j===rows)h=0;row.push([x,base+h,z])}grid.push(row)}
- function tri(a,b,c){const u=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),v=new T.Vector3(c[0]-a[0],c[1]-a[1],c[2]-a[2]);let normal=u.cross(v);if(normal.y<0){const tmp=b;b=c;c=tmp;normal.negate()}normal.normalize();const col=top.clone().lerp(rock,Math.min(.76,(1-normal.y)*.85)).multiplyScalar(R(.86,1.12));positions.push(...a,...b,...c);for(let k=0;k<3;k++)colors.push(col.r,col.g,col.b);triangles.push([a,b,c])}
- for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const k=(i+1)%n;tri(grid[j][i],grid[j+1][i],grid[j][k]);tri(grid[j][k],grid[j+1][i],grid[j+1][k])}
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.95}));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.portalDynamic=true;parent.add(mesh);
- // Sample the actual rendered triangles so scenery is never positioned on an imaginary slope.
- return (x,z)=>{if(Math.max(Math.abs(x),Math.abs(z))<=half)return 0;for(const [a,b,c] of triangles){const den=(b[2]-c[2])*(a[0]-c[0])+(c[0]-b[0])*(a[2]-c[2]);if(Math.abs(den)<1e-9)continue;const u=((b[2]-c[2])*(x-c[0])+(c[0]-b[0])*(z-c[2]))/den,v=((c[2]-a[2])*(x-c[0])+(a[0]-c[0])*(z-c[2]))/den,w=1-u-v;if(Math.min(u,v,w)>=-1e-7)return Math.max(0,u*a[1]+v*b[1]+w*c[1]-base)}return 0};
-}
-const ridgeHeight=buildIntegratedAbyssTop(T,scene,{rim:rings[0].map(p=>[p[0],p[2]]),half,unit:2,base:0,clear:(x,z,r)=>!((Math.abs(x)<11+r&&Math.abs(z)>40)||(Math.abs(z+8)<5+r&&x<-40)||(Math.abs(z-10)<5+r&&x>40)||(Math.abs(x-18)<5+r&&z>40)||(Math.abs(x+17)<5+r&&z<-40)),slate,dark,seed:491+depth*117});
+const floor=mesh(new T.PlaneGeometry(82,82),mat('#50465c'),0,.035,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+const gridPts=[];for(let i=0;i<=41;i++){let x=-half+i*2;gridPts.push(x,.065,-half,x,.065,half,-half,.065,x,half,.065,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.18}));scene.add(grid);
+// Flat apron joins the exact irregular cliff edge; solid modules supply all relief.
+for(let i=0;i<N;i++){const j=(i+1)%N,a=rings[0][i],b=rings[0][j];tri([0,0,0],b,a,new T.Color(slate).multiplyScalar(.82));}
+cliff.setAttribute('position',new T.Float32BufferAttribute(vertices,3));cliff.setAttribute('color',new T.Float32BufferAttribute(cols,3));cliff.computeVertexNormals();cliff.computeBoundingSphere();
+const ridgeHeight=()=>0;
+const kit=createAbyssEnvironmentKit(T,{slate,dark,accent,seed:491+depth*117}),modules=new T.Group();
+function place(kind,index,x,z,s,rotation,y=0){const o=kit.make(kind,index);o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.y=rotation;modules.add(o);return o}
+// Curated asymmetric compositions. Large outcrops are anchored to corners and outer shelves.
+const formations=[
+ [-50,-46,3.8,.75],[-52,-35,3.5,1.5],[-52,-23,2.7,1.7],
+ [31,-52,3.3,0],[43,-51,3.5,-.3],[51,-42,3.8,-1.2],
+ [52,-23,3.1,-1.6],[52,25,3.3,-1.6],[49,47,3.7,-2.4],
+ [36,51,3.2,Math.PI],[-32,52,3.3,Math.PI],[-48,48,3.8,2.4],
+ [-52,27,3.0,1.6]];
+formations.forEach(([x,z,s,r],i)=>{place('cliff',i%4,x,z,s,r,-.35);const dx=-Math.sin(r),dz=-Math.cos(r);place('terrace',i%3,x+dx*2,z+dz*2,s*.73,r,-.18);for(let k=0;k<3;k++){let xx=x+R(-2.6,2.6),zz=z+R(-2.6,2.6);if(Math.max(Math.abs(xx),Math.abs(zz))>44&&Math.max(Math.abs(xx),Math.abs(zz))<54)place('rock',(i+k)%5,xx,zz,R(.65,1.6),R(0,6.28),-.12)}});
+for(const [i,x,z,s,r] of [[0,-46,-32,2.3,1.4],[1,46,-25,2.0,-1.5],[2,46,35,2.1,-1.5],[0,-30,46,2.1,3.1],[1,24,-46,2.1,0],[2,-46,17,1.9,1.4]])place('crystal',i,x,z,s,r,-.12);
+for(const [i,x,z,s] of [[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]])place('tree',i,x,z,s,R(0,6.28));
+scene.add(kit.merge(modules));
 // Fissures along rock faces and non-buildable apron. Thin branches with subdued glow.
 const fissures=[];function fissure(points,width){for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1,ox=-dz/len*width,oz=dx/len*width;fissures.push(a[0]+ox,a[1],a[2]+oz,b[0]+ox,b[1],b[2]+oz,a[0]-ox,a[1],a[2]-oz,a[0]-ox,a[1],a[2]-oz,b[0]+ox,b[1],b[2]+oz,b[0]-ox,b[1],b[2]-oz)}}
 for(let k=0;k<34;k++){const i=Math.floor(rnd()*N);let pts=rings.slice(0,4).map((r,j)=>[r[i][0]*1.007,r[i][1]+.12,r[i][2]*1.007]);fissure(pts,R(.035,.13))}
 function safe(x,z,p=0){return Math.max(Math.abs(x),Math.abs(z))>half+p&&Math.max(Math.abs(x),Math.abs(z))<edge-3-p&&!(Math.abs(x)<9&&Math.abs(z)>40)}
 for(let j=0;j<65;j++){let s=j%4,a=R(-48,48),d=R(44,52),x=s===0?a:s===1?d:s===2?-a:-d,z=s===0?-d:s===1?a:s===2?d:-a,pts=[];for(let k=0;k<5;k++){if(!safe(x,z,.2))break;pts.push([x,ridgeHeight(x,z)+.075,z]);x+=R(-1.7,1.7);z+=R(-1.7,1.7)}if(pts.length>1)fissure(pts,R(.025,.09))}
 const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(fissures,3));fg.computeVertexNormals();mesh(fg,new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.55,side:T.DoubleSide}),0,0,0).castShadow=false;
-// Irregular boulder groups, natural angular outcrops, crystals and scattered masonry.
-const rubble=mat('#c5c4ce',{map:tex,bumpMap:tex,bumpScale:.14,flatShading:true});
-for(let i=0;i<24;i++){let x=R(-54,54),z=R(-54,54);if(!safe(x,z,1.2)||ridgeHeight(x,z)>4.5)continue;for(let k=0;k<8;k++){let xx=x+R(-2.4,2.4),zz=z+R(-2.4,2.4);if(!safe(xx,zz,.7))continue;let w=R(.25,1.45);item('rock',rubble,xx,ridgeHeight(xx,zz)+w*.15,zz,w,R(.25,.65)*w,w*.75,R(0,6.28),R(-.25,.25),stoneColors[(i+k)%5])}}
-function cluster(x,z,size){if(!safe(x,z,2))return;for(let j=0;j<6;j++){let h=R(1.1,4.3)*size,a=R(0,6.28),d=j===0?0:R(.3,1.5)*size;item('shard',j%3===0?glow:mat(accent,{roughness:.4,metalness:.2,emissive:accent,emissiveIntensity:.2}),x+Math.cos(a)*d,ridgeHeight(x+Math.cos(a)*d,z+Math.sin(a)*d)+h*.40,z+Math.sin(a)*d,h*.22,h*.62,h*.22,a,R(-.22,.22))}}
-for(const [x,z,s] of [[-49,-36,1.6],[-47,14,1.1],[49,-20,1.3],[46,34,1.5],[-29,49,1.2],[23,-49,1.2]])cluster(x,z,s);
 // Ruined precincts: offset wall fragments, broken archways, sarcophagi and rubble.
 const ruins=new T.Group();scene.add(ruins);function localBox(g,x,y,z,w,h,d,m=masonry){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,g)}
 function ruin(x,z,angle,kind){let g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;ruins.add(g);localBox(g,0,.15,0,8,.3,5,black);for(let i=0;i<10;i++){let xx=R(-3.5,3.5),zz=R(-2.1,2.1);localBox(g,xx,.28,zz,R(.4,1.1),R(.2,.4),R(.4,1.1))}
 if(kind==='tomb'){throw Error('Unexpected tomb scenery')}else{for(let side of [-1,1]){let h=side===1&&rnd()<.4?3:6;for(let j=0;j<h;j++)localBox(g,side*2.3+R(-.05,.05),.48+j*.82,0,1.38,.78,1.65);localBox(g,side*2.3,h*.82+.15,0,1.8,.3,1.9,metal)}for(let i=0;i<9;i++){if(i>5&&rnd()<.65)continue;let a=(i+.5)*Math.PI/9;let o=localBox(g,2.3*Math.cos(a),5.02+2.25*Math.sin(a),0,.77,.91,1.7);o.rotation.z=a-Math.PI/2}for(let j=0;j<5;j++)for(let k=0;k<3-j%3;k++)localBox(g,-3+j*.85,.35+k*.63,1.8,.8,.59,.8);}
 }
 ruin(-47,-8,.12,'arch');ruin(46,10,Math.PI+.25,'arch');if(depth!==1){ruin(18,46,Math.PI/2,'arch');ruin(-17,-46,-Math.PI/2,'arch')}
-// Gnarled leafless trees, with tapered branches and exposed roots. No square pedestals.
-const bark=mat('#493e50',{roughness:1,flatShading:true}),barkDark=mat('#302936',{roughness:1,flatShading:true});
-function deadTree(x,z,s){const g=new T.Group();g.position.set(x,ridgeHeight(x,z),z);g.rotation.y=R(0,6.28);g.scale.setScalar(s);scene.add(g);
-function limb(a,b,r1,r2,m=bark){const v=new T.Vector3().subVectors(b,a),o=mesh(new T.CylinderGeometry(r2,r1,v.length(),6),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,g);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
-const V=(x,y,z)=>new T.Vector3(x,y,z);let root=V(0,0,0),mid=V(.22,2.1,-.15),top=V(-.25,4.3,.22),tip=V(.1,5.9,.08);limb(root,mid,.38,.26);limb(mid,top,.26,.14);limb(top,tip,.14,.025);
-for(let k=0;k<6;k++){let a=k*6.28/6+R(-.3,.3),y=R(1.8,4.5),len=R(1.1,2.1),base=V(0,y,0),elbow=V(Math.cos(a)*len*.60,y+R(.35,.8),Math.sin(a)*len*.60),out=V(Math.cos(a)*len,y+R(1.1,1.8),Math.sin(a)*len);limb(base,elbow,.15,.085);limb(elbow,out,.085,.018);let b=a+R(-.8,.8);limb(elbow,V(elbow.x+Math.cos(b)*.75,elbow.y+R(.8,1.3),elbow.z+Math.sin(b)*.75),.065,.012)}
-for(let k=0;k<5;k++){let a=k*6.28/5;limb(V(0,.28,0),V(Math.cos(a)*R(.7,1.25),.07,Math.sin(a)*R(.7,1.25)),.19,.035,barkDark)}
-}
-for(const [x,z,s] of [[18,46,1.2],[21,47,.66],[-17,-46,1.1],[-20,-46,.72],[-45,36,1.0],[45,-37,1.15],[-45,3,.8],[45,-5,.85]])if(depth===1||Math.abs(x)>40)deadTree(x,z,s);
 // Grand portal: carved arch, individual voussoirs, animated dimensional surface.
 const portalUniforms={time:{value:0},tint:{value:color}};
 const portalMat=new T.ShaderMaterial({uniforms:portalUniforms,side:T.DoubleSide,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;void main(){vec2 p=(v-.5)*2.;float r=length(p),a=atan(p.y,p.x);float s=pow(.5+.5*sin(a*4.-r*13.+time*1.5+sin(r*9.-time)),5.);float edge=smoothstep(.65,1.,r);vec3 col=tint*(.12+s*.95+edge*.9)+vec3(.35)*s;gl_FragColor=vec4(col,1.);}`});
@@ -124,14 +111,12 @@ const mistMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.Dou
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float n=0.,a=.5;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return n;}
-void main(){vec2 p=(v-.5)*2.;float mask=pow(max(0.,1.-dot(p,p)),1.7);float n=fbm(v*vec2(6.,3.)+vec2(time*.035,-time*.018));float w=smoothstep(.28,.76,n);gl_FragColor=vec4(tint*(.38+w*.34),mask*w*.35);}`});
+void main(){vec2 p=(v-.5)*2.;float mask=pow(max(0.,1.-dot(p,p)),1.7);float n=fbm(v*vec2(6.,3.)+vec2(time*.035,-time*.018));float w=smoothstep(.28,.76,n);gl_FragColor=vec4(tint*(.38+w*.34),mask*w*.43);}`});
 const mistClouds=[];for(let k=0;k<26;k++){let a=k*2.39996,r=R(67,95),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<62){const q=63/Math.max(Math.abs(x),Math.abs(z));x*=q;z*=q}let o=new T.Mesh(new T.PlaneGeometry(R(21,40),R(9,21)),mistMat);o.position.set(x,R(-32,-12),z);mist.add(o);mistClouds.push({o,x,y:o.position.y,z,phase:R(0,6.28)})}
 for(let k=0;k<12;k++){let a=k*Math.PI/6,x=Math.cos(a)*69,z=Math.sin(a)*69,q=Math.max(1,61/Math.max(Math.abs(x),Math.abs(z)));let o=new T.Mesh(new T.PlaneGeometry(18,9),mistMat);o.position.set(x*q,-3.5,z*q);o.rotation.x=-Math.PI/2;mist.add(o)}
 // Detached cliff chips: flat tops, irregular angular shelves, tapering undersides.
 const floating=new T.Group();scene.add(floating);const fragments=[];
-function fragment(x,y,z,w,d,h,phase){let g=new T.Group();g.position.set(x,y,z);floating.add(g);let points=[],colors=[],rows=[],n=9;for(let k=0;k<3;k++){let row=[];for(let j=0;j<n;j++){let a=j/n*6.283,scale=[1,.82,.40][k]*R(.78,1.18);row.push([Math.cos(a)*w*.5*scale,-k*h*.42+R(-.14,.14)*h,Math.sin(a)*d*.5*scale])}rows.push(row)}
-function tri(a,b,c,col){points.push(...a,...b,...c);for(let i=0;i<3;i++)colors.push(col.r,col.g,col.b)}for(let j=0;j<n;j++){let q=(j+1)%n;tri([0,.06*h,0],rows[0][q],rows[0][j],new T.Color(slate).multiplyScalar(R(.55,.85)));for(let k=0;k<2;k++){let col=new T.Color(dark).lerp(new T.Color(slate),R(.05,.4));tri(rows[k][j],rows[k+1][j],rows[k][q],col);tri(rows[k][q],rows[k+1][j],rows[k+1][q],col)}tri([0,-h,0],rows[2][j],rows[2][q],new T.Color(dark))}
-let b=new T.BufferGeometry();b.setAttribute('position',new T.Float32BufferAttribute(points,3));b.setAttribute('color',new T.Float32BufferAttribute(colors,3));b.computeVertexNormals();mesh(b,rockMat,0,0,0,g);if(w>4&&rnd()<.55){let s=mesh(new T.OctahedronGeometry(w*.10),glow,w*.14,w*.10,0,g);s.scale.y=1.7}fragments.push({g,y,phase,speed:R(.13,.35),amp:R(.3,1.1),yaw:R(0,6.28)});}
+function fragment(x,y,z,w,d,h,phase){const g=kit.make('fragment',fragments.length%3);g.position.set(x,y,z);g.scale.set(w*.53,h*.65,d*.65);floating.add(g);fragments.push({g,y,phase,speed:R(.13,.35),amp:R(.3,1.1),yaw:R(0,6.28)})}
 for(let i=0;i<8;i++){let a=i*Math.PI/4+R(-.13,.13),dx=Math.cos(a),dz=Math.sin(a),edgeR=edge/Math.max(Math.abs(dx),Math.abs(dz));for(let j=0;j<3;j++){let r=edgeR+R(5,13)+j*2.8,xx=dx*r-dz*R(-3,3),zz=dz*r+dx*R(-3,3);let w=j===0?R(4.2,7.5):R(1.0,3.4);if(Math.max(Math.abs(xx),Math.abs(zz))<edge+2+w*.5)continue;fragment(xx,R(-17,-5)-j*2,zz,w,w*R(.7,1.2),w*R(.7,1.25),R(0,6.28))}}
 for(let i=0;i<13;i++){let a=R(0,6.28),r=R(89,112),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<75)continue;let w=R(.8,3.4);fragment(x,R(-40,-20),z,w,w*.8,w*1.5,R(0,6.28))}
 document.querySelector('#debris').onclick=()=>{floating.visible=!floating.visible};document.querySelector('#home').onclick=home;document.querySelector('#grid').onclick=()=>{grid.visible=!grid.visible};document.querySelector('#mist').onclick=()=>{mist.visible=!mist.visible};document.querySelector('#top').onclick=()=>{controls.target.set(0,0,0);camera.position.set(0,160,.01);controls.update()};document.querySelector('#portal').onclick=()=>{controls.target.set(0,5,-48);camera.position.set(25,24,-15);camera.zoom=3;camera.updateProjectionMatrix();controls.update()};document.querySelector('#keep').onclick=()=>{controls.target.set(0,5,48);camera.position.set(25,24,15);camera.zoom=3;camera.updateProjectionMatrix();controls.update()};
