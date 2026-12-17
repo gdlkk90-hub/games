@@ -108,7 +108,7 @@ function authoredMapSize(id){return mapFactories[id].size}
 function abyssReferenceLayout(){return battlefieldLayout('frontier',41)}
 
 // Fixed candidate locations, shared by the setup preview and deployed battle.
-const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','E','W'],triad:['N','E','S']};
+const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','S','W'],triad:['N','E','S']};
 function defenderChoices(id){return defenderSpots[id]||[]}
 function selectableLayout(id,n,preference){
  const spots=defenderChoices(id);if(!spots.length)return id==='abyss'?abyssReferenceLayout():battlefieldLayout(id,n);
