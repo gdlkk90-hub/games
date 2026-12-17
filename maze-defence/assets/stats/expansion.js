@@ -115,7 +115,7 @@ function foundryCampaignCounts(n){
  const pool=foundryBaseKeys.filter(k=>unlock[enemyStats[k].family]<=n&&((advanced.flying&&foundryAirWave(n))||!enemyStats[k].flying));
  for(const [k,count] of Object.entries(old)){
  if(enemyStats[k].boss){const candidates=foundryBossKeys.filter(x=>!enemyStats[x].flying||(foundryAirWave(n)&&advanced.flying)).filter(x=>enemyStats[x].baseHP<=Math.min(850,220+n*13));const chosen=n>=10&&n%2===0&&candidates.length&&!(abyssCombatActive()&&abyssVariant.kind==='hunt')?candidates[Math.floor(n/Number(advanced.bossEvery))%candidates.length]:k;out[chosen]=(out[chosen]||0)+count;continue;}
- for(let j=0;j<count;j++,i++){const matching=pool.filter(x=>foundryLegacy[enemyStats[x].family]===k);const base=(matching.length?matching:pool)[(i+n)%(matching.length||pool.length)];const d=enemyStats[base];const variants=Object.keys(foundryEnemyStats).filter(x=>enemyStats[x].family===d.family&&!enemyStats[x].boss&&x!==base);const pick=n>=8&&((i+n)%4)<Math.min(3,Math.floor(n/10)+1)?variants[(i+n)%variants.length]:base;out[pick]=(out[pick]||0)+1;}
+ for(let j=0;j<count;j++,i++){const matching=pool.filter(x=>foundryLegacy[enemyStats[x].family]===k);const base=(matching.length?matching:pool)[(i+n)%(matching.length||pool.length)];const d=enemyStats[base];const variants=Object.keys(foundryEnemyStats).filter(x=>enemyStats[x].family===d.family&&!enemyStats[x].boss&&x!==base);const pick=n>=5&&variants.length&&((i+n)%4)<Math.min(3,Math.floor(n/10)+1)?variants[(i+n)%variants.length]:base;out[pick]=(out[pick]||0)+1;}
  }return out;
 }
 campaignCounts=foundryCampaignCounts;

@@ -44,6 +44,9 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','blade','burning','shrine','clock','sacred','nature','water']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
+const {createStudioFactory}=await import('../assets/models/tower/studio-towers.js?v=20261218-main-studio');const studioFactory=createStudioFactory(THREE),studioCache=new Map(),studioKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','blade','shackle','water','nature','market',...Object.keys(supportBuildings)]);
+function studioTier(t){return t.tier===3?3+(t.branch?1:0):t.tier||1}
+function studioModel(t){const key=t.type+':'+studioTier(t);if(!studioCache.has(key))studioCache.set(key,studioFactory(t.type,studioTier(t)));return studioCache.get(key).clone(true)}
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
   // Meshy assets are loaded once per variant, with the original geometry as a fallback.
   const importedTowers=new Map();
@@ -124,7 +127,7 @@ async function loadFlameModular(T,loader,path,tier){
  weapon.position.set(-c.x,-box.min.y,-c.z);mount.position.set(bc.x,bb.max.y,bc.z);
  model.updateMatrixWorld(true);return model;
 }
-  function importedTower(t){
+  function importedTower(t){return null; // Tower GLBs intentionally disabled; authored enemy assets remain enabled.
    if(revisedElement(t))return null;
    if(['shock','nature','water','blade'].includes(t.type))return null;
    const names=importedNames[t.type];if(!names)return null;
@@ -305,13 +308,19 @@ async function loadFlameModular(T,loader,path,tier){
    }
   }
   function mountCrafted(root,head,recoil,t,i=null,idle=null){
-   if(t.type==='shackle')bindingChains(root,t);
-   if(revisedElement(t)){root.add(revisedElementModel(t));return;}
-   if(t.type==='shock'){root.add(lightningModel(t));return;}
-   if(['nature','water','blade'].includes(t.type)){root.add(referenceModel(t));return;}
-   const entry=importedTower(t);if(entry?.model){if(entry.cannon){root.add(entry.cannon.base.clone(true));recoil.add(entry.cannon.upper.clone(true))}else root.add(entry.model.clone(true));return}
-if(['flamejet','flame','shock'].includes(t.type))return;
-let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)}
+   if(studioKinds.has(t.type)){
+    const model=studioModel(t);root.add(model);root.updateMatrixWorld(true);
+    const upper=model.getObjectByName('Weapon_Head');
+    if(upper&&['arrow','cannon','flamejet','poison','antiair','water','blade','shock'].includes(t.type)){
+     recoil.updateMatrixWorld(true);recoil.attach(upper);
+     // Studio weapons face -Z; the established combat renderer fires along local +X.
+     upper.rotation.y-=Math.PI/2;
+    }
+    if(t.type==='shackle')bindingChains(root,t);
+    return;
+   }
+   const parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i);addBuffers(recoil,parts.recoil,i);if(idle)addBuffers(idle,parts.idle,i);else addBuffers(root,parts.idle,i)
+  }
   // Gallery renders the same 3D asset, rather than a different thumbnail drawing.
   function previewCrafted(t,w,h){
    let key=towerKey(t)+':'+w+':'+h;let out=document.createElement('canvas');out.width=w;out.height=h;out.className='model-preview';let g=out.getContext('2d');
@@ -351,7 +360,7 @@ let parts=crafted(t);addBuffers(root,parts.base,i);addBuffers(head,parts.head,i)
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
    let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}return {root,moving,recoil,idle,bolt,key:towerKey(t),imported};
   }
-  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);const rotor=o.root.getObjectByName('ReferenceRotor'),tidal=o.root.getObjectByName('ReferenceCannon');if(rotor)rotor.rotation.y=performance.now()*.001*[2.5,4,6,3][t.tier===3?2+(t.branch?1:0):(t.tier||1)-1];if(tidal)tidal.rotation.y=-(t.angle||0);if(t.type==='shock'){const assembly=o.root.getObjectByName('LightningAssembly');if(assembly){assembly.rotation.y=performance.now()*.00045+i*.3;assembly.scale.setScalar(1+.025*(t.recoil||0));}}if(o.imported&&t.type==='water'&&t.tier===3&&t.branch===1){const target=-(t.angle||0),delta=Math.atan2(Math.sin(target-o.moving.rotation.y),Math.cos(target-o.moving.rotation.y));o.moving.rotation.y+=delta*(t.recoil>.75?1:.28)}else o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(o.imported&&t.type==='cannon'){const v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1,r=t.recoil||0;o.recoil.position.x=-r*[1.8,2.6,3.8,1.1][v];o.recoil.position.y=-r*(v===3?1.5:0);o.recoil.rotation.z=0;}if(o.imported&&t.type==='arrow'){const r=t.recoil||0,v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;const pivot=o.recoil.getObjectByName('ArrowPitchPivot');o.recoil.position.x=-r*[.55,.8,.4,1.5][v];o.recoil.rotation.z=0;if(pivot){pivot.rotation.z=(v<3?-1:1)*Math.sin(r*Math.PI)*[.018,.025,.012,.04][v];}}if(o.imported&&['blade','shackle'].includes(t.type)){const time=performance.now()*.001,v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;const spin=t.type==='blade'?[2.5,4,6,3][v]:t.type==='ice'?.65:.9;o.moving.rotation.y=time*spin+i*.73;o.recoil.position.x=0;o.recoil.position.y=t.type==='blade'?0:Math.sin(time*2+i)*.65+(t.recoil||0)*.7;}if(o.imported&&t.type==='poison'){o.recoil.position.x=-(t.recoil||0)*1.6;}if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
+  function syncTowers(){for(let [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}grid.forEach((t,i)=>{if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));let o=towerObjects.get(i);const rotor=o.root.getObjectByName('ReferenceRotor'),tidal=o.root.getObjectByName('ReferenceCannon');if(rotor)rotor.rotation.y=performance.now()*.001*[2.5,4,6,3][t.tier===3?2+(t.branch?1:0):(t.tier||1)-1];if(tidal)tidal.rotation.y=-(t.angle||0);if(t.type==='shock'){const assembly=o.root.getObjectByName('LightningAssembly');if(assembly){assembly.rotation.y=performance.now()*.00045+i*.3;assembly.scale.setScalar(1+.025*(t.recoil||0));}}if(o.imported&&t.type==='water'&&t.tier===3&&t.branch===1){const target=-(t.angle||0),delta=Math.atan2(Math.sin(target-o.moving.rotation.y),Math.cos(target-o.moving.rotation.y));o.moving.rotation.y+=delta*(t.recoil>.75?1:.28)}else o.moving.rotation.y=-(t.angle||0);const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);o.recoil.position.x=-(t.recoil||0)*anim.recoil;if(o.imported&&t.type==='cannon'){const v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1,r=t.recoil||0;o.recoil.position.x=-r*[1.8,2.6,3.8,1.1][v];o.recoil.position.y=-r*(v===3?1.5:0);o.recoil.rotation.z=0;}if(o.imported&&t.type==='arrow'){const r=t.recoil||0,v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;const pivot=o.recoil.getObjectByName('ArrowPitchPivot');o.recoil.position.x=-r*[.55,.8,.4,1.5][v];o.recoil.rotation.z=0;if(pivot){pivot.rotation.z=(v<3?-1:1)*Math.sin(r*Math.PI)*[.018,.025,.012,.04][v];}}if(o.imported&&['blade','shackle'].includes(t.type)){const time=performance.now()*.001,v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1;const spin=t.type==='blade'?[2.5,4,6,3][v]:t.type==='ice'?.65:.9;o.moving.rotation.y=time*spin+i*.73;o.recoil.position.x=0;o.recoil.position.y=t.type==='blade'?0:Math.sin(time*2+i)*.65+(t.recoil||0)*.7;}if(o.imported&&t.type==='poison'){o.recoil.position.x=-(t.recoil||0)*1.6;}if(studioKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;const upper=o.root.getObjectByName('Weapon_Head');if(upper&&['blade','shock'].includes(t.type)){o.moving.rotation.y=time*(t.type==='blade'?2.5+studioTier(t)*.7:.75)+phase;o.recoil.position.x=0;}o.root.traverse(n=>{if(n.name==='StudioFloatingGem'){n.rotation.y=time*.6;n.position.y=n.userData.studioFloatY+.055*Math.sin(time*2+phase)}})}if(arcaneKinds.has(t.type)){const time=performance.now()*.001,phase=i*.73;o.idle.rotation.y=time*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(time*2+phase)*.65}})}
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Gallery shares the exact battlefield mesh cache, but has a separate scene and clock.
   let enemyStudio=null;
