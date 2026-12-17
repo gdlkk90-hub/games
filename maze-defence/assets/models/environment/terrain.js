@@ -429,41 +429,56 @@ const flames=[];for(const x of [-3.0,3.0]){banner(x-.45,2.4,caveFront+.22,red);c
       const x=crossingRiverX(y)+(j%2?1:-1)*(crossingRiverWidth(y)+17);
       rock(battlefieldScenery,x,y,landHeight(x,y)+3,7+j%3*3,4+j%4,9,j%2?'#849180':'#697b6e',j*.9);
     }
-    const stone=['#85877f','#96958b','#a5a195','#b0aa9b'],cap='#c3bbae',mortar='#666b67';
-    const bridgeWidth=S-2,span=S*3,half=span/2;
+    const stone=['#777b77','#989a91','#aaa99e','#c0bbae'],cap='#d2c9b6',mortar='#535954';
+    const bridgeWidth=S-1,span=S*3,half=span/2;
     for(const row of rows){
       const [cx,cy]=center(row*C+mx),g=new THREE.Group();g.position.set(cx-WX,0,cy-WY);battlefieldScenery.add(g);
-      // A real open stone arch below a low deck, keeping unit movement at board level.
+      const deckY=x=>.35+2.2*Math.max(0,1-(x/half)**2);
+      // Deep masonry arch, with a visibly open channel beneath the deck.
+      const inner=half-14,archY=x=>-27+25*Math.sqrt(Math.max(0,1-(x/inner)**2));
       for(const side of [-1,1]){
-        const shape=new THREE.Shape();shape.moveTo(-half,-21);shape.lineTo(-half,2);shape.lineTo(half,2);shape.lineTo(half,-21);shape.lineTo(half-13,-21);
-        for(let j=0;j<=24;j++){const x=(half-13)*(1-2*j/24);shape.lineTo(x,-21+19*Math.sqrt(Math.max(0,1-(x/(half-13))**2)))}shape.lineTo(-half,-21);shape.closePath();
-        const arch=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:5,bevelEnabled:false}),mat(stone[1]));arch.position.z=side*(bridgeWidth/2-5)-(side===-1?0:5);arch.castShadow=true;arch.receiveShadow=true;g.add(arch);
-        for(const x of [-half+5,half-5])box(g,x,side*(bridgeWidth/2-3),-22,11,9,23,stone[0]);
+        const z=side*(bridgeWidth/2-4);
+        const shape=new THREE.Shape();shape.moveTo(-half,-28);shape.lineTo(-half,2);shape.lineTo(half,2);shape.lineTo(half,-28);shape.lineTo(inner,-28);
+        for(let j=0;j<=32;j++){const x=inner*(1-2*j/32);shape.lineTo(x,archY(x))}
+        shape.lineTo(-half,-28);shape.closePath();
+        const arch=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:7,bevelEnabled:false}),mat(stone[0]));arch.position.z=z-3.5;arch.castShadow=true;arch.receiveShadow=true;g.add(arch);
+        for(let j=0;j<17;j++){
+          const a=j*Math.PI/17,b=(j+1)*Math.PI/17,sh=new THREE.Shape();
+          const point=(t,r)=>[Math.cos(t)*(inner+r),-27+Math.sin(t)*(25+r)];
+          sh.moveTo(...point(a+.012,0));sh.lineTo(...point(b-.012,0));sh.lineTo(...point(b-.012,5));sh.lineTo(...point(a+.012,5));sh.closePath();
+          const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:1.8,bevelEnabled:false}),mat(stone[j%3+1]));m.position.z=z+side*3.6-(side<0?1.8:0);m.castShadow=true;g.add(m);
+        }
+        for(const x of [-half+6,half-6]){box(g,x,z,-28,12,10,30,stone[0]);box(g,x,z,-12,14,11,3,stone[2]);}
       }
-      box(g,0,0,.3,span,bridgeWidth,2.5,mortar);
-      for(let j=0;j<12;j++)for(let k=0;k<4;k++){let x=-half+(j+.5)*span/12,y=-bridgeWidth/2+(k+.5)*bridgeWidth/4;box(g,x,y,2.8,span/12-.6,bridgeWidth/4-.6,.9,stone[(j+2*k)%4])}
-      for(const side of [-1,1]){
-        const y=side*(bridgeWidth/2-3.4);
-        // Segmented stone balustrades and raised voussoir pattern.
-        for(let j=0;j<12;j++){const x=-half+(j+.5)*span/12,arch=2.4*Math.sin(Math.PI*(j+.5)/12);
-          box(g,x,y,3,span/12-.5,5.2,9+arch,stone[j%4]);
-          box(g,x,y,12+arch,span/12-.35,6.5,2.4,cap);
-          box(g,x,y,5,span/12-.7,5.7,2,mortar);
-        }
-        for(const x of [-half+5,-half/2,0,half/2,half-5]){
-          box(g,x,y,3,7.5,8,14,stone[2]);box(g,x,y,17,9,9,2.5,cap);
-        }
-        // Four warm corner lamps per bridge, with metal frames and pitched caps.
-        for(const x of [-half+5,half-5]){
-          box(g,x,y,3,9,9,19,stone[1]);box(g,x,y,22,11,11,2.8,cap);
-          box(g,x,y,25,7.6,7.6,1.7,'#443b2d');
-          const glow=new THREE.Mesh(new THREE.BoxGeometry(5.6,7.8,5.6),new THREE.MeshStandardMaterial({color:'#ffe4a0',emissive:'#ffb844',emissiveIntensity:1.8,roughness:.6}));glow.position.set(x,30.4,y);g.add(glow);
-          for(const dx of [-2.9,2.9])for(const dy of [-2.9,2.9])box(g,x+dx,y+dy,26.5,.9,.9,8,'#4d4131');
-          box(g,x,y,34.5,8,8,1.5,'#514332');let roof=new THREE.Mesh(new THREE.ConeGeometry(5.5,4.2,4),mat('#60503a'));roof.position.set(x,38,y);roof.rotation.y=Math.PI/4;g.add(roof);
-          box(g,x,y,39.5,1.4,1.4,2,'#c49a56');
-          box(g,x,y+side*5,5,7,.7,12,abyssActive()?'#59427e':'#214d70');box(g,x,y+side*5.5,7,1,.4,8,'#d5ad5c');box(g,x,y+side*5.5,10,5,.4,1,'#d5ad5c');
+      // Subtle curved deck, individual staggered flagstones and a central clear walking lane.
+      const n=18,dx=span/n;
+      for(let j=0;j<n;j++){
+        const x=-half+(j+.5)*dx,y=deckY(x),slope=Math.atan((deckY(x+dx/2)-deckY(x-dx/2))/dx);
+        const slab=box(g,x,0,y-2.1,dx+.12,bridgeWidth,2.2,mortar);slab.rotation.z=slope;
+        const usable=bridgeWidth-10,cols=5;
+        for(let k=0;k<cols;k++){const zz=-usable/2+(k+.5)*usable/cols;const p=box(g,x,zz,y,dx-.38,usable/cols-.35,1.05,stone[(j*7+k*3)%4]);p.rotation.z=slope;}
+        for(const side of [-1,1]){
+          const zz=side*(bridgeWidth/2-3.4);
+          const wall=box(g,x,zz,y,dx-.25,6.2,10.5,stone[(j+2)%4]);wall.rotation.z=slope;
+          const coping=box(g,x,zz,y+10.2,dx-.12,8,2.5,cap);coping.rotation.z=slope;
+          if(j%3===1){box(g,x,zz,y,7.2,8,13,stone[1]);box(g,x,zz,y+13,9,9.5,2.1,cap);}
         }
       }
+      // Four substantial gateway pillars, stone plinths, royal blue shields and lanterns.
+      for(const side of [-1,1])for(const x of [-half+5,half-5]){
+        const z=side*(bridgeWidth/2-4);
+        box(g,x,z,0,10,10,3,stone[0]);box(g,x,z,3,8.5,8.5,18,stone[1]);box(g,x,z,10,9,9,2,stone[2]);box(g,x,z,21,11,11,3,cap);
+        box(g,x,z,24,7.5,7.5,2,'#3b4144');
+        const glow=new THREE.Mesh(new THREE.BoxGeometry(5.7,8.5,5.7),new THREE.MeshStandardMaterial({color:'#ffe4a0',emissive:'#ffb844',emissiveIntensity:1.5,roughness:.6}));glow.position.set(x,30.25,z);g.add(glow);
+        for(const dx of [-3,3])for(const dz of [-3,3])box(g,x+dx,z+dz,26,.9,.9,8.5,'#3b4144');
+        box(g,x,z,34.5,8.3,8.3,1.5,'#3b4144');const roof=new THREE.Mesh(new THREE.ConeGeometry(6,5,4),mat('#41474b'));roof.position.set(x,38.5,z);roof.rotation.y=Math.PI/4;g.add(roof);
+        box(g,x,z,41,1.6,1.6,2,'#c5a15a');
+        const shield=new THREE.Shape();shield.moveTo(-3.5,4);shield.lineTo(3.5,4);shield.lineTo(3.5,-1);shield.lineTo(0,-4);shield.lineTo(-3.5,-1);shield.closePath();
+        const badge=new THREE.Mesh(new THREE.ShapeGeometry(shield),new THREE.MeshStandardMaterial({color:abyssActive()?0x59427e:0x315b89,side:THREE.DoubleSide}));badge.position.set(x,13,z+side*4.5);g.add(badge);
+        box(g,x,z+side*4.8,12,1,.5,5,'#d5ad5c');
+      }
+      // Flared bank-side stone aprons, outside the reserved water strip and not raised above walking level.
+      for(const sign of [-1,1])for(let j=0;j<2;j++){const x=sign*(half+3+j*5);for(let k=0;k<5;k++)box(g,x,(k-2)*(bridgeWidth+4+j*2)/5,-1,4.7,(bridgeWidth+4+j*2)/5-.4,1,stone[(j+k)%4]);}
     }
     // Low stone river edging, entirely within the reserved strip.
     for(let row=0;row<R;row++){if(rows.includes(row))continue;const [cx,cy]=center(row*C+mx);for(const side of [-1,1]){
