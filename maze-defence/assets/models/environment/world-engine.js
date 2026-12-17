@@ -166,5 +166,197 @@ function buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,s
 }
 
 
-global.AetherisWorld=Object.freeze({version:2,frontier,buildStructure,duneRelief,buildIntegratedAbyssTop});
+
+// Shared special-map landmarks; consumers supply their own map anchors and helpers.
+function bastionsCity(THREE,{battlefieldScenery,halfField,unit:S,lanes,center,WX,box,cylinderAt,meshPart,sphereGeo,mat,rand}){    const town=new THREE.Group();town.position.set(0,0,halfField);battlefieldScenery.add(town);
+    const W=65*S,D=25*S,front=112,back=front+D,wallH=116;
+    const sandstone=['#ad8962','#c3a17b','#d5b58c','#98734f'],trim='#ddc29d',roofColors=['#a16b49','#86644e','#b28b65','#8d7770'];
+    const gates=[...new Set(lanes.map(l=>l.exit))].map(i=>center(i)[0]-WX).sort((a,b)=>a-b);
+    // The shared foundation spans the gorge on massive piers, leaving the water channel open.
+    box(town,0,(front+back)/2,-27,W,D,27,'#90714f');
+    for(const y of [front+95,front+D*.48,back-95])for(const side of [-1,1]){
+      const x=side*180;box(town,x,y,-230,76,115,203,'#987650');
+      box(town,x,y,-45,110,145,18,'#b29068');
+    }
+    for(const y of [front+60,front+D*.5,back-60]){
+      // Sandstone arch voussoirs above the central river, not a walkable crossing.
+      for(let j=0;j<17;j++){const ang=Math.PI*(j+.5)/17;
+        const m=box(town,Math.cos(ang)*180,y,-205+Math.sin(ang)*173,35,85,37,sandstone[j%4]);m.rotation.z=ang-Math.PI/2;
+      }
+    }
+    function cityWall(x,y,w,d,h=wallH){
+      box(town,x,y,0,w,d,h,sandstone[0]);
+      for(let z=17;z<h;z+=19)box(town,x,y,z,w+1,d+1,2,sandstone[3]);
+      box(town,x,y,h,w+8,d+8,8,trim);
+      const along=w>d,len=along?w:d,count=Math.max(1,Math.floor(len/28));
+      for(let i=0;i<count;i++){const u=(i+.5)*len/count-len/2;box(town,x+(along?u:0),y+(along?0:u),h+8,along?15:d+5,along?d+5:15,17,sandstone[1])}
+    }
+    function cityTower(x,y,r=48,h=168){
+      cylinderAt(town,x,y,0,r+8,12,sandstone[3],r+5,12);
+      cylinderAt(town,x,y,12,r,h-12,sandstone[1],r-5,12);
+      for(let z=40;z<h;z+=36)cylinderAt(town,x,y,z,r+1,3,sandstone[0],r+1,12);
+      cylinderAt(town,x,y,h,r+6,10,trim,r+6,12);
+      for(let j=0;j<12;j++){let a=j*Math.PI/6;const m=box(town,x+Math.cos(a)*r,y+Math.sin(a)*r,h+10,19,18,22,sandstone[1]);m.rotation.y=-a}
+      for(const z of [65,112])for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){let m=box(town,x+Math.cos(a)*(r-.5),y+Math.sin(a)*(r-.5),z,3,10,26,'#624e3b');m.rotation.y=-a}
+    }
+    // Preserve the exact two existing gate models and their approach paths.
+    // Wall openings align with those gates; no new objective or route is created.
+    let edge=-W/2;
+    for(const gx of gates){const gap=92;const end=gx-gap;if(end>edge)cityWall((edge+end)/2,front,end-edge,28);
+      cityTower(gx-gap-8,front+12,39,145);cityTower(gx+gap+8,front+12,39,145);
+      // A short paved forecourt links the unchanged gatehouse to the interior.
+      box(town,gx,front+34,0,150,170,2,'#c2a582');edge=gx+gap;
+    }
+    if(edge<W/2)cityWall((edge+W/2)/2,front,W/2-edge,28);
+    cityWall(0,back,W,28);for(const side of [-1,1])cityWall(side*W/2,(front+back)/2,28,D);
+    for(const x of [-W/2,-W/4,0,W/4,W/2])cityTower(x,back,50,180);
+    for(const side of [-1,1]){cityTower(side*W/2,front,54,185);for(let y=front+250;y<back-100;y+=260)cityTower(side*W/2,y,39,145)}
+    // Main avenues run behind each gate, with narrow lanes and dense sandstone homes.
+    for(const gx of gates)box(town,gx,(front+back)/2,.1,110,D-42,2,'#c1a17a');
+    box(town,0,front+D*.52,.15,W-55,100,2,'#c1a17a');
+    function house(x,y,w,d,h,k){
+      box(town,x,y,0,w,d,h,sandstone[k%4]);box(town,x,y,h,w+5,d+5,5,roofColors[k%4]);
+      if(k%3===0){for(const side of [-1,1])box(town,x+side*(w/2-3),y,h+5,6,d,10,trim);box(town,x,y+d/2-3,h+5,w,6,10,trim)}
+      else if(k%3===1){box(town,x,y,h+5,w*.45,d*.42,15,sandstone[1]);box(town,x,y,h+20,w*.48,d*.45,3,trim)}
+      const n=Math.max(1,Math.floor(w/28));for(let j=0;j<n;j++)box(town,x-w/2+(j+.5)*w/n,y-d/2-.3,h*.55,8,1,12,'#63503e');
+      box(town,x,y-d/2-.5,0,13,1.5,22,'#78563d');
+    }
+    for(let y=front+110;y<back-80;y+=100)for(let x=-W/2+80;x<W/2-55;x+=94){
+      if(Math.abs(x)<320||gates.some(g=>Math.abs(x-g)<100)||Math.abs(y-(front+D*.52))<90)continue;
+      const k=Math.floor(rand()*8),w=55+rand()*24,d=53+rand()*25,h=28+rand()*58;
+      house(x+(rand()-.5)*10,y+(rand()-.5)*10,w,d,h,k);
+    }
+    // Monumental central citadel, above the canyon itself.
+    const cy=front+D*.46;
+    box(town,0,cy,0,510,470,22,sandstone[3]);box(town,0,cy,22,485,445,8,trim);
+    for(const x of [-225,225])for(const y of [cy-200,cy+200])cityTower(x,y,62,235);
+    box(town,0,cy,30,350,320,165,sandstone[1]);box(town,0,cy,195,366,336,12,trim);
+    for(const side of [-1,1])for(let j=-4;j<=4;j++)box(town,j*36,cy+side*161,104,12,2,48,'#73583e');
+    for(const side of [-1,1])for(let j=-5;j<=5;j++)box(town,j*31,cy+side*165,207,18,17,24,sandstone[0]);
+    box(town,0,cy,207,208,195,104,sandstone[0]);box(town,0,cy,311,224,210,10,trim);
+    cylinderAt(town,0,cy,321,69,48,sandstone[1],69,16);
+    const dome=meshPart(town,sphereGeo,0,cy,369,77,55,77,mat('#a87950'));dome.rotation.y=.2;
+    cylinderAt(town,0,cy,424,4,23,'#dfbd82',1,8);
+    // Market awnings and banners add a lived-in city silhouette.
+    for(const side of [-1,1])for(let j=0;j<6;j++){
+      const x=side*(385+j*80),y=front+D*.52-76;
+      for(const a of [-1,1])for(const b of [-1,1])box(town,x+a*22,y+b*15,0,3,3,24,'#76563c');
+      box(town,x,y,24,48,35,3,j%2?'#b47b51':'#d8b78b');
+    }
+ return town;
+}
+function bastionsCanyon(THREE,{staticGroup,battlefieldScenery,scenery,worldHalf,halfField,unit:S,canyonRiverX,canyonHalfWidth,landHeight,layout,center,WX,WY,rock,rand,animateRiverMaterial,canyonFoam}){const river=new THREE.Group();staticGroup.add(river);
+    const verts=[],cols=[],indices=[],steps=680,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
+    for(let j=0;j<=steps;j++){
+      const y=-worldHalf+2*worldHalf*j/steps,x=canyonRiverX(y),w=112+8*Math.sin(y*.007);
+      for(let k=0;k<5;k++){const u=(k-2)/2;verts.push(x+u*w,-172,y);const c=deep.clone().lerp(shallow,Math.abs(u)*.7);cols.push(c.r,c.g,c.b)}
+      if(j<steps)for(let k=0;k<4;k++){const i=j*5+k;indices.push(i,i+5,i+1,i+1,i+5,i+6)}
+    }
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));geo.setIndex(indices);geo.computeVertexNormals();
+    const surface=new THREE.Mesh(geo,animateRiverMaterial(new THREE.MeshStandardMaterial({vertexColors:true,roughness:.4,metalness:.08,side:THREE.DoubleSide})));river.add(surface);
+    const foamGeo=new THREE.PlaneGeometry(1,1);foamGeo.rotateX(-Math.PI/2);
+    const foamMat=new THREE.MeshBasicMaterial({color:'#d9f5ef',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide});
+    for(let j=0;j<150;j++){const mesh=new THREE.Mesh(foamGeo,foamMat),offset=(rand()-.5)*190;mesh.scale.set(2+rand()*7,1,12+rand()*50);mesh.position.y=-170.5;river.add(mesh);canyonFoam.push({mesh,offset,start:rand()*worldHalf*2,speed:55+rand()*70})}
+    const strata=['#a98256','#b69263','#c3a377','#8d6948'];
+    // Continuous eroded sandstone canyon, confined to the reserved canyon strip.
+    // The original terrain surface is retained; strata sit above it but below buildable tiles.
+    const bandColors=['#9e6944','#bc8957','#d0a36e','#a46b46','#b87d4e','#d5ad79','#bc9566','#d9b582'];
+    const cliffP=[],cliffC=[],levels=[-218,-177,-150,-141,-111,-102,-72,-62,-36,-26,-12,-3];
+    const bandWidths=[.03,.10,.21,.24,.36,.40,.55,.60,.76,.80,.94,1];
+    const stepCount=Math.ceil(worldHalf*2/(S*.38));
+    const col=new THREE.Color();
+    function sandstoneTri(a,b,c,k,variation){cliffP.push(...a,...b,...c);col.set(bandColors[k%bandColors.length]).multiplyScalar(variation);for(let n=0;n<3;n++)cliffC.push(col.r,col.g,col.b)}
+    for(const side of [-1,1]){
+      const rows=[];
+      for(let n=0;n<=stepCount;n++){
+        const y=-worldHalf+2*worldHalf*n/stepCount;
+        // Interpolate reserved widths on tile boundaries, never extend onto a buildable bank.
+        const w=canyonHalfWidth(y),near=Math.min(w,canyonHalfWidth(y-S*.49),canyonHalfWidth(y+S*.49));
+        const tip=near-10,foot=Math.max(115,Math.abs(canyonRiverX(y))+112+8*Math.sin(y*.007)+7);
+        const broad=.5+.5*Math.sin(y*.012+side*2.1),detail=Math.sin(y*.047+side)*4+Math.sin(y*.081)*2;
+        const row=[];
+        for(let k=0;k<levels.length;k++){
+          const t=bandWidths[k],ledge=(k%2===0?4:-5)*(k===0?0:1);
+          let x=foot+(tip-foot)*t+Math.sin(y*.015+k*.22+side)*9*Math.sin(Math.PI*t)+detail*Math.sin(Math.PI*t)+ledge;
+          x=Math.min(tip,Math.max(foot-4,x));
+          // Hug the existing canyon heightfield instead of allowing it to hide the ledges.
+          // Invert the original smoothstep by bisection to keep each band on its visible side.
+          const h=levels[k]+(k===levels.length-1?0:Math.sin(y*.008+side)*3+Math.sin(y*.032+k)*1.6);
+          let lo=115,hi=tip;
+          for(let it=0;it<12;it++){const m=(lo+hi)/2;if(landHeight(side*m,y)<h-2)lo=m;else hi=m}
+          x=Math.min(x,hi-2);
+          row.push([side*x,h,y]);
+        }
+        rows.push(row);
+      }
+      for(let n=0;n<stepCount;n++)for(let k=0;k<levels.length-1;k++){
+        const a=rows[n][k],b=rows[n+1][k],d=rows[n][k+1],e=rows[n+1][k+1],v=.91+.12*(.5+.5*Math.sin(n*.47+side+k*.35));
+        sandstoneTri(a,b,d,k,v);sandstoneTri(b,e,d,k,v*.98);
+      }
+      // Connect the crest to the existing sandy bank; no gap at the lip.
+      for(let n=0;n<stepCount;n++){const a=rows[n].at(-1),b=rows[n+1].at(-1),p=[side*(canyonHalfWidth(a[2])-5),landHeight(side*(canyonHalfWidth(a[2])-5),a[2])+.4,a[2]],q=[side*(canyonHalfWidth(b[2])-5),landHeight(side*(canyonHalfWidth(b[2])-5),b[2])+.4,b[2]];sandstoneTri(a,b,p,7,1);sandstoneTri(b,q,p,7,1)}
+      // Sparse angular scree at the foot and on naturally wider shelves.
+      for(let n=3;n<stepCount-3;n+=3+Math.floor(rand()*5)){const row=rows[n],k=2+Math.floor(rand()*5),p=row[k],s=5+rand()*9;rock(battlefieldScenery,p[0]-side*s*.35,p[2],p[1]+2,s*1.4,s*.65,s*1.1,bandColors[k%8],rand()*6.28)}
+    }
+    const strataGeo=new THREE.BufferGeometry();strataGeo.setAttribute('position',new THREE.Float32BufferAttribute(cliffP,3));strataGeo.setAttribute('color',new THREE.Float32BufferAttribute(cliffC,3));strataGeo.computeVertexNormals();
+    const sandstoneCliffs=new THREE.Mesh(strataGeo,new THREE.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.98,side:THREE.DoubleSide}));sandstoneCliffs.receiveShadow=true;sandstoneCliffs.castShadow=true;battlefieldScenery.add(sandstoneCliffs);
+    for(const i of layout.outcrops){const [a,b]=center(i);rock(battlefieldScenery,a-WX,b-WY,12,18+rand()*5,18+rand()*16,20,strata[i%4],i*.6)}
+    // Two waterfalls enter the far canyon beyond the buildable area.
+    const fallMat=new THREE.MeshStandardMaterial({color:'#b9e1e4',transparent:true,opacity:.78,roughness:.3,side:THREE.DoubleSide});
+    for(const side of [-1,1]){const y=-halfField-180;const x=side*(canyonHalfWidth(y)-30);const fall=new THREE.Mesh(new THREE.PlaneGeometry(78,165),fallMat);fall.rotation.y=Math.PI/2;fall.position.set(x,-83,y);river.add(fall);for(let j=0;j<7;j++)rock(scenery,x+side*30,y+(j-3)*16,-45,35,65,19,strata[j%4],j*.4)}
+  
+ return river;
+}
+function crossingBridge(THREE,g,{unit:S,box,mat,abyss=false,widthScale=1,spanTiles=3,rise=2.2,archFoot=-27,archRise=25}){const stone=['#777b77','#989a91','#aaa99e','#c0bbae'],cap='#d2c9b6',mortar='#535954';
+    const bridgeWidth=(S-1)*widthScale,span=S*spanTiles,half=span/2;
+          const deckY=x=>.35+rise*Math.max(0,1-(x/half)**2);
+      // Deep masonry arch, with a visibly open channel beneath the deck.
+      const inner=half-14,archY=x=>archFoot+archRise*Math.sqrt(Math.max(0,1-(x/inner)**2));
+      for(const side of [-1,1]){
+        const z=side*(bridgeWidth/2-4);
+        const shape=new THREE.Shape();shape.moveTo(-half,archFoot);for(let k=0;k<=40;k++){const x=-half+2*half*k/40;shape.lineTo(x,deckY(x)-1)}shape.lineTo(half,archFoot);shape.lineTo(inner,archFoot);
+        for(let j=0;j<=32;j++){const x=inner*(1-2*j/32);shape.lineTo(x,archY(x))}
+        shape.lineTo(-half,archFoot);shape.closePath();
+        if(side===-1){const arch=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:bridgeWidth,bevelEnabled:false}),mat(stone[0]));arch.position.z=-bridgeWidth/2;arch.castShadow=true;arch.receiveShadow=true;g.add(arch);}
+        for(let j=0;j<17;j++){
+          const a=j*Math.PI/17,b=(j+1)*Math.PI/17,sh=new THREE.Shape();
+          const point=(t,r)=>[Math.cos(t)*(inner+r),archFoot+Math.sin(t)*(archRise+r)];
+          sh.moveTo(...point(a+.012,0));sh.lineTo(...point(b-.012,0));sh.lineTo(...point(b-.012,5));sh.lineTo(...point(a+.012,5));sh.closePath();
+          const m=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:1.8,bevelEnabled:false}),mat(stone[j%3+1]));m.position.z=side*bridgeWidth/2-(side<0?1.8:0);m.castShadow=true;g.add(m);
+        }
+        for(const x of [-half+6,half-6]){box(g,x,z,-28,12,10,30,stone[0]);box(g,x,z,-12,14,11,3,stone[2]);}
+      }
+      // Subtle curved deck, individual staggered flagstones and a central clear walking lane.
+      const n=18,dx=span/n;
+      for(let j=0;j<n;j++){
+        const x=-half+(j+.5)*dx,y=deckY(x),slope=Math.atan((deckY(x+dx/2)-deckY(x-dx/2))/dx);
+        const slab=box(g,x,0,y-2.1,dx+.12,bridgeWidth,2.2,mortar);slab.rotation.z=slope;
+        const usable=bridgeWidth-10,cols=5;
+        for(let k=0;k<cols;k++){const zz=-usable/2+(k+.5)*usable/cols;const p=box(g,x,zz,y,dx-.38,usable/cols-.35,1.05,stone[(j*7+k*3)%4]);p.rotation.z=slope;}
+        for(const side of [-1,1]){
+          const zz=side*(bridgeWidth/2-3.4);
+          const wall=box(g,x,zz,y,dx-.25,6.2,10.5,stone[(j+2)%4]);wall.rotation.z=slope;
+          const coping=box(g,x,zz,y+10.2,dx-.12,8,2.5,cap);coping.rotation.z=slope;
+          if(j%3===1){box(g,x,zz,y,7.2,8,13,stone[1]);box(g,x,zz,y+13,9,9.5,2.1,cap);}
+        }
+      }
+      // Four substantial gateway pillars, stone plinths, royal blue shields and lanterns.
+      for(const side of [-1,1])for(const x of [-half+5,half-5]){
+        const z=side*(bridgeWidth/2-4);
+        box(g,x,z,0,10,10,3,stone[0]);box(g,x,z,3,8.5,8.5,18,stone[1]);box(g,x,z,10,9,9,2,stone[2]);box(g,x,z,21,11,11,3,cap);
+        box(g,x,z,24,7.5,7.5,2,'#3b4144');
+        const glow=new THREE.Mesh(new THREE.BoxGeometry(5.7,8.5,5.7),new THREE.MeshStandardMaterial({color:'#ffe4a0',emissive:'#ffb844',emissiveIntensity:1.5,roughness:.6}));glow.position.set(x,30.25,z);g.add(glow);
+        for(const dx of [-3,3])for(const dz of [-3,3])box(g,x+dx,z+dz,26,.9,.9,8.5,'#3b4144');
+        box(g,x,z,34.5,8.3,8.3,1.5,'#3b4144');const roof=new THREE.Mesh(new THREE.ConeGeometry(6,5,4),mat('#41474b'));roof.position.set(x,38.5,z);roof.rotation.y=Math.PI/4;g.add(roof);
+        box(g,x,z,41,1.6,1.6,2,'#c5a15a');
+        const shield=new THREE.Shape();shield.moveTo(-3.5,4);shield.lineTo(3.5,4);shield.lineTo(3.5,-1);shield.lineTo(0,-4);shield.lineTo(-3.5,-1);shield.closePath();
+        const badge=new THREE.Mesh(new THREE.ShapeGeometry(shield),new THREE.MeshStandardMaterial({color:abyss?0x59427e:0x315b89,side:THREE.DoubleSide}));badge.position.set(x,13,z+side*4.5);g.add(badge);
+        box(g,x,z+side*4.8,12,1,.5,5,'#d5ad5c');
+      }
+      // Flared bank-side stone aprons, outside the reserved water strip and not raised above walking level.
+      for(const sign of [-1,1])for(let j=0;j<2;j++){const x=sign*(half+3+j*5);for(let k=0;k<5;k++)box(g,x,(k-2)*(bridgeWidth+4+j*2)/5,-1,4.7,(bridgeWidth+4+j*2)/5-.4,1,stone[(j+k)%4]);}
+    
+}
+
+global.AetherisWorld=Object.freeze({version:2,frontier,buildStructure,duneRelief,buildIntegratedAbyssTop,bastionsCity,bastionsCanyon,crossingBridge});
 })(globalThis);
