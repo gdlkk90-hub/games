@@ -391,5 +391,18 @@ function crossingBridge(THREE,g,{unit:S,box,mat,abyss=false,widthScale=1,spanTil
     
 }
 
-global.AetherisWorld=Object.freeze({version:2,frontier,buildStructure,duneRelief,buildIntegratedAbyssTop,bastionsCity,bastionsCanyon,crossingBridge});
+
+/* One visual profile for the standalone test and the game adapter. */
+const cameraProfile=Object.freeze({yaw:Math.atan2(105,125),pitch:Math.atan2(105,Math.hypot(105,125)),minZoom:.4,maxZoom:10});
+function grassColor(T,index,base=0x55763b){let n=(Math.imul((index+1)^((index+1)>>>7),1597334677)>>>0)%1000;return new T.Color(base).multiplyScalar(.84+n*.00026)}
+function createBattleTiles(T,{unit,count,material,position}){
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(unit-.10,2,unit-.10),material,count),matrix=new T.Matrix4();
+ for(let i=0;i<count;i++){const [x,y,z]=position(i);matrix.makeTranslation(x,y,z);mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,grassColor(T,i))}
+ mesh.receiveShadow=true;mesh.instanceMatrix.needsUpdate=true;return mesh;
+}
+function buildFrontierBattle(T,{half,entries,creek=false,ruins=false}){
+ const scale=half/40.3,clear=(x,z,p=0)=>entries.every(([a,b])=>Math.hypot(x-a,z-b)>9*scale+p);
+ return frontier(T,{half,base:-.08,clear,creek,ruins});
+}
+global.AetherisWorld=Object.freeze({version:3,cameraProfile,grassColor,createBattleTiles,buildFrontierBattle,frontier,buildStructure,duneRelief,buildIntegratedAbyssTop,bastionsCity,bastionsCanyon,crossingBridge});
 })(globalThis);
