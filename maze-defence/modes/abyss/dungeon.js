@@ -18,7 +18,43 @@ function buildAbyssMonuments(T,scenery,halfField,worldHalf,clearOfEndpoints,land
  if(v.length){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.computeVertexNormals();const o=new T.Mesh(geo,new T.MeshBasicMaterial({color:f.glow,side:T.DoubleSide,transparent:true,opacity:.8}));o.userData.portalDynamic=true;scenery.add(o)}
  if(f.mode==='void')for(let j=0;j<18;j++){const a=rand()*Math.PI*2,r=worldHalf*range(1.1,1.22),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))>worldHalf+u)p('rock','rock',x,-u*range(1,5),z,u*.7,u*1.2,u*.6,rand()*6.28)}
 }
-function buildAbyssKeep(T,g){const p=abyssArtKit(T,g),u=S/40,b=(kind,mat,x,y,z,w,h,d)=>p(kind,mat,x*u,y*u,z*u,w*u,h*u,d*u);b('box','rock',0,3,0,104,6,96);b('box','trim',0,8,0,94,4,86);b('box','stone',0,28,3,72,38,66);b('box','stone',0,58,11,44,44,40);b('box','trim',0,82,11,49,5,45);b('spike','rock',0,101,11,25,35,25);b('shard','glow',0,119,11,5,10,5);for(const x of [-36,36])for(const z of [-30,30]){b('column','stone',x,35,z,15,57,15);b('column','trim',x,62,z,17,6,17);b('spike','rock',x,79,z,17,31,17);b('shard','glow',x,96,z,3.5,7,3.5);for(const dz of [-1,1])b('box','glow',x,40,z+dz*12,3,16,1)}for(const z of [-31,37])for(const x of [-22,-11,11,22])b('box','glow',x,33,z,3.2,15,1.1);b('box','rock',0,19,-31,19,26,2);for(const x of [-13,13])b('shard','glow',x,14,-38,4,8,4)}
+function buildAbyssCitadel(T,g,u,accent){
+ const stone=new T.MeshStandardMaterial({color:0x302b3b,roughness:.93,flatShading:true}),trim=new T.MeshStandardMaterial({color:0x565064,roughness:.72,metalness:.13}),dark=new T.MeshStandardMaterial({color:0x15131f,roughness:.83}),light=new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:1.65,roughness:.4});
+ const geo={box:new T.BoxGeometry(1,1,1),tower:new T.CylinderGeometry(.78,1,1,8),spire:new T.ConeGeometry(1,1,6),gem:new T.OctahedronGeometry(1)};
+ const mats={stone,trim,dark,light};
+ function part(k,m,x,y,z,w,h,d,ry=0,rz=0){const o=new T.Mesh(geo[k],mats[m]);o.position.set(x*u,y*u,z*u);o.scale.set(w*u,h*u,d*u);o.rotation.set(0,ry,rz);o.castShadow=m!=='light';o.receiveShadow=true;g.add(o);return o}
+ const b=(m,x,y,z,w,h,d,ry=0,rz=0)=>part('box',m,x,y,z,w,h,d,ry,rz);
+ function lance(x,y,z,h,r){part('spire','dark',x,y+h/2,z,r,h,r);part('gem','light',x,y+h+.9,z,.7,1.2,.7)}
+ function beam(m,a,bp,w,d){const p=new T.Vector3(...a),q=new T.Vector3(...bp),v=q.clone().sub(p),o=part('box',m,(p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2,w,v.length(),d);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
+ function window(x,y,z,w,h,rot=0){b('dark',x,y,z,w+1.4,h+1.7,1,rot);b('light',x,y,z,w,h,.65,rot);const o=part('spire','light',x,y+h/2+.8,z,w*.55,1.9,.5,rot);return o}
+ // Stepped sloped foundation, heavy curtain walls and central nave.
+ b('dark',0,2,0,104,4,96);b('trim',0,5,0,100,2,92);part('tower','stone',0,13,0,49,15,45,Math.PI/8);b('stone',0,30,0,76,31,70);
+ b('trim',0,46,0,79,3,73);b('stone',0,56,7,49,28,47);b('trim',0,71,7,53,4,51);b('dark',0,85,7,35,24,34);
+ // Four squat fortified corner bastions.
+ for(const x of [-37,37])for(const z of [-31,31]){
+ part('tower','stone',x,25,z,15,42,15,Math.PI/8);part('tower','trim',x,46,z,17,4,17,Math.PI/8);part('tower','dark',x,50,z,14,5,14,Math.PI/8);
+ for(let k=0;k<6;k++){let a=k*Math.PI/3;lance(x+Math.cos(a)*10,52,z+Math.sin(a)*10,8,2.7)}
+ for(const s of [-1,1])window(x,32,z+s*13,1.5,8,s===1?Math.PI:0);
+ for(const s of [-1,1])beam('trim',[x+s*7,5,z],[x+s*2,33,z],4,8);
+ }
+ // Tall flanking needle towers, linked by flying buttresses.
+ for(const x of [-25,25]){part('tower','stone',x,63,15,9,57,9,Math.PI/8);part('tower','trim',x,91,15,11,4,11);window(x,77,6,2.1,14);lance(x,94,15,25,9);beam('trim',[x,65,15],[x*.47,78,7],5,5);beam('stone',[x,37,15],[x*.60,60,7],7,7)}
+ // Main crown and crystal above the central spire.
+ part('spire','dark',0,113,7,24,45,24,Math.PI/4);for(const x of [-15,15])for(const z of [-7,21])lance(x,83,z,22,4);
+ part('gem','light',0,140,7,3.4,6.5,3.4);for(const x of [-1,1]){beam('trim',[x*8,124,7],[x*11,132,7],2.2,3);beam('dark',[x*11,132,7],[x*6,142,7],2,2)}
+ // Pointed entrance facing the battlefield (-Z), stair and flanking braziers.
+ b('dark',0,24,-35.8,20,30,1.5);beam('trim',[-11,12,-37],[-11,31,-37],4,4);beam('trim',[11,12,-37],[11,31,-37],4,4);beam('trim',[-11,31,-37],[0,45,-37],4,4);beam('trim',[11,31,-37],[0,45,-37],4,4);
+ b('light',0,24,-36.8,.8,23,.7);for(const s of [-1,1]){beam('light',[0,25,-37],[s*4,29,-37],.7,.7);b('stone',s*15,11,-43,4,8,4);part('gem','light',s*15,17,-43,1.5,3,1.5)}
+ for(let j=0;j<7;j++)b(j%2?'stone':'trim',0,1+j*.8,-49+j*1.7,19,2+j*1.6,2.2);
+ for(const x of [-22,22]){beam('trim',[x,7,-40],[x*.73,44,-35],5,5);b('dark',x,21,-38,6,13,1);b('light',x,21,-39,.7,9,.6)}
+ for(const x of [-13,0,13])window(x,60,-17,2.8,12);
+ for(const x of [-24,24])for(const z of [-5,13])window(x,59,z,2.5,11,x>0?Math.PI/2:-Math.PI/2);
+ for(const x of [-28,-18,18,28])window(x,34,-35.6,1.8,9);
+ for(let i=-3;i<=3;i++)for(const z of [-35,35])if(Math.abs(i)>1||z>0){b('trim',i*9,49,z,5,4,4);lance(i*9,51,z,6,2)}
+ // Fine luminous fracture on the central crown, confined to the front facade.
+ const pts=[[0,91,-10],[2,99,-6],[-1,106,-3],[3,113,0],[1,120,3]];for(let i=1;i<pts.length;i++)beam('light',pts[i-1],pts[i],.45,.45);
+}
+function buildAbyssKeep(T,g){buildAbyssCitadel(T,g,S/40,abyssArtTheme().glow)}
 function buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,cylinderAt,clearOfEndpoints,landHeight}){
  const f=abyssFloor,u=S/2.6,border=worldHalf-halfField;buildAbyssMonuments(THREE,scenery,halfField,worldHalf,clearOfEndpoints,landHeight);
  let seed=817+abyssTier*97;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*rand();
