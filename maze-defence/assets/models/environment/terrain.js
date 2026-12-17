@@ -661,7 +661,8 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  // Keep hills well clear of every endpoint, riverbank, and the existing desert city.
  const endpoint=(x,z,r)=>{if(!clearOfEndpoints(x,z,r))return false;for(const l of [...lanes,...(layout.caves||[])])for(const i of [l.entry,l.exit]){if(i==null)continue;const [a,b]=center(i);if(Math.hypot(x-(a-WX),z-(b-WY))<r+3.2*u)return false}return true};
  const sites=[];
- for(let side=0;side<4;side++)for(let k=0;k<3;k++){
+ const ridgeHeight=abyss&&!desert&&!arcane?sculptAbyssRim(T,group,{half:halfField,edge:worldHalf-u*.8,unit:u,baseHeight:landHeight,clear:(x,z,r)=>endpoint(x,z,r+u),slate:palette[0],dark:palette[1],accent:abyssArtTheme().glow,seed:613+C*31+abyssTier*117}):null;
+ if(!ridgeHeight)for(let side=0;side<4;side++)for(let k=0;k<3;k++){
   if(desert&&side===2)continue;const t=(k-1)*halfField*.68+R(-.1,.1)*halfField,d=halfField+border*.55,r=Math.min(border*.30,u*R(2.0,3.5)),x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;
   if(r<u*.8||!endpoint(x,z,r)||(!abyss&&!arcane&&!riverClear(x,z,r+u*.5)))continue;
   if(desert&&Math.abs(x)<localCanyonLimit(z,r))continue;
@@ -690,6 +691,29 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
  }`});
  for(let k=0;k<(abyss||arcane?16:10);k++){const a=k*2.39996,dx=Math.cos(a),dz=Math.sin(a),r=(worldHalf+2.5*u)/Math.max(Math.abs(dx),Math.abs(dz))+R(0,4)*u,x=dx*r,z=dz*r,y=-u*R(1.8,5.5)-(desert?100:0),o=new T.Mesh(new T.PlaneGeometry(u*R(5,10),u*R(3,6)),fogMat);o.rotation.x=-Math.PI/2;o.position.set(x,y,z);o.userData.portalDynamic=true;group.add(o);clouds.push({o,x,z,phase:R(0,6.28)})}
  // Leafless trunks only for Abyssal terrain; ordinary maps retain their existing vegetation.
- if(abyss&&!desert&&!arcane){const bark=new T.MeshStandardMaterial({color:0x493e50,roughness:1,flatShading:true});const V=(x,y,z)=>new T.Vector3(x,y,z);for(let side=0;side<4;side++)for(let j=0;j<2;j++){const t=(j?1:-1)*halfField*.45,d=halfField+border*.26,x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;if(!endpoint(x,z,u)||sites.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+u))continue;const g=new T.Group();g.position.set(x,landHeight(x,z),z);g.rotation.y=R(0,6.28);g.scale.setScalar(u*.43);group.add(g);function limb(a,b,r1,r2){const v=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r2,r1,v.length(),5),bark);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());m.castShadow=true;g.add(m)}limb(V(0,0,0),V(.2,2,0),.3,.19);limb(V(.2,2,0),V(-.2,4.6,.1),.19,.025);for(let k=0;k<5;k++){const a=k*1.256,y=R(1.4,3.2),b=V(Math.cos(a)*.8,y+.5,Math.sin(a)*.8);limb(V(0,y,0),b,.12,.065);limb(b,V(b.x*1.6,y+1.5,b.z*1.6),.065,.012)}}}
+ if(abyss&&!desert&&!arcane){const bark=new T.MeshStandardMaterial({color:0x493e50,roughness:1,flatShading:true});const V=(x,y,z)=>new T.Vector3(x,y,z);for(let side=0;side<4;side++)for(let j=0;j<2;j++){const t=(j?1:-1)*halfField*.45,d=halfField+border*.26,x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;if(!endpoint(x,z,u)||sites.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+u))continue;const g=new T.Group();g.position.set(x,landHeight(x,z)+(ridgeHeight?ridgeHeight(x,z):0),z);g.rotation.y=R(0,6.28);g.scale.setScalar(u*.43);group.add(g);function limb(a,b,r1,r2){const v=b.clone().sub(a),m=new T.Mesh(new T.CylinderGeometry(r2,r1,v.length(),5),bark);m.position.copy(a).add(b).multiplyScalar(.5);m.quaternion.setFromUnitVectors(V(0,1,0),v.normalize());m.castShadow=true;g.add(m)}limb(V(0,0,0),V(.2,2,0),.3,.19);limb(V(.2,2,0),V(-.2,4.6,.1),.19,.025);for(let k=0;k<5;k++){const a=k*1.256,y=R(1.4,3.2),b=V(Math.cos(a)*.8,y+.5,Math.sin(a)*.8);limb(V(0,y,0),b,.12,.065);limb(b,V(b.x*1.6,y+1.5,b.z*1.6),.065,.012)}}}
  return ()=>{const s=performance.now()*.001;time.value=s;const detail=graphicsSettings().scenery;for(let i=0;i<fragments.length;i++){const f=fragments[i];f.o.visible=i<Math.ceil(fragments.length*detail);f.o.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.o.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.10;f.o.rotation.z=Math.sin(s*.12+f.phase)*.035}for(let i=0;i<clouds.length;i++){const p=clouds[i];p.o.visible=detail>.35&&i<Math.ceil(clouds.length*detail);p.o.position.x=p.x+Math.sin(s*.06+p.phase)*u*.5;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*u*.4}};
+}
+
+function sculptAbyssRim(T,parent,{half,edge,unit,baseHeight,clear,slate,dark,accent,seed=713}){
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand(),clamp=(x)=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},width=edge-half;
+ const n=Math.max(72,Math.min(240,Math.ceil(edge*8/unit))),rows=11,land=[],v=[],colors=[],veins=[],top=new T.Color(slate),stone=new T.Color(dark);
+ // One connected apron surface: irregular terraces and asymmetric peaks share vertices.
+ const peaks=Array.from({length:14},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/14,h:R(.20,.58)*width,w:R(.10,.22),r:R(.60,.84)}));
+ function angular(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+ function height(x,z){const d=Math.max(Math.abs(x),Math.abs(z)),t=(d-half)/width;if(t<=.10||t>=1)return 0;const a=Math.atan2(z,x),gate=clear(x,z,unit*.35)?1:0;if(!gate)return 0;
+ let h=0;for(const p of peaks){const da=angular(a,p.a),k=Math.max(0,1-Math.abs(da)/p.w),r=Math.max(0,1-Math.abs(t-p.r)/.42);h=Math.max(h,p.h*Math.pow(k,.72)*Math.pow(r,.82))}
+ const shelf=(.025+.025*Math.sin(a*11)+.016*Math.sin(a*23))*width;
+ let raw=(h+shelf)*smooth((t-.10)/.28)*smooth((1-t)/.17);
+ const step=unit*.48,terrace=Math.floor(raw/step)*step;raw=terrace+(raw-terrace)*.42;
+ return raw;}
+ function point(a,t){const d=half+width*t,scale=d/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return [Math.cos(a)*scale,Math.sin(a)*scale]}
+ for(let j=0;j<=rows;j++){const t=j/rows,row=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,shift=(j===0||j===rows)?0:Math.sin(i*5.17+j*2.3)*.018,tt=clamp(t+shift),[x,z]=point(a,tt);row.push([x,baseHeight(x,z)+.065*unit+height(x,z),z])}land.push(row)}
+ function tri(a,b,c,j){v.push(...a,...b,...c);const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],slope=Math.abs(dy)/(Math.hypot(dx,dz)+.01);const col=top.clone().lerp(stone,clamp(.12+slope*.60+j/rows*.15+R(-.09,.12))).multiplyScalar(R(.92,1.10));for(let k=0;k<3;k++)colors.push(col.r,col.g,col.b)}
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const k=(i+1)%n;tri(land[j][i],land[j+1][i],land[j][k],j);tri(land[j][k],land[j+1][i],land[j+1][k],j)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,side:T.DoubleSide}));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.portalDynamic=true;parent.add(mesh);
+ // Narrow glowing fissures follow the actual triangulated terrain, not a floating decal plane.
+ for(let k=0;k<20;k++){const i=Math.floor(rand()*n);let prev=null;for(let j=4;j<rows;j++){const a=land[j][(i+(j%3===0?1:0))%n];if(height(a[0],a[2])<unit*.35){prev=null;continue}const q=[a[0],a[1]+unit*.025,a[2]];if(prev){const dx=q[0]-prev[0],dz=q[2]-prev[2],len=Math.hypot(dx,dz)||1,w=unit*.025,ox=-dz/len*w,oz=dx/len*w;veins.push(prev[0]+ox,prev[1],prev[2]+oz,q[0]+ox,q[1],q[2]+oz,prev[0]-ox,prev[1],prev[2]-oz,prev[0]-ox,prev[1],prev[2]-oz,q[0]+ox,q[1],q[2]+oz,q[0]-ox,q[1],q[2]-oz)}prev=q}}
+ if(veins.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(veins,3));g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.60,side:T.DoubleSide}));o.userData.portalDynamic=true;parent.add(o)}
+ return height;
 }
