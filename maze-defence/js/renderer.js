@@ -14,11 +14,11 @@ async function initWebGL(){
   const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
   const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,graphicsSettings().ratio));renderer.setSize(IW,IH,false);
-  renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+  renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=abyssActive()?.95:mapId==='bastions'?1:.92;
   const scene=new THREE.Scene();scene.background=new THREE.Color(abyssActive()?abyssFloor.void:mapId==='bastions'?'#211b19':mapId==='convergence'?'#171320':'#10151d');scene.fog=null;
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,mapId==='bastions'?26000:6000);
-  const ambient=new THREE.HemisphereLight(abyssActive()?abyssFloor.light:'#e8f2ff',mapId==='bastions'?'#a58a6b':mapId==='convergence'?'#65546f':abyssActive()?abyssFloor.ground:'#586b45',abyssActive()?1.45:1.65);scene.add(ambient);
-  const sun=new THREE.DirectionalLight(abyssActive()?abyssFloor.light:'#ffe3ad',abyssActive()?1.85:2.65);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
+  const ambient=new THREE.HemisphereLight(abyssActive()?abyssFloor.light:'#e8f2ff',mapId==='bastions'?'#a58a6b':mapId==='convergence'?'#65546f':abyssActive()?abyssFloor.ground:'#586b45',abyssActive()?1.45:1.45);scene.add(ambient);
+  const sun=new THREE.DirectionalLight(abyssActive()?abyssFloor.light:'#fff3df',abyssActive()?1.85:2.05);sun.position.set(-480,1000,-400);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
   Object.assign(sun.shadow.camera,{left:C>=81?-2150:C>=61?-1600:-980,right:C>=81?2150:C>=61?1600:980,top:C>=81?2150:C>=61?1600:980,bottom:C>=81?-2150:C>=61?-1600:-980,near:10,far:2500});sun.shadow.normalBias=.65;sun.shadow.bias=-.00012;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
   const fill=new THREE.DirectionalLight(abyssActive()?abyssFloor.glow:'#b2d6ff',.65);fill.position.set(380,280,650);scene.add(fill);
   const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
