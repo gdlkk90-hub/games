@@ -3,7 +3,7 @@ function unview(sx,sy){return [(sx-IW/2-cam.x)/cam.zoom+IW/2,(sy-IH/2-cam.y)/cam
 function ground(sx,sy){let [a,b]=unview(sx,sy);if(view==='flat')return [(a-FX)/FS,(b-FY)/FS];let u=(a-CX)/SX,v=(b-CY)/verticalScale(),c=Math.cos(cam.yaw),d=Math.sin(cam.yaw);let x=WX+u*c+v*d,y=WY-u*d+v*c;if(mapId==='convergence'){for(const h of [24,16,8,0]){const q=v+h*heightScale()/verticalScale(),xx=WX+u*c+q*d,yy=WY-u*d+q*c;if(Math.abs(terrainHeight(xx,yy)-h)<5)return [xx,yy]}}return [x,y]}
 function tile(e){let [sx,sy]=pointer(e),[a,b]=unview(sx,sy);if(view==='iso'){if(web3D){const hit=web3D.pick(sx,sy);if(hit!==null)return hit;}else{let hits=[];grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;let [wx,wy]=center(i),[px,py]=P(wx,wy),h=modelHeight(t)+8;if(Math.abs(a-px)<S*SX*.65&&b<=py+9&&b>=py-h*heightScale())hits.push(i)});if(hits.length)return hits.sort((a,b)=>depth(...center(b))-depth(...center(a)))[0]}}let [wx,wy]=ground(sx,sy),x=Math.floor(wx/S),y=Math.floor(wy/S);return x>=0&&x<C&&y>=0&&y<R?y*C+x:-1}
 let view='iso',web3D=null;
-const IW=1100,IH=850,WX=C*S/2,WY=R*S/2,CX=IW/2,CY=IH/2+12,SX=.56*21/C,DEFAULT_PITCH=globalThis.AetherisWorld?.cameraProfile?.pitch??.57,DEFAULT_YAW=globalThis.AetherisWorld?.cameraProfile?.yaw??.70;
+const IW=1100,IH=850,WX=C*S/2,WY=R*S/2,CX=IW/2,CY=IH/2+12,SX=mapId==='frontier'&&!abyssActive()?IH*.9*40.3/(65*C*S):.56*21/C,DEFAULT_PITCH=globalThis.AetherisWorld?.cameraProfile?.pitch??.57,DEFAULT_YAW=globalThis.AetherisWorld?.cameraProfile?.yaw??.70;
 const FS=Math.min((IW-100)/(C*S),(IH-88)/(R*S)),FX=(IW-C*S*FS)/2,FY=(IH-R*S*FS)/2;
 const cam={x:0,y:0,zoom:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH};
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
