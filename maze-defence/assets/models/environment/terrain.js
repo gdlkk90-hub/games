@@ -65,6 +65,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   // Dune Frontier: broad, low asymmetric desert hills, only on the outer apron.
   // Large-scale sculpted dune ridges, continuous with the outer terrain mesh.
   function duneFrontierRelief(x,y){
+    if(sharedWorld&&!legacyWorld)return sharedWorld.duneRelief(x,y,{halfField,worldHalf,unit:S,canyonHalfWidth,clearOfEndpoints,smooth});
     const edge=Math.max(Math.abs(x),Math.abs(y))-halfField,band=worldHalf-halfField;
     if(edge<=S||Math.abs(x)<canyonHalfWidth(y)+2*S||!clearOfEndpoints(x,y,1.5*S))return 0;
     // Keep the entire city foundation and its approaches level.
@@ -82,7 +83,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   function landHeight(x,y){
     if(mapId==='bastions'){const d=Math.abs(x),w=canyonHalfWidth(y),edge=Math.max(Math.abs(x),Math.abs(y))-halfField;const high=-3+duneFrontierRelief(x,y);return -220+(high+220)*smooth(115,w-6,d)}
     if(mapId==='convergence'){const edge=Math.max(Math.abs(x),Math.abs(y))-halfField;return -3+smooth(60,420,edge)*(12+18*Math.sin(x*.004)*Math.cos(y*.005))}
-    if(!['bastions','crossing','convergence'].includes(mapId))return -2.2+(integratedRidge?integratedRidge(x,y):0);
+    if(!['bastions','crossing','convergence'].includes(mapId))return sharedFrontier?sharedFrontier.height(x,y):-2.2+(integratedRidge?integratedRidge(x,y):0);
     let base=baseLand(x,y),h=base;
     for(let k=0;k<caveSides.length;k++){let [u,v]=caveLocal(x,y,k);if(v>-45&&v<78){let cut=(1-smooth(28,55,Math.abs(u)))*(1-smooth(54,78,v));h=h*(1-cut)-1.5*cut}}
     if(mapId==='crossing'){const d=riverDistance(x,y),w=localRiverWidth(x,y);if(d<w+28){const bank=smooth(w-12,w+26,d);return -26*(1-bank)+Math.max(h,-2.2)*bank}return Math.max(Math.abs(x),Math.abs(y))<halfField+25?-2.2:h}
@@ -106,8 +107,18 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   function desertRim(x,z){const fade=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-halfField)/(worldHalf-halfField)));const wave=t=>S*(.48*Math.sin(t/S*.19)+.23*Math.sin(t/S*.47));return [x+Math.sign(x)*wave(z)*fade*Math.pow(Math.abs(x)/worldHalf,8),z+Math.sign(z)*wave(x)*fade*Math.pow(Math.abs(z)/worldHalf,8)];}
   const edgeTransform=(x,z)=>abyssActive()?(mapId==='bastions'?desertRim(x,z):[x,z]):jaggedRim(x,z);
   const standardIsland=!['bastions','crossing','convergence'].includes(mapId);
-  let forestGround=null,landscapeGeo=null,integratedRidge=null;
-  if(standardIsland){
+  let forestGround=null,landscapeGeo=null,integratedRidge=null,sharedFrontier=null;
+  const sharedWorld=globalThis.AetherisWorld,legacyWorld=new URLSearchParams(location.search).get('world')==='legacy';
+  if(!legacyWorld&&!abyssActive()&&['frontier','crossroads','triad','citadel'].includes(mapId)&&sharedWorld){
+    try{
+      const entries=[...(layout.caves||lanes).map(l=>l.entry),...(layout.edgeKeep?[layout.keepTile]:[])];
+      const scale=halfField/40.3;
+      const clear=(x,z,p=0)=>entries.every(i=>{const [a,b]=center(i);return Math.hypot(x-a+WX,z-b+WY)>9*scale+p});
+      sharedFrontier=sharedWorld.frontier(THREE,{half:halfField,base:-.08,clear});
+      scenery.add(sharedFrontier.group);
+    }catch(error){console.warn('Shared world unavailable; using legacy terrain',error);sharedFrontier=null}
+  }
+  if(sharedFrontier){/* complete test-derived island surface and scenery */}else if(standardIsland){
     let seed=173;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*rnd();
     const rim=[],u=S/2.6,steps=Math.max(24,Math.round(C*.8));
     for(let side=0;side<4;side++)for(let i=0;i<steps;i++){let p=-worldHalf+2*worldHalf*i/steps,v=worldHalf+range(abyssActive()?-2.4:-1.1,abyssActive()?1.8:1.1)*u;const q=side===0?[p,-v]:side===1?[v,p]:side===2?[-p,v]:[-v,-p];rim.push(abyssActive()?q:jaggedRim(...q));}
@@ -321,6 +332,7 @@ const floatingCliffs=new THREE.Mesh(cliffGeometry,new THREE.MeshStandardMaterial
     caveAssetPromise.then(model=>g.add(model.clone(true))).catch(error=>console.error('Cave GLB failed to load',error));
   }
 function trialStructure(parent,kind){
+ if(!legacyWorld&&sharedWorld){const staging=new THREE.Group();try{sharedWorld.buildStructure(THREE,staging,kind,{unit:S,abyss:abyssActive(),desert:mapId==='bastions'});parent.add(staging);return}catch(error){console.warn('Shared structure fallback',error)}}
  const T=THREE,abyss=abyssActive(),desert=mapId==='bastions';
  const scene=new T.Group();parent.add(scene);
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:1,flatShading:true});
@@ -722,10 +734,10 @@ if(mapId==='convergence'){
     const sx=x-side*r*1.3;for(let k=0;k<5;k++){const xx=sx+side*k*S*.22,hh=landHeight(xx,z);box(scenery,xx,z,hh-4,S*.24,S*1.15,8+k*2,'#c2a77b')}
     for(const dz of [-S*.52,S*.52]){const xx=x-side*r*.58,zz=z+dz,hh=landHeight(xx,zz);box(scenery,xx,zz,hh,S*.38,S*.38,S*.17,'#b28c5c');cylinderAt(scenery,xx,zz,hh+S*.17,S*.13,S*(.8+(dz>0?.4:0)),'#c7ae82',S*.11,7)}
   }
-}else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else{createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
+}else if(abyssActive()){buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,stoneWall,cylinderAt,mat,clearOfEndpoints,landHeight})}else if(!sharedFrontier){createForest({THREE,halfField,tileWidth,worldHalf,landHeight,clearOfEndpoints,riverClear,cylinder,pineGeo,sphereGeo,rockGeo,mat,scenery});
 if(mapId!=='crossing'&&mapId!=='bastions'&&mapId!=='convergence')createTrialRiver();}
   if(abyssActive()&&standardIsland)buildAbyssV12Stairs(THREE,scenery,{half:halfField,edge:worldHalf,unit:S,landHeight,clear:clearOfEndpoints,seed:817+abyssTier*97});
-  updateOuterRealm=createOuterRealm(THREE,scenery,{halfField,worldHalf,landHeight,clearOfEndpoints,riverClear,layout,integratedRidge});
+  updateOuterRealm=sharedFrontier?()=>sharedFrontier.tick(performance.now()):createOuterRealm(THREE,scenery,{halfField,worldHalf,landHeight,clearOfEndpoints,riverClear,layout,integratedRidge});
   // Merge stationary masonry and other scenery by shared material: far fewer draw calls.
   function batchScenery(root){
     root.updateMatrixWorld(true);const buckets=new Map(),remove=[];
@@ -797,6 +809,7 @@ function createOuterRealm(T,parent,{halfField,worldHalf,landHeight,clearOfEndpoi
 }
 
 function buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed=713}){
+ if(globalThis.AetherisWorld&&new URLSearchParams(location.search).get('world')!=='legacy')return globalThis.AetherisWorld.buildIntegratedAbyssTop(T,parent,{rim,half,unit,base,clear,slate,dark,seed});
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand(),clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
  const n=rim.length,rows=19,grid=[],positions=[],colors=[],triangles=[],top=new T.Color(slate),rock=new T.Color(dark);
  const peaks=Array.from({length:12},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/12,h:R(.35,.72),w:R(.20,.38),r:R(.57,.80)}));
