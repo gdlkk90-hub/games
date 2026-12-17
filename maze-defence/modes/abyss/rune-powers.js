@@ -16,6 +16,8 @@ function abyssRunePulse(t,d,targets,x,y){
  const pctHit=(e,normal,boss)=>damage(e,e.max*(species[e.kind].boss?boss:normal),'magic',d.magicPierce,t);
  function activate(k){
   switch(k){
+  case 'proc_tidal':case 'proc_leviathan':{const big=k==='proc_leviathan';return strikes(near(big?3:2.5,big?10:6),big?1.5:1,e=>{if(e.hp<=0)return;e.soakedUntil=Math.max(e.soakedUntil||0,fxTime+(d.soak||3));if(big&&!airborne(e)&&!species[e.kind].boss&&!(e.pushImmuneUntil>fxTime)){e.progress=Math.max(0,e.progress-.5);e.pushImmuneUntil=fxTime+2}})}
+  case 'proc_thorns':case 'proc_gaia':{const big=k==='proc_gaia';return strikes(area(anchor.x,anchor.y,(big?3:2.5)*S,big?12:5,e=>!airborne(e)),big?1.5:1,e=>{if(e.hp<=0||e.rootImmuneUntil>fxTime)return;const duration=(d.rootTime||1)*(species[e.kind].boss?.35:1);e.rootUntil=fxTime+duration;e.rootImmuneUntil=e.rootUntil+1.5})}
   case 'proc_echo':return strikes(targets.slice(1,4),1);
   case 'proc_ricochet':return strikes(near(3,8),1.5);
   case 'proc_shell':return strikes(near(2.5,10),1.5);
