@@ -1,5 +1,5 @@
 function build(i,k){return coopTransaction('build',i,()=>buildCore(i,k))}
-function buildCore(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||!canBuildTile(i)||grid[i]||gold<buildCost(k)||active||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave,...(coopActive()?{owner:coop.actor??coop.slot??0}:{})};initStructureHP(grid[i]);const p=findRoutes();if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;routes=p;rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);return true}
+function buildCore(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||!canBuildTile(i)||grid[i]||gold<buildCost(k)||!liveConstructionAllowed()||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave,...(coopActive()?{owner:coop.actor??coop.slot??0}:{})};initStructureHP(grid[i]);const p=planLiveRoutes(i);if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;applyLiveRoutes(p);rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);return true}
 function upgrade(i,branch=0){return coopTransaction('upgrade',i,()=>upgradeCore(i,branch))}
 function upgradeCore(i,branch=0){if(!challengeCanEdit())return false;const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3){t.branch=branch;const style=masterySelected(t.type,t.owner);if(style)t.masteryStyle=style}initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);recordConstruction('upgrade',cost);return true}
 // Custom refund percentages apply to every sale; keep standard same-wave protection at 70%.
@@ -13,7 +13,7 @@ function sellStructureCore(i){if(!challengeCanEdit())return false;
  const refund=sellRefund(t);gold+=refund;routes=next;rememberUndo('Sell '+defs[t.type].name,i,{...t},refund);recordConstruction('sell',refund);return true
 }
 function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
- if(active||over){say('Construction is available between waves.',true);return false}
+ if(!liveConstructionAllowed()||over){say('Construction is available between waves.',true);return false}
  if(!canBuildTile(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
  if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(gameMode==='challenge'?'Markets are disabled in Challenge mode.':'Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  if(!build(i,k)){say(`Blocked! All ${lanes.length} routes must stay open.`,true);return false}
@@ -32,7 +32,7 @@ if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(v
  if(i<0){clearFieldSelection();return}
  if(grid[i]){choice=null;inspect(i);return}
  if(!canBuildTile(i)){clearFieldSelection();say('Spawn, gate, objective and permanent ruin tiles cannot be built on.',true);return}
- if(active||over){clearFieldSelection();say('Construction is available between waves.',true);return}
+ if(!liveConstructionAllowed()||over){clearFieldSelection();say('Construction is available between waves.',true);return}
  if(choice&&defs[choice]){placeSelected(i,choice);return}
  selected=i;choice=null;showBuildDock();
 }

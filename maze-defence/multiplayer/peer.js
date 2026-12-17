@@ -30,7 +30,7 @@ function mpAttachHost(c){
  c.on('close',drop);c.on('error',drop);
 }
 function mpApply(c){
- if(mp.role!=='host'||!mpCanAct()||!mpCommandValid(c,grid.length,defs)||active||over||pendingBlessing||versus&&!vsPrep())return false;
+ if(mp.role!=='host'||!mpCanAct()||!mpCommandValid(c,grid.length,defs)||(active&&(c.action!=='build'||!liveConstructionAllowed()))||over||pendingBlessing||versus&&!vsPrep())return false;
  let ok=false;switch(c.action){case 'build':ok=build(c.tile,c.kind);break;case 'upgrade':ok=upgrade(c.tile,c.branch);break;case 'sell':ok=sellStructure(c.tile);break;case 'repair':ok=repairStructure(c.tile);break;case 'barracks':ok=versus&&vsBuy(c.kind);break}
  if(ok){recalcSupport();if(!vsSilent()&&selected===c.tile&&!$('inspect').hidden){if(grid[selected])inspect(selected);else clearFieldSelection()}hud()}return ok;
 }
