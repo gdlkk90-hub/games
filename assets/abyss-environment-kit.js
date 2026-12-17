@@ -51,3 +51,46 @@ export function createAbyssEnvironmentKit(T,{slate='#51435f',dark='#292337',acce
  function merge(root){root.updateMatrixWorld(true);const batches=new Map();root.traverse(o=>{if(!o.isMesh)return;let geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(o.matrixWorld);const p=geo.getAttribute('position'),n=geo.getAttribute('normal'),c=geo.getAttribute('color');if(!batches.has(o.material))batches.set(o.material,{p:[],n:[],c:[]});const b=batches.get(o.material);for(let i=0;i<p.count;i++){b.p.push(p.getX(i),p.getY(i),p.getZ(i));b.n.push(n.getX(i),n.getY(i),n.getZ(i));if(c)b.c.push(c.getX(i),c.getY(i),c.getZ(i))}geo.dispose()});const out=new T.Group();for(const [mat,b] of batches){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new T.Float32BufferAttribute(b.n,3));if(b.c.length)g.setAttribute('color',new T.Float32BufferAttribute(b.c,3));const m=new T.Mesh(g,mat);m.castShadow=mat!==crystal;m.receiveShadow=true;out.add(m)}return out}
  return {make,merge,counts};
 }
+
+// Compose large, connected geological masses outside the playable square.
+// Each module is bounded before placement; landmarks and construction remain clear.
+export function assembleAbyssMassifs(T,kit,{half,edge,unit,clear,ground=()=>0,seed=913}){
+ const root=new T.Group(),width=edge-half;
+ let state=seed>>>0;const rnd=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ function put(kind,i,x,z,sx,sy,sz,rot,y=0){
+ const g=kit.make(kind,i);g.position.set(x,ground(x,z)+y,z);g.scale.set(sx,sy,sz);g.rotation.y=rot;g.updateMatrixWorld(true);
+ const b=new T.Box3().setFromObject(g);
+ if(b.min.x<half+unit*.45&&b.max.x>-half-unit*.45&&b.min.z<half+unit*.45&&b.max.z>-half-unit*.45)return false;
+ if(!clear(x,z,Math.max(b.max.x-x,x-b.min.x,b.max.z-z,z-b.min.z)))return false;
+ root.add(g);return true}
+ const s=width*.31;
+ for(let k=0;k<4;k++){
+ const xsign=k===0||k===3?-1:1,zsign=k<2?-1:1;
+ const x=xsign*(half+width*.72),z=zsign*(half+width*.72),rot=Math.atan2(-xsign,-zsign);
+ // Overlapping terraces and dominant blade-like peaks, with bases sunken into the island.
+ put('terrace',k%3,x,z,s*1.48,s*1.5,s*1.45,rot,-unit*.65);
+ put('cliff',k,x,z,s*1.30,s*2.55,s*1.26,rot,-unit*.7);
+ put('cliff',(k+1)%4,x-xsign*width*.12,z+zsign*width*.11,s*.9,s*1.65,s*.9,rot+.42,-unit*.4);
+ put('rock',(k+3)%5,x+xsign*width*.10,z-zsign*width*.13,s*1.30,s*2.9,s*1.05,rot-.5,-unit*.75);
+ put('crystal',k%3,x-xsign*width*.20,z-zsign*width*.08,s*.59,s*.86,s*.60,rot,-unit*.25);
+ }
+ // Connected low shelves and secondary outcrops along the sides, with openings at entrances.
+ for(let side=0;side<4;side++){
+ const rot=side*Math.PI/2;
+ for(let k=0;k<8;k++){
+ const t=(k-3.5)*half*.25,d=half+width*.77;
+ const x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;
+ const scale=s*(.58+rnd()*.35);
+ put('terrace',(side+k)%3,x,z,scale*1.3,scale*.9,scale,rot,-unit*.5);
+ if(k%2===0)put('cliff',(side+k)%4,x,z,scale,scale*(.85+rnd()*.65),scale*.8,rot,-unit*.55);
+ if(k%3===1)put('rock',(side+k)%5,x,z,scale*.6,scale*.8,scale*.6,rot+.4,-unit*.3);
+ }
+ }
+ // Large cliff plates overlap the existing island sides, not the playable surface.
+ for(let side=0;side<4;side++)for(let k=0;k<10;k++){
+ const t=(k-4.5)*edge*.19,d=edge-unit*.45,x=side===0?t:side===1?d:side===2?-t:-d,z=side===0?-d:side===1?t:side===2?d:-t;
+ const scale=unit*(1.3+rnd()*.95);
+ put('fragment',(side+k)%3,x,z,scale*1.65,scale*2.1,scale*.95,side*Math.PI/2,-unit*.65);
+ }
+ return kit.merge(root);
+}
