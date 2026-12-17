@@ -44,7 +44,7 @@ const terrain=createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,mesh
   const arcaneKinds=new Set(['flame','ice','poison','shock','shackle','blade','burning','shrine','clock','sacred','nature','water']);
   const premiumCache=new Map(), previewCache=new Map();
 const craftedMaterials=createCraftedMaterials(THREE),buildCrafted=createTowerBuilder(THREE,craftedMaterials);
-const {createStudioFactory}=await import('../assets/models/tower/studio-towers.js?v=20261218-main-studio');const studioFactory=createStudioFactory(THREE),studioCache=new Map(),studioKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','blade','shackle','water','nature','market',...Object.keys(supportBuildings)]);
+const {createStudioFactory}=await import('../assets/models/tower/studio-towers.js?v=20261218-promoted');const studioFactory=createStudioFactory(THREE),studioCache=new Map(),studioKinds=new Set(['arrow','cannon','flamejet','flame','ice','poison','shock','antiair','blade','shackle','water','nature','market',...Object.keys(supportBuildings)]);
 function studioTier(t){return t.tier===3?3+(t.branch?1:0):t.tier||1}
 function studioModel(t){const key=t.type+':'+studioTier(t);if(!studioCache.has(key))studioCache.set(key,studioFactory(t.type,studioTier(t)));return studioCache.get(key).clone(true)}
   function crafted(t){let key=towerKey(t);if(!premiumCache.has(key))premiumCache.set(key,buildCrafted(t.type,t.tier||1,t.branch||0));return premiumCache.get(key)}
