@@ -103,3 +103,6 @@ registerMap('convergence',101,n=>{
 });
 function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advRoll(n,771)*2);return Array.from({length:6},(_,i)=>i).sort((a,b)=>advRoll(n,800+a)-advRoll(n,800+b)).slice(0,count).sort((a,b)=>a-b)}
 function battlefieldLayout(id,size){const layout=mapFactories[id].factory(size);const blocked=new Set([...(layout.ruins||[]),...(layout.water||[]),...(layout.cliffs||[]),...(layout.canyon||[]),...(layout.outcrops||[]),...(layout.voidTiles||[])]);for(const i of layout.bridges||[])blocked.delete(i);for(const i of layout.stairs||[])blocked.delete(i);layout.blocked=blocked;layout.reserved=new Set([...layout.reserved,...blocked,...(layout.bridges||[]),...(layout.stairs||[]),...layout.lanes.flatMap(l=>[l.entry,l.exit])]);layout.buildable=new Set(Array.from({length:size*size},(_,i)=>i).filter(i=>!layout.reserved.has(i)));return layout}
+
+function authoredMapSize(id){return mapFactories[id].size}
+function abyssReferenceLayout(){return battlefieldLayout('frontier',41)}

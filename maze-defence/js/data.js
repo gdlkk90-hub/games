@@ -1,15 +1,16 @@
 'use strict';
 // Load one registered battlefield; dimensions stay fixed until a map switch reloads the page.
 const requestedMap=mapParams.get('map'),initialMap=Object.hasOwn(mapFactories,requestedMap)?requestedMap:'crossroads';
-const C=advancedMapSize(initialMap,mapFactories[initialMap].size),R=C,S=48,MAX=50;
+const C=abyssActive()&&!['bastions','crossing','convergence'].includes(initialMap)?41:authoredMapSize(initialMap),R=C,S=48,MAX=50;
 const mid=Math.floor(C/2);
-const mapLayouts=Object.fromEntries(Object.entries(mapFactories).map(([id,v])=>[id,battlefieldLayout(id,advancedMapSize(id,v.size))]));
+const mapLayouts=Object.fromEntries(Object.entries(mapFactories).map(([id,v])=>[id,battlefieldLayout(id,v.size)]));
+if(abyssActive()&&!['bastions','crossing','convergence'].includes(initialMap))mapLayouts[initialMap]=abyssReferenceLayout();
 let mapId=initialMap,lanes=mapLayouts[initialMap].lanes;
 // All renderers and gate logic use the active map's objective tile.
 const castleCenter=mapLayouts[mapId].objectiveTile??(mid*C+mid);
 const endpoints=new Set(mapLayouts[mapId].reserved);
 const mapRuins=mapLayouts[mapId].ruins;
-function terrainHeight(x,y){const h=mapLayouts[mapId].heights;if(!h)return 0;const gx=x/S-.5,gy=y/S-.5,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;const at=(a,b)=>a<0||b<0||a>=C||b>=R?0:(h.get(b*C+a)||0);return (at(ix,iy)*(1-fx)+at(ix+1,iy)*fx)*(1-fy)+(at(ix,iy+1)*(1-fx)+at(ix+1,iy+1)*fx)*fy}
+function terrainHeight(x,y){const h=mapLayouts[mapId].heights;if(!h)return 0;const gx=x/S-.5,gy=y/S-.5,ix=Math.floor(gx),iy=Math.floor(gy),fx=gx-ix,fy=gy-iy;const at=(a,b)=>a<0||b<0||a>=C||b>=R?0:(h.get(b*C+a)||0)*(mapId==='convergence'?S/40:1);return (at(ix,iy)*(1-fx)+at(ix+1,iy)*fx)*(1-fy)+(at(ix,iy+1)*(1-fx)+at(ix+1,iy+1)*fx)*fy}
 function convergenceTileColor(i){const m=mapLayouts[mapId];return m.voidTiles?.has(i)?'#151322':m.cliffs?.has(i)?'#51445e':m.stairs?.has(i)?'#93849e':m.plateau?.has(i)?'#62566e':i%2?'#393341':'#43394b'}
 function mapStructures(){const m=mapLayouts[mapId];if(m.edgeKeep)return [...m.caves.filter(l=>l.active).map(l=>({i:l.entry,k:0,label:l.spawn,shortLabel:l.shortSpawn,color:l.color})),{i:m.keepTile,k:m.bastion?2:1,label:m.keepLabel,shortLabel:m.bastion?'BASTION':m.baseDirection+' KEEP',color:'#ecd9ab'}];return [...lanes.map(l=>({i:l.entry,k:0,label:l.spawn,shortLabel:l.shortSpawn,color:l.color})),...(m.central?[{i:castleCenter,k:2,label:m.objective,shortLabel:m.shortObjective,color:'#ecd9ab'}]:[...new Map(lanes.map(l=>[l.exit,l])).values()].map(l=>({i:l.exit,k:1,label:l.keep,shortLabel:l.shortKeep,color:l.color}))),...[...mapRuins].map(i=>({i,k:3,color:'#96968a'}))]}
 // Preview the next wave in preparation; during combat only portals with pending spawns glow.

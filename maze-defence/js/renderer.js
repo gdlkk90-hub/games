@@ -11,12 +11,12 @@ function initGraphicsSettings(){const q=$('graphicsQuality'),f=$('graphicsFPS');
 async function initWebGL(){
  const target=$('world3d'), status=$('renderStatus');
  try {
-  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js');
+  const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
   const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,graphicsSettings().ratio));renderer.setSize(IW,IH,false);
-  renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=abyssActive()?.99:mapId==='bastions'?1:.92;
-  const scene=new THREE.Scene();scene.background=new THREE.Color(abyssActive()?abyssFloor.void:mapId==='bastions'?'#211b19':mapId==='convergence'?'#171320':'#10151d');scene.fog=null;
-  const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,Math.max(6000,C*S*4,mapId==='bastions'?26000:0));
+  renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=sceneProfile.exposure;
+  const scene=new THREE.Scene();scene.background=new THREE.Color(sceneProfile.background);scene.fog=null;
+  const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,Math.max(6000,sceneProfile.distance*4));
   // Match the trial map lighting and scale its shadow volume to the actual board.
   const ambient=new THREE.HemisphereLight(abyssActive()?0xd0cbe1:0xf1f4e7,abyssActive()?0x31263f:mapId==='bastions'?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42,abyssActive()?1.28:1.45);scene.add(ambient);
   const lightScale=Math.max(C*S/80.6,1);
@@ -398,7 +398,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
     for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o)}
   }
-  function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=Math.max(mapId==='bastions'?9000:2000,C*S*1.65);camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
+  function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=sceneProfile.distance;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   const ray=new THREE.Raycaster();
   function pick(sx,sy){updateCamera();ray.setFromCamera(new THREE.Vector2(sx/IW*2-1,1-sy/IH*2),camera);const hits=ray.intersectObjects(towerGroup.children,true);for(let hit of hits){let node=hit.object;while(node&&node!==towerGroup){if(Number.isInteger(node.userData.tile))return node.userData.tile;node=node.parent}}return null}
 
