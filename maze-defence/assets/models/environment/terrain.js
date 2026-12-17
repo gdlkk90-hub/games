@@ -20,7 +20,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   let updateOuterRealm=()=>{};
   function terrain(){updateOuterRealm();waterClock.value=performance.now()*.001;syncConvergencePortals();syncCaveEffects();if(mapId==='bastions'){const time=performance.now()*.001;for(const f of canyonFoam){const y=((f.start+time*f.speed)%(2*worldHalf)+2*worldHalf)%(2*worldHalf)-worldHalf;f.mesh.position.z=y;f.mesh.position.x=canyonRiverX(y)+f.offset}}if(lastRoutes===routes)return;lastRoutes=routes;for(let i=0;i<C*R;i++){
     let [x,y]=center(i),patch=Math.sin(x*.014)*Math.cos(y*.013)+Math.sin((x+y)*.008)*.55;
-    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.42).multiplyScalar(1+patch*.025);color.multiplyScalar(.92+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*.13);if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
+    color.set(grassPalette[0]);if(abyssActive())color.lerp(new THREE.Color(abyssArtTheme().stone),.42).multiplyScalar(1+patch*.025);color.multiplyScalar((!abyssActive()&&standardIsland?.84:.92)+((Math.imul((i+1)^((i+1)>>>7),1597334677)>>>0)%1000)/1000*(!abyssActive()&&standardIsland?.26:.13));if(runeAt(i))color.lerp(new THREE.Color(runeAt(i).color),.35);if(mapLayouts[mapId].water?.has(i))color.set('#315b77');else if(mapLayouts[mapId].bridges?.has(i))color.set('#b8a17e');if(mapId==='convergence')color.set(convergenceTileColor(i));if(mapId==='bastions'&&mapLayouts[mapId].outcrops.has(i))color.set('#a98256');tiles.setColorAt(i,color);
     // No permanent painted maze route; routes remain available to the simulation.
   }tiles.instanceColor.needsUpdate=true}
 
@@ -104,7 +104,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
       const clear=(x,z,p=0)=>entries.every(i=>{const [a,b]=center(i);return Math.hypot(x-a+WX,z-b+WY)>9*scale+p});
       sharedFrontier=sharedWorld.frontier(THREE,{half:halfField,base:-.08,clear,creek:mapId==='frontier',ruins:['labyrinth','siege'].includes(mapId)});
       scenery.add(sharedFrontier.group);
-      tiles.visible=false;
+      tiles.visible=true;
     
   }
   if(sharedFrontier){/* complete test-derived island surface and scenery */}else if(standardIsland){
@@ -329,7 +329,7 @@ function trialStructure(parent,kind){
     // Local -Z is the entrance. Move structures outward so their footprint never occupies buildable tiles.
     const orientation=rotation??(k?(keep?-Math.PI/2:Math.PI/2):(keep?0:Math.PI));
     const g=new THREE.Group();const triadScale=!abyssActive()?(mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1):1;let offset=(keep?74:60)*triadScale;
-    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar((keep?1.30:1.24)*triadScale);parent.add(g);
+    g.position.set(x-WX+Math.sin(orientation)*offset,0,y-WY+Math.cos(orientation)*offset);g.rotation.y=orientation;g.scale.setScalar((keep?1.30:1.24)*triadScale*(mapId==='frontier'&&!abyssActive()?C/31:1));parent.add(g);
     if(keep&&abyssActive())buildAbyssKeep(THREE,g);else if(keep)trialStructure(g,'keep');else if(mapId==='convergence')buildConvergencePortal(g,lane);else if(abyssActive())buildAbyssGate({THREE,box,rock,stoneWall,mat},g);else trialStructure(g,'cave');
     // Short approach from the reserved tile to the entrance, without occupying a buildable tile.
     if(!keep&&lane.active===false)return; // Dormant caves remain scenery only.
@@ -598,7 +598,7 @@ function trialStructure(parent,kind){
     }
   }
   if(layout.edgeKeep){
-   layout.caves.forEach(l=>gate3D(l,false,0,battlefieldScenery,l.rotation));
+   layout.caves.filter(l=>mapId!=='frontier'||l.active!==false).forEach(l=>gate3D(l,false,0,battlefieldScenery,l.rotation));
    gate3D({...lanes[0],exit:layout.keepTile,color:'#ecd9ab'},true,0,battlefieldScenery,layout.keepRotation);
   }else if(!layout.central){const seen=new Set();lanes.forEach((l,k)=>{gate3D(l,false,k,battlefieldScenery,l.rotation);if(!seen.has(l.exit)){seen.add(l.exit);gate3D(l,true,k,battlefieldScenery,layout.multiKeep?(mapId==='bastions'?0:Math.PI/2):l.rotation+Math.PI)}})}
   else{
