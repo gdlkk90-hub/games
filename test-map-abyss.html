@@ -28,12 +28,29 @@ let cliff=new T.BufferGeometry();cliff.setAttribute('position',new T.Float32Buff
 // Flat continuous playable slate. Texture uses world-scale noise, not repeated identical tile patterns.
 const floorTex=tex.clone();floorTex.repeat.set(3,3);floorTex.needsUpdate=true;const floor=mesh(new T.PlaneGeometry(82,82),mat('#a9a0b4',{map:floorTex,bumpMap:floorTex,bumpScale:.075}),0,.035,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
 const gridPts=[];for(let i=0;i<=41;i++){let x=-half+i*2;gridPts.push(x,.065,-half,x,.065,half,-half,.065,x,half,.065,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.09}));scene.add(grid);
-// Sculpted weathered ridges, outside the buildable square and entrance corridors.
-const hillSites=[[-49,-30,6.3,9,9],[-49,20,6.1,8,11],[48,-19,5.8,10,10],[49,30,5.5,8,8],[-29,49,9,5.4,7],[27,-49,10,5.8,10],[-49,-49,7,7,12],[49,49,7,7,9]];
-function hill(x,z,rx,rz,h){const g=new T.BufferGeometry(),p=[],co=[];const n=18,rings=5,rows=[];for(let j=0;j<=rings;j++){const t=j/rings,row=[];for(let i=0;i<n;i++){let a=i/n*Math.PI*2,rr=(1-t*.93)*(1+.09*Math.sin(a*5+z)+.06*Math.sin(a*9+x)),xx=x+Math.cos(a)*rx*rr,zz=z+Math.sin(a)*rz*rr,yy=j===0?-.18:h*Math.sin(t*Math.PI/2)*(.86+.14*Math.sin(a*3+t*4));row.push([xx,yy,zz])}rows.push(row)}function face(a,b,c){p.push(...a,...b,...c);const col=new T.Color(slate).lerp(new T.Color(dark),R(.20,.62)).multiplyScalar(R(.86,1.16));for(let i=0;i<3;i++)co.push(col.r,col.g,col.b)}for(let j=0;j<rings;j++)for(let i=0;i<n;i++){let k=(i+1)%n;face(rows[j][i],rows[j+1][i],rows[j][k]);face(rows[j][k],rows[j+1][i],rows[j+1][k])}for(let i=0;i<n;i++)face(rows[rings][i],[x,h*.93,z],rows[rings][(i+1)%n]);g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(co,3));g.computeVertexNormals();mesh(g,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.96,side:T.DoubleSide}),0,0,0)}
-for(const site of hillSites)hill(...site);
-// Small outcrops at the base of larger ridges, blended into their slopes.
-for(const [x,z,rx,rz,h] of hillSites){for(let j=0;j<5;j++){let a=R(0,6.28),xx=x+Math.cos(a)*rx*.75,zz=z+Math.sin(a)*rz*.75;if(Math.max(Math.abs(xx),Math.abs(zz))<43)continue;let w=R(.9,2.3);item('rock',black,xx,w*.4,zz,w,w*.9,w*.8,a,R(-.4,.4))}}
+function sculptAbyssRim(T,parent,{half,edge,unit,baseHeight,clear,slate,dark,accent,seed=713}){
+ const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand(),clamp=(x)=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)},width=edge-half;
+ const n=Math.max(72,Math.min(240,Math.ceil(edge*8/unit))),rows=11,land=[],v=[],colors=[],veins=[],top=new T.Color(slate),stone=new T.Color(dark);
+ // One connected apron surface: irregular terraces and asymmetric peaks share vertices.
+ const peaks=Array.from({length:14},(_,i)=>({a:(i+R(-.28,.28))*Math.PI*2/14,h:R(.20,.58)*width,w:R(.10,.22),r:R(.60,.84)}));
+ function angular(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+ function height(x,z){const d=Math.max(Math.abs(x),Math.abs(z)),t=(d-half)/width;if(t<=.10||t>=1)return 0;const a=Math.atan2(z,x),gate=clear(x,z,unit*.35)?1:0;if(!gate)return 0;
+ let h=0;for(const p of peaks){const da=angular(a,p.a),k=Math.max(0,1-Math.abs(da)/p.w),r=Math.max(0,1-Math.abs(t-p.r)/.42);h=Math.max(h,p.h*Math.pow(k,.72)*Math.pow(r,.82))}
+ const shelf=(.025+.025*Math.sin(a*11)+.016*Math.sin(a*23))*width;
+ let raw=(h+shelf)*smooth((t-.10)/.28)*smooth((1-t)/.17);
+ const step=unit*.48,terrace=Math.floor(raw/step)*step;raw=terrace+(raw-terrace)*.42;
+ return raw;}
+ function point(a,t){const d=half+width*t,scale=d/Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return [Math.cos(a)*scale,Math.sin(a)*scale]}
+ for(let j=0;j<=rows;j++){const t=j/rows,row=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2,shift=(j===0||j===rows)?0:Math.sin(i*5.17+j*2.3)*.018,tt=clamp(t+shift),[x,z]=point(a,tt);row.push([x,baseHeight(x,z)+.065*unit+height(x,z),z])}land.push(row)}
+ function tri(a,b,c,j){v.push(...a,...b,...c);const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],slope=Math.abs(dy)/(Math.hypot(dx,dz)+.01);const col=top.clone().lerp(stone,clamp(.12+slope*.60+j/rows*.15+R(-.09,.12))).multiplyScalar(R(.92,1.10));for(let k=0;k<3;k++)colors.push(col.r,col.g,col.b)}
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const k=(i+1)%n;tri(land[j][i],land[j+1][i],land[j][k],j);tri(land[j][k],land[j+1][i],land[j+1][k],j)}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(v,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,side:T.DoubleSide}));mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.portalDynamic=true;parent.add(mesh);
+ // Narrow glowing fissures follow the actual triangulated terrain, not a floating decal plane.
+ for(let k=0;k<20;k++){const i=Math.floor(rand()*n);let prev=null;for(let j=4;j<rows;j++){const a=land[j][(i+(j%3===0?1:0))%n];if(height(a[0],a[2])<unit*.35){prev=null;continue}const q=[a[0],a[1]+unit*.025,a[2]];if(prev){const dx=q[0]-prev[0],dz=q[2]-prev[2],len=Math.hypot(dx,dz)||1,w=unit*.025,ox=-dz/len*w,oz=dx/len*w;veins.push(prev[0]+ox,prev[1],prev[2]+oz,q[0]+ox,q[1],q[2]+oz,prev[0]-ox,prev[1],prev[2]-oz,prev[0]-ox,prev[1],prev[2]-oz,q[0]+ox,q[1],q[2]+oz,q[0]-ox,q[1],q[2]-oz)}prev=q}}
+ if(veins.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(veins,3));g.computeVertexNormals();const o=new T.Mesh(g,new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.60,side:T.DoubleSide}));o.userData.portalDynamic=true;parent.add(o)}
+ return height;
+}
+const ridgeHeight=sculptAbyssRim(T,scene,{half,edge:edge-2,unit:2,baseHeight:()=>0,clear:(x,z,r)=>!((Math.abs(x)<11+r&&Math.abs(z)>40)||(Math.abs(z+8)<5+r&&x<-40)||(Math.abs(z-10)<5+r&&x>40)||(Math.abs(x-18)<5+r&&z>40)||(Math.abs(x+17)<5+r&&z<-40)),slate,dark,accent,seed:491+depth*117});
 // Fissures along rock faces and non-buildable apron. Thin branches with subdued glow.
 const fissures=[];function fissure(points,width){for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[2]-a[2],len=Math.hypot(dx,dz)||1,ox=-dz/len*width,oz=dx/len*width;fissures.push(a[0]+ox,a[1],a[2]+oz,b[0]+ox,b[1],b[2]+oz,a[0]-ox,a[1],a[2]-oz,a[0]-ox,a[1],a[2]-oz,b[0]+ox,b[1],b[2]+oz,b[0]-ox,b[1],b[2]-oz)}}
 for(let k=0;k<34;k++){const i=Math.floor(rnd()*N);let pts=rings.slice(0,4).map((r,j)=>[r[i][0]*1.007,r[i][1]+.12,r[i][2]*1.007]);fissure(pts,R(.035,.13))}
@@ -42,8 +59,8 @@ for(let j=0;j<65;j++){let s=j%4,a=R(-48,48),d=R(44,52),x=s===0?a:s===1?d:s===2?-
 const fg=new T.BufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute(fissures,3));fg.computeVertexNormals();mesh(fg,new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.55,side:T.DoubleSide}),0,0,0).castShadow=false;
 // Irregular boulder groups, natural angular outcrops, crystals and scattered masonry.
 const rubble=mat('#c5c4ce',{map:tex,bumpMap:tex,bumpScale:.14,flatShading:true});
-for(let i=0;i<460;i++){let x=R(-55,55),z=R(-55,55);if(!safe(x,z,.6))continue;let w=R(.35,2.1);item('rock',rubble,x,w*.20,z,w,R(.4,1.1)*w,w*.85,R(0,6.28),R(-.4,.4),stoneColors[i%5])}
-function cluster(x,z,size){if(!safe(x,z,2))return;for(let j=0;j<6;j++){let h=R(1.1,4.3)*size,a=R(0,6.28),d=j===0?0:R(.3,1.5)*size;item('shard',j%3===0?glow:mat(accent,{roughness:.4,metalness:.2,emissive:accent,emissiveIntensity:.2}),x+Math.cos(a)*d,h*.58,z+Math.sin(a)*d,h*.22,h*.62,h*.22,a,R(-.22,.22))}}
+for(let i=0;i<460;i++){let x=R(-55,55),z=R(-55,55);if(!safe(x,z,.6))continue;let w=R(.35,2.1);item('rock',rubble,x,ridgeHeight(x,z)+w*.20,z,w,R(.4,1.1)*w,w*.85,R(0,6.28),R(-.4,.4),stoneColors[i%5])}
+function cluster(x,z,size){if(!safe(x,z,2))return;for(let j=0;j<6;j++){let h=R(1.1,4.3)*size,a=R(0,6.28),d=j===0?0:R(.3,1.5)*size;item('shard',j%3===0?glow:mat(accent,{roughness:.4,metalness:.2,emissive:accent,emissiveIntensity:.2}),x+Math.cos(a)*d,ridgeHeight(x+Math.cos(a)*d,z+Math.sin(a)*d)+h*.58,z+Math.sin(a)*d,h*.22,h*.62,h*.22,a,R(-.22,.22))}}
 for(const [x,z,s] of [[-49,-36,1.6],[-47,14,1.1],[49,-20,1.3],[46,34,1.5],[-29,49,1.2],[23,-49,1.2]])cluster(x,z,s);
 // Ruined precincts: offset wall fragments, broken archways, sarcophagi and rubble.
 const ruins=new T.Group();scene.add(ruins);function localBox(g,x,y,z,w,h,d,m=masonry){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,g)}
@@ -53,7 +70,7 @@ if(kind==='tomb'){throw Error('Unexpected tomb scenery')}else{for(let side of [-
 ruin(-47,-8,.12,'arch');ruin(46,10,Math.PI+.25,'arch');if(depth!==1){ruin(18,46,Math.PI/2,'arch');ruin(-17,-46,-Math.PI/2,'arch')}
 // Gnarled leafless trees, with tapered branches and exposed roots. No square pedestals.
 const bark=mat('#493e50',{roughness:1,flatShading:true}),barkDark=mat('#302936',{roughness:1,flatShading:true});
-function deadTree(x,z,s){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=R(0,6.28);g.scale.setScalar(s);scene.add(g);
+function deadTree(x,z,s){const g=new T.Group();g.position.set(x,ridgeHeight(x,z),z);g.rotation.y=R(0,6.28);g.scale.setScalar(s);scene.add(g);
 function limb(a,b,r1,r2,m=bark){const v=new T.Vector3().subVectors(b,a),o=mesh(new T.CylinderGeometry(r2,r1,v.length(),6),m,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2,g);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
 const V=(x,y,z)=>new T.Vector3(x,y,z);let root=V(0,0,0),mid=V(.22,2.1,-.15),top=V(-.25,4.3,.22),tip=V(.1,5.9,.08);limb(root,mid,.38,.26);limb(mid,top,.26,.14);limb(top,tip,.14,.025);
 for(let k=0;k<6;k++){let a=k*6.28/6+R(-.3,.3),y=R(1.8,4.5),len=R(1.1,2.1),base=V(0,y,0),elbow=V(Math.cos(a)*len*.60,y+R(.35,.8),Math.sin(a)*len*.60),out=V(Math.cos(a)*len,y+R(1.1,1.8),Math.sin(a)*len);limb(base,elbow,.15,.085);limb(elbow,out,.085,.018);let b=a+R(-.8,.8);limb(elbow,V(elbow.x+Math.cos(b)*.75,elbow.y+R(.8,1.3),elbow.z+Math.sin(b)*.75),.065,.012)}
