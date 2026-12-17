@@ -209,7 +209,7 @@ function buildMagicTower(family,tier,x,z){
  shield(0,r*.98,h*.59,.61,.80);shield(Math.PI,r*.98,h*.59,.61,.80);
  dest=head;cyl(.48,.53,.14,stoneBody,0,top+.18,0);cyl(.38,.47,.13,gold,0,top+.315,0);
  const centerY=top+[.78,.94,1.09,1.21][i],size=[.30,.36,.40,.44][i],height=[.76,.89,1.03,1.16][i];
- const crystal=gem(size,height,0,centerY,0);floatingGems.push({o:crystal,y:centerY,phase:i*.8+(sunFamily?0:2)});
+ const crystal=gem(size,height,0,centerY,0);crystal.name='StudioFloatingGem';crystal.userData.studioFloatY=centerY;
  // Solar cup / binding prongs. Each tier has a distinct crown geometry.
  const count=sunFamily?(tier===1?4:tier===4?6:4):(tier===1?2:tier===4?4:4);
  const cageRadius=sunFamily?(tier===1?.44:.72):.74;
@@ -253,7 +253,7 @@ function buildElemental(family,tier,x,z){
  dest=head;cy(.55,.63,.15,dark,0,top+.16,0);cy(.51,.55,.10,gold,0,top+.28,0);
  if(ice){
   const yy=top+.86;
-  if(tier===1||tier===3){const orb=m(new T.IcosahedronGeometry(tier===1?.39:.45,1),crystalMat,0,yy,0);floatingGems.push({o:orb,y:yy,phase:i});}
+  if(tier===1||tier===3){const orb=m(new T.IcosahedronGeometry(tier===1?.39:.45,1),crystalMat,0,yy,0);orb.name='StudioFloatingGem';orb.userData.studioFloatY=yy;}
   if(tier===1){for(const s of [-1,1]){const pts=[[s*.28,top+.32,0],[s*.56,top+.52,0],[s*.66,top+.85,0],[s*.52,top+1.16,0],[s*.35,top+1.33,0]];for(let j=0;j<4;j++)beam(pts[j],pts[j+1],.19,.21,j===3?goldHi:edge);}}
   if(tier===2||tier===4){shard(0,top+.78,0,tier===2?.34:.40,tier===2?1.05:1.30);for(let k=0;k<(tier===2?3:5);k++){const a=k*Math.PI*2/(tier===2?3:5);const o=shard(Math.sin(a)*.53,top+.59,Math.cos(a)*.53,.19,.66);o.rotation.set(Math.cos(a)*.27,0,-Math.sin(a)*.27)}}
   if(tier>=3){ring(.91,.68,.18,top+.80,edge);for(let k=0;k<4;k++){const a=k*Math.PI/2;rad(.26,.25,.23,gold,a,.83,top+.81);beam([Math.sin(a)*.40,top+.31,Math.cos(a)*.40],[Math.sin(a)*.80,top+.78,Math.cos(a)*.80],.22,.22,edge);if(tier===3)shard(Math.sin(a)*.82,top+1.03,Math.cos(a)*.82,.17,.52);else beam([Math.sin(a)*.78,top+.81,Math.cos(a)*.78],[Math.sin(a)*.64,top+1.45,Math.cos(a)*.64],.20,.23,goldHi);}}
@@ -279,14 +279,14 @@ function newStructure(kind,tier){
  const g=new T.Group(),P=towerPalette,stone=P.stone,edge=P.edge,iron=P.iron,gold=P.gold,hi=P.goldHi,wood=mat(0x67452e);
  const colors={shock:0xa783ff,antiair:0x84cfff,blade:0xd7dce4,water:0x33a6dc,nature:0x68a83f,banner:0xb63a39,shrine:0xb794ff,watch:0x527dac,clock:0xd4a64e,sacred:0xd9e7b8,guild:0x805ba2,market:0xd4b767};
  const color=colors[kind]||0xb69a58,accent=mat(color),glow=new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45,roughness:.48});
- function mesh(geo,m,x,y,z){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;g.add(o);return o}
+ let dest=g;function mesh(geo,m,x,y,z){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;dest.add(o);return o}
  const box=(w,h,d,m,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),m,x,y,z),cy=(a,b,h,m,x,y,z,n=8)=>mesh(new T.CylinderGeometry(a,b,h,n),m,x,y,z),orb=(r,m,x,y,z)=>mesh(new T.IcosahedronGeometry(r,1),m,x,y,z);
  function ring(r,t,m,x,y,z,rx=Math.PI/2,ry=0){const o=mesh(new T.TorusGeometry(r,t,7,24),m,x,y,z);o.rotation.set(rx,ry,0);return o}
  function beam(a,b,w,m){const p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p);const o=box(w,v.length(),w,m,...p.add(q).multiplyScalar(.5).toArray());o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
  if(kind==='wall'){box(2.38,.22,2.38,stone,0,.11,0);box(2.15,.85,2.15,iron,0,.62,0);for(let y=0;y<3;y++)for(let x=0;x<4;x++){const u=-.80+x*.53;for(const s of [-1,1]){box(.49,.23,.06,P.blocks[(x+y)%3],u,.29+y*.25,s*1.09);box(.06,.23,.49,P.blocks[(x+y+1)%3],s*1.09,.29+y*.25,u)}}box(2.30,.15,2.30,edge,0,1.08,0);for(const x of [-.83,0,.83])for(const z of [-.83,.83])box(.36,.29,.36,stone,x,1.27,z);for(const x of [-.83,.83])box(.36,.29,.36,stone,x,1.27,0);return g}
  const support=['banner','shrine','watch','clock','sacred','guild','market'].includes(kind),h=support?.80:1.05+.15*tier;
  cy(1.14,1.25,.18,stone,0,.09,0);cy(1.03,1.14,.13,edge,0,.245,0);cy(.70,1.0,h-.27,iron,0,.31+(h-.27)/2,0);for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.sin(a),z=Math.cos(a);const rib=box(.23,h*.61,.20,stone,x*.86,.44+h*.2,z*.86);rib.rotation.y=a;const trim=box(.30,.11,.26,gold,x*.99,.40,z*.99);trim.rotation.y=a;for(let j=0;j<2;j++){const block=box(.47,.19,.055,P.blocks[(i+j)%3],x*.84,.65+j*.24,z*.84);block.rotation.y=a}}cy(1.04,.72,.20,edge,0,h+.06,0);cy(1.02,1.05,.12,gold,0,h+.22,0);
- const y=h+.30;
+ const y=h+.30;const upper=new T.Group();upper.name='Weapon_Head';g.add(upper);dest=upper;
  if(kind==='shock'){cy(.35,.60,.24,iron,0,y+.12,0);for(let j=0;j<2+tier;j++)ring(.44+j*.035,.065,gold,0,y+.25+j*.20,0);orb(.24+.035*tier,glow,0,y+.58+tier*.20,0);if(tier>=3)for(let i=0;i<4;i++){const a=i*Math.PI/2;beam([Math.sin(a)*.80,y,Math.cos(a)*.80],[Math.sin(a)*.52,y+1.1,Math.cos(a)*.52],.12,edge)}}
  else if(kind==='antiair'){cy(.58,.72,.23,iron,0,y+.12,0);orb(.38+.045*tier,glow,0,y+.73,0);for(let i=0;i<2+tier;i++){const a=i*2*Math.PI/(2+tier),x=Math.sin(a),z=Math.cos(a);beam([x*.78,y+.05,z*.78],[x*.44,y+1.12,z*.44],.13,gold)}if(tier>=3)ring(.66,.055,hi,0,y+.75,0,.65,.4)}
  else if(kind==='blade'){cy(.53,.66,.20,iron,0,y+.10,0);cy(.22,.29,.52,gold,0,y+.39,0);for(let i=0;i<1+tier;i++){const a=i*2*Math.PI/(1+tier),blade=box(.12,.22,.98,edge,Math.sin(a)*.52,y+.52,Math.cos(a)*.52);blade.rotation.y=a;const tip=mesh(new T.ConeGeometry(.18,.48,4),hi,Math.sin(a)*1.00,y+.52,Math.cos(a)*1.00);tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(Math.sin(a),0,Math.cos(a)))}}
