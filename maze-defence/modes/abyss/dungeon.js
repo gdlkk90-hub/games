@@ -1,5 +1,5 @@
 const abyssBiomeArt=[
-[0x343844,0x646e7c,0x242934,'crypt',0x91ccff],[0x30283d,0x746081,0x211b2b,'catacomb',0xb28aff],[0x34223e,0x775284,0x26162d,'crystal',0xd450ff],[0x3c2425,0x865047,0x241617,'lava',0xff6b28],[0x291c27,0x70404a,0x1b111c,'heart',0xff304c],[0x3a3332,0x78645b,0x242122,'ash',0xff933e],[0x25212e,0x5a4d72,0x14121d,'obsidian',0xc757ff],[0x351d28,0x80384a,0x201019,'blood',0xff2647],[0x251a35,0x654488,0x130d21,'void',0xb735ff],[0x351d1c,0x8c4733,0x200e12,'hell',0xff4821]];
+[0x51435f,0x646078,0x292337,'crypt',0xb68afa],[0x30283d,0x746081,0x211b2b,'catacomb',0xb28aff],[0x34223e,0x775284,0x26162d,'crystal',0xd450ff],[0x3c2425,0x865047,0x241617,'lava',0xff6b28],[0x291c27,0x70404a,0x1b111c,'heart',0xff304c],[0x3a3332,0x78645b,0x242122,'ash',0xff933e],[0x25212e,0x5a4d72,0x14121d,'obsidian',0xc757ff],[0x351d28,0x80384a,0x201019,'blood',0xff2647],[0x251a35,0x654488,0x130d21,'void',0xb735ff],[0x351d1c,0x8c4733,0x200e12,'hell',0xff4821]];
 function abyssArtTheme(){const [stone,trim,rock,mode,glow]=abyssBiomeArt[Math.max(0,Math.min(9,(abyssTier||1)-1))];return {stone,trim,rock,mode,glow}}
 function abyssArtKit(T,g){const f=abyssArtTheme(),m={};for(const k of ['stone','trim','rock','glow'])m[k]=new T.MeshStandardMaterial({color:f[k],roughness:.85,flatShading:true,emissive:k==='glow'?f.glow:0,emissiveIntensity:k==='glow'?1.3:0});const geos={box:new T.BoxGeometry(1,1,1),rock:new T.DodecahedronGeometry(1,0),shard:new T.OctahedronGeometry(1,0),spike:new T.ConeGeometry(1,1,5),column:new T.CylinderGeometry(.8,1,1,6)};return (kind,material,x,y,z,w,h,d,ry=0,rz=0)=>{const o=new T.Mesh(geos[kind],m[material]);o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,ry,rz);o.castShadow=material!=='glow';o.receiveShadow=true;g.add(o);return o}}
 function buildAbyssMonuments(T,scenery,halfField,worldHalf,clearOfEndpoints,landHeight){
@@ -8,8 +8,8 @@ function buildAbyssMonuments(T,scenery,halfField,worldHalf,clearOfEndpoints,land
  const safe=(x,z,r)=>Math.max(Math.abs(x),Math.abs(z))>halfField+r&&Math.max(Math.abs(x),Math.abs(z))<worldHalf-r&&clearOfEndpoints(x,z,r);
  for(let side=0;side<4;side++)for(let t=-halfField+2*u;t<halfField-u;t+=range(6,9)*u){
  const [x,z]=pos(side,t,halfField+border*.52);if(!safe(x,z,1.65*u))continue;const g=new T.Group();g.position.set(x,landHeight(x,z),z);g.rotation.y=side*Math.PI/2;scenery.add(g);const q=abyssArtKit(T,g);
- q('box','rock',0,.12*u,0,3*u,.24*u,2.3*u);
- if(f.mode==='crypt'){for(const k of [-1,1]){q('box','stone',k*.7*u,.35*u,0,.92*u,.5*u,1.65*u);q('box','trim',k*.7*u,.65*u,0,.84*u,.12*u,1.5*u);q('shard','glow',k*.7*u,.9*u,-.43*u,.12*u,.24*u,.12*u)}}
+ if(f.mode!=='crypt')q('box','rock',0,.12*u,0,3*u,.24*u,2.3*u);
+ if(f.mode==='crypt'){for(let j=0;j<4;j++)q('rock','stone',range(-1.1,1.1)*u,.08*u,range(-.8,.8)*u,.28*u,.19*u,.32*u,rand()*6.28);}
  else if(['catacomb','hell','heart','blood'].includes(f.mode)){for(const k of [-1,1]){q('box','trim',k*1.05*u,.18*u,0,.85*u,.36*u,.85*u);q('box','stone',k*1.05*u,1.58*u,0,.62*u,2.45*u,.66*u);q('box','trim',k*1.05*u,2.8*u,0,.82*u,.22*u,.82*u);q('shard','glow',k*1.05*u,3.1*u,0,.2*u,.5*u,.2*u)}for(let j=0;j<7;j++){if(j===3&&rand()<.5)continue;const a=(j+.5)*Math.PI/7;q('box','stone',Math.cos(a)*1.05*u,2.8*u+Math.sin(a)*1.12*u,0,.51*u,.55*u,.72*u,0,a-Math.PI/2)}}
  else {for(let j=0;j<5;j++){const h=range(1.2,3.5)*u,a=j*2.4;q('shard',f.mode==='obsidian'&&j%2?'rock':'glow',Math.cos(a)*.65*u,h*.47,Math.sin(a)*.65*u,h*.17,h*.5,h*.17,a,range(-.28,.28));}if(['lava','ash'].includes(f.mode)){q('box','rock',0,.25*u,0,2.6*u,.3*u,1.4*u);q('box','glow',0,.43*u,0,2.1*u,.06*u,1.05*u);}}
  for(let j=0;j<4;j++)q('rock','rock',range(-1.3,1.3)*u,.14*u,range(-.85,.85)*u,.35*u,.3*u,.4*u,rand()*6.28);
@@ -82,7 +82,7 @@ function buildAbyssDungeon({THREE,scenery,halfField,worldHalf,box,rock,cylinderA
  batch(crystalGeo,crystals,new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:.85,roughness:.32,metalness:.1,flatShading:true}));
 }
 function buildAbyssGate({THREE,box,rock,stoneWall},g){
- const f=abyssFloor,stone=new THREE.MeshStandardMaterial({color:f.stone,roughness:.86,flatShading:true}),trim=new THREE.MeshStandardMaterial({color:0x918599,roughness:.65,metalness:.25}),light=new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:1.7,roughness:.32});
+ const f={...abyssFloor,glow:abyssArtTheme().glow},stone=new THREE.MeshStandardMaterial({color:f.stone,roughness:.86,flatShading:true}),trim=new THREE.MeshStandardMaterial({color:0x918599,roughness:.65,metalness:.25}),light=new THREE.MeshStandardMaterial({color:f.glow,emissive:f.glow,emissiveIntensity:1.7,roughness:.32});
  g.scale.multiplyScalar(1.40);
  function part(geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
  part(new THREE.BoxGeometry(75,5,44),stone,0,2.5,0);part(new THREE.BoxGeometry(64,3,35),trim,0,6,0);
