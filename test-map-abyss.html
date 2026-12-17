@@ -69,14 +69,43 @@ let ring=mesh(new T.TorusGeometry(4.15,.8,6,32),masonry,0,6.3,0,g);ring.scale.y=
 for(let j=0;j<14;j++){let a=j*Math.PI/7,o=localBox(g,4.15*Math.cos(a),6.3+4.8*Math.sin(a),0,.95,1.05,2.2);o.rotation.z=a;localBox(g,4.15*Math.cos(a),6.3+4.8*Math.sin(a),1.18,.12,.4,.08,glow)}
 let rim=mesh(new T.TorusGeometry(3.42,.12,6,64),glow,0,6.3,1.15,g);rim.scale.y=1.16;let surface=mesh(new T.CircleGeometry(3.43,64),portalMat,0,6.3,0,g);surface.scale.y=1.16;surface.castShadow=false;let light=new T.PointLight(accent,40,22,2);light.position.set(0,5,3);g.add(light)}
 portal(0,-48,0);
-// Gothic keep with individual stone courses, buttresses, crenellations and pointed spires.
-const keep=new T.Group();keep.position.set(0,0,48);scene.add(keep);
-localBox(keep,0,.35,0,13,.7,11,black);localBox(keep,0,.85,0,12,.35,10,metal);
-function wall(x,z,w,d,h){localBox(keep,x,h/2+1,z,w,h,d);for(let row=0;row<h/.6;row++){for(let i=0;i<Math.floor(w/.9);i++){let xx=x-w/2+.45+i*.9+(row%2)*.15;for(const k of [-1,1])localBox(keep,xx,1.3+row*.6,z+k*d/2,.84,.53,.09,row%3===0?metal:masonry)}}}
-wall(0,0,9,7,5);wall(0,1,4.7,4.2,9);
-for(let x of [-4.5,4.5])for(let z of [-3.4,3.4]){let t=mesh(new T.CylinderGeometry(1.2,1.5,7,8),masonry,x,4.5,z,keep);mesh(new T.CylinderGeometry(1.5,1.5,.45,8),metal,x,8,z,keep);mesh(new T.ConeGeometry(1.6,4.5,8),black,x,10.4,z,keep);mesh(new T.OctahedronGeometry(.28),glow,x,13,z,keep);localBox(keep,x,5,z-1.35,.22,1.25,.1,glow)}
-mesh(new T.ConeGeometry(3,5,4),black,0,12.4,1,keep).rotation.y=Math.PI/4;mesh(new T.OctahedronGeometry(.48),glow,0,15.4,1,keep);
-for(const x of [-2.8,-1.4,1.4,2.8]){localBox(keep,x,3.6,-3.56,.34,1.6,.12,black);localBox(keep,x,3.6,-3.64,.17,1.2,.1,glow)}localBox(keep,0,2.25,-3.65,1.8,2.4,.2,black);
+function buildAbyssCitadel(T,g,u,accent){
+ const stone=new T.MeshStandardMaterial({color:0x302b3b,roughness:.93,flatShading:true}),trim=new T.MeshStandardMaterial({color:0x565064,roughness:.72,metalness:.13}),dark=new T.MeshStandardMaterial({color:0x15131f,roughness:.83}),light=new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:1.65,roughness:.4});
+ const geo={box:new T.BoxGeometry(1,1,1),tower:new T.CylinderGeometry(.78,1,1,8),spire:new T.ConeGeometry(1,1,6),gem:new T.OctahedronGeometry(1)};
+ const mats={stone,trim,dark,light};
+ function part(k,m,x,y,z,w,h,d,ry=0,rz=0){const o=new T.Mesh(geo[k],mats[m]);o.position.set(x*u,y*u,z*u);o.scale.set(w*u,h*u,d*u);o.rotation.set(0,ry,rz);o.castShadow=m!=='light';o.receiveShadow=true;g.add(o);return o}
+ const b=(m,x,y,z,w,h,d,ry=0,rz=0)=>part('box',m,x,y,z,w,h,d,ry,rz);
+ function lance(x,y,z,h,r){part('spire','dark',x,y+h/2,z,r,h,r);part('gem','light',x,y+h+.9,z,.7,1.2,.7)}
+ function beam(m,a,bp,w,d){const p=new T.Vector3(...a),q=new T.Vector3(...bp),v=q.clone().sub(p),o=part('box',m,(p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2,w,v.length(),d);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
+ function window(x,y,z,w,h,rot=0){b('dark',x,y,z,w+1.4,h+1.7,1,rot);b('light',x,y,z,w,h,.65,rot);const o=part('spire','light',x,y+h/2+.8,z,w*.55,1.9,.5,rot);return o}
+ // Stepped sloped foundation, heavy curtain walls and central nave.
+ b('dark',0,2,0,104,4,96);b('trim',0,5,0,100,2,92);part('tower','stone',0,13,0,49,15,45,Math.PI/8);b('stone',0,30,0,76,31,70);
+ b('trim',0,46,0,79,3,73);b('stone',0,56,7,49,28,47);b('trim',0,71,7,53,4,51);b('dark',0,85,7,35,24,34);
+ // Four squat fortified corner bastions.
+ for(const x of [-37,37])for(const z of [-31,31]){
+ part('tower','stone',x,25,z,15,42,15,Math.PI/8);part('tower','trim',x,46,z,17,4,17,Math.PI/8);part('tower','dark',x,50,z,14,5,14,Math.PI/8);
+ for(let k=0;k<6;k++){let a=k*Math.PI/3;lance(x+Math.cos(a)*10,52,z+Math.sin(a)*10,8,2.7)}
+ for(const s of [-1,1])window(x,32,z+s*13,1.5,8,s===1?Math.PI:0);
+ for(const s of [-1,1])beam('trim',[x+s*7,5,z],[x+s*2,33,z],4,8);
+ }
+ // Tall flanking needle towers, linked by flying buttresses.
+ for(const x of [-25,25]){part('tower','stone',x,63,15,9,57,9,Math.PI/8);part('tower','trim',x,91,15,11,4,11);window(x,77,6,2.1,14);lance(x,94,15,25,9);beam('trim',[x,65,15],[x*.47,78,7],5,5);beam('stone',[x,37,15],[x*.60,60,7],7,7)}
+ // Main crown and crystal above the central spire.
+ part('spire','dark',0,113,7,24,45,24,Math.PI/4);for(const x of [-15,15])for(const z of [-7,21])lance(x,83,z,22,4);
+ part('gem','light',0,140,7,3.4,6.5,3.4);for(const x of [-1,1]){beam('trim',[x*8,124,7],[x*11,132,7],2.2,3);beam('dark',[x*11,132,7],[x*6,142,7],2,2)}
+ // Pointed entrance facing the battlefield (-Z), stair and flanking braziers.
+ b('dark',0,24,-35.8,20,30,1.5);beam('trim',[-11,12,-37],[-11,31,-37],4,4);beam('trim',[11,12,-37],[11,31,-37],4,4);beam('trim',[-11,31,-37],[0,45,-37],4,4);beam('trim',[11,31,-37],[0,45,-37],4,4);
+ b('light',0,24,-36.8,.8,23,.7);for(const s of [-1,1]){beam('light',[0,25,-37],[s*4,29,-37],.7,.7);b('stone',s*15,11,-43,4,8,4);part('gem','light',s*15,17,-43,1.5,3,1.5)}
+ for(let j=0;j<7;j++)b(j%2?'stone':'trim',0,1+j*.8,-49+j*1.7,19,2+j*1.6,2.2);
+ for(const x of [-22,22]){beam('trim',[x,7,-40],[x*.73,44,-35],5,5);b('dark',x,21,-38,6,13,1);b('light',x,21,-39,.7,9,.6)}
+ for(const x of [-13,0,13])window(x,60,-17,2.8,12);
+ for(const x of [-24,24])for(const z of [-5,13])window(x,59,z,2.5,11,x>0?Math.PI/2:-Math.PI/2);
+ for(const x of [-28,-18,18,28])window(x,34,-35.6,1.8,9);
+ for(let i=-3;i<=3;i++)for(const z of [-35,35])if(Math.abs(i)>1||z>0){b('trim',i*9,49,z,5,4,4);lance(i*9,51,z,6,2)}
+ // Fine luminous fracture on the central crown, confined to the front facade.
+ const pts=[[0,91,-10],[2,99,-6],[-1,106,-3],[3,113,0],[1,120,3]];for(let i=1;i<pts.length;i++)beam('light',pts[i-1],pts[i],.45,.45);
+}
+const keep=new T.Group();keep.position.set(0,0,48);scene.add(keep);buildAbyssCitadel(T,keep,.115,accent);
 for(const {kind,m,a} of buckets.values()){const inst=new T.InstancedMesh(geo[kind],m,a.length);a.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.ry,p.rz);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);if(p.c)inst.setColorAt(i,p.c)});inst.castShadow=true;inst.receiveShadow=true;scene.add(inst)}
 // Layered procedural mist: billboards in the outer void, not over the playable grid.
 const mist=new T.Group();scene.add(mist);
