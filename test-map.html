@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Aetheris | Floating Terrain Test</title>
 <style>*{box-sizing:border-box}html{background:#10151d;color-scheme:dark}body{margin:0;overflow:hidden;background:#10151d;color:#e6ece4;font:13px system-ui}canvas{background:#10151d;display:block;touch-action:none}select{background:#202a32;color:#eee;border:1px solid #69736b;padding:7px;border-radius:6px;margin-top:8px;pointer-events:auto}header{position:fixed;top:16px;left:18px;pointer-events:none}h1{font-size:19px;margin:0 0 5px;letter-spacing:.08em}small{color:#aeb9b2}.tools{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#fffD;padding:8px;border-radius:12px;white-space:nowrap}button{border:1px solid #c7c9bd;background:#f9f8f4;color:#344536;padding:9px 12px;border-radius:7px;cursor:pointer}#error{position:fixed;top:45%;width:100%;text-align:center}.tower-tag{position:fixed;transform:translate(-50%,-100%);font-size:10px;font-weight:600;color:#f4e8ce;background:#18212be8;border:1px solid #8b805d;padding:3px 5px;border-radius:4px;pointer-events:none;white-space:nowrap}.tools{flex-wrap:wrap;justify-content:center;max-width:96vw;width:max-content}</style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script src="maze-defence/assets/models/environment/world-engine.js?v=2"></script></head>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><script src="maze-defence/assets/models/environment/world-engine.js?v=2.1"></script></head>
 <body><header><h1>AETHERIS · TERRAIN TEST</h1><small>31 × 31 • Floating frontier • Drag / pinch / scroll</small><div id="flameStatus" style="font-size:11px;color:#e9ce9b;margin-top:5px">Flamethrower GLBs · loading</div><div><select id="variant" aria-label="Map variant"><option value="forest">Frontier · Forest</option><option value="desert">Dune Frontier · Desert</option><option value="bastions">Twin Bastions · Desert canyon</option><option value="river">Shattered Crossing · Three bridges</option><option value="crossroads">The Crossroads · Two sides</option><option value="triad">The Triad · Three sides</option><option value="citadel">The Citadel · Four sides</option><option value="convergence">The Convergence</option><option value="labyrinth">The Labyrinth</option><option value="siege">The Siege</option></select></div></header><div class="tools"><button id="reset">Reset view</button><button id="grid">Grid</button><button id="city" hidden>City</button><button id="landDebris">Debris</button><button id="landMist">Mist</button><button id="top">Top view</button><button id="towers">Hide towers</button><button id="inspectTowers">Inspect towers</button><button id="inspectFlame">Flamethrowers</button><button id="inspectSun">Sun</button><button id="inspectBinding">Binding</button><button id="inspectPoison">Poison</button><button id="inspectIce">Ice</button><button id="flamePalette">Original colours</button><button id="flameStyle">Medieval bases</button><button id="flameCompare">Compare GLBs</button></div><div id="error"></div>
 <script type="module">
 import * as T from 'three';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -80,7 +80,7 @@ const waterClock={value:0},canyonFoam=[];
     };m.customProgramCacheKey=()=> 'aetheris-flowing-water-v1';return m;
   }
 
-{const river=new THREE.Group();staticGroup.add(river);
+if(globalThis.AetherisWorld?.bastionsCanyon&&new URLSearchParams(location.search).get('world')!=='legacy'){globalThis.AetherisWorld.bastionsCanyon(THREE,{staticGroup,battlefieldScenery,scenery,worldHalf,halfField,unit:S,canyonRiverX,canyonHalfWidth,landHeight,layout,center,WX,WY,rock,rand,animateRiverMaterial,canyonFoam})}else{const river=new THREE.Group();staticGroup.add(river);
     const verts=[],cols=[],indices=[],steps=680,deep=new THREE.Color('#23566a'),shallow=new THREE.Color('#72b6b4');
     for(let j=0;j<=steps;j++){
       const y=-worldHalf+2*worldHalf*j/steps,x=canyonRiverX(y),w=112+8*Math.sin(y*.007);
@@ -140,6 +140,7 @@ const waterClock={value:0},canyonFoam=[];
     const fallMat=new THREE.MeshStandardMaterial({color:'#b9e1e4',transparent:true,opacity:.78,roughness:.3,side:THREE.DoubleSide});
     for(const side of [-1,1]){const y=-halfField-180;const x=side*(canyonHalfWidth(y)-30);const fall=new THREE.Mesh(new THREE.PlaneGeometry(78,165),fallMat);fall.rotation.y=Math.PI/2;fall.position.set(x,-83,y);river.add(fall);for(let j=0;j<7;j++)rock(scenery,x+side*30,y+(j-3)*16,-45,35,65,19,strata[j%4],j*.4)}
   }
+const town=globalThis.AetherisWorld?.bastionsCity&&new URLSearchParams(location.search).get('world')!=='legacy'?globalThis.AetherisWorld.bastionsCity(THREE,{battlefieldScenery,halfField,unit:S,lanes,center,WX,box,cylinderAt,meshPart,sphereGeo,mat,rand}):(()=>{
     const town=new THREE.Group();town.position.set(0,0,halfField);battlefieldScenery.add(town);
     const W=65*S,D=25*S,front=112,back=front+D,wallH=116;
     const sandstone=['#ad8962','#c3a17b','#d5b58c','#98734f'],trim='#ddc29d',roofColors=['#a16b49','#86644e','#b28b65','#8d7770'];
@@ -215,6 +216,7 @@ const waterClock={value:0},canyonFoam=[];
       for(const a of [-1,1])for(const b of [-1,1])box(town,x+a*22,y+b*15,0,3,3,24,'#76563c');
       box(town,x,y,24,48,35,3,j%2?'#b47b51':'#d8b78b');
     }
+return town;})();
 function trialStructure(parent,kind){
  if(globalThis.AetherisWorld&&new URLSearchParams(location.search).get('world')!=='legacy'){globalThis.AetherisWorld.buildStructure(THREE,parent,kind,{unit:S,abyss:abyssActive(),desert:mapId==='bastions'});return}
  const T=THREE,abyss=abyssActive(),desert=mapId==='bastions';
@@ -753,6 +755,7 @@ if(crossing){
     const bridgeWidth=(S-1)*1.25,span=S*4.25,half=span/2;
     for(const bx of crossingLanes){
       const g=new THREE.Group();g.position.set(bx,0,0);g.rotation.y=Math.PI/2;g.scale.setScalar(2.6/S);scene.add(g);
+      if(globalThis.AetherisWorld?.crossingBridge&&new URLSearchParams(location.search).get('world')!=='legacy'){globalThis.AetherisWorld.crossingBridge(THREE,g,{unit:S,box,mat,abyss,widthScale:1.25,spanTiles:4.25,rise:24,archFoot:-12,archRise:27});continue}
       const deckY=x=>.35+24*Math.max(0,1-(x/half)**2);
       // Deep masonry arch, with a visibly open channel beneath the deck.
       const inner=half-14,archY=x=>-12+27*Math.sqrt(Math.max(0,1-(x/inner)**2));
