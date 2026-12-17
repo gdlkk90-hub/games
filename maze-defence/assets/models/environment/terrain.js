@@ -1,4 +1,9 @@
 function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth){
+  if(mapId==='frontier'&&!abyssActive()){
+    const layout=mapLayouts[mapId],rotation=layout.keepRotation??0;
+    const test=globalThis.AetherisTestScene.buildForestTestScene(THREE,{parent:staticGroup,half:tileWidth/2,rotation,gridVisible:true});
+    return ()=>test.tick(performance.now());
+  }
   // Trial-map flat coloured tiles: no legacy noise texture or paved route mesh.
  const tileMat=new THREE.MeshStandardMaterial({roughness:1});
  if(abyssActive()){
