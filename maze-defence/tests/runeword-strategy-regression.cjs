@@ -35,7 +35,7 @@ assert.strictEqual(run(`e=enemy('boss');e.soakedUntil=fxTime+3;e.stun=1;e.progre
 assert.strictEqual(run(`e=enemy();e.flying=true;e.groundedUntil=fxTime+3;e.soakedUntil=fxTime+3;e.stun=1;e.progress=5;abyssWordReaction(e,{word_backwash:.45},abyssWordState(e));e.progress`),5);
 assert.strictEqual(run(`e=enemy();e.bleed={value:8,ttl:4,source:'blade'};e.corrode={value:.2};enemies=[e,enemy(),enemy(),enemy(),enemy()];abyssWordReaction(e,{word_hemorrhage:.75},abyssWordState(e));enemies.filter(q=>q!==e&&q.bleed?.value===6&&q.bleed.source==='blade').length`),3);
 assert.strictEqual(run(`e=enemy();e.poison={value:5,ttl:4};e.soakedUntil=fxTime+3;abyssWordReaction(e,{word_caustic:.3},abyssWordState(e));e.corrode.value`),.3);
-assert.strictEqual(run(`e=enemy();e.shield=50;e.shieldUntil=fxTime+2;e.soakedUntil=fxTime+3;damageEvents=[];abyssWordReaction(e,{word_sunderShield:.7,magicDamage:40,element:'fire',magicPierce:.1},abyssWordState(e));abyssWordReaction(e,{word_sunderShield:.7,magicDamage:40,element:'fire',magicPierce:.1},abyssWordState(e));damageEvents.length===1&&damageEvents[0].amount===28`),true);
+assert.strictEqual(run(`e=enemy();e.shield=50;e.shieldUntil=fxTime+2;e.soakedUntil=fxTime+3;damageEvents=[];abyssWordReaction(e,{word_sunderShield:.7,magicDamage:40,element:'fire',magicPierce:.1},abyssWordState(e));abyssWordReaction(e,{word_sunderShield:.7,magicDamage:40,element:'fire',magicPierce:.1},abyssWordState(e));damageEvents.length===1&&damageEvents[0].amount===35`),true);
 assert.strictEqual(run(`e=enemy();e.shield=50;e.shieldUntil=fxTime-1;e.soakedUntil=fxTime+3;damageEvents=[];abyssWordReaction(e,{word_sunderShield:.7,magicDamage:40,element:'fire'},abyssWordState(e));damageEvents.length`),0);
 assert.strictEqual(run(`e=enemy();e.flying=true;e.groundedUntil=fxTime+3;e.runeBinding={until:e.groundedUntil};abyssWordReaction(e,{word_drag:1},abyssWordState(e));abyssWordReaction(e,{word_drag:1},abyssWordState(e));e.groundedUntil===fxTime+4&&e.runeBinding.until===fxTime+4&&e.bindImmuneUntil===fxTime+6`),true);
 assert.strictEqual(run(`e=enemy('boss');e.flying=true;e.groundedUntil=fxTime+3;abyssWordReaction(e,{word_drag:1},abyssWordState(e));e.groundedUntil===fxTime+3.5`),true);
@@ -47,6 +47,15 @@ assert.strictEqual(run('incomeReward(null,0,4)'),220);
 assert.strictEqual(run('incomeReward(null,0,5)'),280);
 assert.strictEqual(run('incomeReward(["famine"],0,5)'),140);
 assert(read('js/waves.js').includes('incomeReward(trial,total,n)'));
+// Regression: a Plague aura resets each tick; sepsis must still see the newly applied poison.
+const combat=read('js/combat.js');run(combat.slice(combat.indexOf('function applyTowerAura('),combat.indexOf('function fireTowerCore(')));
+assert.strictEqual(run(`e=enemy();e.bleed={value:2,ttl:4};enemies=[e,enemy(),enemy(),enemy(),enemy()];let source={type:'poison'};applyTowerAura(e,{auraDps:10,word_sepsis:.5},source);enemies.filter(q=>q!==e&&q.poison?.value===5&&q.poison.source===source).length`),3);
+assert.strictEqual(run(`e=enemy();e.soakedUntil=fxTime+3;e.rootUntil=fxTime+3;applyTowerAura(e,{auraDps:10,word_dual:.2},{type:'poison'});e.plagueDps`),12);
+assert.strictEqual(run(`e=enemy();e.hp=0;e.freezeUntil=fxTime+2;enemies=[e,enemy(),enemy(),enemy()];damageEvents=[];abyssWordReaction(e,{word_shatter:.75,physicalDamage:40},abyssWordState(e));damageEvents.length`),2);
+assert.strictEqual(run(`e=enemy();e.shield=1000;e.shieldUntil=fxTime+2;e.rootUntil=fxTime+3;damageEvents=[];abyssWordReaction(e,{word_sunderShield:.7,magicDamage:40,element:'fire'},abyssWordState(e));Math.round(damageEvents[0].amount)`),84);
+assert.strictEqual(run(`e=enemy();e.bleed={value:2,ttl:4};enemies=[e,enemy(),enemy(),enemy(),enemy()];applyTowerAura(e,{auraDps:10,word_sepsis:.5},{type:'poison'},enemies.slice(0,3));enemies.slice(1,3).every(q=>!q.poison)&&enemies.slice(3).every(q=>q.poison?.value===5)`),true);
+assert.strictEqual(run(`e=enemy();e.shield=100;e.shieldUntil=fxTime+10;e.rootUntil=fxTime+10;damageEvents=[];let pulse={word_sunderShield:.7,word_shieldPulse:.5,magicDamage:10,element:'fire'};abyssWordReaction(e,pulse,abyssWordState(e));fxTime+=1.9;abyssWordReaction(e,pulse,abyssWordState(e));fxTime+=.2;abyssWordReaction(e,pulse,abyssWordState(e));damageEvents.length`),2);
+assert.strictEqual(run(`e=enemy();e.shield=20;e.soakedUntil=fxTime+3;abyssWordHit({word_shielded:.25},e)`),1.25);
 assert(read('index.html').includes('value="5">5 runes'));
 assert(read('js/combat.js').includes('abyssWordReaction(e,d,combo)'));
 assert(read('modes/abyss/engine.js').includes("k.startsWith('word_')"));
