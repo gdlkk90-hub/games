@@ -5,7 +5,7 @@ function upgradeCore(i,branch=0){if(!challengeCanEdit())return false;const t=gri
 // Custom refund percentages apply to every sale; keep standard same-wave protection at 70%.
 function refundRate(t){return advanced.refund===70&&t.builtWave===wave&&!active?1:Math.min(1,advScale('refund')+abyssEconomy('sellRefund'))}
 function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
-function sellStructure(i){return coopTransaction('sell',i,()=>sellStructureCore(i))}
+function sellStructure(i){const t=grid[i],deposit=t?.type==='bank'?bankPrincipal(t):0,owner=t?.owner??0;if(deposit&&coopActive()&&coop.settings.economy!=='shared'&&(coop.actor??coop.slot)!==owner)return false;const ok=coopTransaction('sell',i,()=>sellStructureCore(i));if(ok&&deposit){economyAdjust(deposit,owner);economyChanged()}return ok}
 function sellStructureCore(i){if(!challengeCanEdit())return false;
  const t=grid[i];if(!vsPrep()||active||over||pendingBlessing||!t)return false;
  const oldRoutes=routes;grid[i]=null;const next=findRoutes();
@@ -15,7 +15,7 @@ function sellStructureCore(i){if(!challengeCanEdit())return false;
 function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
  if(!liveConstructionAllowed()||over){say('Construction is available between waves.',true);return false}
  if(!canBuildTile(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
- if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(gameMode==='challenge'?'Markets are disabled in Challenge mode.':'Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
+ if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(!economyEnabled()?'Economy buildings are disabled in this mode.':k==='market'?'Maximum four Markets.':k==='bank'?'Maximum one Bank.':k==='casino'?'Maximum one Gambling Hall.':'Structure limit reached.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  lastRouteFailure='';if(!build(i,k)){say(lastRouteFailure||'Construction is unavailable at this tile right now.',true);return false}
  selected=-1;choice=k;showBuildDock();
  say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true

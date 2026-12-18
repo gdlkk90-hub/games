@@ -20,6 +20,17 @@ function towerGeometry(type,tier=1,branch=0){
  function bow(z,width,len,repeater=false){box(0,0,z-2,23,7,5,wood);rod([-8,0,z],[len,0,z],2,iron);for(let s of [-1,1]){rod([len-4,0,z],[len-7,s*width*.55,z],2.2,wood);rod([len-7,s*width*.55,z],[len-16,s*width,z],1.5,wood);rod([len-16,s*width,z],[-7,0,z],.48,'#ebd5a2',5)}if(repeater){box(-5,0,z+2,14,12,5,wood);for(let y of [-4,0,4])rod([-6,y,z+8],[12,y,z+8],.8,iron)}}
  function tank(x,y,z,r,h,c){prism(x,y,z,[[r*.8,r*.8,0],[r,r,3],[r,r,h-3],[r*.8,r*.8,h]],c,10,0);for(let a of [4,h-5])prism(x,y,z+a,[[r*1.06,r*1.06,0],[r*1.06,r*1.06,2]],bronze,10,0);rod([x,y,z+h],[x,y,z+h+3],r*.38,iron);}
  const T=tier===3, B=T&&branch===1, H=tier===1?0:tier===2?7:13;
+ if(type==='casino'){
+  const h=19+tier*5,roof=branch?'#8a536c':'#5e456f',trimGold='#d7b96b';
+  box(0,0,0,43,43,3,'#56545c');box(0,0,3,39,39,3,'#b6a7a2');box(0,2,6,32,30,h,'#877b83');
+  for(const x of [-12,12]){box(x,-14,6,5,5,h,'#c6b7b3');box(x,-15,h+4,6,6,2,trimGold)}
+  box(0,-14,6,10,3,15,'#302331');box(0,-16,17,14,5,3,trimGold);
+  for(const x of [-1,1])for(const y of [-7,6]){box(x*16.2,y,12,.8,5,8,'#d8b36f');box(x*16.7,y,13,.8,3,6,'#554463')}
+  box(0,0,h+6,38,37,3,trimGold);prism(0,0,h+9,[[24,24,0],[20,20,3],[8,8,11]],roof,4);box(0,0,h+20,10,10,2,trimGold);
+  gem(0,0,h+22,tier===3?5:3,tier===3?9:6,'#c5a0eb');rod([0,-18,h],[0,-20,h],5.5,trimGold,8);rod([0,-20,h],[0,-20.5,h],3.8,'#73528e',8);
+  if(tier===3)for(const x of [-13,13]){box(x,7,h+9,6,6,2,trimGold);gem(x,7,h+11,3,5,branch?'#e0aacc':'#e8bf72')}
+  modelCache.set(key,faces);return faces;
+ }
  if(type==='bank'){
   const h=18+tier*5,roof=tier===3?(branch?'#627b66':'#b28b43'):'#52696a',stoneBank='#b6b19f';
   box(0,0,0,43,43,3,'#626961');box(0,0,3,39,39,3,stoneBank);

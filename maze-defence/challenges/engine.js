@@ -8,7 +8,7 @@ function challengeActive(){return !!challengeRules&&mapId===challengeRules.map&&
 function challengeRule(k){return challengeActive()&&challengeRules.rule===k}
 function challengeLocked(){return challengeRule('finalstand')&&wave>0}
 function challengeCanEdit(){return !challengeLocked()&&!challengeRule('nochances')}
-function challengeOffensive(k){return !!defs[k]&&!defs[k].buff&&!defs[k].income&&!defs[k].bankInterest&&k!=='wall'}
+function challengeOffensive(k){return !!defs[k]&&!defs[k].buff&&!defs[k].income&&!defs[k].bankInterest&&!defs[k].casinoWager&&k!=='wall'}
 const lotteryPool=['flamejet','flame','cannon','ice','poison','shock','shackle','blade','burning','flameTrap','poisonTrap','iceTrap','shockTrap'];
 function lotteryUnlocked(){const pool=lotteryPool.slice(),out=['arrow','antiair'];let seed=123456789;for(const c of challengeKey)seed=(Math.imul(seed,31)+c.charCodeAt(0))>>>0;for(let i=0,limit=Math.min(wave,pool.length);i<limit;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;out.push(pool.splice(seed%pool.length,1)[0])}return out}
 function challengeCanBuild(k){if(challengeLocked())return false;if(!challengeActive())return true;if(challengeRule('jack')&&k!=='wall'&&grid.some(t=>t?.type===k))return false;if(!challengeOffensive(k))return true;if(challengeRule('maze'))return grid.filter(t=>t&&challengeOffensive(t.type)).length<8;if(challengeRule('fire'))return ['flame','flamejet','burning','flameTrap'].includes(k);if(challengeRule('ice'))return ['ice','iceTrap'].includes(k);if(challengeRule('lottery'))return lotteryUnlocked().includes(k);if(challengeRule('traps')||challengeRule('traponly'))return !!defs[k].trap;if(challengeRule('cannononly'))return k==='cannon';return true}

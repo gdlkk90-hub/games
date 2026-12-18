@@ -3,21 +3,52 @@ const blessingPool=[
  ['precision','Marksman’s Instinct','+10 percentage points critical chance',.10],['poison','Alchemist’s Secret','+25% poison damage',.25],['winter','Endless Winter','+15% slow duration',.15],['wealth','Royal Wealth','+15% bounty income',.15],['splash','Siege Engineering','+25% splash radius',.25],['ward','Reinforced Defences','50% less tower stun duration',.5],['arcane','Arcane Overload','+15 percentage points magic penetration',.15],['architect','Master Architect','15% cheaper construction and upgrades',.15]
 ];
 function buildCost(k){if(advanced.unlimitedGold&&!versus)return 0;return Math.ceil(defs[k].cost*challengeCost(k)*advScale('buildPrice')*(1-(blessings.architect||0))*(1-Math.min(.45,abyssEconomy('buildDiscount')+(k==='wall'?abyssEconomy('wallDiscount'):defs[k].trap?abyssEconomy('trapDiscount'):0))))}
-function canBuildKind(k){if(!challengeCanBuild(k))return false;const economy=k==='market'||k==='bank';if(economy&&(!advanced.economy||!modeAllowsMarket()))return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;return !economy||grid.filter(t=>t?.type===k).length<(k==='bank'?2:4)}
+function canBuildKind(k){if(!challengeCanBuild(k))return false;const economy=['market','bank','casino'].includes(k);if(economy&&(!advanced.economy||!modeAllowsMarket()))return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;return !economy||grid.filter(t=>t?.type===k).length<(k==='market'?4:1)}
 function bountyMultiplier(trialKind=currentTrial?.[0],n=wave){return (abyssCombatActive()?abyssBattleFloor().bounty:1)*(abyssCombatActive()?Math.max(.2,1-abyssWaveCurse('bounty',n)):1)*gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+abyssEconomy('goldBounty',true))*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function bankBalance(){return coopActive()?Math.max(0,(coop.treasury||0)+(coop.settings.economy==='shared'?0:coop.players.reduce((n,p)=>n+(p.wallet||0),0))):Math.max(0,gold)}
+// One shared wager counter per battlefield, preserved even if the hall is sold/rebuilt.
+let casinoRound={wave:-1,count:0,last:''};
+const casinoOdds=[[10,.5],[5,2.5],[3,8],[2,19],[1,20],[0,50]];
+function economyEnabled(){return advanced.economy&&modeAllowsMarket()&&!versus}
+function economyWallet(slot=coopActive()?(coop.actor??coop.slot):0){return !coopActive()?gold:coop.settings.economy==='shared'?coop.treasury:(coopPlayer(slot)?.wallet||0)}
+function economyAdjust(delta,slot=coopActive()?(coop.actor??coop.slot):0){
+ if(!coopActive()){gold+=delta;return}
+ if(coop.settings.economy==='shared')coop.treasury+=delta;
+ else{const p=coopPlayer(slot);if(p)p.wallet+=delta;else coop.treasury+=delta}
+ coopRefreshGold();
+}
+function bankPrincipal(t){return Math.max(0,Math.floor(Number(t?.bankDeposit)||0))}
+function economyClearUndo(){undoHistory.length=0;if(coopActive())coop.undo={}}
+function economyChanged(){economyClearUndo();if(coopActive()){coopCheckpoint(true);mpBroadcast(true)}}
+function economyCanUse(t){if(!t||!economyEnabled()||advanced.unlimitedGold||active||over||pendingBlessing||!challengeCanEdit()||!mpCanAct())return false;if(!coopActive())return true;const slot=coop.actor??coop.slot;return coopCanBuild(slot)&&(coop.settings.economy==='shared'||(t.owner??0)===slot)}
+function casinoUsed(){return casinoRound.wave===wave?casinoRound.count:0}
+function weightedChoice(bands,weightIndex,random=Math.random){let roll=random()*bands.reduce((n,b)=>n+b[weightIndex],0);for(const b of bands){roll-=b[weightIndex];if(roll<0)return b}return bands.at(-1)}
+function economyAction(i,action,amount){
+ if(mpGuest()||!Number.isSafeInteger(amount)||amount<=0||!Number.isInteger(i)||i<0||i>=grid.length)return false;
+ const t=grid[i];if(!economyCanUse(t))return false;const d=stats(t),wallet=economyWallet();
+ if(action==='deposit'&&d.bankInterest){if(amount>wallet||bankPrincipal(t)+amount>d.bankCapacity)return false;t.bankDeposit=bankPrincipal(t)+amount;economyAdjust(-amount)}
+ else if(action==='withdraw'&&d.bankInterest){if(amount>bankPrincipal(t))return false;t.bankDeposit=bankPrincipal(t)-amount;economyAdjust(amount)}
+ else if(action==='wager'&&d.casinoWager){if(amount>wallet||amount>d.casinoWager||casinoUsed()>=d.casinoBets)return false;const used=casinoUsed(),[mult]=weightedChoice(casinoOdds,1);const payout=amount*mult;casinoRound={wave,count:used+1,last:mult+'× payout · '+(payout-amount>=0?'+':'')+(payout-amount)+'G'};economyAdjust(payout-amount)}
+ else return false;
+ economyChanged();return true;
+}
+function bankRate(d,random=Math.random){
+ // Prosperity's existing economy-income effect improves the positive roll weight.
+ const boost=Math.max(0,Math.min(.5,abyssEconomy('goldIncome',true)));
+ const bands=d.bankBands.map(b=>[b[0],b[1],b[2]*(b[0]>0?1+boost:1)]);
+ const [lo,hi]=weightedChoice(bands,2,random);return lo+Math.floor(random()*(hi-lo+1));
+}
+function settleBankInterest(trial=currentTrial){
+ if(!economyEnabled()||advanced.unlimitedGold)return;
+ for(const t of grid){if(t?.type!=='bank'||!bankPrincipal(t))continue;const d=stats(t),rate=bankRate(d),principal=bankPrincipal(t);
+ const delta=Math.trunc(Math.min(principal,d.bankCapacity)*rate/100*(rate>0&&trial?.[0]==='famine'?.5:1));
+ t.bankDeposit=Math.max(0,principal+delta);t.bankLastRate=rate;t.bankLastDelta=delta;
+ }
+}
 function incomeReward(trial=currentTrial,pending=0){
  if(versus)return resourceGold(vsIncome());
- const multiplier=(abyssCombatActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*(1+abyssEconomy('goldIncome',true));
- const famine=trial?.[0]==='famine'?.5:1;
- let fixed=0,interest=0;
- const balance=Math.max(0,bankBalance()+pending);
- for(const t of grid){if(!t)continue;const d=stats(t);
-  if(t.type==='bank'&&(!advanced.economy||!modeAllowsMarket()))continue;
-  fixed+=(d.income||0)*(t.type==='market'?1+abyssEconomy('marketIncome',true):1);
-  if(d.bankInterest&&!advanced.unlimitedGold)interest+=Math.max(0,Math.floor(Math.min(d.interestCap,resourceGold(balance*d.bankInterest*multiplier))*famine));
- }
- return resourceGold(fixed*multiplier*famine)+interest;
+ const multiplier=(abyssCombatActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*(1+abyssEconomy('goldIncome',true))*(trial?.[0]==='famine'?.5:1);
+ let fixed=0;for(const t of grid){if(!t)continue;const d=stats(t);if(['bank','casino'].includes(t.type)&&!economyEnabled())continue;fixed+=(d.income||0)*(t.type==='market'?1+abyssEconomy('marketIncome',true):1)}
+ return resourceGold(fixed*multiplier);
 }
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
