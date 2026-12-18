@@ -60,20 +60,26 @@ function abyssRuneSVG(family,rarity){
 // Prefer individual PNG artwork for all available rune families, with SVG fallback.
 let abyssPNGManifestPromise;
 function abyssRunePNGManifest(){
- if(!abyssPNGManifestPromise)abyssPNGManifestPromise=Promise.resolve().then(()=>fetch('assets/runes/png-manifest.json?v=7.21',{cache:'no-store'})).then(r=>r.ok?r.json():null).then(m=>{
-  if(m?.version!==1||!Array.isArray(m.files))return null;
+ if(!abyssPNGManifestPromise)abyssPNGManifestPromise=Promise.resolve().then(()=>fetch('assets/runes/png-manifest.json?v=20261218-folders',{cache:'no-store'})).then(r=>r.ok?r.json():null).then(m=>{
+  if(m?.version!==2||!Array.isArray(m.files))return null;
   return new Set(m.files);
  }).catch(()=>null);
  return abyssPNGManifestPromise;
 }
-function abyssRuneAsset(family,rarity){return 'assets/runes/'+family+'-'+rarity.toLowerCase()+'.svg?v=7.16'}
+// Commerce, Prosperity and Fortune use one original set of economy emblems.
+function runeArtRelativePath(family,rarity,extension='png'){
+ const folder=['prosperity','commerce','fortune','economy'].includes(family)?'economy/prosperity':family;
+ return folder+'/'+rarity.toLowerCase()+'.'+extension;
+}
+function abyssRuneAsset(family,rarity){return 'assets/runes/'+runeArtRelativePath(family,rarity,'svg')+'?v=20261218-folders'}
+function abyssRunePNG(family,rarity){return 'assets/runes/'+runeArtRelativePath(family,rarity)+'?v=20261218-folders'}
 function abyssRuneArt(parent,family,rarity,size='',archetype=null){
- const mark=e=>{const c=runeArchetypeClasses[archetype];if(!c)return;const badge=document.createElement('span');badge.className='rune-archetype-mark';badge.style.setProperty('--archetype-color',c.color);badge.title=c.name;badge.setAttribute('aria-label',c.name);badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+c.path+'"/></svg>';e.append(badge)};
+ const mark=e=>{const c=runeArchetypeClasses[archetype];if(!c)return;const badge=document.createElement('span');badge.className='rune-archetype-mark';badge.style.setProperty('--archetype-color',c.color);const name=family==='prosperity'?(runeArchetype(family,archetype)?.name||c.name):c.name;badge.title=name;badge.setAttribute('aria-label',name);badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+c.path+'"/></svg>';e.append(badge)};
  const e=document.createElement('span');e.className='abyss-rune-art '+size;if(rarity==='Ascended'){e.innerHTML=abyssRuneSVG(family,rarity);parent.append(e);mark(e);return e}
  const img=document.createElement('img');img.className='abyss-rune-svg';img.alt='';img.decoding='async';img.draggable=false;e.append(img);parent.append(e);
  const fallback=()=>{e.classList.remove('rune-png');if(abyssGeneral(family)||['water','nature'].includes(family)){e.innerHTML=abyssRuneSVG(family,rarity);mark(e);return}img.onerror=()=>{img.onerror=null;e.innerHTML=abyssRuneSVG(family,rarity);mark(e)};img.src=abyssRuneAsset(family,rarity)};
- const png=family+'-'+rarity.toLowerCase()+'.png';
- abyssRunePNGManifest().then(files=>{if(files?.has(png)){e.classList.add('rune-png');img.onerror=fallback;img.src='assets/runes/'+png+'?v=7.21'}else fallback()});
+ const png=runeArtRelativePath(family,rarity);
+ abyssRunePNGManifest().then(files=>{if(files?.has(png)){e.classList.add('rune-png');img.onerror=fallback;img.src=abyssRunePNG(family,rarity)}else fallback()});
  mark(e);return e;
 }
 function abyssRuneTitle(family,rarity,archetype=null){const i=abyssRarities.indexOf(rarity);if(archetype)return runeNamed(family,rarity,archetype,i>=3?abyssRunePowers[family][i-3][0]:'');return i>=3?(i===5?'Ascended ':'')+abyssRunePowers[family][Math.min(1,i-3)][0]:['Faint','Tempered','Runed'][i]+' '+abyssFamilies[family][0].replace(' Tower','')+' Rune'}

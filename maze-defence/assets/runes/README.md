@@ -1,4 +1,9 @@
 # Aetheris rune icons
-All 55 original 192 × 192 transparent PNGs extracted from the approved artwork sheet are now installed. Each PNG was uploaded losslessly and its Git blob SHA matched the source file. The manifest enables PNG artwork throughout the rune interface; the SVGs remain as fallbacks. Original rune families, rarity names, stats and saved data are unchanged.
 
-V7.20: Replaced all 55 PNGs with the new square 256 × 256 transparent artwork, preserving the actual source bytes and existing filenames. Each rarity has distinct frame ornamentation. No inventory or gameplay changes.
+Approved transparent PNG artwork and SVG fallbacks are grouped by family and rarity. All source bytes are preserved; folders replace the former flat filenames.
+
+- Regular families: `<family>/<rarity>.png` (and SVG fallback when supplied).
+- Economy: `economy/prosperity/<rarity>.png`. Commerce, Prosperity and Fortune intentionally share the same original Prosperity artwork. Their existing specialization marks distinguish them.
+- `png-manifest.json` version 2 lists all available PNGs relative to this directory.
+
+Artwork revision 7.21 remains unchanged. Mechanics, rune IDs, saved collections and rarities are unchanged by this asset reorganization.

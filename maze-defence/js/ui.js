@@ -39,8 +39,8 @@ function buildStructureIcon(k,d){
  const icon=document.createElement('span');icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.style.setProperty('--build-art-tint',buildArtFilter(k,d.color));
  const motif=buildRuneMotifs[k]||k;
  const fallback=()=>{if(typeof abyssRuneSVG==='function'){try{icon.innerHTML=abyssRuneSVG(motif,'Common');return}catch(_){}}icon.textContent=d.icon};
- const assetKey=k==='bank'?'prosperity':k;
- if(buildRuneAssets.has(k)||k==='bank'){const img=document.createElement('img');img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{img.onerror=null;fallback()};img.src='assets/runes/'+assetKey+'-common.png?v=7.21';icon.append(img)}
+ const assetKey=['market','bank','casino'].includes(k)?'prosperity':k;
+ if(buildRuneAssets.has(k)||assetKey==='prosperity'){const img=document.createElement('img');img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{img.onerror=null;fallback()};img.src=abyssRunePNG(assetKey,'Common');icon.append(img)}
  else fallback();
  return icon;
 }
