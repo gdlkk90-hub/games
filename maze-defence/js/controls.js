@@ -1,4 +1,4 @@
-function pointer(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*IW/r.width,(e.clientY-r.top)*IH/r.height]}
+function pointer(e){const r=canvas.getBoundingClientRect();resizeBattleViewport(r);return [(e.clientX-r.left)*IW/r.width,(e.clientY-r.top)*IH/r.height]}
 function unview(sx,sy){return [(sx-IW/2-cam.x)/cam.zoom+IW/2,(sy-IH/2-cam.y)/cam.zoom+IH/2]}
 function ground(sx,sy){let [a,b]=unview(sx,sy);if(view==='flat')return [(a-FX)/FS,(b-FY)/FS];let u=(a-CX)/SX,v=(b-CY)/verticalScale(),c=Math.cos(cam.yaw),d=Math.sin(cam.yaw);let x=WX+u*c+v*d,y=WY-u*d+v*c;if(mapId==='convergence'){for(const h of [24,16,8,0]){const q=v+h*heightScale()/verticalScale(),xx=WX+u*c+q*d,yy=WY-u*d+q*c;if(Math.abs(terrainHeight(xx,yy)-h)<5)return [xx,yy]}}return [x,y]}
 function tile(e){let [sx,sy]=pointer(e),[a,b]=unview(sx,sy);if(view==='iso'){if(web3D){const hit=web3D.pick(sx,sy);if(hit!==null)return hit;}else{let hits=[];grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;let [wx,wy]=center(i),[px,py]=P(wx,wy),h=modelHeight(t)+8;if(Math.abs(a-px)<S*SX*.65&&b<=py+9&&b>=py-h*heightScale())hits.push(i)});if(hits.length)return hits.sort((a,b)=>depth(...center(b))-depth(...center(a)))[0]}}let [wx,wy]=ground(sx,sy),x=Math.floor(wx/S),y=Math.floor(wy/S);return x>=0&&x<C&&y>=0&&y<R?y*C+x:-1}
@@ -6,9 +6,20 @@ let preferredView='iso',view='flat',web3D=null,webGLFailed=false;
 // Input and drawing always use the actual mode, including during asynchronous WebGL startup.
 function syncBattleView(){const next=web3D&&preferredView==='iso'?'iso':'flat';if(view!==next){view=next;resetCamera()}const button=$('view');button.textContent=view==='iso'?'View: 3D':webGLFailed?'View: Top-down (3D unavailable)':'View: Top-down';button.disabled=webGLFailed;button.title=webGLFailed?'Reload the battle to retry 3D':preferredView==='iso'&&!web3D?'3D is loading; tactical controls remain available':'Switch between 3D and tactical grid';}
 const sceneId=abyssActive()&&!['bastions','crossing','convergence'].includes(mapId)?'abyss':mapId,sceneProfile=globalThis.AetherisTestScene.profile(sceneId,C,S);
-const IW=1100,IH=850,WX=C*S/2,WY=R*S/2,CX=IW/2,CY=IH/2,SX=Math.min(IW,IH)*sceneProfile.zoom/(2*sceneProfile.h),DEFAULT_PITCH=sceneProfile.pitch,DEFAULT_YAW=sceneProfile.yaw;
-const FS=Math.min((IW-100)/(C*S),(IH-88)/(R*S)),FX=(IW-C*S*FS)/2,FY=(IH-R*S*FS)/2;
+const BASE_IW=1100,BASE_IH=850,WX=C*S/2,WY=R*S/2,DEFAULT_PITCH=sceneProfile.pitch,DEFAULT_YAW=sceneProfile.yaw;
+let IW=BASE_IW,IH=BASE_IH,CX=IW/2,CY=IH/2,SX=Math.min(IW,IH)*sceneProfile.zoom/(2*sceneProfile.h);
+let FS=Math.min((IW-100)/(C*S),(IH-88)/(R*S)),FX=(IW-C*S*FS)/2,FY=(IH-R*S*FS)/2;
 const cam={x:0,y:0,zoom:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH};
+// The live battlefield is an actual responsive viewport, not a stretched 1100x850 image.
+function logicalBattleSize(w,h){if(!(w>0&&h>0))return [BASE_IW,BASE_IH];const k=Math.min(BASE_IH/Math.min(w,h),2400/Math.max(w,h));return [Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))]}
+function resizeBattleViewport(rect=canvas.getBoundingClientRect()){
+ const live=$('gameShell')?.classList.contains('live-battle-ui');if(live&&!(rect.width>0&&rect.height>0))return false;
+ const [w,h]=live?logicalBattleSize(rect.width,rect.height):[BASE_IW,BASE_IH];if(w===IW&&h===IH)return false;
+ const oldScale=view==='iso'?SX:FS;IW=w;IH=h;CX=w/2;CY=h/2;SX=Math.min(w,h)*sceneProfile.zoom/(2*sceneProfile.h);
+ FS=Math.max(.0001,Math.min((w-Math.min(100,w*.12))/(C*S),(h-Math.min(88,h*.12))/(R*S)));FX=(w-C*S*FS)/2;FY=(h-R*S*FS)/2;
+ const ratio=(view==='iso'?SX:FS)/oldScale;cam.x*=ratio;cam.y*=ratio;hover=-1;
+ canvas.width=w;canvas.height=h;web3D?.resizeViewport?.();return true;
+}
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 function verticalScale(){return SX*Math.sin(cam.pitch)}
 function heightScale(){return web3D&&view==='iso'?SX*Math.cos(cam.pitch):SX*.90*Math.cos(cam.pitch)/Math.cos(DEFAULT_PITCH)}
@@ -68,6 +79,8 @@ const keys=new Set(),cameraKeys=new Set(['w','a','s','d','arrowup','arrowdown','
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){clearFieldSelection();return}if(!cameraKeys.has(k))return;e.preventDefault();if(k==='home'){resetCamera();return}if(['+','=','-'].includes(k)){if(!e.repeat)zoomAt(k==='-'?.85:1.18);return}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 function cameraStep(dt){let speed=420*dt,turn=1.6*dt,tilt=.9*dt;let has=(...k)=>k.some(v=>keys.has(v));let dx=(Number(has('a','arrowleft'))-Number(has('d','arrowright')))*speed,dy=(Number(has('w','arrowup'))-Number(has('s','arrowdown')))*speed;if(dx||dy)pan(dx,dy);let a=(Number(has('e'))-Number(has('q')))*turn,b=(Number(has('r'))-Number(has('f')))*tilt;if(a||b)orbit(a,b)}
 $('camReset').onclick=resetCamera;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{let k=b.dataset.cam;if(k==='left'||k==='right')orbit(k==='left'?-Math.PI/8:Math.PI/8,0);else if(k==='up'||k==='down')orbit(0,k==='up'?.14:-.14);else zoomAt(k==='in'?1.2:1/1.2)});cameraHUD();
+// Resize before the next paint, including layout changes that do not fire window.resize.
+const battleViewportObserver=new ResizeObserver(()=>resizeBattleViewport());battleViewportObserver.observe($('battlefield'));window.addEventListener('resize',()=>resizeBattleViewport());resizeBattleViewport();
 
 (function mobileCameraOverlay(){
  const field=document.getElementById('battlefield');

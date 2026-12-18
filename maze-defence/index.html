@@ -1090,7 +1090,7 @@ body.live-battle-body{overflow:hidden!important}
 #liveBattleField{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:#10171f;border-radius:7px}
 #gameShell.live-battle-ui #battlefield{position:relative!important;display:block!important;flex:1 1 0!important;width:100%!important;height:auto!important;min-width:0!important;min-height:0!important;max-width:none!important;aspect-ratio:auto!important;padding:0!important;margin:0!important;border:0!important;overflow:hidden!important;container-type:size;background:#10171f!important}
 #gameShell.live-battle-ui #battlefield::before{display:none!important;content:none!important}
-#gameShell.live-battle-ui #battlefield>#board,#gameShell.live-battle-ui #battlefield>#world3d{position:absolute!important;inset:auto!important;top:50%!important;left:0!important;transform:translateY(-50%)!important;width:min(100cqw,129.4118cqh)!important;height:auto!important;max-width:100%!important;max-height:100%!important;aspect-ratio:1100/850!important;margin:0!important;border:0!important;border-radius:0!important;touch-action:none!important}
+#gameShell.live-battle-ui #battlefield>#board,#gameShell.live-battle-ui #battlefield>#world3d{position:absolute!important;inset:0!important;transform:none!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;margin:0!important;border:0!important;border-radius:0!important;touch-action:none!important}
 #gameShell.live-battle-ui #liveBattleField>#beginnerBar,#gameShell.live-battle-ui #liveBattleField>#beginnerTip{flex:0 0 auto;margin:0 0 4px!important;padding:4px 6px!important;font-size:11px!important}
 #liveWaveBar{flex:0 0 auto;min-width:0;padding:4px;background:#191b20;border:1px solid #493e2c;border-radius:6px}
 #gameShell.live-battle-ui #battleActions{display:grid!important;grid-template-columns:1fr 1fr auto!important;gap:4px!important;width:100%!important;margin:0!important;padding:0!important}
@@ -1141,7 +1141,6 @@ body.live-battle-body{overflow:hidden!important}
  #gameShell.live-battle-ui #liveBattleControls button,#gameShell.live-battle-ui #battleActions>.action{min-height:40px!important;font-size:13px!important;padding:6px 12px!important}
  #gameShell.live-battle-ui #liveBattleInfo #battleEffects summary,#gameShell.live-battle-ui #liveBattleInfo .preview h2{font-size:13px!important}
  #gameShell.live-battle-ui #liveBattleInfo .chips>*{font-size:11px!important}
- #gameShell.live-battle-ui #battlefield>#board,#gameShell.live-battle-ui #battlefield>#world3d{left:50%!important;transform:translate(-50%,-50%)!important}
  #liveBattleDock{gap:8px;padding:8px}
  #gameShell.live-battle-ui #liveBattleDock .field-hud{gap:5px!important}
  #gameShell.live-battle-ui #liveBattleDock .field-hud .field-button{min-height:40px!important;font-size:13px!important;padding:6px!important}
@@ -1268,7 +1267,7 @@ window.addEventListener('unhandledrejection',e=>window.aetherisBootReport('Async
 <script defer src="assets/animations/enemy/troll.js?v=1.0"></script>
 <script defer src="assets/animations/enemy/siege-lord.js?v=1.0"></script>
 <script defer src="js/combat.js?v=20261217-wave-curses"></script>
-<script defer src="assets/models/environment/world-engine.js?v=20261218-promoted"></script><script defer src="assets/models/environment/test-scene.js?v=20261218-promoted"></script><script defer src="js/controls.js?v=20261218-placement-sync"></script>
+<script defer src="assets/models/environment/world-engine.js?v=20261218-promoted"></script><script defer src="assets/models/environment/test-scene.js?v=20261218-promoted"></script><script defer src="js/controls.js?v=20261218-full-viewport"></script>
 <script defer src="js/render-canvas.js?v=20261218-placement-sync"></script>
 <script defer src="assets/models/tower/classic.js?v=1.0"></script>
 <script defer src="assets/models/enemy/classic.js?v=3.0-foundry-roster"></script>
@@ -1344,7 +1343,7 @@ window.addEventListener('unhandledrejection',e=>window.aetherisBootReport('Async
 
 <script defer src="assets/models/environment/terrain.js?v=20261218-shared-authority"></script>
 <script defer src="assets/animations/effects.js?v=4.2-solar-beam"></script>
-<script defer src="js/renderer.js?v=20261218-placement-sync"></script>
+<script defer src="js/renderer.js?v=20261218-full-viewport"></script>
 <script defer src="js/enemy-gallery.js?v=20261215-bestiary-rebuild"></script>
 <script defer src="js/trials.js?v=2.1-rotating-dungeons"></script>
 <script defer src="js/expansion.js?v=20261218-promoted"></script>
