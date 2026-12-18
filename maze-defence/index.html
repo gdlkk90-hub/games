@@ -1194,55 +1194,57 @@ body.live-battle-body{overflow:hidden!important}
 /* Construction, economy and rune tools */
 .qol-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.qol-actions>*{flex:1 1 90px;min-width:0}.economy-dashboard{width:min(850px,95vw);max-height:88dvh;overflow:auto;padding:18px;color:var(--text,#e9dfc9);background:#222125;border:1px solid #8d7951;border-radius:9px}.economy-dashboard header{display:flex;justify-content:space-between;align-items:center;gap:8px}.econ-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin:12px 0}.econ-cards>div{background:#17181c;border:1px solid #514a3e;padding:9px;border-radius:6px;display:grid;gap:5px}.econ-cards strong{font-size:16px;color:#e8c885}.economy-dashboard section{display:flex;flex-wrap:wrap;gap:9px;align-items:center;padding:12px;border:1px solid #584c36;border-radius:6px}.economy-dashboard section h3,.economy-dashboard section small{flex-basis:100%;margin:0}.economy-dashboard input[type=number]{width:90px}.econ-table{overflow:auto;max-width:100%;margin:8px 0}.econ-table table{width:100%;border-collapse:collapse;font-size:12px}.econ-table th,.econ-table td{text-align:left;padding:7px;border-bottom:1px solid #ffffff19;vertical-align:top}.economy-dashboard details{margin:10px 0}.rune-synergy{box-shadow:inset 0 0 0 1px #9e7fd0!important}.rune-synergy-mark{position:absolute;left:5px;top:4px;color:#bca3ee;font-size:13px}.rune-compare{margin-top:12px;border-top:1px solid #ffffff24;padding-top:10px}.rune-compare-up{color:#9be4b5}.rune-compare-down{color:#f2ab91}#multiTowerPanel{padding:9px;background:#23232a;border:1px solid #648c7d;border-radius:6px}#multiTowerPanel[hidden],#economyAutoControls[hidden]{display:none!important}#fieldKeysDialog{max-width:min(560px,93vw);color:#e9dfc9;background:#222125;border:1px solid #8d7951;padding:18px}
 </style><style id="touchBattleLayout">
-/* Touch-first live battle controls; do not change desktop battle layout. */
+/* Phone-sized touch controls. Portrait layout must work even in Chrome Desktop site mode. */
 #gameShell #mobileBattleMore{display:none!important}
-@media (orientation:portrait) and (max-width:760px), (orientation:portrait) and (pointer:coarse), (orientation:landscape) and (pointer:coarse){
+@media (orientation:portrait), (orientation:landscape) and (pointer:coarse){
  #gameShell.live-battle-ui{--touch-unit:1px}
  #gameShell.live-battle-ui #liveBattleLayout{gap:calc(5 * var(--touch-unit));padding:max(calc(5 * var(--touch-unit)),env(safe-area-inset-top)) max(calc(5 * var(--touch-unit)),env(safe-area-inset-right)) max(calc(5 * var(--touch-unit)),env(safe-area-inset-bottom)) max(calc(5 * var(--touch-unit)),env(safe-area-inset-left))}
  #gameShell.live-battle-ui #liveBattleHeader{gap:calc(5 * var(--touch-unit));padding:calc(5 * var(--touch-unit))}
- #gameShell.live-battle-ui #liveBattleBrand{font-size:calc(15 * var(--touch-unit))}
- #gameShell.live-battle-ui #liveBattleControls button{min-height:calc(42 * var(--touch-unit))!important;min-width:calc(42 * var(--touch-unit))!important;font-size:calc(13 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit)) calc(8 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #liveBattleBrand{font-size:calc(16 * var(--touch-unit))}
+ #gameShell.live-battle-ui #liveBattleControls button{min-height:calc(50 * var(--touch-unit))!important;min-width:calc(50 * var(--touch-unit))!important;font-size:calc(16 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit)) calc(8 * var(--touch-unit))!important}
  #gameShell.live-battle-ui #liveBattleHeader .stat{flex-direction:column;gap:calc(3 * var(--touch-unit))!important;padding:calc(5 * var(--touch-unit)) calc(2 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #liveBattleHeader .stat small{font-size:calc(10 * var(--touch-unit))!important;text-align:center}
- #gameShell.live-battle-ui #liveBattleHeader .stat strong{font-size:calc(15 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #liveBattleInfo{gap:calc(4 * var(--touch-unit));max-height:calc(136 * var(--touch-unit));align-items:stretch}
- #gameShell.live-battle-ui #liveBattleInfo #battleEffects,#gameShell.live-battle-ui #liveBattleInfo .preview{font-size:calc(12 * var(--touch-unit))!important;padding:calc(5 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #liveBattleInfo #battleEffects summary,#gameShell.live-battle-ui #liveBattleInfo .preview h2{font-size:calc(12 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #liveBattleHeader .stat small{font-size:calc(14 * var(--touch-unit))!important;text-align:center}
+ #gameShell.live-battle-ui #liveBattleHeader .stat strong{font-size:calc(16 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #liveBattleInfo{gap:calc(4 * var(--touch-unit));max-height:calc(150 * var(--touch-unit));align-items:stretch}
+ #gameShell.live-battle-ui #liveBattleInfo #battleEffects,#gameShell.live-battle-ui #liveBattleInfo .preview{font-size:calc(14 * var(--touch-unit))!important;padding:calc(5 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #liveBattleInfo #battleEffects summary,#gameShell.live-battle-ui #liveBattleInfo .preview h2{font-size:calc(14 * var(--touch-unit))!important}
  #gameShell.live-battle-ui #liveBattleInfo #preview{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(4 * var(--touch-unit))!important;overflow:visible!important}
  #gameShell.live-battle-ui #liveBattleInfo #preview details{padding:calc(5 * var(--touch-unit))!important;overflow-wrap:anywhere}
- #gameShell.live-battle-ui #liveBattleInfo #preview summary{font-size:calc(11 * var(--touch-unit));line-height:1.35;min-height:calc(32 * var(--touch-unit))}
- #gameShell.live-battle-ui #liveBattleInfo #preview .chip{font-size:calc(11 * var(--touch-unit))!important;white-space:normal!important}
+ #gameShell.live-battle-ui #liveBattleInfo #preview summary{font-size:calc(13 * var(--touch-unit));line-height:1.35;min-height:calc(32 * var(--touch-unit))}
+ #gameShell.live-battle-ui #liveBattleInfo #preview .chip{font-size:calc(13 * var(--touch-unit))!important;white-space:normal!important}
  #gameShell.live-battle-ui #liveWaveBar{padding:calc(4 * var(--touch-unit))}
  #gameShell.live-battle-ui #battleActions{grid-template-columns:1.25fr 1fr auto!important;gap:calc(4 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #battleActions>.action{min-height:calc(46 * var(--touch-unit))!important;font-size:calc(13 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #battleActions>.action{min-height:calc(58 * var(--touch-unit))!important;font-size:calc(15 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit))!important}
  #gameShell.live-battle-ui #liveBattleDock{gap:calc(6 * var(--touch-unit));padding:calc(5 * var(--touch-unit))}
  #gameShell.live-battle-ui #liveBattleDock .field-hud{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(4 * var(--touch-unit))!important;align-items:stretch}
- #gameShell.live-battle-ui #liveBattleDock .field-hud .field-button{width:100%!important;min-height:calc(46 * var(--touch-unit))!important;font-size:calc(12 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit)) calc(2 * var(--touch-unit))!important;line-height:1.15!important}
+ #gameShell.live-battle-ui #liveBattleDock .field-hud .field-button{width:100%!important;min-height:calc(56 * var(--touch-unit))!important;font-size:calc(14 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit)) calc(2 * var(--touch-unit))!important;line-height:1.15!important;overflow-wrap:anywhere}
  #gameShell.live-battle-ui #liveBattleDock #mobileBattleMore{display:block!important;order:-1}
  #gameShell.live-battle-ui #liveBattleDock :is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect){order:-2}
  #gameShell.live-battle-ui #liveBattleDock .field-hud:not(.mobile-tools-open)>.field-button:not(:is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#mobileBattleMore,#fieldClose)){display:none!important}
  #gameShell.live-battle-ui #liveBattleDock .field-hud.mobile-tools-open>.field-button:not(:is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#mobileBattleMore,#fieldClose)){grid-column:span 1}
- #gameShell.live-battle-ui #liveBattleDock #parcelReadout,#gameShell.live-battle-ui #liveBattleDock #fieldClose{grid-column:1/-1;font-size:calc(12 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #liveBattleDock #fieldClose{min-height:calc(40 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #buildDock .dock-heading strong{font-size:calc(15 * var(--touch-unit))}
- #gameShell.live-battle-ui #buildDock .dock-heading small,#gameShell.live-battle-ui #buildDock .build-dock-tip{font-size:calc(12 * var(--touch-unit))}
- #gameShell.live-battle-ui #buildDock .dock-tabs button{min-height:calc(44 * var(--touch-unit))!important;font-size:calc(12 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #buildDock .dock-list:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:minmax(calc(83 * var(--touch-unit)),auto)!important;gap:calc(5 * var(--touch-unit))!important;max-height:min(calc(270 * var(--touch-unit)),30dvh)!important}
- #gameShell.live-battle-ui #buildDock .dock-list .tower{min-height:calc(83 * var(--touch-unit))!important;padding:calc(5 * var(--touch-unit))!important}
- #gameShell.live-battle-ui #buildDock .tower .build-icon{width:calc(36 * var(--touch-unit));height:calc(36 * var(--touch-unit))}
- #gameShell.live-battle-ui #buildDock .tower b,#gameShell.live-battle-ui #buildDock .tower small{font-size:calc(12 * var(--touch-unit))!important;white-space:normal!important}
- #gameShell.live-battle-ui #buildDock .build-info-button{width:calc(26 * var(--touch-unit));height:calc(26 * var(--touch-unit));font-size:calc(13 * var(--touch-unit))}
- #gameShell.live-battle-ui #battlefield .mobile-camera-overlay{grid-template-columns:repeat(2,calc(42 * var(--touch-unit)));gap:calc(5 * var(--touch-unit))}
- #gameShell.live-battle-ui #battlefield .mobile-camera-overlay button{width:calc(42 * var(--touch-unit));height:calc(42 * var(--touch-unit));font-size:calc(21 * var(--touch-unit))}
+ #gameShell.live-battle-ui #liveBattleDock #parcelReadout,#gameShell.live-battle-ui #liveBattleDock #fieldClose{grid-column:1/-1;font-size:calc(14 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #liveBattleDock #fieldClose{min-height:calc(48 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #inspect .action,#gameShell.live-battle-ui #liveBattleDock #beginnerTowerFilter{min-height:calc(50 * var(--touch-unit))!important;font-size:calc(14 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #buildStats,#gameShell.live-battle-ui #inspect{font-size:calc(14 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #buildDock .dock-heading strong{font-size:calc(16 * var(--touch-unit))}
+ #gameShell.live-battle-ui #buildDock .dock-heading small,#gameShell.live-battle-ui #buildDock .build-dock-tip{font-size:calc(14 * var(--touch-unit))}
+ #gameShell.live-battle-ui #buildDock .dock-tabs button{min-height:calc(52 * var(--touch-unit))!important;font-size:calc(14 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #buildDock .dock-list:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows:minmax(calc(100 * var(--touch-unit)),auto)!important;gap:calc(5 * var(--touch-unit))!important;max-height:min(calc(270 * var(--touch-unit)),30dvh)!important}
+ #gameShell.live-battle-ui #buildDock .dock-list .tower{min-height:calc(100 * var(--touch-unit))!important;padding:calc(5 * var(--touch-unit))!important}
+ #gameShell.live-battle-ui #buildDock .tower .build-icon{width:calc(44 * var(--touch-unit));height:calc(44 * var(--touch-unit))}
+ #gameShell.live-battle-ui #buildDock .tower b,#gameShell.live-battle-ui #buildDock .tower small{font-size:calc(14 * var(--touch-unit))!important;white-space:normal!important}
+ #gameShell.live-battle-ui #buildDock .build-info-button{width:calc(34 * var(--touch-unit));height:calc(34 * var(--touch-unit));font-size:calc(13 * var(--touch-unit))}
+ #gameShell.live-battle-ui #battlefield .mobile-camera-overlay{display:grid!important;grid-template-columns:repeat(2,calc(50 * var(--touch-unit)));gap:calc(5 * var(--touch-unit))}
+ #gameShell.live-battle-ui #battlefield .mobile-camera-overlay button{width:calc(50 * var(--touch-unit));height:calc(50 * var(--touch-unit));font-size:calc(21 * var(--touch-unit))}
 }
-@media (orientation:portrait) and (pointer:coarse) and (max-device-width:599px){
+@media (orientation:portrait){
  /* Chrome Desktop site on a phone can expose an approximately 980px layout viewport. */
- #gameShell.live-battle-ui{--touch-unit:clamp(1px,.25vw,2.5px)}
+ #gameShell.live-battle-ui{--touch-unit:clamp(1px,.255vw,3.5px)}
 }
-@media (orientation:portrait) and (max-width:760px), (orientation:portrait) and (pointer:coarse){
+@media (orientation:portrait){
  #gameShell.live-battle-ui #liveBattleInfo{flex-direction:column}
  #gameShell.live-battle-ui #liveBattleInfo #battleEffects,#gameShell.live-battle-ui #liveBattleInfo .preview{flex:0 0 auto;width:100%;box-sizing:border-box}
- #gameShell.live-battle-ui #liveBattleDock{max-height:42dvh}
+ #gameShell.live-battle-ui #liveBattleDock{max-height:44dvh}
 }
 @media (orientation:landscape) and (pointer:coarse){
  #gameShell.live-battle-ui #liveBattleLayout{grid-template-columns:minmax(0,1fr) minmax(205px,31vw)}
@@ -1253,7 +1255,7 @@ body.live-battle-body{overflow:hidden!important}
 </style><style id="touchBuildScroll">
 /* On touch screens the dock, not its nested tower grid, owns vertical scrolling.
    Starting a swipe on any tower card (including its icon/info button) must scroll. */
-@media (orientation:portrait) and (max-width:760px), (orientation:portrait) and (pointer:coarse), (orientation:landscape) and (pointer:coarse){
+@media (orientation:portrait), (orientation:landscape) and (pointer:coarse){
  #gameShell.live-battle-ui #liveBattleDock{
   overflow-y:auto!important;overflow-x:hidden!important;
   touch-action:pan-y!important;overscroll-behavior-y:contain;
