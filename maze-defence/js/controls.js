@@ -66,15 +66,15 @@ function touchEnd(e,cancelled=false){
  if(tap)interact(e);
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('auxclick',e=>e.preventDefault());
-canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchDown(e);return}if(e.button===1||e.button===2||(e.button===0&&e.altKey)){e.preventDefault();let [x,y]=pointer(e);drag={id:e.pointerId,x,y,orbit:e.button===1||e.shiftKey||e.altKey};capture(e);canvas.classList.add('dragging');hover=-1;return}if(e.button===0)interact(e)});
-canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){touchMove(e);return}if(drag&&drag.id===e.pointerId){let [x,y]=pointer(e),dx=x-drag.x,dy=y-drag.y;drag.x=x;drag.y=y;if(drag.orbit)orbit(dx*.008,dy*.005);else pan(dx,dy);return}hover=tile(e)});
+canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'){touchDown(e);return}if(e.button===1||e.button===2||(e.button===0&&e.altKey)){e.preventDefault();let [x,y]=pointer(e);drag={id:e.pointerId,x,y,orbit:e.button===1||e.shiftKey||e.altKey};capture(e);canvas.classList.add('dragging');hover=-1;return}if(e.button===0&&!wallStrokeStart(e))interact(e)});
+canvas.addEventListener('pointermove',e=>{if(e.pointerType==='touch'){touchMove(e);return}if(wallStrokeMove(e))return;if(drag&&drag.id===e.pointerId){let [x,y]=pointer(e),dx=x-drag.x,dy=y-drag.y;drag.x=x;drag.y=y;if(drag.orbit)orbit(dx*.008,dy*.005);else pan(dx,dy);return}hover=tile(e)});
 function endDrag(e){if(drag&&drag.id===e.pointerId){drag=null;canvas.classList.remove('dragging');release(e);hover=-1}}
-canvas.addEventListener('pointerup',e=>{if(fingers.has(e.pointerId))touchEnd(e);else endDrag(e)});
-canvas.addEventListener('pointercancel',e=>{if(fingers.has(e.pointerId))touchEnd(e,true);else endDrag(e)});
-canvas.addEventListener('lostpointercapture',e=>{if(fingers.has(e.pointerId))touchEnd(e,true);else endDrag(e)});
+canvas.addEventListener('pointerup',e=>{if(fingers.has(e.pointerId))touchEnd(e);else if(!wallStrokeEnd(e))endDrag(e)});
+canvas.addEventListener('pointercancel',e=>{if(fingers.has(e.pointerId))touchEnd(e,true);else if(!wallStrokeEnd(e,true))endDrag(e)});
+canvas.addEventListener('lostpointercapture',e=>{if(fingers.has(e.pointerId))touchEnd(e,true);else if(!wallStrokeEnd(e,true))endDrag(e)});
 canvas.addEventListener('pointerleave',()=>{if(!drag&&!fingers.size)hover=-1});
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pointer(e))},{passive:false});
-window.addEventListener('blur',()=>{fingers.clear();touchMoved=false;touchStart=null;drag=null;canvas.classList.remove('dragging');hover=-1});
+window.addEventListener('blur',()=>{fingers.clear();touchMoved=false;touchStart=null;drag=null;wallStroke=null;canvas.classList.remove('dragging');hover=-1});
 const keys=new Set(),cameraKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','e','r','f','home','+','=','-']);
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){clearFieldSelection();return}if(!cameraKeys.has(k))return;e.preventDefault();if(k==='home'){resetCamera();return}if(['+','=','-'].includes(k)){if(!e.repeat)zoomAt(k==='-'?.85:1.18);return}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 function cameraStep(dt){let speed=420*dt,turn=1.6*dt,tilt=.9*dt;let has=(...k)=>k.some(v=>keys.has(v));let dx=(Number(has('a','arrowleft'))-Number(has('d','arrowright')))*speed,dy=(Number(has('w','arrowup'))-Number(has('s','arrowdown')))*speed;if(dx||dy)pan(dx,dy);let a=(Number(has('e'))-Number(has('q')))*turn,b=(Number(has('r'))-Number(has('f')))*tilt;if(a||b)orbit(a,b)}
