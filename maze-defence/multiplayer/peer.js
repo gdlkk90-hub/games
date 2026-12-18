@@ -22,8 +22,8 @@ function mpAttachHost(c){
  const now=performance.now(),cmd=msg.command;
  if(!mpCommandValid(cmd,grid.length,defs)||cmd.id<=c._lastId)return;
  c._lastId=cmd.id;if(now-c._lastCommand<100){mpSend(c,{type:'ack',id:cmd.id,ok:false,error:'Too many requests'});return}
- c._lastCommand=now;const ok=versus?vsOther(()=>mpApply(cmd)):coopActive()?coopAs(c._slot,()=>mpApply(cmd)):mpApply(cmd);
- mpSend(c,{type:'ack',id:cmd.id,ok,error:ok?'':'Host rejected: insufficient gold, invalid tile, blocked route or wave active.'});
+ c._lastCommand=now;lastRouteFailure='';const ok=versus?vsOther(()=>mpApply(cmd)):coopActive()?coopAs(c._slot,()=>mpApply(cmd)):mpApply(cmd);
+ mpSend(c,{type:'ack',id:cmd.id,ok,error:ok?'':lastRouteFailure||'Host rejected: insufficient gold, invalid tile, construction limit, ownership or wave active.'});
  if(ok){hud();mpBroadcast(true);}
  });
  const drop=()=>{clearTimeout(timer);if(mp.connections.get(c.peer)===c){mp.connections.delete(c.peer);if(coopActive())coopDrop(c);mpRoster();if(versus&&c._joined)vsDisconnected()}};
@@ -44,7 +44,7 @@ function mpSnapshot(){
  const buildings=[];grid.forEach((t,i)=>{if(t)buildings.push([i,{...t}])});
  const encode=e=>{if(!e._networkId)e._networkId=++mp.enemyId;return mpCleanEnemy(e,e._networkId)};
  // No engine objects, functions, source references or local camera state cross the wire.
- return {type:'state',protocol:MP_PROTOCOL,coop:coopActive()?coopMeta():null,wordTracking:coopActive()&&typeof wordTrackSnapshot==='function'?wordTrackSnapshot():null,waveForecast:coopActive()&&typeof waveForecast==='function'?waveForecast():null,map:mapId,seq:++mp.seq,time:fxTime,wave,gold,lives,active,over,speed,casinoRound,paused:battlePaused,autoWave:battleAutoWave,pendingBlessing,blessings:{...blessings},currentTrial,damageTotals:{...damageTotals},damageBreakdown:{...damageBreakdown},buildings,routes,runes:[...mapRunes],trials:[...trialRolls],enemies:enemies.map(encode),fallen:fallen.map(encode),shots:shots.slice(-80),notices:floatingNotices.slice(-60),rubble:siegeRubble.slice(-60),strikes:siegeStrikes.slice(-40)}
+ return {type:'state',protocol:MP_PROTOCOL,coop:coopActive()?coopMeta():null,wordTracking:coopActive()&&typeof wordTrackSnapshot==='function'?wordTrackSnapshot():null,waveForecast:coopActive()&&typeof waveForecast==='function'?waveForecast():null,tactical:coopActive()&&typeof tacticalRecap==='function'?tacticalRecap(battleRecord?.tactical):null,map:mapId,seq:++mp.seq,time:fxTime,wave,gold,lives,active,over,speed,casinoRound,paused:battlePaused,autoWave:battleAutoWave,pendingBlessing,blessings:{...blessings},currentTrial,damageTotals:{...damageTotals},damageBreakdown:{...damageBreakdown},buildings,routes,runes:[...mapRunes],trials:[...trialRolls],enemies:enemies.map(encode),fallen:fallen.map(encode),shots:shots.slice(-80),notices:floatingNotices.slice(-60),rubble:siegeRubble.slice(-60),strikes:siegeStrikes.slice(-40)}
 }
 function mpBroadcast(force=false){
  if(mp.role!=='host'||mp.phase!=='online')return;
@@ -60,7 +60,7 @@ function mpAccept(v){
  for(const pair of v.buildings){if(!Array.isArray(pair)||!Number.isInteger(pair[0])||pair[0]<0||pair[0]>=nextGrid.length||!pair[1]||!Object.hasOwn(defs,pair[1].type))return;nextGrid[pair[0]]=pair[1]}
  const routeSig=JSON.stringify(v.routes);
  if(routeSig!==mp.routeSig){routes=v.routes;mp.routeSig=routeSig}
- vsGuestMeta(v);grid=nextGrid;casinoRound=v.casinoRound||{wave:-1,count:0,last:""};if(coopActive()){coopAccept(v.coop);if(typeof remoteWaveForecast!=='undefined')remoteWaveForecast=Array.isArray(v.waveForecast)?v.waveForecast:[];if(battleRecord)battleRecord.wordTracking=v.wordTracking||null}gold=coopActive()?coopAvailable(coop.slot):v.gold;lives=v.lives;wave=v.wave;active=v.active;over=v.over;speed=v.speed||1;battlePaused=!!v.paused;battleAutoWave=!!v.autoWave;pendingBlessing=!!v.pendingBlessing;blessings=v.blessings||{};currentTrial=v.currentTrial;damageTotals=v.damageTotals||{};damageBreakdown=v.damageBreakdown||{physical:0,magic:0,dot:0};mapRunes=new Map(v.runes);trialRolls=new Map(v.trials);
+ vsGuestMeta(v);grid=nextGrid;casinoRound=v.casinoRound||{wave:-1,count:0,last:""};if(coopActive()){coopAccept(v.coop);if(typeof remoteWaveForecast!=='undefined')remoteWaveForecast=Array.isArray(v.waveForecast)?v.waveForecast:[];if(battleRecord){battleRecord.wordTracking=v.wordTracking||null;battleRecord.tacticalRemote=v.tactical||null}}gold=coopActive()?coopAvailable(coop.slot):v.gold;lives=v.lives;wave=v.wave;active=v.active;over=v.over;speed=v.speed||1;battlePaused=!!v.paused;battleAutoWave=!!v.autoWave;pendingBlessing=!!v.pendingBlessing;blessings=v.blessings||{};currentTrial=v.currentTrial;damageTotals=v.damageTotals||{};damageBreakdown=v.damageBreakdown||{physical:0,magic:0,dot:0};mapRunes=new Map(v.runes);trialRolls=new Map(v.trials);
  const current=new Set();
  function decode(list,dead){return list.filter(e=>e&&Number.isInteger(e.id)&&Object.hasOwn(species,e.kind)&&Number.isFinite(e.x)&&Number.isFinite(e.y)).map(e=>{
  current.add(e.id);let obj=mp.enemyObjects.get(e.id);if(!obj){obj={...e};mp.enemyObjects.set(e.id,obj)}

@@ -15,7 +15,7 @@ let lastRouteFailure='';
 function planLiveRoutes(tile){
  lastRouteFailure='';
  const next=lanes.map(findRoute),blocked=lanes.filter((l,i)=>!next[i]);
- if(blocked.length){lastRouteFailure='Blocked: '+blocked.map(l=>l.spawn||l.shortSpawn||'enemy entrance').join(', ')+' cannot reach the keep.';return null}
+ if(blocked.length){lastRouteFailure='Blocked: '+blocked.map(l=>l.spawn||l.shortSpawn||'enemy entrance').join(', ')+' cannot reach the keep. Leave a continuous edge-connected path; diagonal gaps do not count.';return null}
  const changes=[];
  if(active)for(const e of enemies){
   if(e.flying||e.hp<=0||e.leaked)continue;

@@ -1,7 +1,7 @@
 let waveForecastCache=null,remoteWaveForecast=null;
 function waveForecastSignature(){
  const comp={};if(wave>=27&&(abyssActive()||coopTrialActive()))for(const [i,t] of grid.entries()){if(!t)continue;const k=[i,t.type,t.tier,t.branch,t.owner,t.masteryStyle].join(':');comp[k]=(comp[k]||0)+1}
- return JSON.stringify([wave,active,over,gameMode,sandboxKind,sandboxCount,mapId,advanced.fog,advancedSeed,advanced.flying,gameOptions.enemyPercent,coopActive()?coop.teamSize:0,advanced.randomMobs,advanced.bossEvery,advanced.randomBoss,gameOptions.randomTrials,abyssBoons,comp,coopActive()?coop.started:false,abyssTier,coopTrialFloor,abyssVariant.kind,challengeKey]);
+ return JSON.stringify([wave,active,over,gameMode,sandboxKind,sandboxCount,mapId,advanced.fog,advancedSeed,advanced.flying,gameOptions.enemyPercent,coopActive()?coop.teamSize:0,advanced.randomMobs,advanced.bossEvery,advanced.randomBoss,gameOptions.randomTrials,abyssBoons,comp,coopActive()?coop.started:false,abyssTier,coopTrialFloor,abyssVariant.kind,challengeKey,typeof battleRecord!=='undefined'?battleRecord?.tactical?.version||0:0]);
 }
 function waveForecast(){
  if(mpGuest()&&coopActive())return remoteWaveForecast||[];
