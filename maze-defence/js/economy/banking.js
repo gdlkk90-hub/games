@@ -6,10 +6,10 @@ function bankRate(d,random=Math.random){
  const bands=d.bankBands.map(b=>[b[0],b[1],b[2]*(b[0]>0?1+boost:1)]);
  const [lo,hi]=weightedChoice(bands,2,random);return lo+Math.floor(random()*(hi-lo+1));
 }
-function settleBankInterest(trial=currentTrial){
+function settleBankInterest(trial=currentTrial,clearedWave=0){
  if(!economyEnabled()||advanced.unlimitedGold)return;
  for(const t of grid){if(t?.type!=='bank'||!bankPrincipal(t))continue;const d=stats(t),rate=bankRate(d),principal=bankPrincipal(t);
- const delta=Math.trunc(Math.min(principal,d.bankCapacity)*rate/100*(rate<0?1-Math.min(.25,Math.max(0,abyssEconomy('bankLossGuard',true))):trial?.[0]==='famine'?.5:1));
+ const delta=Math.trunc(Math.min(principal,d.bankCapacity)*rate/100*(rate<0?(1-Math.min(.25,Math.max(0,abyssEconomy('bankLossGuard',true))))*(1-(clearedWave>0&&clearedWave%5===0?Math.min(1,Math.max(0,abyssEconomy('word_bankfloor',true))):0)):trial?.[0]==='famine'?.5:1));
  t.bankDeposit=Math.max(0,principal+delta);t.bankLastRate=rate;t.bankLastDelta=delta;
  }
 }

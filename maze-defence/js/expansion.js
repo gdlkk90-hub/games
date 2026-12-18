@@ -10,7 +10,7 @@ function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.aura
 function towerRank(t){return veteranRanks[veteranEligible(t)?(t.damageDone>=3000?2:t.damageDone>=600?1:0):0]}
 function veteranLabel(t){if(!veteranEligible(t))return '';const r=towerRank(t),next=veteranRanks[veteranRanks.indexOf(r)+1];return r.name+' · '+(next?Math.floor(t.damageDone||0).toLocaleString()+' / '+next.xp.toLocaleString()+' damage':'Maximum rank')+' · +'+Math.round(r.damage*100)+'% damage'+(r.haste?' · +5% attack speed':'')}
 function airborne(e){return !!e.flying&&!(e.groundedUntil>fxTime)}
-function canHitLayer(t,d,e){if(d.airOnly)return airborne(e);if(!airborne(e))return true;return ['arrow','shock','flame','ice'].includes(t.type)&&!d.auraSlow&&!d.auraDps}
+function canHitLayer(t,d,e){if(d.airOnly)return airborne(e)||(t.type==='antiair'&&d.word_grounded>0&&!!e.flying&&e.groundedUntil>fxTime);if(!airborne(e))return true;return ['arrow','shock','flame','ice'].includes(t.type)&&!d.auraSlow&&!d.auraDps}
 function bindFlyer(e,d){if(!airborne(e)||e.bindImmuneUntil>fxTime)return false;const duration=d.groundTime*(species[e.kind].boss?.5*(1+(d.bossBindDuration||0)):1);e.groundedUntil=fxTime+duration;e.bindImmuneUntil=e.groundedUntil+2;e.runeBinding={until:e.groundedUntil,weakness:d.groundVulnerability||0,slow:d.postBindSlow||0,duration:d.postBindDuration||2};e.pulseAt=fxTime;e.pulseRadius=.5;return true}
 function buffedStats(t,i){
  const d=stats(t);if(!d.damage&&!d.auraSlow&&!d.auraDps&&!d.groundTime)return d;
