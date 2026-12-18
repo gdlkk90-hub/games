@@ -29,7 +29,7 @@ function initBeginner(){
  $('beginnerFull').onclick=()=>{beginnerEnabled=!beginnerEnabled;layout()};
  $('beginnerDismiss').onclick=()=>{beginnerTips=false;$('beginnerTip').hidden=true};
  $('beginnerTowerFilter').onclick=()=>{beginnerAllTowers=!beginnerAllTowers;root.classList.toggle('beginner-all-towers',beginnerAllTowers);$('beginnerTowerFilter').textContent=beginnerAllTowers?'Show starter towers':'Show all towers'};
- if(view!=='flat')$('view').click();
+ if(preferredView!=='flat')$('view').click();
  layout();
 }
 function beginnerUpdate(){

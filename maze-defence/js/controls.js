@@ -2,7 +2,9 @@ function pointer(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.
 function unview(sx,sy){return [(sx-IW/2-cam.x)/cam.zoom+IW/2,(sy-IH/2-cam.y)/cam.zoom+IH/2]}
 function ground(sx,sy){let [a,b]=unview(sx,sy);if(view==='flat')return [(a-FX)/FS,(b-FY)/FS];let u=(a-CX)/SX,v=(b-CY)/verticalScale(),c=Math.cos(cam.yaw),d=Math.sin(cam.yaw);let x=WX+u*c+v*d,y=WY-u*d+v*c;if(mapId==='convergence'){for(const h of [24,16,8,0]){const q=v+h*heightScale()/verticalScale(),xx=WX+u*c+q*d,yy=WY-u*d+q*c;if(Math.abs(terrainHeight(xx,yy)-h)<5)return [xx,yy]}}return [x,y]}
 function tile(e){let [sx,sy]=pointer(e),[a,b]=unview(sx,sy);if(view==='iso'){if(web3D){const hit=web3D.pick(sx,sy);if(hit!==null)return hit;}else{let hits=[];grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;let [wx,wy]=center(i),[px,py]=P(wx,wy),h=modelHeight(t)+8;if(Math.abs(a-px)<S*SX*.65&&b<=py+9&&b>=py-h*heightScale())hits.push(i)});if(hits.length)return hits.sort((a,b)=>depth(...center(b))-depth(...center(a)))[0]}}let [wx,wy]=ground(sx,sy),x=Math.floor(wx/S),y=Math.floor(wy/S);return x>=0&&x<C&&y>=0&&y<R?y*C+x:-1}
-let view='iso',web3D=null;
+let preferredView='iso',view='flat',web3D=null,webGLFailed=false;
+// Input and drawing always use the actual mode, including during asynchronous WebGL startup.
+function syncBattleView(){const next=web3D&&preferredView==='iso'?'iso':'flat';if(view!==next){view=next;resetCamera()}const button=$('view');button.textContent=view==='iso'?'View: 3D':webGLFailed?'View: Top-down (3D unavailable)':'View: Top-down';button.disabled=webGLFailed;button.title=webGLFailed?'Reload the battle to retry 3D':preferredView==='iso'&&!web3D?'3D is loading; tactical controls remain available':'Switch between 3D and tactical grid';}
 const sceneId=abyssActive()&&!['bastions','crossing','convergence'].includes(mapId)?'abyss':mapId,sceneProfile=globalThis.AetherisTestScene.profile(sceneId,C,S);
 const IW=1100,IH=850,WX=C*S/2,WY=R*S/2,CX=IW/2,CY=IH/2,SX=Math.min(IW,IH)*sceneProfile.zoom/(2*sceneProfile.h),DEFAULT_PITCH=sceneProfile.pitch,DEFAULT_YAW=sceneProfile.yaw;
 const FS=Math.min((IW-100)/(C*S),(IH-88)/(R*S)),FX=(IW-C*S*FS)/2,FY=(IH-R*S*FS)/2;

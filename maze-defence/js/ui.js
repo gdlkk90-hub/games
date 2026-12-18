@@ -7,7 +7,7 @@ function showBuildDock(){if(vsViewingOpponent())return;clearMobSelection();showB
  if(!liveConstructionAllowed()||over||challengeLocked()){clearFieldSelection();say('Construction is unavailable right now.',true);return}
  $('inspect').hidden=true;$('buildDock').hidden=false;$('buildToggle').setAttribute('aria-expanded','true');$('fieldClose').hidden=false;
  $('buildTitle').textContent=choice?defs[choice].name:'Construction';
- $('buildTarget').textContent=selected>=0&&!grid[selected]?'Selected tile '+(selected%C+1)+', '+(Math.floor(selected/C)+1)+(runeText(selected)?' · '+runeText(selected):''):'Select a structure';
+ $('buildTarget').textContent=selected>=0&&!grid[selected]?'Selected tile '+(selected%C+1)+', '+(Math.floor(selected/C)+1)+(runeText(selected)?' · '+runeText(selected):''):choice?'Click or tap an empty buildable tile':'Select a structure';
  $('fieldHint').textContent=choice?'Tap empty tiles to build':'Choose a structure';syncBuildButtons()
 }
 function chooseBuild(k){if(k==='burning')return;if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return;
