@@ -18,7 +18,7 @@ function chooseBuild(k){if(k==='burning')return;if(vsViewingOpponent()||!vsPrep(
 }
 function showBuildStats(k){const root=$('buildStats');if(!k||!Object.hasOwn(defs,k)){root.hidden=true;return}const d=defs[k],t={type:k,tier:1,branch:0,tileIndex:selected};const v=stats(t),combat=!!(v.damage||v.physicalDamage||v.magicDamage||v.auraDps||v.auraSlow||v.groundTime),rows=[['Cost',buildCost(k)+'G']];if(combat){rows.push(['Physical',fmt(v.physicalDamage||0)],['Magic',fmt(v.magicDamage||0)],['DPS',fmt((v.damage||0)*(v.attackSpeed||0))],['Armor pierce',pct(v.armorPierce||0)],['Magic pierce',pct(v.magicPierce||0)],['Crit strike','×'+(v.criticalStrike||1)],['Range',fmt(v.rangeTiles||0)+' tiles']);if(v.attackSpeed)rows.push(['Attacks/s',fmt(v.attackSpeed)]);if(v.criticalRate)rows.push(['Crit chance',pct(v.criticalRate)])}if(v.income)rows.push(['Income','+'+v.income+'G/wave']);if(siegeBattleEnabled()){initStructureHP(t);if(t.structureMax)rows.push(['Structure HP',t.structureMax])}root.innerHTML='<div class="build-stats-head"><b style="color:'+d.color+'">'+d.name+'</b><small>'+ (v.trap?'Single-use trap':v.income?'Income building':v.buff?'Support':combat?'Tier I':'Wall')+'</small></div><div class="detail">'+(d.desc||'')+'</div><div class="build-stat-values">'+rows.map(([label,value])=>'<span><small>'+label+'</small><strong>'+value+'</strong></span>').join('')+'</div>'+((combat||v.income||v.buff||v.trap)?'<div class="detail">'+statSummary(v)+'</div>':'');root.hidden=false}
 // Reuse the rune collection's family artwork in the battle construction picker.
-const buildRuneAssets=new Set(['arrow','cannon','flamejet','ice','poison','shock','antiair','shackle','blade']);
+const buildRuneAssets=new Set(['arrow','cannon','flamejet','ice','poison','shock','antiair','shackle','blade','water','nature']);
 const buildRuneMotifs={wall:'proc_prison',flame:'proc_sun',nature:'nature',water:'water',flameTrap:'flame',poisonTrap:'proc_plague',iceTrap:'proc_winter',shockTrap:'proc_fork',market:'prosperity',banner:'command',shrine:'proc_starfall',watch:'proc_ricochet',clock:'artificer',sacred:'tactics',guild:'proc_reaper'};
 // The common-rarity artwork is silver. Recolour its luminance, not its shape,
  // so the engraved detail and transparency survive on every tower icon.
@@ -39,7 +39,7 @@ function buildStructureIcon(k,d){
  const icon=document.createElement('span');icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.style.setProperty('--build-art-tint',buildArtFilter(k,d.color));
  const motif=buildRuneMotifs[k]||k;
  const fallback=()=>{if(typeof abyssRuneSVG==='function'){try{icon.innerHTML=abyssRuneSVG(motif,'Common');return}catch(_){}}icon.textContent=d.icon};
- if(buildRuneAssets.has(k)){const img=document.createElement('img');img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{img.onerror=null;fallback()};img.src='assets/runes/'+k+'-common.png?v=7.20';icon.append(img)}
+ if(buildRuneAssets.has(k)){const img=document.createElement('img');img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{img.onerror=null;fallback()};img.src='assets/runes/'+k+'-common.png?v=7.21';icon.append(img)}
  else fallback();
  return icon;
 }
