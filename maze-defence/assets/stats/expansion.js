@@ -71,8 +71,8 @@ for(const [tier,branch,name,cost,upgradeCost,magicDamage,attackInterval,rangeTil
  const d=towerStats['flame:'+tier+':'+branch];Object.assign(d,{name,cost,upgradeCost,magicDamage,attackInterval,rangeTiles,solarSplash,solarRamp:true,color:'#f4ce65',icon:'☀',desc:'Solar beam ramps to +100% damage over 5 seconds'+(solarSplash?'; radiates heat to nearby enemies.':'.'),splashTiles:0,magicPierce:tier===3&&branch===0?.25:0});delete d.burn;delete d.auraDps;delete d.auraSlow;
 }
 for(const [type,element,color,icon,rows] of [
- ['nature','nature','#79c88a','❧',[[1,0,'Nature Tower',85,70,10,1.2,3,.8,1,0,0],[2,0,'Grove Sentinel',70,120,20,1.1,3.5,1,2,0,0],[3,0,'Ancient Heart',120,0,30,1.1,4,1.3,4,0,0],[3,1,'Thornwood',120,0,18,.4,3.5,0,1,0,14]]],
- ['water','water','#65c9ef','≈',[[1,0,'Water Tower',90,70,20,.9,3,0,1,0,0],[2,0,'Tidal Spire',70,125,34,.85,3.5,0,1,1,0],[3,0,'Maelstrom',125,0,47,.8,4,0,1,1.6,0],[3,1,'Tidal Cannon',125,0,85,1.15,4.5,0,1,0,0]]]
+ ['nature','nature','#79c88a','❧',[[1,0,'Nature Tower',85,70,13,1.2,3,.8,1,0,0],[2,0,'Grove Sentinel',70,120,23,1.1,3.5,1,2,0,0],[3,0,'Ancient Heart',120,0,30,1.1,4,1.3,4,0,0],[3,1,'Thornwood',120,0,18,.4,3.5,0,1,0,14]]],
+ ['water','water','#65c9ef','≈',[[1,0,'Water Tower',90,70,22,.9,3,0,1,0,0],[2,0,'Tidal Spire',70,125,34,.85,3.5,0,1,1,0],[3,0,'Maelstrom',125,0,47,.8,4,0,1,1.6,0],[3,1,'Tidal Cannon',125,0,85,1.15,4.5,0,1,0,0]]]
 ]){
  for(const [tier,branch,name,cost,upgradeCost,damage,attackInterval,rangeTiles,rootTime,rootCount,splashTiles,bleedDps] of rows){
  const physical=bleedDps>0;

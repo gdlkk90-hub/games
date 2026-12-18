@@ -2,7 +2,7 @@
 // and use actual tower stats. Duplicate signature powers don't stack.
 function abyssRunePulse(t,d,targets,x,y){
  if(!abyssCombatActive()||!targets.length)return;
- const powers=abyssRunePowers[t.type],load=abyssTowerLoadout(t);if(!powers||!load)return;
+ const powers=t.type==='flamejet'?[...abyssRunePowers.flamejet,...abyssRunePowers.burning]:abyssRunePowers[t.type],load=abyssTowerLoadout(t);if(!powers||!load)return;
  const anchor=targets[0],live=e=>e.hp>0&&e.progress<enemyPathLength(e)&&canHitLayer(t,d,e)&&(!e.hiddenTarget||d.areaPulse||d.auraSlow||d.auraDps||t.type==='flamejet');
  const area=(a,b,r,n,filter=()=>true)=>enemies.filter(e=>live(e)&&filter(e)&&inEnemyRange(a,b,e,r)).sort((u,v)=>Math.hypot(u.x-a,u.y-b)-Math.hypot(v.x-a,v.y-b)).slice(0,n);
  const near=(r,n)=>area(anchor.x,anchor.y,r*S,n);
@@ -22,8 +22,8 @@ function abyssRunePulse(t,d,targets,x,y){
   case 'proc_ricochet':return strikes(near(3,8),1.5);
   case 'proc_shell':return strikes(near(2.5,10),1.5);
   case 'proc_quake':return strikes(near(3.5,15),2,e=>stun(e,1.2));
-  case 'proc_embers':{const list=near(2.5,5);for(const e of list){burn(e,1,4);draw(e)}return !!list.length&&!!d.burn}
-  case 'proc_combust':{const a=targets.find(e=>e.burn?.value>0);if(!a)return false;const v=a.burn.value,list=area(a.x,a.y,3*S,12);for(const e of list){damage(e,v*4,'fire',d.magicPierce,t);draw(e)}return !!list.length}
+  case 'proc_embers':return strikes(near(2,4),1.2);
+  case 'proc_combust':{const list=near(2.5,6);for(const e of list){direct(e,1.5*(e===t.solarTarget?1+Math.min(5,t.solarTime||0)/5:1));draw(e)}return !!list.length}
   case 'proc_wildfire':return strikes(area(x,y,d.range,12),1.5,e=>burn(e));
   case 'proc_dragon':{const ang=Math.atan2(anchor.y-y,anchor.x-x);return strikes(area(x,y,d.range*1.75,16,e=>Math.abs(Math.atan2(Math.sin(Math.atan2(e.y-y,e.x-x)-ang),Math.cos(Math.atan2(e.y-y,e.x-x)-ang)))<=Math.PI*.6),2.5,e=>burn(e,2))}
   case 'proc_prison':{const list=targets.filter(e=>!(e.freezeImmuneUntil>fxTime)&&!(e.freezeUntil>fxTime)).slice(0,5);for(const e of list){runeFreeze(e,d,1,true);draw(e)}return !!list.length}

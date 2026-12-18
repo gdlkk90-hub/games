@@ -1276,8 +1276,11 @@ const runeBalance={
   }
 };
 runeBalance.shatterRadius={label:'Shatter radius',unit:'percent',bounds:[[2,10],[12,20],[22,30],[32,40],[42,50]]};
+runeBalance.solarRampSpeed={...runeBalance.duration,label:'Solar ramp speed'};
+runeBalance.soakedDamage={...runeBalance.damage,label:'Damage vs soaked'};
+runeBalance.rootedDamage={...runeBalance.damage,label:'Damage vs rooted'};
 const runePlannedPools={
-"water":["damage","magicPierce","bossDamage","haste","range","duration","splash"],"nature":["damage","magicPierce","bossDamage","haste","range","duration","splash"],
+"water":["damage","magicPierce","bossDamage","haste","range","duration","soakedDamage"],"nature":["damage","magicPierce","bossDamage","haste","range","duration","rootedDamage"],
   "arrow": [
     "damage",
     "haste",
@@ -1869,6 +1872,15 @@ const runeArchetypes={
     }
   ]
 };
+// Active affixes must work on the current tower families, including their base tier.
+runeArchetypes.flame[0].keys=['damage','bossDamage','magicPierce'];
+runeArchetypes.flame[1].keys=['haste','range','solarRampSpeed'];
+runeArchetypes.flame[2].keys=['crit','critDamage','solarRampSpeed'];
+runeArchetypes.water[2].keys=['soakedDamage','duration','damage'];
+runeArchetypes.nature[2].keys=['duration','rootedDamage','damage'];
+// A control-only Binding Totem gains duration rather than an unobservable damage affix.
+for(const family of ['flame','water','nature'])runeActivePools[family]=[...new Set(runeArchetypes[family].flatMap(a=>a.keys))];
+Object.assign(runeArchetypes.flame[0],{name:'Solar Heart'});Object.assign(runeArchetypes.flame[1],{name:'Radiant Soul'});Object.assign(runeArchetypes.flame[2],{name:'Helios Focus'});
 const runeArchetypeClasses={power:{name:'Power',color:'#e88b80',path:'M5 3l12 12m2-12L7 15M3 13l6 6m6 0l6-6'},finesse:{name:'Finesse',color:'#85d8b2',path:'M3 7h13q5 0 3-4M2 12h20M4 17h12q5 0 3 4'},specialisation:{name:'Specialisation',color:'#91bdf2',path:'M12 2v5m0 10v5M2 12h5m10 0h5M12 5a7 7 0 1 0 0 14 7 7 0 1 0 0-14'}};
 function runeArchetype(family,id){return runeArchetypes[family]?.find(x=>x.id===id)}
 function runeInferArchetype(r){const list=runeArchetypes[r.family]||[],existing=runeArchetype(r.family,r.archetype);if(existing)return existing;return list.slice().sort((a,b)=>b.keys.filter(k=>r.affixes?.some(x=>x[0]===k)).length-a.keys.filter(k=>r.affixes?.some(x=>x[0]===k)).length)[0]}
@@ -1888,6 +1900,9 @@ function runeRoll(key,rarity,rng=Math.random){const b=runeBounds(key,rarity);if(
 function runeValueValid(key,rarity,v){const b=runeBounds(key,rarity);return !!b&&Number.isFinite(v)&&v>=b[0]-1e-9&&v<=b[1]+1e-9&&Math.abs(v-runeQuantize(key,v))<1e-9}
 function runeClamp(key,rarity,v){const b=runeBounds(key,rarity);return b&&Number.isFinite(v)?runeQuantize(key,Math.max(b[0],Math.min(b[1],v))):v}
 function runeRangeText(key,rarity){const b=runeBounds(key,rarity),a=runeBalance[key];if(!b)return '—';const f=v=>a.unit==='percent'?Math.round(v*100)+'%':a.unit==='seconds'?v.toFixed(2)+'s':String(v);return b[0]===b[1]?f(b[0]):f(b[0])+'–'+f(b[1])}
-function runeMigrateCopy(r){if(!r||!Array.isArray(r.affixes))return r;const oldAsc=r.rarity==='Ascended',rarity=oldAsc?'Unique':r.rarity;const affixes=r.affixes.filter(a=>Array.isArray(a)&&!(oldAsc&&a[0]==='word_afflicted')).map(([k,v])=>{if(r.family==='ice'&&k==='magicPierce')k='shatterRadius';return [k,runeActivePools[r.family]?.includes(k)?runeClamp(k,rarity,v):v]});return runeConvertArchetype({...r,rarity,name:oldAsc?String(r.name||'').replace(/^Ascended /,''):r.name,affixes,...(Array.isArray(r.locked)?{locked:r.locked.map(k=>r.family==='ice'&&k==='magicPierce'?'shatterRadius':k).filter(k=>affixes.some(a=>a[0]===k))}:{})})}
+function runeMigrateCopy(r){if(!r||!Array.isArray(r.affixes))return r;const oldAsc=r.rarity==='Ascended',rarity=oldAsc?'Unique':r.rarity;
+ const rename=k=>r.family==='ice'&&k==='magicPierce'?'shatterRadius':r.family==='flame'&&k==='dot'?(r.archetype==='specialisation'?'solarRampSpeed':'bossDamage'):r.family==='flame'&&k==='duration'?'solarRampSpeed':r.family==='nature'&&k==='splash'?'rootedDamage':r.family==='water'&&k==='splash'?'soakedDamage':k;
+ const affixes=r.affixes.filter(a=>Array.isArray(a)&&!(oldAsc&&a[0]==='word_afflicted')).map(([key,v])=>{const k=rename(key);if(k!==key&&Number.isFinite(v)){const from=runeBounds(key,rarity),to=runeBounds(k,rarity);if(from&&to){const q=from[1]===from[0]?1:Math.max(0,Math.min(1,(v-from[0])/(from[1]-from[0])));v=to[0]+q*(to[1]-to[0])}}return [k,runeActivePools[r.family]?.includes(k)?runeClamp(k,rarity,v):v]});
+ return runeConvertArchetype({...r,rarity,name:oldAsc?String(r.name||'').replace(/^Ascended /,''):r.name,affixes,...(Array.isArray(r.locked)?{locked:r.locked.map(rename).filter(k=>affixes.some(a=>a[0]===k))}:{})})}
 function runeMigrateProfile(p){if(!p||!Array.isArray(p.runes))return p;p.runes=p.runes.map(runeMigrateCopy);const byId=new Map(p.runes.filter(Boolean).map(r=>[r.id,r]));const trim=ids=>{const seen=new Set(),count={};return (Array.isArray(ids)?ids:[]).filter(id=>{const r=byId.get(id);if(!r||seen.has(id)||seen.size>=6)return false;const limit=['Unique','Legendary'].includes(r.rarity)?2:6;if((count[r.rarity]||0)>=limit)return false;count[r.rarity]=(count[r.rarity]||0)+1;seen.add(id);return true})};p.equipped=trim(p.equipped);if(Array.isArray(p.loadouts))p.loadouts=p.loadouts.map(x=>x&&Array.isArray(x.ids)?{...x,ids:trim(x.ids)}:x);return p}
 function runeRenderBalance(root){if(!root)return;const old=root.querySelector('select')?.value||'arrow';root.replaceChildren();const label=document.createElement('label');label.textContent='Rune family ';const select=document.createElement('select');select.setAttribute('aria-label','Rune family');for(const [k,f] of Object.entries(abyssFamilies)){const option=document.createElement('option');option.value=k;option.textContent=f[0];select.append(option)}select.value=old;label.append(select);root.append(label);const wrap=document.createElement('div');wrap.className='rune-balance-scroll';root.append(wrap);const draw=()=>{wrap.replaceChildren();const table=document.createElement('table'),head=table.createTHead().insertRow();for(const s of ['Attribute',...abyssRarities]){const th=document.createElement('th');th.textContent=s;head.append(th)}const body=table.createTBody(),k=select.value;for(const key of runePlannedPools[k]){const row=body.insertRow();row.insertCell().textContent=runeBalance[key].label+(runeActivePools[k].includes(key)?'':' (planned)');for(const rarity of abyssRarities)row.insertCell().textContent=runeRangeText(key,rarity);if(!runeActivePools[k].includes(key))row.className='rune-balance-planned'}wrap.append(table)};select.onchange=draw;draw()}
