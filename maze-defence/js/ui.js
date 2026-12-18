@@ -20,8 +20,23 @@ function showBuildStats(k){const root=$('buildStats');if(!k||!Object.hasOwn(defs
 // Reuse the rune collection's family artwork in the battle construction picker.
 const buildRuneAssets=new Set(['arrow','cannon','flamejet','ice','poison','shock','antiair','shackle','blade']);
 const buildRuneMotifs={wall:'proc_prison',flame:'proc_sun',nature:'nature',water:'water',flameTrap:'flame',poisonTrap:'proc_plague',iceTrap:'proc_winter',shockTrap:'proc_fork',market:'prosperity',banner:'command',shrine:'proc_starfall',watch:'proc_ricochet',clock:'artificer',sacred:'tactics',guild:'proc_reaper'};
+// The common-rarity artwork is silver. Recolour its luminance, not its shape,
+ // so the engraved detail and transparency survive on every tower icon.
+const buildArtPalette={wall:'#a5af97',arrow:'#e8c26b',flamejet:'#ff873b',flame:'#ffe068',cannon:'#c4b5a7',ice:'#77d8ff',poison:'#9ae044',shock:'#c49aff',nature:'#6fd388',water:'#49c9f6',antiair:'#83bdf2',shackle:'#ad9bff',blade:'#b5d4e4',flameTrap:'#ff873b',poisonTrap:'#9ae044',iceTrap:'#77d8ff',shockTrap:'#c49aff'};
+let buildArtFilterDefs;
+function buildArtFilter(k,color){
+ const id='build-art-tint-'+k,ns='http://www.w3.org/2000/svg';
+ if(!buildArtFilterDefs){const root=document.createElementNS(ns,'svg');root.setAttribute('width','0');root.setAttribute('height','0');root.setAttribute('aria-hidden','true');root.style.cssText='position:absolute;pointer-events:none;overflow:hidden';buildArtFilterDefs=document.createElementNS(ns,'defs');root.append(buildArtFilterDefs);document.body.append(root)}
+ if(document.getElementById(id))return 'url(#'+id+')';
+ const hex=buildArtPalette[k]||color||'#d5b77b',rgb=/^#[0-9a-f]{6}$/i.test(hex)?[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255):[.84,.72,.48];
+ const f=document.createElementNS(ns,'filter');f.id=id;f.setAttribute('color-interpolation-filters','sRGB');
+ const gray=document.createElementNS(ns,'feColorMatrix');gray.setAttribute('type','saturate');gray.setAttribute('values','0');
+ const tint=document.createElementNS(ns,'feComponentTransfer');
+ for(let i=0;i<3;i++){const c=rgb[i],fn=document.createElementNS(ns,'feFunc'+'RGB'[i]);fn.setAttribute('type','table');fn.setAttribute('tableValues',[0,c*.22,c*.62,c,c*.76+.24].map(v=>v.toFixed(3)).join(' '));tint.append(fn)}
+ f.append(gray,tint);buildArtFilterDefs.append(f);return 'url(#'+id+')';
+}
 function buildStructureIcon(k,d){
- const icon=document.createElement('span');icon.className='build-icon';icon.setAttribute('aria-hidden','true');
+ const icon=document.createElement('span');icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.style.setProperty('--build-art-tint',buildArtFilter(k,d.color));
  const motif=buildRuneMotifs[k]||k;
  const fallback=()=>{if(typeof abyssRuneSVG==='function'){try{icon.innerHTML=abyssRuneSVG(motif,'Common');return}catch(_){}}icon.textContent=d.icon};
  if(buildRuneAssets.has(k)){const img=document.createElement('img');img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{img.onerror=null;fallback()};img.src='assets/runes/'+k+'-common.png?v=7.20';icon.append(img)}
