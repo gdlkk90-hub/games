@@ -32,15 +32,17 @@ const scenarios=[
  {id:'boss',kinds:['guardian','armored','troll','fallenking','iron'],count:8,gap:1.2,hpScale:35,shield:.25},
  {id:'air',kinds:['gargoyle','harpy','wyvern','duskbat','infantry','runner'],count:17,gap:.5,hpScale:68}
 ];
-function mergeWords(words){const out={};for(const w of words)for(const [f,b] of Object.entries(w.bonus))for(const [k,v] of Object.entries(b))(out[f]??={})[k]=(out[f][k]||0)+v;return out}
+function packageRunes(words,fill=false){const codes=words.flatMap(w=>w.seq);if(fill&&codes.length===5)codes.push('arrow:Common');return codes.map((code,i)=>{const [family,rarity]=code.split(':');return {id:i,family,rarity}})}
+function mergeWords(words,fill=false){const runes=packageRunes(words,fill);return Object.fromEntries(Object.keys(abyssFamilies).map(f=>[f,abyssWordBonus(f,runes)]))}
+
 function lineup(words,scenario){
  const active=[...new Set(words.flatMap(w=>w.seq.map(c=>c.split(':')[0])).map(f=>f==='burning'?'flamejet':f).filter(f=>families.includes(f)))];
  const preference=scenario.id==='air'?['antiair','shackle','shock','arrow','flame','ice','water','poison','blade','cannon','nature','flamejet']:['arrow','cannon','water','shock','ice','poison','blade','nature','flamejet','flame','antiair','shackle'];
  const out=active.slice();for(const f of preference)if(out.length<6&&!out.includes(f))out.push(f);
  return out.slice(0,6);
 }
-function sim(words,scenario,tier,seedValue,types,branch=0){
- seed=seedValue;fxTime=0;enemies=[];grid=[];damageTotals={};damageBreakdown={};load=mergeWords(words);positions=[];
+function sim(words,scenario,tier,seedValue,types,branch=0,fill=false){
+ seed=seedValue;fxTime=0;enemies=[];grid=[];damageTotals={};damageBreakdown={};load=mergeWords(words,fill);positions=[];
  for(let i=0;i<types.length;i++){const f=types[i];grid.push({type:f,tier,branch:tier===3?branch:0,cool:0,damageDone:0});positions.push([(3.5+i%3*1.7)*S,((i%2)?1.05:-1.05)*S]);}
  // Three fixed supports, present in both control and test; use actual support strength.
  for(const f of ['banner','shrine','clock']){const d=abyssStats(profile(f,1,0),{type:f});for(const t of grid)(t._buff??={})[d.buff]=d.value}
@@ -66,29 +68,30 @@ function economy(words){
  const casinoBands=[[10,.5],[5,2.5],[3,8],[2,19],[1,20],[0,50]].map(([mult,w])=>[mult,w*(mult>1?1+(b.casinoOdds||0):1)]),cw=casinoBands.reduce((n,r)=>n+r[1],0),ev=casinoBands.reduce((n,[m,w])=>n+(m===0?(b.casinoLossGuard||0):m)*w,0)/cw-1;
  return {markets:400*(1+(b.marketIncome||0))*(1+(b.word_marketdividend||0)/5)*(1+(b.goldIncome||0)),bankRate:rate,bankCapacity:bank.bankCapacity*(1+(b.bankCapacity||0)),casinoEV:ev,casinoCap:casino.casinoWager*(1+(b.casinoWagerLimit||0)),upgrade:b.upgradeDiscount||0,build:b.buildDiscount||0,bounty:b.marketBounty||0,economy:economyKeys.some(k=>b[k]>0)};
 }
-function compare(words,tier=3,fixedTypes=null,seedValue=12345,branch=0){
- const runes=words.flatMap(w=>w.seq).map((code,i)=>{const [family,rarity]=code.split(':');return {id:i,family,rarity}});
+function compare(words,tier=3,fixedTypes=null,seedValue=12345,branch=0,fill=false){
+ const runes=packageRunes(words,fill);
  if(runes.length>6||['Legendary','Unique'].some(r=>runes.filter(x=>x.rarity===r).length>2)||abyssMatchWords(runes).map(x=>x.word.id).join('+')!==words.map(w=>w.id).join('+'))throw Error('Invalid comparison package: '+words.map(w=>w.id).join('+'));
  const combat=[];for(const scenario of scenarios){const types=fixedTypes||lineup(words,scenario);
- const base=sim([],scenario,tier,seedValue,types,branch),test=sim(words,scenario,tier,seedValue,types,branch);
+ const base=sim([],scenario,tier,seedValue,types,branch),test=sim(words,scenario,tier,seedValue,types,branch,fill);
  combat.push({scenario:scenario.id,types,damageGain:test.damage/Math.max(1,base.damage)-1,killDelta:test.kills-base.kills,leakDelta:base.leaked-test.leaked,delayGain:(test.delay-base.delay)/Math.max(1,base.delay),baseDamage:base.damage,damage:test.damage});}
  const mean=k=>combat.reduce((n,x)=>n+x[k],0)/combat.length;
- return {id:words.map(w=>w.id).join('+'),slots:words.reduce((n,w)=>n+w.seq.length,0),damageGain:mean('damageGain'),delayGain:mean('delayGain'),kills:mean('killDelta'),leaks:mean('leakDelta'),combat,economy:economy(words)};
+ return {id:words.map(w=>w.id).join('+'),slots:runes.length,layout:abyssWordPackage(runes)?.key||words.map(w=>w.seq.length).join('+')||'none',damageGain:mean('damageGain'),delayGain:mean('delayGain'),kills:mean('killDelta'),leaks:mean('leakDelta'),combat,economy:economy(words)};
 }
 `);
-const report=run(`abyssRunewords.map(w=>compare([w],3))`);
+const quick=process.argv.includes('--packages');
+const report=quick?[]:run(`abyssRunewords.map(w=>compare([w],3))`);
 const groups=Array.from({length:5},(_,i)=>report.filter(r=>r.slots===i+2));
-for(const g of groups){const ranked=[...g].sort((a,b)=>b.damageGain-a.damageGain),median=(ranked[(ranked.length-1)>>1].damageGain+ranked[ranked.length>>1].damageGain)/2;console.log('Slots',g[0].slots,'median damage',(median*100).toFixed(1)+'%', 'high',ranked.slice(0,4).map(x=>[x.id,Math.round(x.damageGain*100),Math.round(x.delayGain*100)]),'low',ranked.slice(-4).map(x=>[x.id,Math.round(x.damageGain*100),Math.round(x.delayGain*100),x.economy.economy]));}
+for(const g of groups){if(!g.length)continue;const ranked=[...g].sort((a,b)=>b.damageGain-a.damageGain),median=(ranked[(ranked.length-1)>>1].damageGain+ranked[ranked.length>>1].damageGain)/2;console.log('Slots',g[0].slots,'median damage',(median*100).toFixed(1)+'%', 'high',ranked.slice(0,4).map(x=>[x.id,Math.round(x.damageGain*100),Math.round(x.delayGain*100)]),'low',ranked.slice(-4).map(x=>[x.id,Math.round(x.damageGain*100),Math.round(x.delayGain*100),x.economy.economy]));}
 const combos=run(`[['quickdraw','venomfang','bloodletting'],['conductiverain','entanglingflame','frostbite'],['frostfire','toxicdeluge'],['stormwatch','celestialbarrage']].map(ids=>compare(ids.map(id=>abyssRunewords.find(w=>w.id===id))))`);
 console.log('Six-slot alternative packages',combos.map(r=>[r.id,Math.round(r.damageGain*100),Math.round(r.delayGain*100)]));
 // Same-board comparisons: compare alternative 6-slot packages against capstones, not just curated lineups.
 const matchups=run(`(()=>{
  const groups=[
-  {name:'physical',types:['arrow','blade','cannon','poison','flame','ice'],packages:[['quickdraw','venomfang','bloodletting'],['executionersoath','siegebreaker'],['judgementday']]},
-  {name:'elemental',types:['flame','flamejet','ice','water','shock','poison'],packages:[['frostfire','toxicdeluge'],['conductiverain','entanglingflame','frostbite'],['abyssalreign'],['eventhorizon'],['ragnarok']]},
-  {name:'air',types:['antiair','shackle','shock','arrow','cannon','ice'],packages:[['stormwatch','celestialbarrage'],['heavensfall'],['tempestsovereign'],['celestialdominion']]}
+  {name:'physical',types:['arrow','blade','cannon','poison','flame','ice'],packages:[['quickdraw','venomfang','bloodletting'],['executionersoath','siegebreaker'],['deathmarch','firstvolley'],['ironlegion'],['judgementday']]},
+  {name:'elemental',types:['flame','flamejet','ice','water','shock','poison'],packages:[['frostfire','toxicdeluge'],['conductiverain','entanglingflame','frostbite'],['glacialcircuit','conductiverain'],['prismaticarsenal'],['abyssalreign'],['eventhorizon'],['ragnarok']]},
+  {name:'air',types:['antiair','shackle','shock','arrow','cannon','ice'],packages:[['skyhook','skywarden','watchtower'],['stormwatch','celestialbarrage'],['skybreak','skyhook'],['heavensfall'],['tempestsovereign'],['celestialdominion']]}
  ];
- return groups.map(g=>({name:g.name,results:g.packages.map(ids=>{const words=ids.map(id=>abyssRunewords.find(w=>w.id===id));return compare(words,3,g.types,67890,1)})}));
+ return groups.map(g=>({name:g.name,results:g.packages.map(ids=>{const words=ids.map(id=>abyssRunewords.find(w=>w.id===id));return compare(words,3,g.types,67890,1,words.length===1&&words[0].seq.length===5)})}));
 })()`);
 for(const g of matchups)console.log('Same board branch B:',g.name,g.results.map(r=>[r.id,Math.round(r.damageGain*100),Math.round(r.delayGain*100)]));
 let early=[];
@@ -96,10 +99,14 @@ if(process.argv.includes('--extended')){
  early=run(`abyssRunewords.filter(w=>w.seq.length<=3).map(w=>compare([w],1,null,67890))`);
  for(const size of [2,3]){const a=early.filter(r=>r.slots===size).map(r=>r.damageGain).sort((a,b)=>a-b);console.log('Tier 1',size,'slots median',Math.round(a[Math.floor(a.length/2)]*100)+'%')}
 }
+const economyMatchups=run(`[
+ ['goldenroad','foundations','goldenvault'],['merchantsdominion','gildedthrone'],['guildcharter','goldenvault'],['mercantiledynasty'],['royaltreasury'],['fortunescourt'],['empiresledger']
+].map(ids=>{const words=ids.map(id=>abyssRunewords.find(w=>w.id===id)),runes=packageRunes(words,words.length===1&&words[0].seq.length===5);if(abyssMatchWords(runes).map(m=>m.word.id).join('+')!==ids.join('+')||['Legendary','Unique'].some(r=>runes.filter(x=>x.rarity===r).length>2))throw Error('Invalid economy package');return {id:ids.join('+'),...economy(words)}})`);
+console.log('Economy alternatives',economyMatchups.map(e=>[e.id,Math.round(e.markets),Math.round(e.bankRate*e.bankCapacity/100),Math.round(e.casinoEV*1000)/10]));
 const base=run('economy([])');console.log('Economy baseline:',base);console.log('Economy top',report.filter(r=>r.economy.economy).sort((a,b)=>b.economy.markets-a.economy.markets).slice(0,8).map(r=>[r.id,r.economy]));
 const byId=id=>report.find(r=>r.id===id).economy;
-assert(byId('mercantiledynasty').markets>byId('empiresledger').markets);
+if(!quick){assert(byId('mercantiledynasty').markets>byId('empiresledger').markets);
 assert(byId('royaltreasury').bankRate*byId('royaltreasury').bankCapacity>byId('empiresledger').bankRate*byId('empiresledger').bankCapacity);
 assert(byId('fortunescourt').casinoEV>byId('empiresledger').casinoEV&&byId('fortunescourt').casinoCap>byId('empiresledger').casinoCap);
-assert(report.length===100&&report.every(r=>Number.isFinite(r.damageGain)&&Number.isFinite(r.delayGain)));
-if(process.argv.includes('--json'))fs.writeFileSync(process.argv[process.argv.indexOf('--json')+1],JSON.stringify({report,combos,matchups,early,base},null,2));
+assert(report.length===100&&report.every(r=>Number.isFinite(r.damageGain)&&Number.isFinite(r.delayGain)));}
+if(process.argv.includes('--json'))fs.writeFileSync(process.argv[process.argv.indexOf('--json')+1],JSON.stringify({report,combos,matchups,economyMatchups,early,base},null,2));
