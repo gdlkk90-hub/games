@@ -1216,12 +1216,12 @@ body.live-battle-body{overflow:hidden!important}
  html.aetheris-mobile #gameShell.live-battle-ui #battleActions{grid-template-columns:1.25fr 1fr auto!important;gap:calc(4 * var(--touch-unit))!important}
  html.aetheris-mobile #gameShell.live-battle-ui #battleActions>.action{min-height:calc(58 * var(--touch-unit))!important;font-size:calc(15 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit))!important}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock{gap:calc(6 * var(--touch-unit));padding:calc(5 * var(--touch-unit))}
- html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));gap:calc(4 * var(--touch-unit))!important;align-items:stretch}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:calc(4 * var(--touch-unit))!important;align-items:stretch}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud .field-button{width:100%!important;min-height:calc(56 * var(--touch-unit))!important;font-size:calc(14 * var(--touch-unit))!important;padding:calc(4 * var(--touch-unit)) calc(2 * var(--touch-unit))!important;line-height:1.15!important;overflow-wrap:anywhere}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #mobileBattleMore{display:block!important;order:-1}
- html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock :is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect){order:-2}
- html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud:not(.mobile-tools-open)>.field-button:not(:is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#mobileBattleMore,#fieldClose)){display:none!important}
- html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud.mobile-tools-open>.field-button:not(:is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#mobileBattleMore,#fieldClose)){grid-column:span 1}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock :is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#undo){order:-2}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud:not(.mobile-tools-open)>.field-button:not(:is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#undo,#mobileBattleMore,#fieldClose)){display:none!important}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud.mobile-tools-open>.field-button:not(:is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#undo,#mobileBattleMore,#fieldClose)){grid-column:span 1}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #parcelReadout,html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #fieldClose{grid-column:1/-1;font-size:calc(14 * var(--touch-unit))!important}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #fieldClose{min-height:calc(48 * var(--touch-unit))!important}
  html.aetheris-mobile #gameShell.live-battle-ui #inspect .action,html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #beginnerTowerFilter{min-height:calc(50 * var(--touch-unit))!important;font-size:calc(14 * var(--touch-unit))!important}
@@ -1323,7 +1323,7 @@ html.aetheris-mobile #battleResults #resultAnalytics>summary{min-height:48px;pad
  html.aetheris-mobile #gameShell.live-battle-ui #liveWaveBar{padding:calc(2 * var(--touch-unit))}
  html.aetheris-mobile #gameShell.live-battle-ui #battleActions>.action{min-height:calc(42 * var(--touch-unit))!important;font-size:calc(12 * var(--touch-unit))!important}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud .field-button{min-height:calc(42 * var(--touch-unit))!important;font-size:calc(11 * var(--touch-unit))!important}
- html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud:has(#fieldClose:not([hidden])){grid-template-columns:repeat(6,minmax(0,1fr))}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock .field-hud:has(#fieldClose:not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #fieldClose{grid-column:auto;min-height:calc(42 * var(--touch-unit))!important;font-size:calc(11 * var(--touch-unit))!important;order:-1}
  html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #parcelReadout{font-size:calc(11 * var(--touch-unit))!important}
  html.aetheris-mobile #gameShell.live-battle-ui #buildDock{padding:calc(4 * var(--touch-unit))!important}
