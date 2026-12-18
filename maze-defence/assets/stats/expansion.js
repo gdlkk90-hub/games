@@ -34,29 +34,6 @@ const supportBuildings={
  sacred:['Sacred Shrine',100,'#a7d9c5','✚',4,'Tower stun duration -50%','ward',.50],
  guild:['Assassin’s Guild',130,'#ac91b4','✧',3,'Critical chance +10 percentage points','crit',.10]
 };
-function economicStat(name,cost,color,icon,desc,extra={}){return {...towerStats['wall:1:0'],name,cost,color,icon,desc,element:'physical',...extra}}
-towerStats['market:1:0']=economicStat('Market',100,'#d2ad68','¤','20G per completed wave. Maximum four income buildings.',{income:20,upgradeCost:150});
-towerStats['market:2:0']=economicStat('Trading House',150,'#d4b57a','¤','55G per completed wave.',{income:55,upgradeCost:300});
-towerStats['market:3:0']=economicStat('Royal Treasury',300,'#f0cd77','¤','140G per completed wave.',{income:140});
-towerStats['market:3:1']=economicStat('Merchant Guild',300,'#b9c98b','¤','80G per wave +10% enemy bounty income.',{income:80,bounty:.1});
-// Interest bands: [minimum rate %, maximum rate %, probability weight].
-for(const [tier,branch,name,cost,upgradeCost,income,bankCapacity,bankBands] of [
- [1,0,'Bank',150,200,0,1000,[[-5,-1,40],[0,0,10],[1,5,35],[6,10,15]]],
- [2,0,'Savings Bank',200,350,0,1400,[[-10,-6,15],[-5,-1,25],[0,0,10],[1,10,35],[11,20,15]]],
- [3,0,'Royal Bank',350,0,0,2000,[[-15,-10,10],[-9,-1,25],[0,0,10],[1,10,30],[11,25,18],[26,50,7]]],
- [3,1,'Merchant Bank',350,0,30,1800,[[-5,-1,30],[0,0,10],[1,7,45],[8,15,15]]]
-]){
- const lo=bankBands[0][0],hi=bankBands.at(-1)[1];
- const desc=lo+'% to +'+hi+'% interest on deposited gold per completed wave.'+(income?' Also '+income+'G fixed income per wave.':'')+' One bank per battlefield.';
- towerStats['bank:'+tier+':'+branch]=economicStat(name,cost,branch?'#b4c98b':'#d9bd79','¤',desc,{upgradeCost,income,bankInterest:true,bankCapacity,bankBands});
-}
-// Wagers use battle gold only; payout multipliers include the original wager.
-for(const [tier,branch,name,cost,upgradeCost,casinoWager,casinoBets] of [
- [1,0,'Gambling Hall',125,175,100,1],[2,0,'Fortune House',175,275,250,1],
- [3,0,'Royal Casino',275,0,500,1],[3,1,'Gambler’s Den',275,0,250,2]
-]){
- towerStats['casino:'+tier+':'+branch]=economicStat(name,cost,'#c89ce9','♢','Wager up to '+casinoWager+'G per bet. '+casinoBets+' bet'+(casinoBets===1?'':'s')+' per wave preparation. One gambling hall per battlefield.',{upgradeCost,casinoWager,casinoBets});
-}
 for(const [k,[name,cost,color,icon,rangeTiles,desc,buff,value]] of Object.entries(supportBuildings))towerStats[k+':1:0']=economicStat(name,cost,color,icon,desc,{rangeTiles,buff,value});
 const difficultySettings={easy:{gold:500,lives:30,hp:.8,speed:.9},normal:{gold:350,lives:20,hp:1,speed:1},hard:{gold:300,lives:15,hp:1.3,speed:1.1},nightmare:{gold:250,lives:10,hp:1.7,speed:1.25}};
 let difficulty='normal',gameMode='campaign';

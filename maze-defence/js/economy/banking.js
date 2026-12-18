@@ -1,0 +1,22 @@
+// Deposit balances, weighted interest settlements and bank transactions.
+function bankPrincipal(t){return Math.max(0,Math.floor(Number(t?.bankDeposit)||0))}
+function bankRate(d,random=Math.random){
+ // Bank-specialized Prosperity boosts positive interest weight only.
+ const boost=Math.max(0,Math.min(.5,abyssEconomy('bankOdds',true)));
+ const bands=d.bankBands.map(b=>[b[0],b[1],b[2]*(b[0]>0?1+boost:1)]);
+ const [lo,hi]=weightedChoice(bands,2,random);return lo+Math.floor(random()*(hi-lo+1));
+}
+function settleBankInterest(trial=currentTrial){
+ if(!economyEnabled()||advanced.unlimitedGold)return;
+ for(const t of grid){if(t?.type!=='bank'||!bankPrincipal(t))continue;const d=stats(t),rate=bankRate(d),principal=bankPrincipal(t);
+ const delta=Math.trunc(Math.min(principal,d.bankCapacity)*rate/100*(rate<0?1-Math.min(.25,Math.max(0,abyssEconomy('bankLossGuard',true))):trial?.[0]==='famine'?.5:1));
+ t.bankDeposit=Math.max(0,principal+delta);t.bankLastRate=rate;t.bankLastDelta=delta;
+ }
+}
+function bankTransaction(t,d,action,amount,wallet){
+ if(action==='deposit'&&d.bankInterest){if(amount>wallet||bankPrincipal(t)+amount>d.bankCapacity)return false;t.bankDeposit=bankPrincipal(t)+amount;economyAdjust(-amount)}
+ else if(action==='withdraw'&&d.bankInterest){if(amount>bankPrincipal(t))return false;t.bankDeposit=bankPrincipal(t)-amount;economyAdjust(amount)}
+
+ else return false;
+ return true;
+}

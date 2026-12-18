@@ -1,0 +1,8 @@
+// Passive wave income and enemy bounty multipliers.
+function bountyMultiplier(trialKind=currentTrial?.[0],n=wave){return (abyssCombatActive()?abyssBattleFloor().bounty:1)*(abyssCombatActive()?Math.max(.2,1-abyssWaveCurse('bounty',n)):1)*gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+abyssEconomy('goldBounty',true))*(1+(blessings.wealth||0)+(grid.some(t=>t?.type==='market')&&economyEnabled()?abyssEconomy('marketBounty',true):0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
+function incomeReward(trial=currentTrial,pending=0){
+ if(versus)return resourceGold(vsIncome());
+ const multiplier=(abyssCombatActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*(1+abyssEconomy('goldIncome',true))*(trial?.[0]==='famine'?.5:1);
+ let fixed=0;for(const t of grid){if(!t)continue;const d=stats(t);if(['bank','casino'].includes(t.type)&&!economyEnabled())continue;fixed+=(d.income||0)*(t.type==='market'?1+abyssEconomy('marketIncome',true):1)}
+ return resourceGold(fixed*multiplier);
+}
