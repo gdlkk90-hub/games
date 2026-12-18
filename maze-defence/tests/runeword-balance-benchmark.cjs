@@ -79,6 +79,29 @@ function compare(words,tier=3,fixedTypes=null,seedValue=12345,branch=0,fill=fals
  return {id:words.map(w=>w.id).join('+'),slots:runes.length,layout:abyssWordPackage(runes)?.key||words.map(w=>w.seq.length).join('+')||'none',damageGain:mean('damageGain'),delayGain:mean('delayGain'),kills:mean('killDelta'),leaks:mean('leakDelta'),combat,economy:economy(words)};
 }
 `);
+// Reproducible tower audit with production combat functions and Foundry roster.
+if(process.argv.includes('--tower-matrix')){
+ const result=run(`(()=>{
+ const eligible=Object.keys(species).filter(k=>species[k].family&&!species[k].boss);
+ const bosses=Object.keys(species).filter(k=>species[k].family&&species[k].boss);
+ const scenarios=[
+  {id:'ground',kinds:eligible.filter(k=>!species[k].flying),count:40,gap:.40,hpScale:85},
+  {id:'air',kinds:eligible.filter(k=>species[k].flying),count:26,gap:.55,hpScale:68},
+  {id:'boss',kinds:bosses,count:12,gap:1.25,hpScale:22,shield:.15}
+ ];
+ const rows=[];
+ for(const family of families)for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]]){
+  const types=Array(6).fill(family),price=profile(family,1,0).cost+(tier>=2?profile(family,1,0).upgradeCost:0)+(tier===3?profile(family,2,0).upgradeCost:0);
+  for(const sc of scenarios){const r=sim([],sc,tier,271828,types,branch);rows.push({family,tier,branch,scenario:sc.id,damage:r.damage,damagePerGold:r.damage/Math.max(1,price*6),kills:r.kills,leaks:r.leaked,delay:r.delay,totalHP:r.totalHP});}
+ }
+ return rows;
+ })()`);
+ assert(result.length===144&&result.every(r=>Number.isFinite(r.damagePerGold)&&r.damage>=0&&r.damage<=r.totalHP+1e-4));
+ for(const scenario of ['ground','air','boss']){const rows=result.filter(r=>r.scenario===scenario&&r.tier===3);console.log('Tower matrix',scenario,'highest damage/G',rows.sort((a,b)=>b.damagePerGold-a.damagePerGold).slice(0,5).map(r=>[r.family,r.branch,+r.damagePerGold.toFixed(2)]));}
+ console.log('PASS '+result.length+' deterministic tower/branch/scenario comparisons (single-family lineups, no runes; not full map campaigns)');
+ if(process.argv.includes('--json'))fs.writeFileSync(process.argv[process.argv.indexOf('--json')+1],JSON.stringify(result,null,2));
+ process.exit(0);
+}
 // Targeted viability panel: different seeds, both advanced branches, and early boards.
 // Exact same tower lineups, scenarios and seeds can be replayed against a prior source file.
 if(process.argv.includes('--viability')){
