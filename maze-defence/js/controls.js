@@ -32,22 +32,24 @@ function orbit(dx,dy){if(view!=='iso')return;cam.yaw=(cam.yaw+dx)%(Math.PI*2);ca
 function zoomAt(f,sx=IW/2,sy=IH/2){let old=cam.zoom,next=clamp(old*f,globalThis.AetherisWorld?.cameraProfile?.minZoom??.4,globalThis.AetherisWorld?.cameraProfile?.maxZoom??10);let k=next/old;cam.x=sx-IW/2-(sx-IW/2-cam.x)*k;cam.y=sy-IH/2-(sy-IH/2-cam.y)*k;cam.zoom=next;pan(0,0);cameraHUD()}
 // Touch gestures use CSS-pixel thresholds so a small phone and desktop scale consistently.
 let drag=null;
-const fingers=new Map();let touchMoved=false,touchStart=null;
+const fingers=new Map();let touchMoved=false,touchStart=null,touchTwist=0,touchRotating=false;
 const TAP_SLOP=8;
 function touchPoint(e){let [x,y]=pointer(e);return {x,y,cx:e.clientX,cy:e.clientY}}
-function pair(){let [a,b]=[...fingers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.cx-b.cx,a.cy-b.cy)}}
+function pair(){let [a,b]=[...fingers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.cx-b.cx,a.cy-b.cy),angle:Math.atan2(b.cy-a.cy,b.cx-a.cx)}}
 function capture(e){try{canvas.setPointerCapture(e.pointerId)}catch(_){}}
 function release(e){try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId)}catch(_){}}
 function touchDown(e){
  e.preventDefault();if(fingers.size===0){touchMoved=false;touchStart=touchPoint(e)}
  fingers.set(e.pointerId,touchPoint(e));capture(e);hover=-1;
- if(fingers.size>1){touchMoved=true;canvas.classList.add('dragging')}
+ if(fingers.size>1){touchMoved=true;touchTwist=0;touchRotating=false;canvas.classList.add('dragging')}
 }
 function touchMove(e){
  if(!fingers.has(e.pointerId))return;e.preventDefault();
  const old=fingers.get(e.pointerId),next=touchPoint(e);
  if(fingers.size>=2){const before=pair();fingers.set(e.pointerId,next);const after=pair();touchMoved=true;
    if(before.d>4&&after.d>4)zoomAt(after.d/before.d,before.x,before.y);
+   // Two-finger twist orbits the 3D map; a small deadzone prevents ordinary pinch jitter.
+   if(view==='iso'&&before.d>20&&after.d>20){const delta=Math.atan2(Math.sin(after.angle-before.angle),Math.cos(after.angle-before.angle));if(touchRotating)orbit(delta,0);else{touchTwist+=delta;if(Math.abs(touchTwist)>=.12){touchRotating=true;orbit(touchTwist,0);touchTwist=0}}}
    pan(after.x-before.x,after.y-before.y);canvas.classList.add('dragging');return;
  }
  fingers.set(e.pointerId,next);
@@ -59,7 +61,7 @@ function touchEnd(e,cancelled=false){
  if(e.cancelable)e.preventDefault();
  const end=touchPoint(e);
  const tap=!cancelled&&fingers.size===1&&!touchMoved&&touchStart&&Math.hypot(end.cx-touchStart.cx,end.cy-touchStart.cy)<TAP_SLOP;
- fingers.delete(e.pointerId);if(cancelled)touchMoved=true;
+ fingers.delete(e.pointerId);touchTwist=0;touchRotating=false;if(cancelled)touchMoved=true;
  if(!fingers.size){canvas.classList.remove('dragging');touchStart=null;touchMoved=false;hover=-1}
  else{touchMoved=true;touchStart=null}
  release(e);
@@ -74,7 +76,7 @@ canvas.addEventListener('pointercancel',e=>{if(fingers.has(e.pointerId))touchEnd
 canvas.addEventListener('lostpointercapture',e=>{if(fingers.has(e.pointerId))touchEnd(e,true);else if(!wallStrokeEnd(e,true))endDrag(e)});
 canvas.addEventListener('pointerleave',()=>{if(!drag&&!fingers.size)hover=-1});
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pointer(e))},{passive:false});
-window.addEventListener('blur',()=>{fingers.clear();touchMoved=false;touchStart=null;drag=null;wallStroke=null;canvas.classList.remove('dragging');hover=-1});
+window.addEventListener('blur',()=>{fingers.clear();touchMoved=false;touchStart=null;touchTwist=0;touchRotating=false;drag=null;wallStroke=null;canvas.classList.remove('dragging');hover=-1});
 const keys=new Set(),cameraKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','e','r','f','home','+','=','-']);
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){clearFieldSelection();return}if(!cameraKeys.has(k))return;e.preventDefault();if(k==='home'){resetCamera();return}if(['+','=','-'].includes(k)){if(!e.repeat)zoomAt(k==='-'?.85:1.18);return}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 function cameraStep(dt){let speed=420*dt,turn=1.6*dt,tilt=.9*dt;let has=(...k)=>k.some(v=>keys.has(v));let dx=(Number(has('a','arrowleft'))-Number(has('d','arrowright')))*speed,dy=(Number(has('w','arrowup'))-Number(has('s','arrowdown')))*speed;if(dx||dy)pan(dx,dy);let a=(Number(has('e'))-Number(has('q')))*turn,b=(Number(has('r'))-Number(has('f')))*tilt;if(a||b)orbit(a,b)}
