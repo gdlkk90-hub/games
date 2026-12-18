@@ -30,8 +30,8 @@ function mpAttachHost(c){
  c.on('close',drop);c.on('error',drop);
 }
 function mpApply(c){
- if(mp.role!=='host'||!mpCanAct()||!mpCommandValid(c,grid.length,defs)||(active&&(c.action!=='build'||!liveConstructionAllowed()))||over||pendingBlessing||versus&&!vsPrep())return false;
- let ok=false;switch(c.action){case 'build':ok=build(c.tile,c.kind);break;case 'upgrade':ok=upgrade(c.tile,c.branch);break;case 'sell':ok=sellStructure(c.tile);break;case 'repair':ok=repairStructure(c.tile);break;case 'barracks':ok=versus&&vsBuy(c.kind);break;case 'deposit':case 'withdraw':case 'wager':ok=economyAction(c.tile,c.action,c.amount);break}
+ if(mp.role!=='host'||!mpCanAct()||!mpCommandValid(c,grid.length,defs)||(active&&c.action!=='priority'&&(c.action!=='build'||!liveConstructionAllowed()))||over||pendingBlessing||versus&&!vsPrep())return false;
+ let ok=false;switch(c.action){case 'priority':ok=setTargetPriority(c.tile,c.priority);break;case 'build':ok=build(c.tile,c.kind);break;case 'upgrade':ok=upgrade(c.tile,c.branch);break;case 'sell':ok=sellStructure(c.tile);break;case 'repair':ok=repairStructure(c.tile);break;case 'barracks':ok=versus&&vsBuy(c.kind);break;case 'deposit':case 'withdraw':case 'wager':ok=economyAction(c.tile,c.action,c.amount);break}
  if(ok){recalcSupport();if(!vsSilent()&&selected===c.tile&&!$('inspect').hidden){if(grid[selected])inspect(selected);else clearFieldSelection()}hud()}return ok;
 }
 function mpCommand(action,tile,extra={}){
@@ -72,7 +72,7 @@ function mpAccept(v){
  enemies=decode(v.enemies,false);fallen=decode(v.fallen,true);for(const id of mp.enemyObjects.keys())if(!current.has(id))mp.enemyObjects.delete(id);
  fxTime=v.time;mp.serverTime=v.time;shots=v.shots||[];floatingNotices=v.notices||[]; if(!damageNumbersEnabled)floatingNotices=floatingNotices.filter(n=>n.kind!=='damage');siegeRubble=v.rubble||[];siegeStrikes=v.strikes||[];
  const first=mp.seen<0;mp.seen=v.seq;mp.lastReceive=performance.now();mp.phase='online';
- if(previous&&!$('inspect').hidden){const t=grid[selected];if(!t)clearFieldSelection();else if(t.type!==oldType||t.tier!==oldTier||t.branch!==oldBranch)inspect(selected)}
+ if(previous&&!$('inspect').hidden){const t=grid[selected];if(!t)clearFieldSelection();else if(t.type!==oldType||t.tier!==oldTier||t.branch!==oldBranch)inspect(selected);else if(typeof refreshTargetPriority==='function')refreshTargetPriority()}
  if(first||phaseChanged)preview();hud();
  if(first)mpStatus('Connected to '+mpRoom.code+(versus?' · Versus':' · Shared team gold'));
 }
