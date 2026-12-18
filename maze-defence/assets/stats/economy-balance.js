@@ -70,7 +70,7 @@ for(const [type,[base,second,third]] of Object.entries(economyPrices)){
 // Keep maze walls and traps affordable.
 for(const [type,cost] of Object.entries({banner:125,shrine:135,watch:140,clock:165,sacred:125,guild:165})){towerStats[statKey(type)].cost=cost;supportBuildings[type][1]=cost}
 for(const [tier,branch,income,bounty,desc] of [
- [1,0,15,0,'15G per completed wave. Maximum four income buildings.'],
+ [1,0,15,0,'15G per completed wave. Maximum four Markets per battlefield.'],
  [2,0,40,0,'40G per completed wave.'],
  [3,0,100,0,'100G per completed wave.'],
  [3,1,60,.05,'60G per completed wave +5% enemy bounty income.']

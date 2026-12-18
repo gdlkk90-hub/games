@@ -39,6 +39,16 @@ towerStats['market:1:0']=economicStat('Market',100,'#d2ad68','¤','20G per compl
 towerStats['market:2:0']=economicStat('Trading House',150,'#d4b57a','¤','55G per completed wave.',{income:55,upgradeCost:300});
 towerStats['market:3:0']=economicStat('Royal Treasury',300,'#f0cd77','¤','140G per completed wave.',{income:140});
 towerStats['market:3:1']=economicStat('Merchant Guild',300,'#b9c98b','¤','80G per wave +10% enemy bounty income.',{income:80,bounty:.1});
+// Banks earn capped interest on the treasury, rather than a fixed market payout.
+for(const [tier,branch,name,cost,upgradeCost,income,bankInterest,interestCap] of [
+ [1,0,'Bank',150,200,0,.03,30],
+ [2,0,'Savings Bank',200,350,0,.05,70],
+ [3,0,'Royal Bank',350,0,0,.08,150],
+ [3,1,'Merchant Bank',350,0,30,.05,90]
+]){
+ const desc=Math.round(bankInterest*100)+'% interest on unspent gold per completed wave (max '+interestCap+'G interest)'+(income?' + '+income+'G fixed income':'')+'. Maximum two banks per battlefield.';
+ towerStats['bank:'+tier+':'+branch]=economicStat(name,cost,branch?'#b4c98b':'#d9bd79','¤',desc,{upgradeCost,income,bankInterest,interestCap});
+}
 for(const [k,[name,cost,color,icon,rangeTiles,desc,buff,value]] of Object.entries(supportBuildings))towerStats[k+':1:0']=economicStat(name,cost,color,icon,desc,{rangeTiles,buff,value});
 const difficultySettings={easy:{gold:500,lives:30,hp:.8,speed:.9},normal:{gold:350,lives:20,hp:1,speed:1},hard:{gold:300,lives:15,hp:1.3,speed:1.1},nightmare:{gold:250,lives:10,hp:1.7,speed:1.25}};
 let difficulty='normal',gameMode='campaign';

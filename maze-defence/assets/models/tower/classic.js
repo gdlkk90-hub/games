@@ -20,6 +20,22 @@ function towerGeometry(type,tier=1,branch=0){
  function bow(z,width,len,repeater=false){box(0,0,z-2,23,7,5,wood);rod([-8,0,z],[len,0,z],2,iron);for(let s of [-1,1]){rod([len-4,0,z],[len-7,s*width*.55,z],2.2,wood);rod([len-7,s*width*.55,z],[len-16,s*width,z],1.5,wood);rod([len-16,s*width,z],[-7,0,z],.48,'#ebd5a2',5)}if(repeater){box(-5,0,z+2,14,12,5,wood);for(let y of [-4,0,4])rod([-6,y,z+8],[12,y,z+8],.8,iron)}}
  function tank(x,y,z,r,h,c){prism(x,y,z,[[r*.8,r*.8,0],[r,r,3],[r,r,h-3],[r*.8,r*.8,h]],c,10,0);for(let a of [4,h-5])prism(x,y,z+a,[[r*1.06,r*1.06,0],[r*1.06,r*1.06,2]],bronze,10,0);rod([x,y,z+h],[x,y,z+h+3],r*.38,iron);}
  const T=tier===3, B=T&&branch===1, H=tier===1?0:tier===2?7:13;
+ if(type==='bank'){
+  const h=18+tier*5,roof=tier===3?(branch?'#627b66':'#b28b43'):'#52696a',stoneBank='#b6b19f';
+  box(0,0,0,43,43,3,'#626961');box(0,0,3,39,39,3,stoneBank);
+  box(0,3,6,29,28,h,stoneBank);
+  box(0,-15,6,33,9,2,'#d4cbb1');box(0,-15,8,29,7,2,stoneBank);
+  box(0,-11.2,9,11,2,14,'#393d38');box(0,-12.4,10,7,.8,12,'#92774e');
+  rod([0,-13.1,16],[0,-13.8,16],3.2,'#d7b364',10);box(0,-14,16,4,.6,1,'#715133');
+  for(const x of (tier===1?[-12,12]:[-13,-8,8,13])){box(x,-14,8,5,5,2,'#d9cdb5');rod([x,-14,10],[x,-14,6+h],1.75,stoneBank,8);box(x,-14,4+h,4.8,4.8,2,'#d9cdb5')}
+  for(const x of [-1,1])for(const y of [0,10]){box(x*14.6,y,12,.6,5,8,'#46504e');box(x*15,y,11,.9,6,1.5,'#d4cbb1')}
+  box(0,0,6+h,36,36,3,'#d4cbb1');
+  const z=9+h,A=[-19,-19,z],B=[19,-19,z],C=[19,19,z],D=[-19,19,z],E=[0,-19,z+9],F=[0,19,z+9];
+  face([A,B,E],stoneBank);face([C,D,F],stoneBank);face([B,C,F,E],roof);face([D,A,E,F],roof);
+  rod([0,-19.1,z+3],[0,-20,z+3],3.1,'#e5bb60',10);
+  if(tier===3){box(0,0,z+9,7,7,2,'#d5b77b');gem(0,0,z+11,3.5,5,branch?'#adc78a':'#f1cd73')}
+  modelCache.set(key,faces);return faces;
+ }
  floor(type==='ice'?'#799ba6':type==='poison'?'#68745c':stone);
  if(type==='wall'){masonry(6,21,34);deck(27,39);battlements(33,35)}
  else if(type==='blade'||type==='burning'){masonry(5,14+tier*2,29);deck(19+tier*2,34);if(type==='blade'){for(let j=0;j<4;j++){let a=j*Math.PI/2;rod([0,0,24+tier*2],[Math.cos(a)*18,Math.sin(a)*18,24+tier*2],2.3,iron)}gem(0,0,23+tier*2,5,5,bronze)}else{prism(0,0,23+tier*2,[[9,9,0],[16,16,5],[16,16,7]],bronze,10);gem(0,0,30+tier*2,9,16,'#f38d36')}}

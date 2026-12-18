@@ -4,7 +4,7 @@ function mobBoard(){return vsViewingOpponent()?vsDisplayBoard():null}
 function mobList(){return mobBoard()?.enemies||(!vsViewingOpponent()?enemies:[])}
 function clearMobSelection(){mobSelection=null;const panel=$('mobInspector');if(panel)panel.hidden=true}
 function initMobInspector(){$('mobClose').onclick=clearMobSelection}
-function updateRoundIncome(){const el=$('roundIncome');if(!el)return;el.hidden=!mpSession();if(!el.hidden){const pay=incomeReward();el.textContent='+'+pay.toLocaleString()+'G / round';el.title=(versus?'Barracks':'Shared market')+' income paid on wave completion; excludes kill bounties and base wave reward.'}}
+function updateRoundIncome(){const el=$('roundIncome');if(!el)return;el.hidden=!mpSession()&&!grid.some(t=>t?.type==='bank');if(!el.hidden){const pay=incomeReward();el.textContent='+'+pay.toLocaleString()+'G / round';el.title=(versus?'Barracks':'Economy (market and bank)')+' income paid on wave completion; excludes kill bounties and base wave reward.'}}
 function pickBattleMob(event){
  const list=mobList();if(!list.length)return null;
  const [sx,sy]=pointer(event);

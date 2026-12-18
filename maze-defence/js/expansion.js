@@ -3,9 +3,22 @@ const blessingPool=[
  ['precision','Marksman’s Instinct','+10 percentage points critical chance',.10],['poison','Alchemist’s Secret','+25% poison damage',.25],['winter','Endless Winter','+15% slow duration',.15],['wealth','Royal Wealth','+15% bounty income',.15],['splash','Siege Engineering','+25% splash radius',.25],['ward','Reinforced Defences','50% less tower stun duration',.5],['arcane','Arcane Overload','+15 percentage points magic penetration',.15],['architect','Master Architect','15% cheaper construction and upgrades',.15]
 ];
 function buildCost(k){if(advanced.unlimitedGold&&!versus)return 0;return Math.ceil(defs[k].cost*challengeCost(k)*advScale('buildPrice')*(1-(blessings.architect||0))*(1-Math.min(.45,abyssEconomy('buildDiscount')+(k==='wall'?abyssEconomy('wallDiscount'):defs[k].trap?abyssEconomy('trapDiscount'):0))))}
-function canBuildKind(k){if(!challengeCanBuild(k))return false;if(!advanced.economy&&k==='market')return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;if(!modeAllowsMarket()&&k==='market')return false;return k!=='market'||grid.filter(t=>t?.type==='market').length<4}
+function canBuildKind(k){if(!challengeCanBuild(k))return false;const economy=k==='market'||k==='bank';if(economy&&(!advanced.economy||!modeAllowsMarket()))return false;if(advanced.towerLimit!=='Unlimited'&&grid.filter(Boolean).length>=Number(advanced.towerLimit))return false;return !economy||grid.filter(t=>t?.type===k).length<(k==='bank'?2:4)}
 function bountyMultiplier(trialKind=currentTrial?.[0],n=wave){return (abyssCombatActive()?abyssBattleFloor().bounty:1)*(abyssCombatActive()?Math.max(.2,1-abyssWaveCurse('bounty',n)):1)*gameOptions.resourcePercent/100*advScale('killGold')*(trialKind==='golden'?2:1)*(1+abyssEconomy('goldBounty',true))*(1+(blessings.wealth||0)+grid.reduce((n,t)=>n+(t?stats(t).bounty||0:0),0))}
-function incomeReward(trial=currentTrial){if(versus)return resourceGold(vsIncome());return resourceGold((abyssCombatActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*(1+abyssEconomy('goldIncome',true))*grid.reduce((n,t)=>n+(t?(stats(t).income||0)*(t.type==='market'?1+abyssEconomy('marketIncome',true):1):0),0)*(trial?.[0]==='famine'?.5:1))}
+function bankBalance(){return coopActive()?Math.max(0,(coop.treasury||0)+(coop.settings.economy==='shared'?0:coop.players.reduce((n,p)=>n+(p.wallet||0),0))):Math.max(0,gold)}
+function incomeReward(trial=currentTrial,pending=0){
+ if(versus)return resourceGold(vsIncome());
+ const multiplier=(abyssCombatActive()?1+(abyssBoons.income||0):1)*advScale('incomeGold')*(1+abyssEconomy('goldIncome',true));
+ const famine=trial?.[0]==='famine'?.5:1;
+ let fixed=0,interest=0;
+ const balance=Math.max(0,bankBalance()+pending);
+ for(const t of grid){if(!t)continue;const d=stats(t);
+  if(t.type==='bank'&&(!advanced.economy||!modeAllowsMarket()))continue;
+  fixed+=(d.income||0)*(t.type==='market'?1+abyssEconomy('marketIncome',true):1);
+  if(d.bankInterest&&!advanced.unlimitedGold)interest+=Math.max(0,Math.floor(Math.min(d.interestCap,resourceGold(balance*d.bankInterest*multiplier))*famine));
+ }
+ return resourceGold(fixed*multiplier*famine)+interest;
+}
 function towerBuff(i,k){const [x,y]=center(i);let best=0;grid.forEach((t,j)=>{if(!t||t.disabledUntil>fxTime)return;const d=stats(t);if(d.buff!==k)return;const [a,b]=center(j);if(Math.hypot(a-x,b-y)<=d.range)best=Math.max(best,d.value)});return best}
 const veteranRanks=[{name:'Recruit',xp:0,damage:0,haste:0},{name:'Veteran',xp:600,damage:.05,haste:0},{name:'Elite',xp:3000,damage:.10,haste:.05}];
 function veteranEligible(t){const d=stats(t);return !d.trap&&!!(d.damage||d.auraDps)}
