@@ -18,6 +18,10 @@ assert.strictEqual(run(`e=enemy('boss');e.soakedUntil=30;abyssWordReaction(e,d,a
 assert.strictEqual(run(`e=enemy();e.stun=1;abyssWordReaction(e,{word_fracture:.3},abyssWordState(e));e.corrode.value`),.3);
 assert.strictEqual(run(`e=enemy();e.poison={value:10,ttl:5,source:'original'};e.bleed={value:1};enemies=[e,...Array.from({length:5},()=>enemy())];abyssWordReaction(e,{word_sepsis:.75},abyssWordState(e));enemies.filter(q=>q!==e&&q.poison?.value===7.5&&q.poison.ttl===3&&q.poison.source==='original').length`),3);
 assert.strictEqual(run(`let infected=enemies[1];infected.bleed={value:1};abyssWordReaction(infected,{word_sepsis:.75},abyssWordState(infected));enemies.filter(q=>q.poison).length`),4);
+// Pandemic triggers on fire + poison without needing an unrelated Blade/corrosion setup.
+assert.strictEqual(run(`e=enemy();e.poison={value:10,ttl:5,source:'original'};e.burn={value:2,ttl:5};enemies=[e,enemy(),enemy(),enemy(),enemy()];abyssWordReaction(e,{word_contagion:.6},abyssWordState(e));enemies.filter(q=>q!==e&&q.poison?.value===6).length`),3);
+assert.strictEqual(run(`e.bleed={value:2};abyssWordReaction(e,{word_sepsis:.75,word_contagion:.6},abyssWordState(e));enemies.filter(q=>q!==e&&q.poison?.value===6).length`),3);
+assert.strictEqual(run(`e=enemy();e.poison={value:10,ttl:5};enemies=[e,enemy()];abyssWordReaction(e,{word_contagion:.6},abyssWordState(e));!!enemies[1].poison`),false);
 assert.strictEqual(run(`e=enemy();e.burn={value:20,ttl:4};e.rootUntil=18;enemies=[e,...Array.from({length:5},()=>enemy())];abyssWordReaction(e,{word_wildfire:.5},abyssWordState(e));enemies.filter(q=>q!==e&&q.burn?.value===10).length`),2);
 assert.strictEqual(run(`e=enemy();e.freezeUntil=18;enemies=[e,enemy('resist'),enemy(),enemy(),enemy()];abyssWordReaction(e,{word_rime:.4},abyssWordState(e));enemies[1].shatterSlow.value`),.2);
 assert.strictEqual(run(`e=enemy();e.soakedUntil=20;e.rootUntil=18;abyssWordReaction(e,{word_entangle:1},abyssWordState(e));abyssWordReaction(e,{word_entangle:1},abyssWordState(e));e.rootUntil`),19);
@@ -59,4 +63,4 @@ assert.strictEqual(run(`e=enemy();e.shield=20;e.soakedUntil=fxTime+3;abyssWordHi
 assert(read('index.html').includes('value="5">5 runes'));
 assert(read('js/combat.js').includes('abyssWordReaction(e,d,combo)'));
 assert(read('modes/abyss/engine.js').includes("k.startsWith('word_')"));
-console.log('PASS: all recipes, slot progression, affliction counting, damage capstones, grounded targeting, 16 reaction mechanisms, market dividends, target limits, cooldowns, no spread recursion and bank protection');
+console.log('PASS: all recipes, slot progression, affliction counting, damage capstones, grounded targeting, 17 reaction mechanisms, market dividends, target limits, cooldowns, no spread recursion and bank protection');

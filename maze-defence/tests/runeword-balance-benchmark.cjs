@@ -8,7 +8,8 @@ for(const m of read('index.html').matchAll(/<script[^>]*src="(assets\/stats\/[^"
 run(read('modes/abyss/rune-balance.js'));
 const config=read('modes/abyss/config.js');run(config.split('function abyssRead()')[0]);run('function abyssEquipped(){return []} function abyssCombatActive(){return true} function coopTrialActive(){return false} function abyssRuneLevel(r){return r.level||1}');
 run(config.slice(config.indexOf('function abyssBonuses('),config.indexOf('const abyssLootTable=')));
-run(read('modes/abyss/runewords.js'));
+const sourceArg=process.argv.indexOf('--word-source');
+run(sourceArg>=0?fs.readFileSync(process.argv[sourceArg+1],'utf8'):read('modes/abyss/runewords.js'));
 run(read('modes/abyss/engine.js').split('const abyssBoonPool=')[0]);
 run(read('modes/abyss/attribute-effects.js'));
 run(`
@@ -78,6 +79,25 @@ function compare(words,tier=3,fixedTypes=null,seedValue=12345,branch=0,fill=fals
  return {id:words.map(w=>w.id).join('+'),slots:runes.length,layout:abyssWordPackage(runes)?.key||words.map(w=>w.seq.length).join('+')||'none',damageGain:mean('damageGain'),delayGain:mean('delayGain'),kills:mean('killDelta'),leaks:mean('leakDelta'),combat,economy:economy(words)};
 }
 `);
+// Targeted viability panel: different seeds, both advanced branches, and early boards.
+// Exact same tower lineups, scenarios and seeds can be replayed against a prior source file.
+if(process.argv.includes('--viability')){
+ const panel=run(`(()=>{
+ const ids=['marksman','firstvolley','conductiverain','pandemic','thornedpath','skyanchor','rootstorm','riptide','drownedlegion','prismaticarsenal','ragnarok','eventhorizon'];
+ return ids.map(id=>{
+  const w=abyssRunewords.find(w=>w.id===id),samples=[];
+  for(const [tier,branch,seed] of [[3,0,12345],[3,1,67890],...(w.seq.length<=3?[[1,0,24680]]:[])]){
+   samples.push({tier,branch,seed,...compare([w],tier,null,seed,branch,w.seq.length===5)});
+  }
+  const focused=['marksman','firstvolley'].includes(id)?[[1,0,24680],[3,0,12345],[3,1,67890]].map(([tier,branch,seed])=>({tier,branch,seed,...compare([w],tier,['arrow','arrow','arrow','cannon','ice','poison'],seed,branch)})):[];
+  return {id,slots:w.seq.length,samples,focused};
+ });
+ })()`);
+ const pct=v=>+(v*100).toFixed(1);
+ for(const r of panel){const late=r.samples.filter(s=>s.tier===3),mean=k=>late.reduce((n,s)=>n+s[k],0)/late.length,early=r.samples.find(s=>s.tier===1);console.log(r.id,'late damage',pct(mean('damageGain')),'delay',pct(mean('delayGain')),'leaks prevented',mean('leaks').toFixed(2),'early damage',early?pct(early.damageGain):'n/a');}
+ if(process.argv.includes('--json'))fs.writeFileSync(process.argv[process.argv.indexOf('--json')+1],JSON.stringify(panel,null,2));
+ process.exit(0);
+}
 const quick=process.argv.includes('--packages');
 const report=quick?[]:run(`abyssRunewords.map(w=>compare([w],3))`);
 const groups=Array.from({length:5},(_,i)=>report.filter(r=>r.slots===i+2));
