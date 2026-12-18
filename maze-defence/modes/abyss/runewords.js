@@ -183,7 +183,7 @@ const abyssReactionKeys=['word_conduct','word_thermal','word_fracture','word_sep
 function abyssHasReaction(d){return abyssReactionKeys.some(k=>d[k]>0)}
 function abyssWordReaction(e,d,s){
  if(!s||!abyssHasReaction(d))return;
- const ready=(key,seconds=4)=>{e.wordCooldowns??={};if((e.wordCooldowns[key]||0)>fxTime)return false;e.wordCooldowns[key]=fxTime+seconds;if(typeof analyticsReaction==='function')analyticsReaction(key);return true};
+ const ready=(key,seconds=4)=>{e.wordCooldowns??={};if((e.wordCooldowns[key]||0)>fxTime)return false;e.wordCooldowns[key]=fxTime+seconds;if(typeof analyticsReaction==='function')analyticsReaction(key);if(typeof wordTrackReaction==='function')wordTrackReaction(key,typeof damageSource==='undefined'?null:damageSource,d,s);return true};
  const local=(max,eligible=()=>true)=>nearby(e,1.5).filter(q=>!!airborne(q)===!!airborne(e)&&eligible(q)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y)).slice(0,max);
  // Bonus attacks are based on unmultiplied tower stats and never call hit(),
  // so they cannot recursively trigger runewords, crits or on-hit effects.
@@ -212,7 +212,7 @@ function abyssWordReaction(e,d,s){
  // Only one extension for each grounding, even across multiple towers.
  if(s.grounded&&d.word_drag&&e.groundedUntil>fxTime&&!(e.wordGroundExtendedUntil>fxTime)){
   const extra=Math.min(1,d.word_drag)*((e.boss||species[e.kind]?.boss)?.5:1);
-  if(typeof analyticsReaction==='function')analyticsReaction('groundExtend');e.groundedUntil+=extra;e.wordGroundExtendedUntil=e.groundedUntil;e.bindImmuneUntil=Math.max(e.bindImmuneUntil||0,e.groundedUntil+2);
+  if(typeof analyticsReaction==='function')analyticsReaction('groundExtend');if(typeof wordTrackReaction==='function')wordTrackReaction('groundExtend',typeof damageSource==='undefined'?null:damageSource,d,s);e.groundedUntil+=extra;e.wordGroundExtendedUntil=e.groundedUntil;e.bindImmuneUntil=Math.max(e.bindImmuneUntil||0,e.groundedUntil+2);
   if(e.runeBinding)e.runeBinding.until=e.groundedUntil;
  }
  if(s.soaked&&s.rooted&&d.word_entangle&&!airborne(e)&&ready('entangle',5)){

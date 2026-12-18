@@ -3,7 +3,7 @@ function abyssWaveCurse(key,n=wave){if(abyssPactActive())return abyssCurses[key]
 function abyssExpireWaveCurse(n){if(!abyssPactActive()&&abyssCurses.wave<=n)abyssCurses={}}
 function abyssCurseText(){return abyssPactActive()?Object.entries(abyssCurses).map(([k,v])=>k+' '+Math.round(v*100)+'%').join(' / '):abyssCurses.wave?'Wave '+abyssCurses.wave+' · '+abyssCurses.name+' ('+Math.round(abyssCurses.value*100)+'%)':''}
 const abyssLoadout=Object.fromEntries(Object.keys(abyssFamilies).map(k=>[k,abyssBonuses(k)]));
-abyssLoadout.__runes=abyssEquipped().map(r=>({family:r.family,name:r.name,rarity:r.rarity,level:abyssRuneLevel(r)}));
+abyssLoadout.__runes=abyssEquipped().map(r=>({id:r.id,family:r.family,name:r.name,rarity:r.rarity,archetype:r.archetype,affixes:r.affixes.map(a=>a.slice()),level:abyssRuneLevel(r)}));
 function abyssReset(){abyssBoons={};abyssCurses={};abyssPaid=false;abyssVariantReset()}
 function abyssPlayerLoadout(slot){return (coopTrialActive()||typeof coop!=='undefined'&&coopActive()&&coop.personalRunes===true)?(typeof coop==='undefined'?{}:coopPlayer(slot??coop.actor??coop.slot??0)?.loadout||{}):abyssLoadout}
 function abyssGeneralBonus(load){const out={};for(const k of Object.keys(abyssGeneralFamilies))for(const [key,v] of Object.entries(load[k]||{}))out[key]=(out[key]||0)+v;const add=(k,v)=>out[k]=(out[k]||0)+v;

@@ -39,7 +39,7 @@ if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(v
 
 let redoHistory=[],redoReplaying=false;
 function rememberUndo(label,i,before,goldDelta){if(!redoReplaying)redoHistory.length=0;
- undoHistory.push({label,i,before,goldDelta});
+ undoHistory.push({label,i,before,goldDelta,wordTracking:typeof wordTrackConstruction==='function'?wordTrackConstruction(label,before,grid[i],goldDelta):[]});
 }
 function canUndo(){if(coopActive())return coopCanUndo(coop.slot);return challengeCanEdit()&&!mpSession()&&!active&&!over&&!pendingBlessing&&undoHistory.length>0}
 function undoConstruction(){
@@ -49,7 +49,7 @@ function undoConstruction(){
  grid[action.i]=action.before?{...action.before}:null;
  const next=findRoutes();
  if(!next){grid[action.i]=current;return false}
- gold=nextGold;routes=next;undoHistory.pop();redoHistory.push({...action,after:current?{...current}:null});recordUndo(action);return action;
+ gold=nextGold;routes=next;undoHistory.pop();redoHistory.push({...action,after:current?{...current}:null});recordUndo(action);if(typeof wordTrackUndo==='function')wordTrackUndo(action.wordTracking);return action;
 }
 function undoLastAction(){
  if(coopActive())return coopUndoClick();

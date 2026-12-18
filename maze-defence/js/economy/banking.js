@@ -10,7 +10,7 @@ function settleBankInterest(trial=currentTrial,clearedWave=0){
  if(!economyEnabled()||advanced.unlimitedGold)return;
  for(const t of grid){if(t?.type!=='bank'||!bankPrincipal(t))continue;const d=stats(t),rate=bankRate(d),principal=bankPrincipal(t);
  const delta=Math.trunc(Math.min(principal,d.bankCapacity)*rate/100*(rate<0?(1-Math.min(.25,Math.max(0,abyssEconomy('bankLossGuard',true))))*(1-(clearedWave>0&&clearedWave%5===0?Math.min(1,Math.max(0,abyssEconomy('word_bankfloor',true))):0)):trial?.[0]==='famine'?.5:1));
- t.bankDeposit=Math.max(0,principal+delta);t.bankLastRate=rate;t.bankLastDelta=delta;if(typeof economyLogBank==="function")economyLogBank(t,rate,delta,clearedWave);
+ if(typeof wordTrackBank==='function')wordTrackBank(t,d,rate,principal,delta,clearedWave);t.bankDeposit=Math.max(0,principal+delta);t.bankLastRate=rate;t.bankLastDelta=delta;if(typeof economyLogBank==="function")economyLogBank(t,rate,delta,clearedWave);
  }
 }
 function bankTransaction(t,d,action,amount,wallet){
