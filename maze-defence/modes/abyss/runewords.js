@@ -183,11 +183,11 @@ const abyssReactionKeys=['word_conduct','word_thermal','word_fracture','word_sep
 function abyssHasReaction(d){return abyssReactionKeys.some(k=>d[k]>0)}
 function abyssWordReaction(e,d,s){
  if(!s||!abyssHasReaction(d))return;
- const ready=(key,seconds=4)=>{e.wordCooldowns??={};if((e.wordCooldowns[key]||0)>fxTime)return false;e.wordCooldowns[key]=fxTime+seconds;return true};
+ const ready=(key,seconds=4)=>{e.wordCooldowns??={};if((e.wordCooldowns[key]||0)>fxTime)return false;e.wordCooldowns[key]=fxTime+seconds;if(typeof analyticsReaction==='function')analyticsReaction(key);return true};
  const local=(max,eligible=()=>true)=>nearby(e,1.5).filter(q=>!!airborne(q)===!!airborne(e)&&eligible(q)).sort((a,b)=>Math.hypot(a.x-e.x,a.y-e.y)-Math.hypot(b.x-e.x,b.y-e.y)).slice(0,max);
  // Bonus attacks are based on unmultiplied tower stats and never call hit(),
  // so they cannot recursively trigger runewords, crits or on-hit effects.
- const strike=(target,fraction)=>{if(d.physicalDamage>0)damage(target,d.physicalDamage*fraction,'physical',d.armorPierce);if(target.hp>0&&d.magicDamage>0)damage(target,d.magicDamage*fraction,d.element==='physical'?'magic':d.element,d.magicPierce)};
+ const strike=(target,fraction)=>{if(d.physicalDamage>0)damage(target,d.physicalDamage*fraction,'physical',d.armorPierce,undefined,null,{reaction:true});if(target.hp>0&&d.magicDamage>0)damage(target,d.magicDamage*fraction,d.element==='physical'?'magic':d.element,d.magicPierce,undefined,null,{reaction:true})};
  if(s.frozen&&d.word_shatter&&(d.physicalDamage>0||d.magicDamage>0)&&ready('wordShatter'))for(const q of local(2))strike(q,Math.min(.75,d.word_shatter));
  if(e.hp<=0)return;
  const baseAttack=(d.physicalDamage||0)+(d.magicDamage||0);
@@ -198,7 +198,7 @@ function abyssWordReaction(e,d,s){
  if(stun&&ready('reactionStun'))e.stun=Math.max(e.stun||0,Math.min(.8,stun)*(1-(species[e.kind]?.stunRes||0))*((species[e.kind]?.boss||e.boss)?.5:1));
  const fracture=Math.max(s.stunned?d.word_fracture||0:0,s.soaked&&s.poisoned?d.word_caustic||0:0);
  if(fracture&&ready('fracture'))effect(e,'corrode',Math.min(.30,fracture),3);
- const spread=(key,fraction,max)=>{const native=e[key]?.value&&!e[key].spread?e[key]:null,fromAura=!native&&key==='poison'&&e.plagueDps>0;const dot=native||(fromAura?{value:e.plagueDps,ttl:3,source:e.plagueSource}:null);if(!dot?.value||dot.ttl<=0||(fromAura&&s.auraSource&&dot.source!==s.auraSource)||!ready(key+'Spread'))return;for(const q of local(max,q=>!fromAura||!s.auraTargets?.includes(q))){const value=dot.value*Math.min(.75,fraction);if(!q[key]||q[key].value<value){q[key]={value,ttl:Math.min(3,dot.ttl),pierce:dot.pierce||0,source:dot.source,spread:true}}}};
+ const spread=(key,fraction,max)=>{const native=e[key]?.value&&!e[key].spread?e[key]:null,fromAura=!native&&key==='poison'&&e.plagueDps>0;const dot=native||(fromAura?{value:e.plagueDps,ttl:3,source:e.plagueSource}:null);if(!dot?.value||dot.ttl<=0||(fromAura&&s.auraSource&&dot.source!==s.auraSource)||!ready(key+'Spread'))return;for(const q of local(max,q=>!fromAura||!s.auraTargets?.includes(q))){const value=dot.value*Math.min(.75,fraction);if(!q[key]||q[key].value<value){q[key]={value,ttl:Math.min(3,dot.ttl),pierce:dot.pierce||0,source:dot.source,spread:true,wordReaction:true}}}};
  const sepsis=Math.max(s.bleeding||s.corroded?d.word_sepsis||0:0,s.burning?d.word_contagion||0:0);
  if(s.poisoned&&sepsis)spread('poison',sepsis,3);
  const burnSpread=Math.max(s.burning&&s.rooted?d.word_wildfire||0:0,s.burning&&s.poisoned?d.word_cinderlink||0:0);
@@ -212,7 +212,7 @@ function abyssWordReaction(e,d,s){
  // Only one extension for each grounding, even across multiple towers.
  if(s.grounded&&d.word_drag&&e.groundedUntil>fxTime&&!(e.wordGroundExtendedUntil>fxTime)){
   const extra=Math.min(1,d.word_drag)*((e.boss||species[e.kind]?.boss)?.5:1);
-  e.groundedUntil+=extra;e.wordGroundExtendedUntil=e.groundedUntil;e.bindImmuneUntil=Math.max(e.bindImmuneUntil||0,e.groundedUntil+2);
+  if(typeof analyticsReaction==='function')analyticsReaction('groundExtend');e.groundedUntil+=extra;e.wordGroundExtendedUntil=e.groundedUntil;e.bindImmuneUntil=Math.max(e.bindImmuneUntil||0,e.groundedUntil+2);
   if(e.runeBinding)e.runeBinding.until=e.groundedUntil;
  }
  if(s.soaked&&s.rooted&&d.word_entangle&&!airborne(e)&&ready('entangle',5)){

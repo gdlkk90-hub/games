@@ -33,11 +33,12 @@ if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(v
  if(grid[i]){choice=null;inspect(i);return}
  if(!canBuildTile(i)){clearFieldSelection();say('Spawn, gate, objective and permanent ruin tiles cannot be built on.',true);return}
  if(!liveConstructionAllowed()||over){clearFieldSelection();say('Construction is available between waves.',true);return}
- if(choice&&defs[choice]){placeSelected(i,choice);return}
+ if(choice&&defs[choice]){if(typeof mazeStamp!=='undefined'&&mazeStamp)mazeStampPlace(i);else placeSelected(i,choice);return}
  selected=i;choice=null;showBuildDock();
 }
 
-function rememberUndo(label,i,before,goldDelta){
+let redoHistory=[],redoReplaying=false;
+function rememberUndo(label,i,before,goldDelta){if(!redoReplaying)redoHistory.length=0;
  undoHistory.push({label,i,before,goldDelta});
 }
 function canUndo(){if(coopActive())return coopCanUndo(coop.slot);return challengeCanEdit()&&!mpSession()&&!active&&!over&&!pendingBlessing&&undoHistory.length>0}
@@ -48,7 +49,7 @@ function undoConstruction(){
  grid[action.i]=action.before?{...action.before}:null;
  const next=findRoutes();
  if(!next){grid[action.i]=current;return false}
- gold=nextGold;routes=next;undoHistory.pop();recordUndo(action);return action;
+ gold=nextGold;routes=next;undoHistory.pop();redoHistory.push({...action,after:current?{...current}:null});recordUndo(action);return action;
 }
 function undoLastAction(){
  if(coopActive())return coopUndoClick();
@@ -56,7 +57,8 @@ function undoLastAction(){
  if(!action)return false;
  clearFieldSelection();recalcSupport();hud();say('Undone: '+action.label+'.');return true;
 }
-function updateUndoButton(){
+function redoLastAction(){if(mpSession()||active||over||pendingBlessing||!challengeCanEdit()||!redoHistory.length)return false;const a=redoHistory.at(-1);let ok=false;redoReplaying=true;try{if(a.label.startsWith('Build ')&&a.after)ok=build(a.i,a.after.type);else if(a.label.startsWith('Upgrade ')&&a.after)ok=upgrade(a.i,a.after.branch||0);else if(a.label.startsWith('Sell '))ok=sellStructure(a.i);else if(a.label.startsWith('Repair '))ok=repairStructure(a.i)}finally{redoReplaying=false}if(ok){redoHistory.pop();clearFieldSelection();recalcSupport();hud();say('Redone: '+a.label)}else say('Cannot redo this action now.',true);return ok}
+function updateUndoButton(){const redo=$('redo');if(redo)redo.disabled=mpSession()||active||over||pendingBlessing||!challengeCanEdit()||!redoHistory.length;
  const b=$('undo');if(!b)return;
  b.disabled=!canUndo();
  const next=undoHistory.at(-1);
@@ -64,7 +66,7 @@ function updateUndoButton(){
  b.title=active?'Undo is available between waves':next?'Undo: '+next.label+' (Ctrl+Z)':'No construction actions to undo';
 }
 function initUndoUI(){
- $('undo').onclick=undoLastAction;
+ $('undo').onclick=undoLastAction;const redo=document.createElement('button');redo.id='redo';redo.type='button';redo.className='field-button';redo.textContent='↷ Redo';redo.title='Redo construction (Ctrl/⌘+Shift+Z or Ctrl/⌘+Y)';redo.onclick=redoLastAction;$('undo').after(redo);window.addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.repeat||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')||document.querySelector('dialog[open]'))return;if(e.key.toLowerCase()==='y'||e.shiftKey&&e.key.toLowerCase()==='z'){if(redoLastAction())e.preventDefault()}});
  window.addEventListener('keydown',e=>{
   if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.altKey||e.key.toLowerCase()!=='z'||e.repeat||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName||'')||document.querySelector('dialog[open]'))return;
   if(canUndo()){e.preventDefault();undoLastAction()}

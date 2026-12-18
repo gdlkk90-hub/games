@@ -7,7 +7,7 @@ function economyAdjust(delta,slot=coopActive()?(coop.actor??coop.slot):0){
  else{const p=coopPlayer(slot);if(p)p.wallet+=delta;else coop.treasury+=delta}
  coopRefreshGold();
 }
-function economyClearUndo(){undoHistory.length=0;if(coopActive())coop.undo={}}
+function economyClearUndo(){undoHistory.length=0;if(typeof redoHistory!=='undefined')redoHistory.length=0;if(coopActive())coop.undo={}}
 function economyChanged(){economyClearUndo();if(coopActive()){coopCheckpoint(true);mpBroadcast(true)}}
 function economyCanUse(t){if(!t||!economyEnabled()||advanced.unlimitedGold||active||over||pendingBlessing||!challengeCanEdit()||!mpCanAct())return false;if(!coopActive())return true;const slot=coop.actor??coop.slot;return coopCanBuild(slot)&&(coop.settings.economy==='shared'||(t.owner??0)===slot)}
 function weightedChoice(bands,weightIndex,random=Math.random){let roll=random()*bands.reduce((n,b)=>n+b[weightIndex],0);for(const b of bands){roll-=b[weightIndex];if(roll<0)return b}return bands.at(-1)}

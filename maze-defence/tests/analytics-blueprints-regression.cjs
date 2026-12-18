@@ -1,0 +1,30 @@
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),ctx=vm.createContext({console,Math});const run=s=>vm.runInContext(s,ctx);
+const eq=(s,expected)=>assert.deepStrictEqual(JSON.parse(JSON.stringify(run(s))),expected,s);
+run(read('js/combat-analytics.js'));run(read('js/maze-blueprints.js'));
+run(`let battleRecord={},grid=Array(9).fill(null),gold=200,C=3,R=3,mapId='test',mapLayouts={test:{baseDirection:'N'}},lanes=[{entry:0,exit:8}],defs={wall:{name:'Wall'},arrow:{name:'Arrow'},market:{name:'Market'}},upgrades={arrow:true},active=false,over=false,pendingBlessing=false,versus=false,fxTime=10,mp=false,blocked=false,restriction=false,species={boss:{boss:true}};function recordSolo(){return !mp}function mpSession(){return mp}function challengeActive(){return false}function vsPrep(){return true}function mpCanAct(){return true}function canBuildTile(i){return i!==0&&i!==8}function canBuildKind(k){return !(restriction&&k==='market')}function buildCost(k){return k==='wall'?10:50}function upgradeCost(){return 25}function findRoutes(){return blocked?null:[[0,1,2,5,8]]}function build(i,k){const cost=buildCost(k);if(grid[i]||gold<cost)return false;grid[i]={type:k,tier:1,branch:0,invested:cost};gold-=cost;return true}function upgrade(i,b){grid[i].tier++;grid[i].branch=b;gold-=25;return true}function recalcSupport(){}function clearFieldSelection(){}function hud(){}`);
+eq("analyticsMarginal(100,120,100,2)",40);eq("analyticsMarginal(50,120,50,2)",0);
+eq("let e={kind:'boss',hp:0,flying:true};analyticsDamage({type:'arrow'},e,100,120,100,{wordFactor:2,supportFactor:1.2});analyticsKill(e);let a=combatAnalytics().families.arrow;[a.damage,a.boss,a.air,a.kills,a.wordDamage,a.supportDamage]",[100,100,100,1,40,0]);
+eq("analyticsDamage({type:'arrow'},e,10,10,10,{reaction:true});combatAnalytics().families.arrow.reactionDamage",10);
+eq("analyticsReaction('poisonSpread');combatAnalytics().reactions.poisonSpread",1);
+eq("analyticsControl({stun:.05,rootUntil:11,groundedUntil:11},.1);[combatAnalytics().control.stunned,combatAnalytics().control.rooted,combatAnalytics().control.grounded]",[.05,.1,.1]);
+eq("let bp={version:1,name:'Test',...mazeBlueprintLayout(),tiles:[{i:1,type:'wall',tier:1,branch:0},{i:2,type:'arrow',tier:3,branch:1}]};let p=mazeBlueprintPlan(bp);[p.cost,p.actions.length,gold,grid.filter(Boolean).length]",[110,4,200,0]);
+eq("blocked=true;mazeBlueprintPlan(bp).error", 'This layout blocks an enemy route.');
+eq("blocked=false;mazeBlueprintValidate({...bp,tiles:[bp.tiles[0],bp.tiles[0]]})",null);
+eq("mazeBlueprintValidate({...bp,tiles:[{i:1,type:'wall',tier:3,branch:0}]})",null);
+eq("gold=50;mazeBlueprintApply(bp).ok",false);eq("grid.filter(Boolean).length",0);
+eq("gold=200;mazeBlueprintApply(bp).ok",true);eq("[gold,grid[2].tier,grid[2].branch]",[90,3,1]);
+eq("mazeBlueprintPlan(bp).cost",0);eq("mazeBlueprintPlan({...bp,base:'S'}).error",'This layout uses a different map, size or keep position.');
+eq("mp=true;mazeBlueprintApply(bp).ok",false);
+console.log('PASS actual damage/overkill attribution, reaction/control counters, blueprint schema, map compatibility, full cost, route validation, tier copying, no multiplayer mutation');
+// Exercise the production damage hook, not just the aggregation helper.
+run(`mp=false;let damageBreakdown={},damageTotals={},source={type:'arrow',damageDone:0};function abyssPactActive(){return false}function runeTargetMultiplier(){return 1}function damageMultiplier(){return 1}function noticeDamage(){}function towerRank(){return {}}function rankPromotion(){}function recordDamage(){}function coopActive(){return false}`);
+run(read('js/combat.js').slice(0,read('js/combat.js').indexOf('function effect(')));
+eq("let target={kind:'boss',hp:50,max:50,shield:20};damage(target,100,'physical',0,source,null,{wordFactor:2});[target.hp,source.damageDone,combatAnalytics().families.arrow.wordDamage]",[-30,70,60]);
+console.log('PASS production damage hook caps attribution at shield + HP and tracks source damage');
+// Undo/redo must replay a paid action and clear the redo branch on a new action.
+const undoCtx=vm.createContext({console,Math});const u=s=>vm.runInContext(s,undoCtx);
+u(read('js/construction.js'));
+u(`let grid=[{type:'wall',tier:1,invested:10},null],gold=90,routes=[],undoHistory=[],active=false,over=false,pendingBlessing=false;function coopActive(){return false}function challengeCanEdit(){return true}function mpSession(){return false}function findRoutes(){return [[]]}function recordUndo(){}function clearFieldSelection(){}function recalcSupport(){}function hud(){}function say(){};build=(i,k)=>{if(grid[i]||gold<10)return false;grid[i]={type:k,tier:1,invested:10};gold-=10;rememberUndo('Build Wall',i,null,-10);return true};rememberUndo('Build Wall',0,null,-10)`);
+assert.equal(u("undoConstruction();gold"),100);assert.equal(u("redoHistory.length"),1);assert.equal(u("redoLastAction();gold"),90);assert.equal(u("redoHistory.length"),0);assert.equal(u("undoConstruction();build(1,'wall');redoHistory.length"),0);
+console.log('PASS paid redo and branch invalidation');
