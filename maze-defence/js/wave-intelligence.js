@@ -19,7 +19,7 @@ function renderWaveForecast(){
  const rows=waveForecast(),sig=JSON.stringify([over,advanced.fog,rows]);if(root.dataset.forecast===sig)return;root.dataset.forecast=sig;root.replaceChildren();
  if(over)return;if(advanced.fog){root.textContent='Enemy composition hidden by fog modifier.';return}
  for(const row of rows){
-  const line=document.createElement('details');line.open=row===rows[0];line.style.cssText='min-width:0;flex:1 1 135px;border:1px solid #ffffff20;padding:4px 6px;border-radius:5px';
+  const line=document.createElement('details');line.open=row===rows[0]&&!document.documentElement?.classList?.contains('aetheris-mobile');line.style.cssText='min-width:0;flex:1 1 135px;border:1px solid #ffffff20;padding:4px 6px;border-radius:5px';
   const header=document.createElement('summary');header.style.cssText='cursor:pointer;font-weight:600;color:#e7d3ab';header.textContent='Wave '+row.n+' · '+Object.values(row.counts).reduce((n,v)=>n+v,0)+' enemies';line.append(header);
   for(const [on,label,color] of [[row.boss,'BOSS','#f7a257'],[row.flying,'FLYING','#76caff'],[!!row.note,'ADAPTIVE','#d2a5ff']])if(on){const tag=document.createElement('span');tag.textContent=' '+label;tag.style.cssText='color:'+color+';font-size:.85em;margin-left:5px';header.append(tag)}
   const chips=document.createElement('div');chips.style.cssText='display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;max-height:78px;overflow:auto';

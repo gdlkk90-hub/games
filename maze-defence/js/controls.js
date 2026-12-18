@@ -86,10 +86,11 @@ const battleViewportObserver=new ResizeObserver(()=>resizeBattleViewport());batt
  const field=document.getElementById('battlefield');
  if(!field)return;
  const style=document.createElement('style');
- style.textContent='.mobile-camera-overlay{display:none}@media(pointer:coarse),(max-width:760px){.mobile-camera-overlay{position:absolute;top:8px;right:8px;z-index:12;display:grid;grid-template-columns:repeat(2,36px);gap:4px;touch-action:none}.mobile-camera-overlay button{width:36px;height:36px;padding:0;border:1px solid #a39270;border-radius:7px;background:#171b20db;color:#f2dfb5;font-size:19px;line-height:1;touch-action:none}.mobile-camera-overlay button:active{background:#65543a}}';
+ style.textContent='.mobile-camera-toggle{display:none}.mobile-camera-overlay{display:none}@media(pointer:coarse),(max-width:760px){.mobile-camera-overlay{position:absolute;top:8px;right:8px;z-index:12;display:grid;grid-template-columns:repeat(2,36px);gap:4px;touch-action:none}.mobile-camera-overlay button{width:36px;height:36px;padding:0;border:1px solid #a39270;border-radius:7px;background:#171b20db;color:#f2dfb5;font-size:19px;line-height:1;touch-action:none}.mobile-camera-overlay button:active{background:#65543a}}';
  document.head.append(style);
  if(getComputedStyle(field).position==='static')field.style.position='relative';
  const panel=document.createElement('div');panel.className='mobile-camera-overlay';
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='mobile-camera-toggle';toggle.textContent='Camera';toggle.setAttribute('aria-expanded','false');toggle.addEventListener('click',e=>{e.stopPropagation();const open=panel.classList.toggle('camera-expanded');toggle.textContent=open?'× Camera':'Camera';toggle.setAttribute('aria-expanded',String(open))});panel.append(toggle);
  for(const [symbol,title,action] of [['↶','Rotate left (Q)',()=>orbit(-Math.PI/12,0)],['↷','Rotate right (E)',()=>orbit(Math.PI/12,0)],['↑','Tilt up (R)',()=>orbit(0,.12)],['↓','Tilt down (F)',()=>orbit(0,-.12)],['+','Zoom in',()=>zoomAt(1.3)],['−','Zoom out',()=>zoomAt(1/1.3)],['⌂','Reset camera',resetCamera]]){
   const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',e=>{e.stopPropagation();action()});panel.append(b);
  }
