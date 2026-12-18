@@ -16,7 +16,7 @@ function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())retur
  if(!liveConstructionAllowed()||over){say('Construction is available between waves.',true);return false}
  if(!canBuildTile(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
  if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(gameMode==='challenge'?'Markets are disabled in Challenge mode.':'Maximum four income buildings.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
- if(!build(i,k)){say(`Blocked! All ${lanes.length} routes must stay open.`,true);return false}
+ lastRouteFailure='';if(!build(i,k)){say(lastRouteFailure||'Construction is unavailable at this tile right now.',true);return false}
  selected=-1;choice=k;showBuildDock();
  say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
 }

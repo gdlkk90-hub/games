@@ -3,12 +3,29 @@ function xy(i){return [i%C,Math.floor(i/C)]}
 function center(i){const [x,y]=xy(i);return [(x+.5)*S,(y+.5)*S]}
 function neighbors(i){const x=i%C,y=Math.floor(i/C),a=[];if(x+1<C)a.push(i+1);if(y+1<R)a.push(i+C);if(x>0)a.push(i-1);if(y>0)a.push(i-C);return a}
 function canBuildTile(i){return Number.isInteger(i)&&i>=0&&i<C*R&&mapLayouts[mapId].buildable.has(i)&&!endpoints.has(i)}
-function routePassable(i,goal,start){const m=mapLayouts[mapId];if(i<0||i>=C*R||m.blocked.has(i))return false;if(i!==goal&&i!==start&&endpoints.has(i)&&!m.bridges?.has(i)&&!m.stairs?.has(i))return false;return !grid[i]||!!defs[grid[i].type]?.trap}
+// Cave entry tiles are protected from construction, but enemies may travel across another entrance.
+function routePassable(i,goal,start){const m=mapLayouts[mapId];if(i<0||i>=C*R||m.blocked.has(i))return false;if(i!==goal&&i!==start&&endpoints.has(i)&&!m.bridges?.has(i)&&!m.stairs?.has(i)&&!m.lanes.some(l=>l.entry===i))return false;return !grid[i]||!!defs[grid[i].type]?.trap}
 function findRoute(lane){if(!lane||!Number.isInteger(lane.entry)||!Number.isInteger(lane.exit))return null;const {entry,exit}=lane;if(!routePassable(entry,exit,entry)||!routePassable(exit,exit,entry))return null;const count=C*R,prev=new Int32Array(count).fill(-1),queue=new Int32Array(count);let read=0,write=0;prev[entry]=entry;queue[write++]=entry;while(read<write){const at=queue[read++];if(at===exit){const result=[at];while(result.at(-1)!==entry)result.push(prev[result.at(-1)]);return result.reverse()}for(const next of neighbors(at)){if(prev[next]!==-1||!routePassable(next,exit,entry))continue;prev[next]=at;queue[write++]=next}}return null}
 function findRoutes(){const found=lanes.map(findRoute);return found.every(Boolean)?found:null}
 function routeLabel(){return (routes||[]).map(r=>r.length-1).join(' / ')}
 
  // Preserve the current segment and fractional progress of every live ground enemy.
 function liveConstructionAllowed(){return !active||advanced.liveBuild===true&&!versus&&!challengeActive()&&!abyssActive()&&!coopTrialActive()&&mapId!=='siege'}
-function planLiveRoutes(tile){const next=findRoutes();if(!next)return null;const changes=[];if(active){for(const e of enemies){if(e.flying||e.hp<=0||e.leaked)continue;const old=e.path||routes[e.lane];if(!old||old.length<2)return null;const j=Math.min(old.length-2,Math.max(0,Math.floor(e.progress))),a=old[j],b=old[j+1],fraction=Math.max(0,Math.min(1,e.progress-j));if(tile===a||tile===b)return null;const goal=lanes[e.lane].exit,tail=findRoute({entry:b,exit:goal});if(!tail)return null;changes.push({e,path:[a,...tail],progress:fraction})}}return {next,changes}}
+let lastRouteFailure='';
+function planLiveRoutes(tile){
+ lastRouteFailure='';
+ const next=lanes.map(findRoute),blocked=lanes.filter((l,i)=>!next[i]);
+ if(blocked.length){lastRouteFailure='Blocked: '+blocked.map(l=>l.spawn||l.shortSpawn||'enemy entrance').join(', ')+' cannot reach the keep.';return null}
+ const changes=[];
+ if(active)for(const e of enemies){
+  if(e.flying||e.hp<=0||e.leaked)continue;
+  const old=e.path||routes[e.lane];if(!old||old.length<2){lastRouteFailure='An active enemy route is unavailable. Try again shortly.';return null}
+  const j=Math.min(old.length-2,Math.max(0,Math.floor(e.progress))),a=old[j],b=old[j+1],fraction=Math.max(0,Math.min(1,e.progress-j));
+  if(tile===a||tile===b){lastRouteFailure='Wait for the enemy to leave this tile before building.';return null}
+  const goal=lanes[e.lane].exit,tail=findRoute({entry:b,exit:goal});
+  if(!tail){lastRouteFailure='Blocked: an enemy already on the battlefield would be trapped.';return null}
+  changes.push({e,path:[a,...tail],progress:fraction});
+ }
+ return {next,changes};
+}
 function applyLiveRoutes(plan){routes=plan.next;for(const {e,path,progress} of plan.changes){e.path=path;e.progress=progress}}
