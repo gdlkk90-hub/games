@@ -1872,6 +1872,18 @@ const runeArchetypes={
     }
   ]
 };
+// Economy is one rune family with three building-specific archetypes. Retain old IDs.
+const legacyProsperityKeys=[...runeActivePools.prosperity];
+const ecoBounds=[[1,2],[3,4],[5,6],[7,8],[9,10]],ecoWide=[[1,5],[6,10],[11,15],[16,20],[21,25]];
+for(const [key,label,bounds] of [
+ ['marketBounty','Market bounty bonus',ecoBounds],['marketDiscount','Market construction and upgrade discount',ecoBounds],
+ ['bankOdds','Bank positive interest roll weight',ecoWide],['bankCapacity','Bank deposit capacity',ecoWide],['bankLossGuard','Bank loss reduction',ecoBounds],
+ ['casinoOdds','Casino winning roll weight',ecoBounds],['casinoWagerLimit','Casino wager limit',ecoWide],['casinoLossGuard','Casino loss rebate',ecoBounds]
+])runeBalance[key]={label,unit:'percent',bounds};
+Object.assign(runeArchetypes.prosperity[0],{name:'Fortune',keys:['casinoOdds','casinoWagerLimit','casinoLossGuard']});
+Object.assign(runeArchetypes.prosperity[1],{name:'Commerce',keys:['marketIncome','marketBounty','marketDiscount']});
+Object.assign(runeArchetypes.prosperity[2],{name:'Prosperity',keys:['bankOdds','bankCapacity','bankLossGuard']});
+runeActivePools.prosperity=[...new Set(runeArchetypes.prosperity.flatMap(a=>a.keys))];
 // Active affixes must work on the current tower families, including their base tier.
 runeArchetypes.flame[0].keys=['damage','bossDamage','magicPierce'];
 runeArchetypes.flame[1].keys=['haste','range','solarRampSpeed'];
@@ -1888,7 +1900,7 @@ function runeTypeKey(r){return r.family+':'+r.rarity+':'+(runeInferArchetype(r)?
 function runeNamed(family,rarity,id,base=''){const ar=runeArchetype(family,id),rank=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(rarity);if(!ar)return base;return rank>=3?(base.split(' — ')[0]||ar.name)+' — '+ar.name:['Faint','Tempered','Runed'][rank]+' '+ar.name}
 // Normalize older incomplete copies without deleting them; fill missing stats at the rarity minimum.
 function runeExpectedCount(rarity){const rank=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(rarity);return rank<0?0:Math.min(3,rank+1)}
-function runeConvertArchetype(r){const ar=runeInferArchetype(r);if(!ar)return r;const rank=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(r.rarity),count=runeExpectedCount(r.rarity);if(!count)return r;const ordinary=(r.affixes||[]).filter(([k,v])=>runeActivePools[r.family]?.includes(k)&&Number.isFinite(v)),keep=[],used=new Set(),converted=new Map();
+function runeConvertArchetype(r){const ar=runeInferArchetype(r);if(!ar)return r;const rank=['Common','Uncommon','Rare','Legendary','Unique'].indexOf(r.rarity),count=runeExpectedCount(r.rarity);if(!count)return r;const ordinary=(r.affixes||[]).filter(([k,v])=>(runeActivePools[r.family]?.includes(k)||r.family==='prosperity'&&legacyProsperityKeys.includes(k))&&Number.isFinite(v)),keep=[],used=new Set(),converted=new Map();
 for(const [k,v] of ordinary)if(ar.keys.includes(k)&&!used.has(k)&&keep.length<count){keep.push([k,runeClamp(k,r.rarity,v)]);used.add(k)}
 for(const [k,v] of ordinary){if(ar.keys.includes(k)||converted.has(k)||keep.length>=count)continue;const dest=ar.keys.find(x=>!used.has(x));if(!dest)break;used.add(dest);converted.set(k,dest);const [lo,hi]=runeBounds(k,r.rarity),[dl,dh]=runeBounds(dest,r.rarity),q=hi===lo?1:Math.max(0,Math.min(1,(v-lo)/(hi-lo)));keep.push([dest,runeClamp(dest,r.rarity,dl+q*(dh-dl))])}
 for(const k of ar.keys)if(keep.length<count&&!used.has(k)){keep.push([k,runeBounds(k,r.rarity)[0]]);used.add(k)}
