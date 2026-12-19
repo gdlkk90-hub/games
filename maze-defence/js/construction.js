@@ -15,7 +15,7 @@ function convertWallCore(i,k){
 function upgrade(i,branch=0){return coopTransaction('upgrade',i,()=>upgradeCore(i,branch))}
 function upgradeCore(i,branch=0){if(!challengeCanEdit())return false;const t=grid[i];if(!vsPrep()||!liveConstructionAllowed()||over||pendingBlessing||!t||!upgrades[t.type]||(t.tier||1)>=3||gold<upgradeCost(t)||![0,1].includes(branch)||(t.tier===1&&branch!==0))return false;const before={...t};const cost=upgradeCost(t);gold-=cost;t.invested=(t.invested||defs[t.type].cost)+cost;t.tier=(t.tier||1)+1;if(t.tier===3){t.branch=branch;const style=masterySelected(t.type,t.owner);if(style)t.masteryStyle=style}initStructureHP(t,before);rememberUndo('Upgrade '+defs[t.type].name,i,before,-cost);recordConstruction('upgrade',cost);return true}
 // Custom refund percentages apply to every sale; keep standard same-wave protection at 70%.
-function refundRate(t){return advanced.refund===70&&t.builtWave===wave&&!active?1:Math.min(1,advScale('refund')+abyssEconomy('sellRefund'))}
+function refundRate(t){return advanced.refund===70&&t.builtWave===wave&&!active?1:Math.min(1,advScale('refund')+abyssEconomy('sellRefund')+(typeof blessingBonus==='function'?blessingBonus('refund'):0))}
 function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundRate(t))}
 function sellStructure(i){const t=grid[i],deposit=t?.type==='bank'?bankPrincipal(t):0,owner=t?.owner??0;if(deposit&&coopActive()&&coop.settings.economy!=='shared'&&(coop.actor??coop.slot)!==owner)return false;const ok=coopTransaction('sell',i,()=>sellStructureCore(i));if(ok&&deposit){economyAdjust(deposit,owner);economyChanged()}return ok}
 function sellStructureCore(i){if(!challengeCanEdit())return false;

@@ -73,7 +73,7 @@ function mpAccept(v){
  fxTime=v.time;mp.serverTime=v.time;shots=v.shots||[];floatingNotices=v.notices||[]; if(!damageNumbersEnabled)floatingNotices=floatingNotices.filter(n=>n.kind!=='damage');siegeRubble=v.rubble||[];siegeStrikes=v.strikes||[];
  const first=mp.seen<0;mp.seen=v.seq;mp.lastReceive=performance.now();mp.phase='online';
  if(previous&&!$('inspect').hidden){const t=grid[selected];if(!t)clearFieldSelection();else if(t.type!==oldType||t.tier!==oldTier||t.branch!==oldBranch)inspect(selected);else if(typeof refreshTargetPriority==='function')refreshTargetPriority()}
- if(first||phaseChanged)preview();hud();
+ if(first||phaseChanged)preview();if(typeof blessingSyncGuest==='function')blessingSyncGuest();hud();
  if(first)mpStatus('Connected to '+mpRoom.code+(versus?' · Versus':' · Shared team gold'));
 }
 function mpRenderStep(dt){

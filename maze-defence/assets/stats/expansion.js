@@ -39,7 +39,7 @@ const difficultySettings={easy:{gold:500,lives:30,hp:.8,speed:.9},normal:{gold:3
 let difficulty='normal',gameMode='campaign';
 const campaignLimit=()=>modeWaveLimit();
 // Freeplay uses normal enemies and economy, but leaks never end the game.
-function applyLeak(amount){if(unlimitedLives()){freeplayLeaks+=amount;return}if(gameMode!=='sandbox')lives=Math.max(0,lives-amount)}
+function applyLeak(amount){if(unlimitedLives()){freeplayLeaks+=amount;return}if(gameMode!=='sandbox'){if(typeof blessingCardLeak==='function')amount=blessingCardLeak(amount);lives=Math.max(0,lives-amount)}}
 function campaignCounts(n){
  if(n===1)return {infantry:9};if(n===2)return {infantry:7,runner:5};if(n===3)return {swarm:16,infantry:4};if(n===4)return {armored:6,runner:6};
  const pool=['infantry','runner','swarm','armored','fire','frost','electro','venom','iron','storm','troll','shadow','slime','berserker','drummer','arcane','gargoyle'];
