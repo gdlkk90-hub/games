@@ -75,9 +75,9 @@ function wordTrackBounty(e,reward){if(!wordTrackEnabled()||!reward)return;const 
 
 function wordTrackConstruction(label,before,after,delta){
  if(!wordTrackEnabled()||!delta)return [];
- const kind=label.split(' ')[0],t=before||after;if(!t)return [];let keys=[],benefit=0;
- if(kind==='Build'||kind==='Upgrade'){
-  keys=[kind==='Build'?'buildDiscount':'upgradeDiscount'];if(kind==='Build'&&t.type==='wall')keys.push('wallDiscount');else if(kind==='Build'&&defs[t.type].trap)keys.push('trapDiscount');else if(t.type==='market')keys.push('marketDiscount');
+ const kind=label.split(' ')[0],t=kind==='Convert'?after:before||after;if(!t)return [];let keys=[],benefit=0;
+ if(kind==='Build'||kind==='Convert'||kind==='Upgrade'){
+  const building=kind!=='Upgrade';keys=[building?'buildDiscount':'upgradeDiscount'];if(building&&t.type==='wall')keys.push('wallDiscount');else if(building&&defs[t.type].trap)keys.push('trapDiscount');else if(t.type==='market')keys.push('marketDiscount');
   const full=keys.reduce((n,k)=>n+abyssEconomy(k),0),rune=keys.reduce((n,k)=>n+wordTrackTeamStat(k,false),0);benefit=-delta*(Math.min(.45,full)-Math.min(.45,Math.max(0,full-rune)))/(1-Math.min(.45,full));
  }else if(kind==='Sell'){keys=['sellRefund'];const full=abyssEconomy('sellRefund'),rune=wordTrackTeamStat('sellRefund',false);if(!(advanced.refund===70&&t.builtWave===wave&&!active))benefit=(t.invested||defs[t.type].cost)*(Math.min(1,advScale('refund')+full)-Math.min(1,advScale('refund')+full-rune))}
  else if(kind==='Repair'){keys=['repairDiscount','repairEfficiency'];const disc=abyssEconomy('repairDiscount'),eff=abyssEconomy('repairEfficiency');benefit=-delta*((1-Math.max(0,disc-wordTrackTeamStat('repairDiscount',false)))/(1-disc)*(1+eff)/(1+Math.max(0,eff-wordTrackTeamStat('repairEfficiency',false)))-1)}

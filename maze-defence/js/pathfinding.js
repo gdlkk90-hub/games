@@ -10,7 +10,7 @@ function findRoutes(){const found=lanes.map(findRoute);return found.every(Boolea
 function routeLabel(){return (routes||[]).map(r=>r.length-1).join(' / ')}
 
  // Preserve the current segment and fractional progress of every live ground enemy.
-function liveConstructionAllowed(){return !active||advanced.liveBuild===true&&!versus&&!challengeActive()&&!abyssActive()&&!coopTrialActive()&&mapId!=='siege'}
+function liveConstructionAllowed(){return !active||advanced.liveBuild!==false&&!versus&&!(typeof challengeLocked==='function'&&challengeLocked())}
 let lastRouteFailure='';
 function planLiveRoutes(tile){
  lastRouteFailure='';
@@ -24,7 +24,7 @@ function planLiveRoutes(tile){
   if(tile===a||tile===b){lastRouteFailure='Wait for the enemy to leave this tile before building.';return null}
   const goal=lanes[e.lane].exit,tail=findRoute({entry:b,exit:goal});
   if(!tail){lastRouteFailure='Blocked: an enemy already on the battlefield would be trapped.';return null}
-  changes.push({e,path:[a,...tail],progress:fraction});
+  changes.push({e,path:old.slice(0,j+1).concat(tail),progress:j+fraction});
  }
  return {next,changes};
 }
