@@ -7,6 +7,7 @@ const element=()=>({open:false,children:[],classList:{add(){}},style:{setPropert
 let els={blessingDialog:element(),blessingChoices:element()};
 const $=k=>els[k],document={createElement:element},localStorage={getItem(){return '[]'},setItem(){}};
 function economyEnabled(){return eco}function abyssActive(){return abyss}function coopTrialActive(){return false}function abyssPactActive(){return false}function unlimitedLives(){return false}function coopActive(){return cooperative}function mpGuest(){return guest}function coopPlayer(i){return coop.players[i]}function mpBroadcast(){}function coopCredit(n){gold+=n}function recalcSupport(){}function hud(){}function say(s){logs.push(s)}function offerNextBlessing(){}function advRoll(n,s){return ((s*31)%997)/997}function abyssRandom(){return 0}function enemyPathLength(){return 20}function canHitLayer(){return true}function effect(e,k,v,ttl){e[k]={value:v,ttl}}function damage(e,n){e.hp-=n}function bindFlyer(){}function airborne(e){return e.flying}
+let pactSerial=0,pactApplied=[];function abyssPactDraft(){return Array.from({length:3},()=>[{stat:"damage",value:(++pactSerial)/100,positive:true},{stat:"hp",value:.1,positive:false}])}function abyssPactLabel(a){return a.stat}function abyssPactApply(a,n){pactApplied.push({a,n})}
 const e={hp:100,max:100,kind:'test',x:0,y:0,progress:0,stun:0};
 const t={type:'arrow',tileIndex:12,tier:1};
 const profile={damage:30,physicalDamage:20,magicDamage:10,rate:1,attackSpeed:1,range:144,rangeTiles:3,criticalRate:.1,criticalStrike:1.5,armorPierce:0,magicPierce:0,splash:0};
@@ -30,11 +31,18 @@ eq("blessingAcquire('reserve');gold",175);
 eq("blessingAcquire('guardian'); blessingCardLeak(3)",0);
 eq("blessings={};blessingDraftCreate(5);blessingDeck().draft.choices.length",5);
 eq("blessingDraftVote(0,[0,0],5,0)",false);
-eq("blessingDraftVote(0,[0],5,0)",false);
-eq("blessingDraftVote(0,[0,1],5,0);[pendingBlessing,Object.keys(blessingDeck().ranks).length]",[false,2]);
+eq("blessingDraftVote(0,[],5,0)",false);
+eq("blessingDraftVote(0,[0,1],5,0)",false);
+eq("blessingDraftNeed(blessingDeck().draft)",1);
+eq("els.blessingChoices.children[0].children[0].onclick();els.blessingChoices.children[0].children[1].onclick();blessingLocalSelection",[1]);
+eq("blessingDraftVote(0,[0],5,0);[pendingBlessing,Object.keys(blessingDeck().ranks).length]",[false,1]);
 eq("blessings={};blessingDraftCreate(10);blessingReroll();[blessingDeck().rerolls,blessingDeck().draft.round]",[1,1]);
 eq("blessingReroll()",false);
-eq("cooperative=true;blessings={};blessingDraftCreate(15);blessingDraftVote(0,[0,1],15,0);pendingBlessing",true);
-eq("blessingDraftVote(1,[0,2],15,0);[pendingBlessing,Object.keys(blessingDeck().ranks).length]",[false,2]);
-eq("const snap=JSON.stringify(blessings);blessings=JSON.parse(snap);Object.keys(blessingDeck().ranks).length",2);
+eq("cooperative=true;blessings={};blessingDraftCreate(15);blessingDeck().draft.votes[1]=[0,2];blessingDraftVote(0,[0],15,0);pendingBlessing",true);
+eq("blessingDraftVote(1,[1],15,0);[pendingBlessing,Object.keys(blessingDeck().ranks).length]",[false,1]);
+eq("const snap=JSON.stringify(blessings);blessings=JSON.parse(snap);Object.keys(blessingDeck().ranks).length",1);
+eq("cooperative=false;blessings={};blessingDraftCreate(20,true);[blessingDeck().draft.choices.length,blessingDraftNeed(blessingDeck().draft)]",[5,1]);
+eq("blessingDraftVote(0,[0,1],20,0)",false);
+eq("blessingDraftVote(0,[2],20,0);[pendingBlessing,pactApplied.length]",[false,1]);
+eq("blessingDraftPreviewText(blessingById.steel,2)",'Physical damage +13.2%.');
 console.log('PASS 136 card catalogue, rarity, filtered unique offers, rank cap, stat effects, reactions, one-use protection, economy, draft validation, reroll, co-op votes and JSON persistence');

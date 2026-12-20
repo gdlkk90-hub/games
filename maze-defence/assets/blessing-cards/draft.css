@@ -1,0 +1,44 @@
+/* Shared category artwork, with rarity-dependent frame tint and rank-only gems. */
+#blessingDialog.blessing-draft-dialog{width:min(1260px,96vw);max-width:96vw;max-height:94dvh;padding:clamp(8px,1.6vw,20px);background:linear-gradient(145deg,#201a2c,#11111c);border:1px solid #b89958;border-radius:12px;box-shadow:0 0 0 3px #412f19,0 12px 50px #000b;color:#f1e8f5;overflow-y:auto}
+#blessingDialog.blessing-draft-dialog::backdrop{background:#080710b8}
+#blessingDialog.blessing-draft-dialog .gallery-head{justify-content:center;text-align:center;margin:0 0 12px}
+#blessingDialog.blessing-draft-dialog h2{font-family:Georgia,serif;color:#ebd3a0;font-size:clamp(19px,2.3vw,30px);line-height:1.15;margin:0 0 4px}
+#blessingDialog.blessing-draft-dialog .gallery-head p{font-size:clamp(12px,1.4vw,16px);margin:0;color:#d8cbdc}
+#blessingDialog #blessingChoices .blessing-card-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:start;gap:clamp(5px,1vw,13px)}
+#blessingDialog #blessingChoices .blessing-card{display:block;position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:5/7;width:100%;min-height:0;height:auto;overflow:hidden;background:#0b0813;border:0;border-radius:4px;padding:0;text-align:center;white-space:normal;--tint:sepia(0);--frame:polygon(evenodd,0% 0%,100% 0%,100% 100%,0% 100%,0% 0%,9% 7%,43% 7%,50% 11%,57% 7%,91% 7%,91% 22%,91% 78%,91% 91%,57% 91%,50% 88%,43% 91%,9% 91%,9% 7%,0% 0%)}
+#blessingDialog #blessingChoices .blessing-card[data-rarity="1"]{--tint:sepia(1) saturate(4) hue-rotate(50deg)}
+#blessingDialog #blessingChoices .blessing-card[data-rarity="2"]{--tint:sepia(1) saturate(5) hue-rotate(165deg)}
+#blessingDialog #blessingChoices .blessing-card[data-rarity="3"]{--tint:sepia(1) saturate(4)}
+#blessingDialog #blessingChoices .blessing-card[data-rarity="4"]{--tint:sepia(1) saturate(5) hue-rotate(225deg)}
+#blessingChoices .blessing-art,#blessingChoices .blessing-frame-tint,#blessingChoices .blessing-foil{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
+#blessingChoices .blessing-art{z-index:-3}
+#blessingChoices .blessing-frame-tint{z-index:-2;filter:var(--tint);clip-path:var(--frame)}
+#blessingChoices .blessing-foil{z-index:-1;clip-path:var(--frame);background:linear-gradient(120deg,transparent 30%,#f8e7cc99 44%,#6dfff699 48%,#f49cff99 53%,transparent 61%);background-size:250% 250%;animation:blessing-foil 4s linear infinite;mix-blend-mode:screen;opacity:.66}
+@keyframes blessing-foil{0%{background-position:170% 170%}100%{background-position:-70% -70%}}
+@media(prefers-reduced-motion:reduce){#blessingChoices .blessing-foil{animation:none;background-position:50% 50%}}
+#blessingDialog #blessingChoices .blessing-card[aria-pressed="true"]{outline:2px solid #ffdda0;outline-offset:-1px;box-shadow:0 0 10px #e6bc72; background:#0b0813}
+#blessingChoices .blessing-selected-mark{position:absolute;right:7%;top:5%;width:23px;height:23px;display:grid;place-items:center;background:#362915;color:#ffe199;border:1px solid #f9d38b;border-radius:5px;font-size:15px;font-weight:800;pointer-events:none}
+#blessingChoices .blessing-card-copy{position:absolute;inset:52% 10% 9%;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;font-size:clamp(9px,5.4cqw,14px);line-height:1.15;overflow:hidden;color:#eee7f7}
+#blessingDialog #blessingChoices .blessing-card-rarity{font-size:.74em;flex:none;line-height:1.1;letter-spacing:.035em}
+#blessingDialog #blessingChoices .blessing-card strong{font:700 clamp(12px,7.4cqw,19px)/1.07 Georgia,serif;color:#f5e4b2;flex:none;text-wrap:balance}
+#blessingDialog #blessingChoices .blessing-card-desc{font-size:1em;line-height:1.18;max-width:100%;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#blessingDialog #blessingChoices .blessing-card-rank{font-size:.76em;display:flex;align-items:center;gap:5px;flex:none;margin:2px 0 0;color:#d8c8a7;font-weight:700;line-height:1.15}
+#blessingChoices .rank-diamonds{display:inline-flex;direction:ltr;gap:5px;align-items:center;--rank-gem:#e1e4e9;--rank-gem-dark:#7a838d;--rank-gem-light:#fff}
+#blessingChoices .rank-diamonds[data-rank="2"]{--rank-gem:#91e35a;--rank-gem-dark:#2d721a;--rank-gem-light:#e9ffc6}
+#blessingChoices .rank-diamonds[data-rank="3"]{--rank-gem:#44afff;--rank-gem-dark:#164eaf;--rank-gem-light:#c8f4ff}
+#blessingChoices .rank-diamonds .rank-gem{width:9px;height:9px;flex:none;transform:rotate(45deg);background:#110f1a;border:1px solid #81738e;box-shadow:inset 0 0 2px #08060c}
+#blessingChoices .rank-diamonds .rank-gem.is-filled{background:conic-gradient(from 0deg,var(--rank-gem-light) 0 25%,var(--rank-gem) 25% 50%,var(--rank-gem-dark) 50% 75%,var(--rank-gem) 75%);border-color:var(--rank-gem-light);box-shadow:0 0 4px var(--rank-gem)}
+#blessingDialog #blessingChoices .blessing-card-actions{position:sticky;bottom:0;z-index:2;padding:8px 0;margin-top:8px;background:#171422f5;border-radius:6px;gap:9px}
+#blessingDialog #blessingChoices .blessing-card-actions button{min-height:42px;padding:8px 15px}
+@media(max-width:700px) and (orientation:portrait){#blessingDialog #blessingChoices .blessing-card-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#blessingDialog #blessingChoices .blessing-card{grid-column:span 2}
+#blessingDialog #blessingChoices .blessing-card:last-child:nth-child(odd){grid-column:2/span 2}
+#blessingDialog #blessingChoices .blessing-card-actions button{flex:1;min-height:44px}
+#blessingChoices .rank-diamonds .rank-gem{width:8px;height:8px}}
+@media(orientation:landscape) and (max-height:600px){#blessingDialog.blessing-draft-dialog{padding:6px 10px}
+#blessingDialog.blessing-draft-dialog .gallery-head{margin-bottom:3px}
+#blessingDialog #blessingChoices .blessing-card-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#blessingDialog #blessingChoices .blessing-card{max-width:calc((100dvh - 100px) * 5 / 7);justify-self:center}
+#blessingDialog #blessingChoices .blessing-card-actions{padding:3px 0;margin-top:3px}
+#blessingDialog #blessingChoices .blessing-card-actions button{min-height:32px;padding:3px 8px}
+#blessingChoices .rank-diamonds .rank-gem{width:7px;height:7px}}

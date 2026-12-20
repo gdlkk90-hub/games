@@ -15,9 +15,9 @@ const rareGems=run('cardNode(blessingById.overkill,1).children.at(-1).children.a
 eq("openDetail(blessingById.steel,2);$('detail').open",true);
 eq("draw();offers.length",5);eq("new Set(offers.map(c=>c.id)).size",5);
 eq("$('reroll').onclick();[offers.length,rerolls,usedReroll]",[5,1,true]);
-eq("$('draftCards').children[0].onclick();$('draftCards').children[1].onclick();$('draftCards').children[2].onclick();selected.size",2);
-eq("$('confirm').onclick();[confirmed,Object.keys(blessingDeck().ranks).length]",[true,2]);
+eq("$('draftCards').children[0].onclick();$('draftCards').children[1].onclick();$('draftCards').children[2].onclick();selected.size",1);
+eq("$('confirm').onclick();[confirmed,Object.keys(blessingDeck().ranks).length]",[true,1]);
 eq("$('resetDraft').onclick();$('draftType').value='pact';draw();[offers.length,offers.every(c=>c.pact.length===2),$('reroll').disabled]",[5,true,true]);
-eq("$('draftCards').children[0].onclick();$('draftCards').children[1].onclick();$('confirm').onclick();pactHistory.length",2);
+eq("$('draftCards').children[0].onclick();$('draftCards').children[1].onclick();$('confirm').onclick();pactHistory.length",1);
 for(const name of ['offensive','elemental','construction','economy','defensive','tower','pact'])assert.ok(fs.statSync(path.join(__dirname,'../assets/blessing-cards',name+'.webp')).size>1000);
-console.log('PASS: 136 cards + 3 pact previews; filtering, rank scaling, rank caps, details, five-card draw, reroll, select two, pact simulation and 7 assets');
+console.log('PASS: 136 cards + 3 pact previews; filtering, rank scaling, rank caps, details, five-card draw, reroll, select one, pact simulation and 7 assets');

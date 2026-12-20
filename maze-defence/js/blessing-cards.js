@@ -222,28 +222,43 @@ function blessingDraftCreate(n,pact=false){
  if(!draft.choices.length){pendingBlessing=false;offerNextBlessing();return}
  deck.draft=draft;pendingBlessing=true;blessingLocalSelection=[];blessingDraftSignature='';blessingRenderDraft();hud();if(coopActive())mpBroadcast(true)
 }
-function blessingDraftNeed(d){return Math.min(2,d.choices.length)}
+function blessingDraftNeed(d){return Math.min(1,d.choices.length)}
 function blessingDraftValidate(d,ids){return Array.isArray(ids)&&ids.length===blessingDraftNeed(d)&&new Set(ids).size===ids.length&&ids.every(i=>Number.isInteger(i)&&i>=0&&i<d.choices.length)}
+function blessingDraftCleanVotes(d){d.votes??={};for(const slot of Object.keys(d.votes))if(!blessingDraftValidate(d,d.votes[slot]))delete d.votes[slot]}
 function blessingDraftVote(slot,ids,n,round){
  const d=blessingDeck()?.draft;if(mpGuest()||!pendingBlessing||!d||d.n!==n||d.round!==round||!blessingDraftValidate(d,ids))return false;
  if(coopActive()&&!coopPlayer(slot)?.connected)return false;
- d.votes[slot]=ids.slice();
+ blessingDraftCleanVotes(d);d.votes[slot]=ids.slice();
  if(!coopActive()||coop.players.filter(p=>p.connected).every(p=>d.votes[p.slot]))blessingResolveDraft();
  else{blessingRenderDraft();mpBroadcast(true)}return true
 }
 function blessingResolveDraft(){
- const deck=blessingDeck(),d=deck?.draft;if(mpGuest()||!d||!d.votes[coopActive()?coop.slot:0])return false;
+ const deck=blessingDeck(),d=deck?.draft;if(mpGuest()||!d)return false;blessingDraftCleanVotes(d);if(!d.votes[coopActive()?coop.slot:0])return false;
  const totals=d.choices.map((_,i)=>Object.values(d.votes).filter(v=>v.includes(i)).length),host=d.votes[coopActive()?coop.slot:0];
  const picks=totals.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v||Number(host.includes(b.i))-Number(host.includes(a.i))||a.i-b.i).slice(0,blessingDraftNeed(d));
  const names=[];for(const {i} of picks){if(d.pact){abyssPactApply(d.choices[i],d.n);names.push('Abyssal Pact')}else{const id=d.choices[i];if(blessingAcquire(id))names.push(blessingById[id].name)}}
  delete deck.draft;pendingBlessing=false;blessingLocalSelection=[];blessingDraftSignature='';$('blessingDialog').close();recalcSupport();hud();say(names.join(' + ')+' acquired');offerNextBlessing();if(coopActive())mpBroadcast(true);return true
 }
 function blessingReroll(){
- const deck=blessingDeck(),d=deck?.draft;if(mpGuest()||!d||d.pact||d.round||deck.rerolls<=0||Object.keys(d.votes).length)return false;
+ const deck=blessingDeck(),d=deck?.draft;if(mpGuest()||!d||d.pact||d.round||deck.rerolls<=0)return false;blessingDraftCleanVotes(d);if(Object.keys(d.votes).length)return false;
  deck.rerolls--;d.round++;d.choices=blessingCardDraw(d.n,d.round);blessingLocalSelection=[];blessingDraftSignature='';blessingRenderDraft();if(coopActive())mpBroadcast(true);return true
 }
+const blessingPreviewPctKeys=new Set(['crit','critDamage','pierce','magicPierce','refund']);
+const blessingPreviewUnitKeys=new Set(['range','auraRange','knockback']);
+const blessingPreviewCountKeys=new Set(['chains','bindCount','rootCount','multi','intervention','guardian']);
+const blessingPreviewFlagKeys=new Set(['judgment','frostNova','rootNova','gravity','mercy','phoenix','wrath','tempest']);
+const blessingPreviewGoldKeys=new Set(['emergency','goldTouch','instantGold']);
+const blessingPreviewFmt=n=>Number(n.toFixed(2)).toString();
+const blessingPreviewLabels={physical:'Physical damage',magic:'Magic damage',haste:'Attack speed',crit:'Critical chance',critDamage:'Critical damage',pierce:'Physical penetration',magicPierce:'Magic penetration',buildDiscount:'Construction discount',upgradeDiscount:'Upgrade discount',wallDiscount:'Wall discount',trapDiscount:'Trap discount',instantGold:'Immediate gold',instantLife:'Immediate lives',range:'Range',auraRange:'Aura range',bankGain:'Positive interest bonus',bankGuard:'Negative interest protection',goldTouch:'Bonus gold per trigger',emergency:'Gold on first leak',ward:'Disable reduction'};
+function blessingPreviewEffectText(k,v,r){const n=v*blessingRankScale[r];if(blessingPreviewFlagKeys.has(k))return 'Enabled';if(k==='instantGold')return Math.round(v*(blessingRankScale[r]-blessingRankScale[r-1]))+' G on acquisition';if(k==='instantLife')return Math.max(1,Math.round(v*(blessingRankScale[r]-blessingRankScale[r-1])))+' lives on acquisition';const capped=Math.min(blessingCaps[k]??2,n);if(blessingPreviewUnitKeys.has(k))return '+'+blessingPreviewFmt(capped)+' tiles';if(k==='stunFlat')return '+'+blessingPreviewFmt(capped)+' seconds';if(blessingPreviewCountKeys.has(k))return '+'+Math.floor(capped);if(blessingPreviewGoldKeys.has(k))return Math.round(capped)+' G';return '+'+blessingPreviewFmt(capped*100)+(blessingPreviewPctKeys.has(k)?' pp':'%')}
+function blessingPreviewRankOf(c,r){return Math.min(c.max,Math.max(1,Number(r)||1))}
+function blessingPreviewLabelKey(k){return blessingPreviewLabels[k]||k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase())}
+function blessingPreviewCardDesc(c,r){if(r===1||c.max===1)return c.desc;const keys=Object.keys(c.effects);if(keys.length===1&&!blessingPreviewFlagKeys.has(keys[0])&&!blessingPreviewGoldKeys.has(keys[0])&&!blessingPreviewCountKeys.has(keys[0])&&keys[0]!=='instantLife'){const [k,v]=Object.entries(c.effects)[0];if(k==='stunFlat'&&c.desc.includes(blessingPreviewFmt(v)+' seconds'))return c.desc.replace(blessingPreviewFmt(v)+' seconds',blessingPreviewEffectText(k,v,r).replace(/^\+/,''));const old=blessingPreviewFmt(v*100)+'%',oldPP=blessingPreviewFmt(v*100)+' percentage points';if(blessingPreviewUnitKeys.has(k)&&c.desc.includes(blessingPreviewFmt(v)+' tiles'))return c.desc.replace(blessingPreviewFmt(v)+' tiles',blessingPreviewEffectText(k,v,r).replace(/^\+/,''));if(blessingPreviewPctKeys.has(k)&&c.desc.includes(oldPP))return c.desc.replace(oldPP,blessingPreviewEffectText(k,v,r).replace(/^\+/,'').replace(' pp',' percentage points'));if(c.desc.includes(old)&&c.desc.indexOf(old)===c.desc.lastIndexOf(old))return c.desc.replace(old,blessingPreviewEffectText(k,v,r).replace(/^\+/,''))}return c.desc}
+
+function blessingDraftPreviewText(c,r){if(r>1&&c.effects.instantGold)return 'Gain '+blessingPreviewEffectText('instantGold',c.effects.instantGold,r).split(' G')[0]+'G immediately when selected.';if(r>1&&c.effects.instantLife)return 'Immediately gain '+blessingPreviewEffectText('instantLife',c.effects.instantLife,r).split(' lives')[0]+' life/lives.';return blessingPreviewCardDesc(c,r)}
 function blessingRenderDraft(){
  const d=blessingDeck()?.draft,dialog=$('blessingDialog'),root=$('blessingChoices');if(!d||!dialog||!root)return;
+ blessingDraftCleanVotes(d);
  const sig=d.n+':'+d.round+':'+JSON.stringify(d.choices),slot=coopActive()?coop.slot:0;
  if(blessingDraftSignature!==sig){blessingDraftSignature=sig;blessingLocalSelection=d.votes[slot]?.slice()||[]}
  if(d.votes[slot])blessingLocalSelection=d.votes[slot].slice();
@@ -255,11 +270,19 @@ function blessingRenderDraft(){
  d.choices.forEach((choice,i)=>{
   const c=d.pact?null:blessingById[choice];if(!d.pact&&!c)return;
   const b=node('button','','blessing-card');b.type='button';const rank=c?blessingRank(c.id):0,rarity=c?c.rarity:choice.filter(a=>!a.positive).length+2;b.style.setProperty('--blessing-color',blessingColors[rarity]);b.setAttribute('aria-pressed',String(blessingLocalSelection.includes(i)));b.disabled=voted;
-  const icon=node('span',d.pact?'♰':blessingIcons[c.category],'blessing-card-icon');b.append(node('small',d.pact?['Blessed','Twisted','Damned'][rarity-2]+' Pact':blessingRarities[rarity]+' · '+c.category,'blessing-card-rarity'),icon,node('strong',d.pact?'Abyssal Pact':c.name));
-  if(d.pact){for(const a of choice)b.append(node('span',abyssPactLabel(a),a.positive?'pact-positive':'pact-negative'));b.append(node('small','+'+(rarity-2)*15+'% shard bonus'))}
-  else{b.append(node('span',c.desc,'blessing-card-desc'),node('small',rank?'Upgrade to rank '+(rank+1)+' · '+Math.round(blessingRankScale[rank+1]*100)+'% base effect':c.max===1?'Unique card':'Rank I · upgrades available','blessing-card-rank'))}
-  if(coopActive())b.append(node('small',Object.values(d.votes).filter(v=>v.includes(i)).length+' vote(s)','blessing-card-rank'));
-  b.onclick=()=>{if(voted)return;const j=blessingLocalSelection.indexOf(i);if(j>=0)blessingLocalSelection.splice(j,1);else if(blessingLocalSelection.length<blessingDraftNeed(d))blessingLocalSelection.push(i);blessingRenderDraft()};gridEl.append(b)
+  const artName=d.pact?'pact':({Offensive:'offensive',Elemental:'elemental',Construction:'construction',Economy:'economy',Defensive:'defensive',Tower:'tower',Divine:'pact'})[c.category];
+  const url='assets/blessing-cards/'+artName+'.webp';b.setAttribute('data-rarity',String(rarity));
+  const art=node('img','','blessing-art');art.src=url;art.alt='';b.append(art);
+  if(rarity){const tint=node('img','','blessing-frame-tint');tint.src=url;tint.alt='';b.append(tint)}
+  if(rarity===3)b.append(node('span','','blessing-foil'));
+  const copy=node('div','','blessing-card-copy');
+  copy.append(node('small',d.pact?['Blessed','Twisted','Damned'][rarity-2]+' Pact':blessingRarities[rarity]+' · '+(c.category==='Tower'?'Tower Specialization':c.category),'blessing-card-rarity'),node('strong',d.pact?'Abyssal Pact':c.name));
+  if(d.pact){const desc=node('div','','blessing-card-desc');for(const a of choice)desc.append(node('div',abyssPactLabel(a),a.positive?'pact-positive':'pact-negative'));copy.append(desc,node('small','+'+(rarity-2)*15+'% shard bonus','blessing-card-rank'))}
+  else{const next=Math.min(c.max,rank+1),desc=blessingDraftPreviewText(c,next),rr=node('div','','blessing-card-rank');copy.append(node('span',desc,'blessing-card-desc'));rr.append(node('span',c.max===1?'RANK I · UNIQUE':'RANK '+['','I','II','III'][next]+(rank&&desc===c.desc?' · ×'+blessingRankScale[next]:'')));if(c.max>1){const gems=node('span','','rank-diamonds');gems.setAttribute('data-rank',String(next));gems.setAttribute('aria-hidden','true');for(let n=1;n<=3;n++)gems.append(node('span','','rank-gem'+(n<=next?' is-filled':'')));rr.append(gems)}copy.append(rr);if(c.category==='Divine')copy.append(node('small','Artwork placeholder','blessing-card-rarity'))}
+  if(coopActive())copy.append(node('small',Object.values(d.votes).filter(v=>v.includes(i)).length+' vote(s)','blessing-card-rank'));
+  b.append(copy);
+  if(blessingLocalSelection.includes(i))b.append(node('span','✓','blessing-selected-mark'));
+  b.onclick=()=>{if(voted)return;const j=blessingLocalSelection.indexOf(i);if(j>=0)blessingLocalSelection.splice(j,1);else blessingLocalSelection=[i];blessingRenderDraft()};gridEl.append(b)
  });
  const actions=node('div','','blessing-card-actions'),confirm=node('button',voted?'Vote submitted':'Confirm '+blessingLocalSelection.length+' / '+blessingDraftNeed(d),'action primary');confirm.disabled=voted||blessingLocalSelection.length!==blessingDraftNeed(d);
  confirm.onclick=()=>{const ids=blessingLocalSelection.slice();if(mpGuest()){confirm.disabled=true;mpSend(mp.conn,{type:'coop-blessing-vote',n:d.n,round:d.round,ids})}else blessingDraftVote(slot,ids,d.n,d.round)};actions.append(confirm);

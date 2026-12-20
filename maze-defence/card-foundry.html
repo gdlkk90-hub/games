@@ -14,8 +14,8 @@
 @media(max-width:860px){.gallery.draft{grid-template-columns:repeat(3,minmax(0,1fr))}.card-copy{font-size:12px}.card-name{font-size:18px}}@media(max-width:550px){header{padding:16px 12px 6px}main{padding:8px 10px 32px}header p{font-size:12px}.controls{gap:7px;padding:8px}.controls label{min-width:100px}.gallery,.gallery.draft{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.card-copy{font-size:10px;gap:2px;inset:52% 9% 9%}.card-name{font-size:14px}.card-desc{-webkit-line-clamp:4}.card-rank{gap:4px}.rank-diamonds .rank-gem{width:9px;height:9px}.detail-grid{grid-template-columns:1fr}.detail-grid>.card{max-width:260px;margin:auto}.back{font-size:12px}.tabs button{flex:1}.count{font-size:12px}}
 </style>
 <script defer src="modes/abyss/extended-progression.js"></script>
-<script defer src="js/blessing-cards.js"></script>
-<script defer src="js/card-foundry.js"></script>
+<script defer src="js/blessing-cards.js?v=20261220-one-pick"></script>
+<script defer src="js/card-foundry.js?v=20261220-one-pick"></script>
 </head>
 <body>
 <header><div><h1>Card Foundry</h1><p>Aetheris · Blessing and Pact catalogue</p></div><a class="back" href="./">‹ Main menu</a></header>
@@ -39,9 +39,9 @@
 <label class="check"><input id="siege" type="checkbox">Siege map</label>
 <button id="newDraw" class="primary">Draw five</button><button id="resetDraft">Reset test</button>
 </div>
-<div class="count"><span id="draftStatus" aria-live="polite">Draw five and select two.</span><span>Sandbox only · no account or battle changes</span></div>
+<div class="count"><span id="draftStatus" aria-live="polite">Draw five and select one.</span><span>Sandbox only · no account or battle changes</span></div>
 <div id="draftCards" class="gallery draft"></div>
-<div class="draft-actions"><button id="confirm" class="primary" disabled>Confirm 0 / 2</button><button id="reroll" disabled>Reroll</button><strong id="roundStatus"></strong></div>
+<div class="draft-actions"><button id="confirm" class="primary" disabled>Confirm 0 / 1</button><button id="reroll" disabled>Reroll</button><strong id="roundStatus"></strong></div>
 <div id="draftSummary" aria-live="polite">No test cards acquired.</div>
 </section>
 </main>
