@@ -107,14 +107,14 @@
   :is(.card .foil,#blessingChoices .blessing-foil)::after{animation:none;opacity:.25}
 }
 
-/* True holographic surface: a continuous spectral reflection over the illustration,
-   fading out above the description. The silhouette clips every pixel. */
+/* Full-face holographic surface: strong over the illustration, soft on the dark
+   description panel. The silhouette clips every pixel. */
 :is(.card[data-rarity="3"]:has(>.foil),#blessingChoices .blessing-card[data-rarity="3"]:has(>.blessing-foil))::before{
   content:"";
   position:absolute;inset:0;z-index:-1;pointer-events:none;
   clip-path:var(--card-shape);
-  -webkit-mask-image:linear-gradient(#000 0%,#000 44%,transparent 55%);
-  mask-image:linear-gradient(#000 0%,#000 44%,transparent 55%);
+  -webkit-mask-image:linear-gradient(#000 0%,#000 44%,rgba(0,0,0,.30) 58%,rgba(0,0,0,.30) 100%);
+  mask-image:linear-gradient(#000 0%,#000 44%,rgba(0,0,0,.30) 58%,rgba(0,0,0,.30) 100%);
   background-image:
     linear-gradient(118deg,
       #ff83b950 0%,#b692ff78 10%,#5cd7ff8c 20%,
@@ -149,3 +149,6 @@
   :is(.card[data-rarity="3"]:has(>.foil),#blessingChoices .blessing-card[data-rarity="3"]:has(>.blessing-foil))::before{animation:none;background-position:50% 50%,0 0;opacity:.65}
   :is(.card .foil,#blessingChoices .blessing-foil){animation:none;background-position:50% 50%;opacity:.5}
 }
+
+/* The lower foil is behind the copy; keep fine lettering crisp on every phase. */
+:is(.card[data-rarity="3"] .card-copy,#blessingChoices .blessing-card[data-rarity="3"] .blessing-card-copy){text-shadow:0 1px 2px #080610,0 0 5px #080610a6}
