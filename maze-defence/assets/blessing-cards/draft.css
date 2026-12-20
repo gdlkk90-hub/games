@@ -106,3 +106,46 @@
   :is(.card .foil,#blessingChoices .blessing-foil)::before,
   :is(.card .foil,#blessingChoices .blessing-foil)::after{animation:none;opacity:.25}
 }
+
+/* True holographic surface: a continuous spectral reflection over the illustration,
+   fading out above the description. The silhouette clips every pixel. */
+:is(.card[data-rarity="3"]:has(>.foil),#blessingChoices .blessing-card[data-rarity="3"]:has(>.blessing-foil))::before{
+  content:"";
+  position:absolute;inset:0;z-index:-1;pointer-events:none;
+  clip-path:var(--card-shape);
+  -webkit-mask-image:linear-gradient(#000 0%,#000 44%,transparent 55%);
+  mask-image:linear-gradient(#000 0%,#000 44%,transparent 55%);
+  background-image:
+    linear-gradient(118deg,
+      #ff83b950 0%,#b692ff78 10%,#5cd7ff8c 20%,
+      #78ffe67a 28%,#ffe9a65c 36%,#fff8ebaa 41%,
+      #ff9cbf80 46%,#b6a3ff80 53%,#6edfff88 62%,
+      #9cffd975 70%,#ffde9366 79%,#ff8ecc77 89%,#a4baff66 100%),
+    repeating-linear-gradient(119deg,transparent 0px,transparent 3px,#fbf4ff30 4px,transparent 5px,transparent 9px);
+  background-size:190% 190%,100% 100%;
+  background-position:0% 20%,0 0;
+  mix-blend-mode:screen;
+  opacity:.72;
+  animation:aetheris-holographic 4.8s ease-in-out infinite alternate;
+  animation-delay:var(--foil-delay,0s);
+}
+@keyframes aetheris-holographic{
+  0%{background-position:0% 20%,0 0;opacity:.64}
+  50%{opacity:.8}
+  100%{background-position:100% 80%,0 0;opacity:.66}
+}
+/* Keep the metal reflection visible throughout the shorter alternating sweep. */
+:is(.card .foil,#blessingChoices .blessing-foil){
+  background-size:205% 205%;
+  animation:aetheris-foil-active 4.8s ease-in-out infinite alternate;
+  animation-delay:var(--foil-delay,0s);
+}
+@keyframes aetheris-foil-active{
+  0%{background-position:90% 50%}
+  100%{background-position:10% 50%}
+}
+.foil-off .card[data-rarity="3"]::before{display:none}
+@media(prefers-reduced-motion:reduce){
+  :is(.card[data-rarity="3"]:has(>.foil),#blessingChoices .blessing-card[data-rarity="3"]:has(>.blessing-foil))::before{animation:none;background-position:50% 50%,0 0;opacity:.65}
+  :is(.card .foil,#blessingChoices .blessing-foil){animation:none;background-position:50% 50%;opacity:.5}
+}
