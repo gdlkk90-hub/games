@@ -10,6 +10,8 @@ eq(" $('category').value='Offensive';$('rarity').value='0';renderCatalogue();$('
 eq("cardDesc(blessingById.steel,2)",'Physical damage +13.2%.');
 eq("cardDesc(blessingById.steel,3)",'Physical damage +16.8%.');
 eq("rankOf(blessingById.echo,3)",1);
+for(let r=1;r<=3;r++){const gems=run('cardNode(blessingById.steel,'+r+').children.at(-1).children.at(-1).children.at(-1)');assert.equal(gems.dataset.rank,String(r));assert.deepEqual(Array.from(gems.children,x=>x.className.includes('is-filled')),[1,2,3].map(i=>i<=r));}
+const rareGems=run('cardNode(blessingById.overkill,1).children.at(-1).children.at(-1).children.at(-1)');assert.equal(rareGems.dataset.rank,'1');
 eq("openDetail(blessingById.steel,2);$('detail').open",true);
 eq("draw();offers.length",5);eq("new Set(offers.map(c=>c.id)).size",5);
 eq("$('reroll').onclick();[offers.length,rerolls,usedReroll]",[5,1,true]);
