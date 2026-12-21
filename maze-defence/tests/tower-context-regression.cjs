@@ -24,4 +24,15 @@ eq('towerContextPosition(0,0,180,80,400,300)',[10,5]);
 eq('selectTowerContext(1); cam.x=999; updateTowerContext(); dom.towerContextMenu.hidden',true);
 eq('cam.x=0; updateTowerContext(); dom.towerContextMenu.hidden',false);
 eq('grid[1]=null; updateTowerContext(); [towerContextTile,dom.towerContextMenu.hidden]',[-1,true]);
+// Real Blade tier data provides the direct comparison shown to the player.
+run('const towerStats={};');
+run(fs.readFileSync(path.join(__dirname,'../assets/stats/tower/close-defence.js'),'utf8'));
+eq(`const bladeProfiles=['blade:2:0','blade:3:0','blade:3:1'].map(k=>({...towerStats[k],rate:towerStats[k].attackInterval}));towerContextStatRows(bladeProfiles).find(r=>r[0]==='Physical / hit')`,['Physical / hit','22','28','65']);
+eq("towerContextStatRows(bladeProfiles).find(r=>r[0]==='Attacks / s')",['Attacks / s','3.33','5.56','2.22']);
+eq("towerContextStatRows(bladeProfiles).find(r=>r[0]==='Raw DPS / target')",['Raw DPS / target','73.33','155.56','144.44']);
+eq("towerContextStatRows(bladeProfiles).find(r=>r[0]==='Armor pierce')",['Armor pierce','22%','28%','65%']);
+eq("const old={type:'arrow',tier:2,branch:0};towerContextPreview(old,1);[old.tier,old.branch]",[2,0]);
+const css=fs.readFileSync(path.join(__dirname,'../assets/blessing-cards/draft.css'),'utf8');
+assert.match(css,/#blessingDialog #blessingChoices \.blessing-card\):has\(> img/);
+assert.match(css,/#blessingDialog #blessingChoices \.blessing-card\{clip-path:var\(--card-shape\)/);
 console.log('PASS on-tower actions, branch selection, wall conversion, mode and multiplayer guards, camera movement and viewport bounds');
