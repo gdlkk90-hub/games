@@ -2,6 +2,25 @@ export const RANKS=['E','D','C','B','A','S','SS','SSS'];
 export const THRESH=[0,500,2000,7500,25000,75000,200000,500000];
 export const rankOf=rep=>RANKS[THRESH.reduce((n,t,i)=>rep>=t?i:n,0)];
 export const rankIndex=r=>RANKS.indexOf(r);
+// Recruitment weights are percentages per applicant, independent of roster caps.
+export const RECRUIT_ODDS=[
+ [75,18,5,1.5,.4,.09,.009,.001],
+ [30,50,15,4,.8,.18,.019,.001],
+ [10,25,45,15,4,.9,.09,.01],
+ [5,10,25,40,15,4,.9,.1],
+ [2,5,10,25,40,15,2.5,.5],
+ [1,2,5,12,25,40,12,3],
+ [.5,1,2.5,6,15,30,35,10],
+ [.2,.8,2,5,10,22,35,25]
+];
+export const ELITE_CAPS=Object.freeze({S:3,SS:2,SSS:2});
+export const rankCount=(s,rank)=>s.members.filter(m=>m.rank===rank).length;
+export const rankHasSpace=(s,rank)=>rankCount(s,rank)<(ELITE_CAPS[rank]??Infinity);
+export function rollApplicantRank(guildRank,rng=Math.random){
+ let roll=rng()*100,weights=RECRUIT_ODDS[rankIndex(guildRank)];
+ for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return RANKS[i];}
+ return RANKS[RANKS.length-1];
+}
 export const CLASSES={Warrior:{symbol:'⚔',hp:180,atk:24,def:16,role:'Tank'},Ranger:{symbol:'➶',hp:95,atk:38,def:6,role:'Ranged DPS'},Mage:{symbol:'✦',hp:90,atk:42,def:5,role:'Magic DPS'},Cleric:{symbol:'✚',hp:125,atk:19,def:10,role:'Healer'},Assassin:{symbol:'✧',hp:100,atk:43,def:6,role:'Melee DPS'}};
 const names=['Cedric','Lyra','Alaric','Mira','Rowan','Selene','Garrick','Kael','Sylvara','Darian','Evelyn','Thalia','Ren','Orin','Liora','Veyra','Lucan','Arden','Kieran','Astra','Nolan','Freya','Corvin','Soren'];
 const surnames=['Stoneward','Windveil','Ashford','Oakheart','Dawncrest','Moonfall','Ironwood','Ravenshade','Brightwater','Emberfall','Stargrove','Silverleaf'];
@@ -27,15 +46,26 @@ const templates=[
 ];
 export function makeMission(ri,day){let [name,type,desc]=pick(templates[ri]);let pay=[130,340,950,2200,6500,25000,75000,180000][ri];let rep=[40,85,180,430,1000,2800,6700,15000][ri];let power=[105,250,520,850,1350,2300,3600,5600][ri];return {id:uid(),name,type,desc,rank:RANKS[ri],gold:Math.round(pay*random(90,118)/100),rep,days:ri<2?random(1,2):random(2,4),power,min:ri<2?1:ri<4?2:3,max:ri<2?3:4,posted:day,expires:day+4+Math.min(ri,3),status:'available'};}
 export function log(s,text,type='info'){s.log.unshift({day:s.day,text,type});s.log=s.log.slice(0,80);}
-export function initial(name='The Dawnward Guild'){let s={version:2,name,logo:'✦',color:'#c7a76d',master:'Guildmaster',house:'Timber Hall',parties:[],day:1,rep:0,gold:550,members:[],applicants:[],missions:[],expeditions:[],history:[],log:[],facilities:{hall:1,blacksmith:1,academy:1,infirmary:1,tavern:1},rivals:[{name:'Iron Vanguard',rep:32850,gold:24000},{name:'Crimson Oath',rep:12450,gold:10000},{name:'Silver Covenant',rep:10820,gold:7800},{name:'Ashen Wolves',rep:4820,gold:3300},{name:'Golden Gryphons',rep:850,gold:1300},{name:'Duskward Company',rep:60,gold:600}],completed:0,failed:0,share:30,autoGear:true,started:true};let warrior=makeMember('E','Warrior',true);warrior.name='Cedric Stoneward';let ranger=makeMember('E','Ranger',true);ranger.name='Lyra Windveil';s.members=[warrior,ranger];s.applicants=[makeMember('E','Cleric'),makeMember('E','Mage'),makeMember('E','Assassin')];refreshMissions(s,true);log(s,'Your guild charter has been approved. Two founding adventurers await your orders.','good');return s;}
+export function initial(name='The Dawnward Guild'){let s={version:2,name,logo:'✦',color:'#c7a76d',master:'Guildmaster',house:'Timber Hall',parties:[],day:1,rep:0,gold:550,members:[],applicants:[],missions:[],expeditions:[],history:[],log:[],facilities:{hall:1,blacksmith:1,academy:1,infirmary:1,tavern:1},rivals:[{name:'Iron Vanguard',rep:32850,gold:24000},{name:'Crimson Oath',rep:12450,gold:10000},{name:'Silver Covenant',rep:10820,gold:7800},{name:'Ashen Wolves',rep:4820,gold:3300},{name:'Golden Gryphons',rep:850,gold:1300},{name:'Duskward Company',rep:60,gold:600}],completed:0,failed:0,share:30,autoGear:true,started:true};let warrior=makeMember('E','Warrior',true);warrior.name='Cedric Stoneward';let ranger=makeMember('E','Ranger',true);ranger.name='Lyra Windveil';s.members=[warrior,ranger];s.applicants=[makeMember('E','Cleric'),makeMember(rollApplicantRank('E'),'Mage'),makeMember(rollApplicantRank('E'),'Assassin')];refreshMissions(s,true);log(s,'Your guild charter has been approved. Two founding adventurers await your orders.','good');return s;}
 function refreshMissions(s,first=false){let ri=rankIndex(getRank(s));s.missions=s.missions.filter(m=>m.status==='available'&&m.expires>=s.day);let available=s.missions.length;while(available<5){s.missions.push(makeMission(ri?Math.max(0,ri-(Math.random()<.35?1:0)):0,s.day));available++;}if(first){s.missions[0]={...makeMission(0,s.day),name:'Cellar of bones',type:'Dungeon',desc:'Clear the restless skeletons beneath the old tavern.',gold:180,rep:45,days:1,power:105};}if(!s.missions.some(m=>rankIndex(m.rank)===ri+1)&&ri<7)s.missions.push(makeMission(ri+1,s.day));}
-export function recruit(s,id){let m=s.applicants.find(x=>x.id===id);if(!m||s.members.length>=capacity(s)||s.gold<m.fee||rankIndex(m.rank)>rankIndex(getRank(s)))return false;s.gold-=m.fee;s.members.push(m);s.applicants=s.applicants.filter(x=>x.id!==id);log(s,m.name+' joined your guild.','good');return true;}
+export function recruit(s,id){let m=s.applicants.find(x=>x.id===id);if(!m||s.members.length>=capacity(s)||s.gold<m.fee||!rankHasSpace(s,m.rank))return false;s.gold-=m.fee;s.members.push(m);s.applicants=s.applicants.filter(x=>x.id!==id);log(s,m.name+' joined your guild.','good');return true;}
 export function partyPower(members){let sum=members.reduce((n,m)=>n+earnPower(m),0),types=new Set(members.map(m=>m.class));return Math.round(sum*(types.size>=3?1.15:types.size>=2?1.07:1)*(types.has('Cleric')?1.1:1));}
 export function eligible(s,m){return m.status==='idle'&&m.injury===0&&m.fatigue<85;}
 export function launch(s,id,ids){let m=s.missions.find(x=>x.id===id),party=s.members.filter(x=>ids.includes(x.id));if(s.expeditions.length>=partyLimit(s)||!m||rankIndex(m.rank)>rankIndex(getRank(s))||m.expires<s.day||party.length<m.min||party.length>m.max||party.some(x=>!eligible(s,x)))return false;let p=Math.round(partyPower(party)*(1+(s.facilities.blacksmith-1)*.03));party.forEach(x=>x.status='mission');let ex={...m,id:uid(),party:party.map(x=>x.id),start:s.day,end:s.day+m.days,powerAtStart:p,status:'active',seed:Math.random()};s.expeditions.push(ex);s.missions=s.missions.filter(x=>x.id!==id);log(s,party.map(x=>x.name.split(' ')[0]).join(', ')+' departed on '+m.name+'.','info');return true;}
 function resolve(s,e){let party=s.members.filter(m=>e.party.includes(m.id)),ratio=e.powerAtStart/e.power,chance=Math.min(.99,Math.max(.18,.3+ratio*.47)),success=e.seed<chance;let guildGold=success?Math.floor(e.gold*s.share/100):0,personal=success?Math.floor((e.gold-guildGold)/party.length):0;let before=getRank(s);if(success){s.rep+=e.rep;s.gold+=guildGold;s.completed++;}else{s.rep=Math.max(0,s.rep-Math.floor(e.rep*.1));s.failed++;}
-for(let m of party){m.status='idle';m.wallet+=personal;m.fatigue=Math.min(100,m.fatigue+(success?random(17,28):random(35,50)));m.loyalty=Math.max(0,Math.min(100,m.loyalty+(success?3:-5)));if(!success&&Math.random()<.6)m.injury=random(1,3);if(success){m.missions++;m.xp+=30+rankIndex(e.rank)*15;while(m.xp>=m.level*20+40){m.xp-=m.level*20+40;m.level++;m.hp+=9;m.atk+=4;m.def+=2;let newrank=RANKS[Math.min(7,Math.floor((m.level-1)/5))];if(rankIndex(newrank)>rankIndex(m.rank)){m.rank=newrank;log(s,m.name+' advanced to '+newrank+' rank!','good')}}}}
+for(let m of party){m.status='idle';m.wallet+=personal;m.fatigue=Math.min(100,m.fatigue+(success?random(17,28):random(35,50)));m.loyalty=Math.max(0,Math.min(100,m.loyalty+(success?3:-5)));if(!success&&Math.random()<.6)m.injury=random(1,3);if(success){m.missions++;m.xp+=30+rankIndex(e.rank)*15;while(m.xp>=m.level*20+40){m.xp-=m.level*20+40;m.level++;m.hp+=9;m.atk+=4;m.def+=2;}}}
 e.status=success?'success':'failed';e.reward=guildGold;e.personal=personal;e.gained=success?e.rep:0;e.completedDay=s.day;s.history.unshift(e);s.history=s.history.slice(0,50);log(s,e.name+(success?' completed! +'+guildGold+' G, +'+e.rep+' reputation.':' failed. The party returned to recover.'),success?'good':'bad');if(getRank(s)!==before)log(s,'Guild promoted to '+getRank(s)+' rank! New contracts and equipment unlocked.','good');}
+// A level-qualified adventurer waits for an elite slot rather than bypassing a cap.
+export function promoteMembers(s){
+ for(let m of [...s.members].sort((a,b)=>rankIndex(b.rank)-rankIndex(a.rank)||b.level-a.level)){
+   let target=Math.min(7,Math.floor((m.level-1)/5));
+   while(rankIndex(m.rank)<target){
+     let next=RANKS[rankIndex(m.rank)+1];
+     if(!rankHasSpace(s,next))break;
+     m.rank=next;log(s,m.name+' advanced to '+next+' rank!','good');
+   }
+ }
+}
 export function gearCost(t){return 90*t*t;}
 export function buyGear(s,id,useGuild=false){let m=s.members.find(x=>x.id===id);if(!m||m.gear>=equipmentTier(s)||m.status!=='idle')return false;let cost=gearCost(m.gear+1);if(useGuild){if(s.gold<cost)return false;s.gold-=cost;}else{if(m.wallet<cost)return false;m.wallet-=cost;}m.gear++;log(s,m.name+' acquired tier '+m.gear+' equipment.','good');return true;}
 export const FACILITIES={hall:{name:'Guild Hall',symbol:'♜',desc:'Increases member capacity by 2 per level.'},blacksmith:{name:'Blacksmith',symbol:'⚒',desc:'Improves training and mission equipment support.'},academy:{name:'Academy',symbol:'✦',desc:'Raises the cap on permanent skill training.'},infirmary:{name:'Infirmary',symbol:'✚',desc:'Improves daily recovery from fatigue and injury.'},tavern:{name:'Tavern',symbol:'♟',desc:'Attracts more applicants to your guild.'}};
@@ -44,10 +74,10 @@ export function upgrade(s,key){if(!FACILITIES[key]||s.gold<upgradeCost(s,key)||s
 export function train(s,id){let m=s.members.find(x=>x.id===id),cost=80*(1+(m?.skill||0));if(!m||m.status!=='idle'||m.skill>=s.facilities.academy*2||s.gold<cost)return false;s.gold-=cost;m.skill++;log(s,m.name+' completed skill training (rank '+m.skill+').','good');return true;}
 export function restMember(s,id){let m=s.members.find(x=>x.id===id);if(!m||m.status!=='idle')return false;m.fatigue=Math.max(0,m.fatigue-20);m.injury=Math.max(0,m.injury-1);return true;}
 export function advance(s){s.day++;for(let m of s.members){if(m.status==='idle'){m.fatigue=Math.max(0,m.fatigue-(11+s.facilities.infirmary*4));if(m.injury>0)m.injury--;}}
-for(let e of s.expeditions.filter(x=>x.end<=s.day))resolve(s,e);s.expeditions=s.expeditions.filter(e=>e.status==='active');
+for(let e of s.expeditions.filter(x=>x.end<=s.day))resolve(s,e);s.expeditions=s.expeditions.filter(e=>e.status==='active');promoteMembers(s);
 if(s.autoGear)for(let m of s.members)if(m.status==='idle'&&m.wallet>=gearCost(m.gear+1)+m.salary&&m.gear<equipmentTier(s))buyGear(s,m.id);
 if(s.day%7===0){let payroll=s.members.reduce((n,m)=>n+m.salary,0);if(s.gold>=payroll){s.gold-=payroll;s.members.forEach(m=>{m.wallet+=m.salary;m.loyalty=Math.min(100,m.loyalty+2)});log(s,'Weekly salaries paid: '+payroll+' gold.','info');}else{let cash=s.gold;s.gold=0;let per=Math.floor(cash/Math.max(1,s.members.length));s.members.forEach(m=>{m.wallet+=per;m.loyalty=Math.max(0,m.loyalty-8)});log(s,'Treasury could not cover payroll. Member loyalty fell.','bad');}}
-for(let a of s.applicants)a.age=(a.age||0)+1;s.applicants=s.applicants.filter(a=>a.age<5);if(s.applicants.length<Math.min(9,3+s.facilities.tavern)){let r=rankIndex(getRank(s));s.applicants.push(makeMember(RANKS[Math.max(0,r-(Math.random()<.25?1:0))]));}
+for(let a of s.applicants)a.age=(a.age||0)+1;s.applicants=s.applicants.filter(a=>a.age<5);if(s.applicants.length<Math.min(9,3+s.facilities.tavern)){s.applicants.push(makeMember(rollApplicantRank(getRank(s))));}
 for(let rival of s.rivals){const ri=rankIndex(rankOf(rival.rep));let gain=Math.random()<.68?random(3,12)*(ri+1):0;rival.rep+=gain;rival.gold+=gain*3;}
 if(s.day%2===0&&Math.random()<.8){let eligible=s.missions.filter(m=>m.status==='available'&&rankIndex(m.rank)<=rankIndex(getRank(s)));if(eligible.length>2){let m=pick(eligible);s.missions=s.missions.filter(x=>x.id!==m.id);let a=pick(s.rivals);a.rep+=Math.floor(m.rep*.4);log(s,a.name+' accepted '+m.name+' from the regional board.','info');}}
 refreshMissions(s);return s;}
