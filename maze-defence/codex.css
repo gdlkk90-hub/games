@@ -1,0 +1,51 @@
+/* Scoped Codex styling; the existing menus and battle layout remain unchanged. */
+#beginnerGuide{width:min(720px,calc(100vw - 24px));max-width:none;max-height:90dvh;box-sizing:border-box;padding:16px;color:#ebe3d1;background:#1a191a;border:1px solid #8a7047;border-radius:12px;overflow:hidden}
+#beginnerGuide[open]{display:flex;flex-direction:column;gap:10px}
+#beginnerGuide::backdrop{background:#08080bbd}
+#beginnerGuide .gallery-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0;padding:0}
+#beginnerGuide .gallery-head h2{margin:0;color:#e9c889;font-size:23px}
+#beginnerGuide .gallery-head p{margin:4px 0 0;color:#c8bda9;font-size:13px}
+#beginnerGuide .codex-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#beginnerGuide .codex-tabs button{min-width:0;padding:8px 4px;min-height:38px;white-space:normal;font-size:12px}
+#beginnerGuide .codex-tabs button[aria-pressed=true]{color:#1c1813;background:#dac087;border-color:#e9ce94;font-weight:700}
+#beginnerGuide .codex-search{box-sizing:border-box;width:100%;min-height:38px;background:#100f12;color:#f4e9d2;border:1px solid #655337;border-radius:6px;padding:9px;font:inherit;font-size:14px}
+#beginnerGuide .codex-search[hidden]{display:none!important}
+#beginnerGuide .codex-body{overflow:auto;min-height:0;overscroll-behavior:contain;padding:0 4px 4px;line-height:1.5;font-size:14px}
+#beginnerGuide h3{margin:14px 0 5px;color:#e7c88c;font-size:16px}
+#beginnerGuide .codex-body>h3:first-child{margin-top:0}
+#beginnerGuide h4{color:#e7c88c;margin:10px 0 2px;font-size:14px}
+#beginnerGuide p{margin:4px 0 9px}
+#beginnerGuide ul,#beginnerGuide ol{padding-left:21px;margin:7px 0}
+#beginnerGuide li{margin:5px 0}
+#beginnerGuide .codex-steps{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:0;list-style:none;counter-reset:codex-step}
+#beginnerGuide .codex-steps li{counter-increment:codex-step;background:#222122;padding:9px;border-radius:7px;border:1px solid #4a4032;margin:0;min-width:0}
+#beginnerGuide .codex-steps strong{color:#f0d8a3}
+#beginnerGuide .codex-steps strong::before{content:counter(codex-step) ". ";color:#cfae71}
+#beginnerGuide .codex-steps p{font-size:13px;margin:3px 0 0}
+#beginnerGuide .codex-feature{border:1px solid #75613d;border-radius:8px;background:#24221f;padding:12px;margin:12px 0}
+#beginnerGuide .codex-feature h3{margin-top:0}
+#beginnerGuide .codex-mazes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+#beginnerGuide figure{margin:0;min-width:0}
+#beginnerGuide figcaption{font-size:12px;margin:0 0 5px;color:#d9cba9;font-weight:600}
+#beginnerGuide .codex-maze{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:2px;padding:4px;background:#101714;border:1px solid #59614a;border-radius:5px}
+#beginnerGuide .codex-tile{aspect-ratio:1;min-width:0;display:grid;place-items:center;font-size:clamp(8px,1.8vw,12px);font-weight:700;border-radius:2px;background:#334333;color:#fff}
+#beginnerGuide .codex-tile.route,#beginnerGuide .codex-key.route{background:#d4b47a}
+#beginnerGuide .codex-tile.tower,#beginnerGuide .codex-key.tower{background:#65748a;color:#fff}
+#beginnerGuide .codex-tile.spawn,#beginnerGuide .codex-key.spawn{background:#a44940;color:#fff}
+#beginnerGuide .codex-tile.keep,#beginnerGuide .codex-key.keep{background:#406ca9;color:#fff}
+#beginnerGuide .codex-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin:7px 0;font-size:11px;color:#e5dac5}
+#beginnerGuide .codex-legend span{display:flex;align-items:center;gap:5px}
+#beginnerGuide .codex-key{width:10px;height:10px;border-radius:2px;display:inline-block}
+#beginnerGuide .codex-muted{color:#bdb29d;font-size:12px;display:block;margin:5px 0}
+#beginnerGuide .codex-entry{margin:6px 0;padding:0 10px 0;border:1px solid #514638;background:#222122;border-radius:7px}
+#beginnerGuide .codex-entry summary{color:#e8d5ac;font-weight:650;cursor:pointer;padding:9px 0;overflow-wrap:anywhere;line-height:1.35}
+#beginnerGuide .codex-entry[open]{padding-bottom:8px}
+#beginnerGuide .codex-entry .codex-entry{background:#19191b}
+#beginnerGuide .codex-stat-row{border-top:1px solid #504336;margin-top:6px;padding:7px 0 0;font-size:13px}
+#beginnerGuide .codex-stat-row strong{color:#ead5a9}
+#beginnerGuide .codex-stat-row p{margin:3px 0}
+#beginnerGuide .codex-rarities{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+#beginnerGuide .codex-rarities span{border:1px solid;padding:4px 7px;border-radius:5px;font-size:12px}
+#beginnerGuide :focus-visible{outline:2px solid #e5c578;outline-offset:2px}
+@media(max-width:460px){#beginnerGuide{padding:10px;width:calc(100vw - 16px);max-height:92dvh}#beginnerGuide .codex-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#beginnerGuide .codex-steps{grid-template-columns:1fr}#beginnerGuide .codex-mazes{gap:5px}#beginnerGuide .codex-feature{padding:8px}#beginnerGuide .codex-body{font-size:13px}}
+@media(max-height:500px) and (orientation:landscape){#beginnerGuide{max-height:96dvh;padding:8px;gap:5px}#beginnerGuide .gallery-head h2{font-size:18px}#beginnerGuide .gallery-head p{display:none}#beginnerGuide .codex-tabs button{min-height:32px}}
