@@ -35,7 +35,7 @@ export function rollGuildFoundingRank(region,rng=Math.random){
 export const rankForRep=rep=>rankNames[RANK_THRESH.reduce((a,t,i)=>rep>=t?i:a,0)];
 export const localRank=(s,id)=>rankForRep(s.world.regions[id]?.reputation||0);
 export const regionalLeaderboard=(s,id)=>[...s.rivals.filter(g=>g.home===id).map(g=>({...g,rank:rankForRep(g.rep)})),{name:s.name,rep:s.world.regions[id]?.reputation||0,rank:localRank(s,id),player:true}].sort((a,b)=>b.rep-a.rep);
-export const MATERIALS={timber:'Timber',ore:'Ore',herbs:'Herbs',relics:'Relics'};
+export const MATERIALS={timber:'Timber',ore:'Ore',stone:'Stone',herbs:'Herbs',relics:'Relics'};
 export const rankNames=['E','D','C','B','A','S','SS','SSS'];
 const ri=r=>rankNames.indexOf(r),clamp=(n,a=0,b=100)=>Math.max(a,Math.min(b,n));
 const rand=(a,b)=>Math.floor(a+Math.random()*(b-a+1)),pick=a=>a[rand(0,a.length-1)];
@@ -45,6 +45,40 @@ const rank=s=>rankNames[[0,500,2000,7500,25000,75000,200000,500000].reduce((i,v,
 export const regionOf=id=>REGIONS.find(r=>r.id===id)||REGIONS[0];
 export const regionUnlocked=(s,id)=>ri(rank(s))>=ri(regionOf(id).rank)||!!s.world?.regions?.[id]?.discovered;
 export const suggestedRegion=r=>REGIONS[Math.min(6,Math.max(0,ri(r)))];
+// Resource concessions: dedicated capture contracts secure them for the guild.
+const RESOURCE_LAYOUT=[
+ ['greenvale','Oakheart Logging Camp','timber','⚒','Moonleaf Herb Farm','herbs','✿'],
+ ['ironridge','Deepstone Iron Mine','ore','⛏','Granite Quarry','stone','▲'],
+ ['silverwood','Silverbough Logging Camp','timber','⚒','Whispering Herb Garden','herbs','✿'],
+ ['ashen','Ashgate Sandstone Quarry','stone','▲','Sunken Relic Excavation','relics','◇'],
+ ['frostmarch','Frostpass Silver Mine','ore','⛏','Glacier Stone Quarry','stone','▲'],
+ ['dragonreach','Emberhold Obsidian Mine','ore','⛏','Molten Relic Excavation','relics','◇'],
+ ['abyss','Bastion Crystal Quarry','stone','▲','Rift Relic Excavation','relics','◇']
+];
+export const RESOURCE_SITES=RESOURCE_LAYOUT.flatMap(([region,a,ar,ai,b,br,bi],i)=>[[a,ar,ai],[b,br,bi]].map(([name,material,icon],j)=>({id:region+'-resource-'+j,region,name,material,icon,rank:REGIONS[i].rank,x:j?87:12,y:j?49:30,capacity:i>=4?5:4,hireCost:60+40*i,gross:7+4*i,wage:4+2*i})));
+export const resourceSite=id=>RESOURCE_SITES.find(p=>p.id===id);
+export function siteState(s,id){return s.world.resourceSites[id]}
+export const siteNet=(p)=>p.gross-p.wage;
+export function siteActive(s,id){let p=resourceSite(id);return !!p&&!!s.world.resourceSites[id]?.owned&&s.world.regions[p.region].threat<85}
+export function resourceEconomy(s){let gold=0,workers=0,owned=0;for(let p of RESOURCE_SITES){let st=siteState(s,p.id);if(!st?.owned)continue;owned++;workers+=st.workers;if(siteActive(s,p.id))gold+=siteNet(p)*st.workers;}return {gold,workers,owned}}
+export function prepareCapture(s,id,makeMission){
+ let p=resourceSite(id),st=p&&siteState(s,id);if(!p||!st||st.owned||!regionUnlocked(s,p.region)||ri(rank(s))<ri(p.rank)||s.expeditions.some(m=>m.poi===id))return null;
+ let existing=s.missions.find(m=>m.poi===id&&m.expires>=s.day);if(existing)return existing;
+ let n=ri(p.rank),m=makeMission(n,s.day);
+ Object.assign(m,{poi:id,region:p.region,site:p.name,resource:p.material,type:'Capture',name:'Secure '+p.name,desc:'Clear the site of monsters and secure a permanent guild resource concession. Successful capture unlocks civilian workers and passive income.',gold:Math.round(m.gold*.5),rep:Math.round(m.rep*.5),days:2+Math.floor(n/2),expires:s.day+14,slots:1});
+ s.missions.push(m);return m;
+}
+export function hireSiteWorker(s,id){let p=resourceSite(id),st=p&&siteState(s,id);if(!p||!st?.owned||st.workers>=p.capacity||s.gold<p.hireCost)return false;s.gold-=p.hireCost;st.workers++;return true}
+export function releaseSiteWorker(s,id){let st=resourceSite(id)&&siteState(s,id);if(!st?.owned||st.workers<=0)return false;st.workers--;return true}
+export function produceResources(s){
+ let total=0,materials={};
+ for(let p of RESOURCE_SITES){let st=siteState(s,p.id);if(!st?.owned||!st.workers||!siteActive(s,p.id))continue;
+  let income=siteNet(p)*st.workers;s.gold+=income;total+=income;st.totalGold+=income;
+  st.production+=st.workers;if(st.production>=3){let units=Math.floor(st.production/3);st.production%=3;s.world.materials[p.material]+=units;materials[p.material]=(materials[p.material]||0)+units;st.totalMaterials+=units;}
+ }
+ if(s.day%7===0&&total)worldLog(s,'Resource concessions produced '+total+' G net today after worker wages'+(Object.keys(materials).length?' and '+Object.entries(materials).map(([k,n])=>n+' '+MATERIALS[k]).join(', '):'')+'.','good');
+}
+export function sellMaterial(s,k){if(!(k in MATERIALS)||s.world.materials[k]<5)return false;s.world.materials[k]-=5;s.gold+=20;return true}
 export const slotCost=m=>m.slots||Math.max(1,Math.ceil((m.party?.length||m.min||1)/4));
 export const activeSlots=s=>s.expeditions.reduce((n,e)=>n+slotCost(e),0);
 export const seasonOf=s=>['Spring','Summer','Autumn','Winter'][Math.floor((s.day-1)%120/30)];
@@ -66,6 +100,7 @@ export function normalizeWorld(s){
  w.regions??={};
  for(const r of REGIONS){w.regions[r.id]??={threat:15+ri(r.rank)*4,standing:0,discovered:r.id==='greenvale',branch:false,crisis:null};let rs=w.regions[r.id];rs.reputation??=0;if(ri(rank(s))>=ri(r.rank))rs.discovered=true;}
  w.materials??={timber:8,ore:6,herbs:8,relics:0};for(const k of Object.keys(MATERIALS))w.materials[k]??=0;
+ w.resourceSites??={};for(const p of RESOURCE_SITES){let st=w.resourceSites[p.id]??={owned:false,workers:0,production:0,totalGold:0,totalMaterials:0};st.workers=Math.max(0,Math.min(p.capacity,Math.floor(st.workers||0)));st.production??=0;st.totalGold??=0;st.totalMaterials??=0;}
  w.guildEvents??=[];w.nextGuildEventDay??=s.day+rand(5,9);w.potions??=0;w.research??=0;w.construction??=[];w.alliances??=[];w.chronicle??=[];w.marketUntil??=0;w.bosses??=[];w.legacy??=false;
  for(const k of ['barracks','alchemy','library','intelligence','treasury','portal','monument'])s.facilities[k]??=0;
  for(const m of [...s.members,...s.applicants])normalizeMember(m);
@@ -157,7 +192,7 @@ export function decorateMission(m,s=null,forceRegion=null){
  let mult=Math.max(1,m.days/(n<=1?2:4));m.gold=Math.round(m.gold*mult);m.rep=Math.round(m.rep*Math.sqrt(mult));
  return m;
 }
-export function canAccessMission(s,m){return regionUnlocked(s,m.region)&&ri(m.rank)<=ri(rank(s))+(buildingLevel(s,'intelligence')>=3?1:0);}
+export function canAccessMission(s,m){return (!m.poi||(!siteState(s,m.poi)?.owned&&!s.expeditions.some(e=>e.poi===m.poi)))&&regionUnlocked(s,m.region)&&ri(m.rank)<=ri(rank(s))+(buildingLevel(s,'intelligence')>=3?1:0);}
 export function missionBonus(s,party,m){
  let p=1+(buildingLevel(s,'library')*.015)+(buildingLevel(s,'monument')*.02)+Math.min(.08,s.world.research*.01);
  p+=party.reduce((v,a)=>v+(a.morale-70)*.0015+(a.personality==='Brave'?.025:a.personality==='Cautious'?.01:0),0)/Math.max(1,party.length);
@@ -187,6 +222,7 @@ export function pendingEvents(s){return s.expeditions.filter(e=>e.eventKey&&!e.e
 export function resolveEvent(s,id,index){let e=pendingEvents(s).find(x=>x.id===id),ev=e&&EVENT_OPTIONS[e.eventKey],opt=ev?.options[index];if(!opt)return false;let party=s.members.filter(m=>e.party.includes(m.id));if(opt.requires&&!party.some(m=>m.class===opt.requires))return false;e.eventResolved=true;e.eventChoice=opt.name;e.chanceMod=(e.chanceMod||0)+opt.chance;e.rewardMod=opt.reward;e.end+=opt.days||0;worldLog(s,e.name+': '+opt.name+'.','info',e.region);return true;}
 export function settleExpedition(s,e,party,success){let rs=s.world.regions[e.region]||s.world.regions.greenvale;
  if(success){
+  if(e.poi){let p=resourceSite(e.poi),st=p&&siteState(s,e.poi);if(st&&!st.owned){st.owned=true;st.capturedDay=s.day;worldLog(s,p.name+' captured! Hire civilian workers to start production.','good',p.region);}}
   let count=2+ri(e.rank);let resource=e.resource||regionOf(e.region).resource;s.world.materials[resource]=(s.world.materials[resource]||0)+count;s.world.materials.timber+=1;
   rs.threat=clamp(rs.threat-(e.crisis?35:6));rs.reputation=(rs.reputation||0)+e.rep;rs.standing=clamp(rs.standing+4+ri(e.rank));
   if(e.crisis&&rs.crisis?.id===e.crisis){worldLog(s,regionOf(e.region).name+' crisis resolved!','good',e.region);rs.crisis=null;}
@@ -210,6 +246,7 @@ export function formAlliance(s,id){let g=s.rivals.find(x=>x.id===id);if(!g||ri(r
 export function raiseSalary(s,id){let m=s.members.find(x=>x.id===id);if(!m||s.gold<m.salary||m.loyalty>=100&&m.morale>=100)return false;s.gold-=m.salary;m.wallet+=m.salary;m.salary+=Math.max(5,Math.round(m.salary*.1));m.loyalty=clamp(m.loyalty+15);m.morale=clamp(m.morale+15);eventText(s,'Improved '+m.name+'’s contract.','good');return true;}
 export function dailyWorld(s,makeMission){
  let w=s.world;
+ produceResources(s);
  for(const c of w.construction.filter(x=>x.end<=s.day)){s.facilities[c.key]=Math.max(s.facilities[c.key]||0,c.level);worldLog(s,c.name+' completed · Level '+c.level+'.','good');}
  w.construction=w.construction.filter(x=>x.end>s.day);
  for(const r of REGIONS){let rs=w.regions[r.id];if(!regionUnlocked(s,r.id))continue;rs.discovered=true;
@@ -234,7 +271,7 @@ export function dailyWorld(s,makeMission){
  let claimed=0;for(const g of [...s.rivals].sort(()=>Math.random()-.5)){
   if(g.job&&g.job.end<=s.day){let j=g.job;g.job=null;g.completed++;g.rep+=j.rep;g.gold+=j.gold;worldLog(s,g.name+' completed '+j.name+'.','info',g.region);}
   if(s.day%5===0&&Math.random()<.3){g.members++;g.recruitUntil=s.day+2;}
-  if(claimed<2&&!g.job&&s.day%2===0&&Math.random()<.35){let candidates=s.missions.filter(m=>!m.crisis&&!m.boss&&m.region===g.home&&ri(m.rank)<=ri(rankForRep(g.rep))&&regionUnlocked(s,m.region));if(candidates.length&&s.missions.filter(m=>!m.crisis&&!m.boss&&canAccessMission(s,m)).length>4){let m=pick(candidates);s.missions=s.missions.filter(x=>x.id!==m.id);g.job={name:m.name,end:s.day+m.days,rep:Math.floor(m.rep*.4),gold:Math.floor(m.gold*.3)};g.region=m.region;claimed++;worldLog(s,g.name+' accepted '+m.name+'.','info',m.region);}}
+  if(claimed<2&&!g.job&&s.day%2===0&&Math.random()<.35){let candidates=s.missions.filter(m=>!m.poi&&!m.crisis&&!m.boss&&m.region===g.home&&ri(m.rank)<=ri(rankForRep(g.rep))&&regionUnlocked(s,m.region));if(candidates.length&&s.missions.filter(m=>!m.crisis&&!m.boss&&canAccessMission(s,m)).length>4){let m=pick(candidates);s.missions=s.missions.filter(x=>x.id!==m.id);g.job={name:m.name,end:s.day+m.days,rep:Math.floor(m.rep*.4),gold:Math.floor(m.gold*.3)};g.region=m.region;claimed++;worldLog(s,g.name+' accepted '+m.name+'.','info',m.region);}}
   if(s.world.alliances.includes(g.id)&&s.day%14===0){w.materials.ore+=2;w.materials.herbs+=2;}
  }
  runGuildPopulationEvent(s);
