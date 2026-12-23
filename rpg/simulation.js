@@ -1,5 +1,5 @@
-import * as W from './world.js?v=0.5';
-export * from './world.js?v=0.5';
+import * as W from './world.js?v=0.6';
+export * from './world.js?v=0.6';
 export const RANKS=['E','D','C','B','A','S','SS','SSS'];
 export const THRESH=[0,500,2000,7500,25000,75000,200000,500000];
 export const rankOf=rep=>RANKS[THRESH.reduce((n,t,i)=>rep>=t?i:n,0)];

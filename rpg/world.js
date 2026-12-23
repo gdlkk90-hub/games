@@ -19,6 +19,19 @@ const REGIONAL_GUILDS={
  abyss:[['E','Rift Surveyors'],['D','Bastion Watch'],['C','Silent Lanterns'],['B','Veil Seekers'],['A','Nullguard'],['S','Void Sentinels'],['SS','Eclipse Order'],['SSS','Last Horizon']]
 };
 const RANK_THRESH=[0,500,2000,7500,25000,75000,200000,500000];
+// New charters can be registered by experienced adventurers at E–A rank.
+// Distribution differs by region, but any founding rank is possible everywhere.
+export const GUILD_FOUNDER_WEIGHTS=Object.freeze({
+ greenvale:[55,28,12,4,1], ironridge:[35,35,20,8,2], silverwood:[20,30,33,14,3],
+ ashen:[12,18,32,28,10], frostmarch:[8,12,20,28,32], dragonreach:[5,10,20,30,35], abyss:[5,10,20,25,40]
+});
+export const REGION_GUILD_CAP=18;
+export function rollGuildFoundingRank(region,rng=Math.random){
+ let roll=Math.max(0,Math.min(.999999999,rng()))*100;
+ const weights=GUILD_FOUNDER_WEIGHTS[region]||GUILD_FOUNDER_WEIGHTS.greenvale;
+ for(let i=0;i<weights.length;i++){roll-=weights[i];if(roll<0)return rankNames[i];}
+ return 'A';
+}
 export const rankForRep=rep=>rankNames[RANK_THRESH.reduce((a,t,i)=>rep>=t?i:a,0)];
 export const localRank=(s,id)=>rankForRep(s.world.regions[id]?.reputation||0);
 export const regionalLeaderboard=(s,id)=>[...s.rivals.filter(g=>g.home===id).map(g=>({...g,rank:rankForRep(g.rep)})),{name:s.name,rep:s.world.regions[id]?.reputation||0,rank:localRank(s,id),player:true}].sort((a,b)=>b.rep-a.rep);
@@ -53,7 +66,7 @@ export function normalizeWorld(s){
  w.regions??={};
  for(const r of REGIONS){w.regions[r.id]??={threat:15+ri(r.rank)*4,standing:0,discovered:r.id==='greenvale',branch:false,crisis:null};let rs=w.regions[r.id];rs.reputation??=0;if(ri(rank(s))>=ri(r.rank))rs.discovered=true;}
  w.materials??={timber:8,ore:6,herbs:8,relics:0};for(const k of Object.keys(MATERIALS))w.materials[k]??=0;
- w.potions??=0;w.research??=0;w.construction??=[];w.alliances??=[];w.chronicle??=[];w.marketUntil??=0;w.bosses??=[];w.legacy??=false;
+ w.guildEvents??=[];w.nextGuildEventDay??=s.day+rand(5,9);w.potions??=0;w.research??=0;w.construction??=[];w.alliances??=[];w.chronicle??=[];w.marketUntil??=0;w.bosses??=[];w.legacy??=false;
  for(const k of ['barracks','alchemy','library','intelligence','treasury','portal','monument'])s.facilities[k]??=0;
  for(const m of [...s.members,...s.applicants])normalizeMember(m);
  for(const m of [...s.missions,...s.expeditions,...s.history]){m.region??=suggestedRegion(m.rank).id;m.site??=regionOf(m.region).sites[0];m.slots??=Math.max(1,Math.ceil((m.party?.length||m.min||1)/4));}
@@ -65,6 +78,67 @@ export function normalizeWorld(s){
  }
 }
 export function worldLog(s,text,type='info',region=''){s.world.chronicle.unshift({day:s.day,text,type,region});s.world.chronicle=s.world.chronicle.slice(0,70);eventText(s,text,type);}
+const guildNameStarts={
+ greenvale:['Dawn','Briar','Oak','Harvest','River','Hearth','Fox','Meadow'],
+ ironridge:['Steel','Granite','Copper','Forge','Mountain','Iron','Grit','Anvil'],
+ silverwood:['Moon','Willow','Emerald','Silver','Thorn','Star','Grove','Sylvan'],
+ ashen:['Sun','Sable','Dune','Amber','Ash','Sand','Gilded','Oasis'],
+ frostmarch:['Frost','Glacier','Northern','White','Winter','Snow','Pale','Ice'],
+ dragonreach:['Ember','Crimson','Obsidian','Flame','Dragon','Cinder','Ruby','Wyrm'],
+ abyss:['Void','Eclipse','Rift','Veil','Twilight','Silent','Onyx','Duskwatch']
+};
+const guildNameEnds=['Order','Vanguard','Company','Covenant','Guard','Circle','Sentinels','Wardens','Fellowship','Blades','Oath','Watch'];
+function newGuildName(s,id){
+ let starts=guildNameStarts[id]||guildNameStarts.greenvale;
+ let used=new Set([s.name,...s.rivals.map(g=>g.name)]);
+ for(let i=0;i<30;i++){let name=pick(starts)+' '+pick(guildNameEnds);if(!used.has(name))return name;}
+ let base=pick(starts)+' '+pick(guildNameEnds),i=2;while(used.has(base+' '+i))i++;return base+' '+i;
+}
+export const guildPopulation=(s,id)=>s.rivals.filter(g=>g.home===id).length;
+function validGuildRegion(s,id){return REGIONS.some(r=>r.id===id)&&guildPopulation(s,id)<REGION_GUILD_CAP;}
+function recordGuildEvent(s,event,text){
+ s.world.guildEvents.unshift({...event,day:s.day});
+ s.world.guildEvents=s.world.guildEvents.slice(0,100);
+ worldLog(s,text,'info',event.region);
+}
+// An independent charter begins with its own reputation, experienced members and treasury.
+export function foundRivalGuild(s,id,forcedRank=null){
+ if(!validGuildRegion(s,id))return null;
+ let grade=forcedRank??rollGuildFoundingRank(id),i=ri(grade);if(i<0||i>4)return null;
+ let rep=RANK_THRESH[i]+Math.floor((RANK_THRESH[i+1]-RANK_THRESH[i])*rand(5,30)/100);
+ let g={id:'charter-'+uid(),name:newGuildName(s,id),rep,gold:Math.round(250+rep*.45),home:id,region:id,members:4+i*3+rand(0,4),completed:0,job:null,recruitUntil:0,origin:'founded',foundedDay:s.day,foundedRank:grade};
+ s.rivals.push(g);
+ recordGuildEvent(s,{kind:'charter',region:id,guildId:g.id,guild:g.name,rank:grade,members:g.members,rep:g.rep},'New guild charter: '+g.name+' entered '+regionOf(id).name+' at '+grade+' rank with '+g.members+' adventurers.');
+ return g;
+}
+export function canSplitRival(s,g){return !!g&&validGuildRegion(s,g.home)&&!g.job&&g.members>=12&&g.rep>=500&&g.gold>=200&&s.day-(g.lastSplitDay??-10000)>=30&&s.day-(g.foundedDay??-10000)>=30;}
+// Secession transfers existing members and assets rather than duplicating the parent's strength.
+export function splitRivalGuild(s,parentId){
+ let parent=s.rivals.find(g=>g.id===parentId);if(!canSplitRival(s,parent))return null;
+ let oldRank=rankForRep(parent.rep),share=rand(25,45)/100;
+ let members=Math.min(parent.members-6,Math.max(4,Math.floor(parent.members*share))),rep=Math.floor(parent.rep*share),gold=Math.floor(parent.gold*share);
+ let g={id:'charter-'+uid(),name:newGuildName(s,parent.home),rep,gold,home:parent.home,region:parent.home,members,completed:0,job:null,recruitUntil:0,origin:'split',foundedDay:s.day,foundedRank:rankForRep(rep),parentId:parent.id,parentName:parent.name};
+ parent.members-=members;parent.rep-=rep;parent.gold-=gold;parent.lastSplitDay=s.day;
+ s.rivals.push(g);
+ let newParentRank=rankForRep(parent.rep);
+ let reason=pick(['a leadership dispute','a decision to operate independently','a disagreement over guild policy']);
+ recordGuildEvent(s,{kind:'split',region:g.home,guildId:g.id,guild:g.name,rank:g.foundedRank,members,rep,parentId:parent.id,parent:parent.name,parentRankBefore:oldRank,parentRankAfter:newParentRank,reason},
+  'Guild split: '+members+' adventurers left '+parent.name+' after '+reason+' to form '+g.name+' ('+g.foundedRank+' rank). '+parent.name+' is now '+newParentRank+' rank.');
+ return g;
+}
+// A modest world-wide rate keeps the simulation lively without flooding the board.
+export function runGuildPopulationEvent(s){
+ let w=s.world;if(s.day<w.nextGuildEventDay)return null;
+ w.nextGuildEventDay=s.day+rand(7,14);
+ let regions=REGIONS.filter(r=>validGuildRegion(s,r.id));if(!regions.length)return null;
+ let candidates=s.rivals.filter(g=>canSplitRival(s,g));
+ // Prefer a split roughly 40% of the time where an established guild qualifies.
+ if(candidates.length&&Math.random()<.4)return splitRivalGuild(s,pick(candidates).id);
+ // More populous areas have fewer available charters; prefer roomier regions.
+ let choices=regions.flatMap(r=>Array.from({length:Math.max(1,REGION_GUILD_CAP-guildPopulation(s,r.id))},()=>r));
+ return foundRivalGuild(s,pick(choices).id);
+}
+
 export const missionDuration=(s,m)=>Math.max(1,m.days-Math.floor(buildingLevel(s,'portal')/2)-(s.world.regions[m.region]?.branch?1:0));
 export function decorateMission(m,s=null,forceRegion=null){
  let r=forceRegion||suggestedRegion(m.rank);m.region=r.id;m.resource=r.resource;m.site=pick(r.sites);m.slots=1;
@@ -163,6 +237,7 @@ export function dailyWorld(s,makeMission){
   if(claimed<2&&!g.job&&s.day%2===0&&Math.random()<.35){let candidates=s.missions.filter(m=>!m.crisis&&!m.boss&&m.region===g.home&&ri(m.rank)<=ri(rankForRep(g.rep))&&regionUnlocked(s,m.region));if(candidates.length&&s.missions.filter(m=>!m.crisis&&!m.boss&&canAccessMission(s,m)).length>4){let m=pick(candidates);s.missions=s.missions.filter(x=>x.id!==m.id);g.job={name:m.name,end:s.day+m.days,rep:Math.floor(m.rep*.4),gold:Math.floor(m.gold*.3)};g.region=m.region;claimed++;worldLog(s,g.name+' accepted '+m.name+'.','info',m.region);}}
   if(s.world.alliances.includes(g.id)&&s.day%14===0){w.materials.ore+=2;w.materials.herbs+=2;}
  }
+ runGuildPopulationEvent(s);
  for(const m of s.members){if(m.status==='idle')m.morale=clamp(m.morale+2);
   if(m.loyalty<=25&&s.day%5===0&&m.status==='idle'&&m.morale<40){let rival=pick(s.rivals.filter(g=>!w.alliances.includes(g.id)));if(rival&&Math.random()<.25){rival.members++;s.members=s.members.filter(x=>x.id!==m.id);s.parties.forEach(p=>p.members=p.members.filter(id=>id!==m.id));worldLog(s,m.name+' left to join '+rival.name+' after losing loyalty.','bad');}}
  }
