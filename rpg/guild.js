@@ -1,4 +1,4 @@
-import * as G from './simulation.js?v=0.7';
+import * as G from './simulation.js?v=0.8';
 import {drawGuildArt,openBattle,drawWorldMap,drawRegionMap} from './visuals.js?v=0.7';
 import {Cloud} from './cloud.js';
 const $=id=>document.getElementById(id),fmt=G.fmt,KEY='chronicles-guild-v2';
@@ -29,7 +29,11 @@ const btn=(label,act,id='',disabled=false,style='')=>'<button class="'+style+'" 
 const head=(title,desc,action='')=>'<div class="pagehead"><div><h1>'+title+'</h1><p>'+desc+'</p></div>'+action+'</div>';
 const panel=(title,body,action='')=>'<section class="panel"><div class="panelhead"><h2>'+title+'</h2>'+action+'</div>'+body+'</section>';
 const bar=(value,green=false)=>'<div class="bar '+(green?'green':'')+'"><i style="width:'+Math.max(0,Math.min(100,value))+'%"></i></div>';
-const portrait=m=>'<div class="portrait '+m.class.toLowerCase()+' r-'+m.rank+'" aria-label="'+m.class+' portrait"><span>'+G.CLASSES[m.class].symbol+'</span></div>';
+const portrait=m=>{
+ const n=Number.isInteger(m.portraitId)&&m.portraitId>=0&&m.portraitId<G.PORTRAITS_PER_CLASS?m.portraitId:0;
+ const col=Math.max(0,Object.keys(G.CLASSES).indexOf(m.class))*25,row=(n%6)*20;
+ return '<div class="portrait portrait-variant portrait-bank-'+Math.floor(n/6)+' '+m.class.toLowerCase()+' r-'+m.rank+'" style="--portrait-col:'+col+'%;--portrait-row:'+row+'%" aria-label="'+escape(m.name)+' portrait"><span>'+G.CLASSES[m.class].symbol+'</span></div>';
+};
 const available=m=>G.eligible(state,m);
 function statusLabel(m){return m.status==='mission'?'On mission':m.status==='training'?'Training · '+G.activityDays(state,m)+'d':m.status==='recovering'?'Healing / rest · '+G.activityDays(state,m)+'d':m.injury?'Injured':m.fatigue>=85?'Exhausted':'Ready'}
 function statusPill(m){return pill(statusLabel(m),m.status==='recovering'||m.injury?'red':m.status==='mission'||m.status==='training'?'warn':'')}

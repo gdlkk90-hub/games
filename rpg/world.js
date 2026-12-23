@@ -89,6 +89,30 @@ export const allianceCost=500;
 const personalities=['Brave','Cautious','Reckless','Diplomatic','Ambitious','Loyal'];
 const ambitions=['Master their craft','Become a renowned adventurer','Defeat a legendary beast','Make a fortune','Protect the innocent'];
 function hash(str){return [...String(str)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)}
+// Portrait variants are saved on each NPC, not coupled to rank or the current UI.
+// Preserve assigned portraits, including when a tavern visitor joins the roster.
+export const PORTRAITS_PER_CLASS=12;
+export function normalizePortraits(s){
+ const npcs=[...(s.members||[]),...(s.applicants||[])],byClass=new Map();
+ for(const m of npcs){
+  let list=byClass.get(m.class);if(!list){list=[];byClass.set(m.class,list)}list.push(m);
+ }
+ for(const list of byClass.values()){
+  const used=Array(PORTRAITS_PER_CLASS).fill(0),missing=[];
+  for(const m of list){
+   if(Number.isInteger(m.portraitId)&&m.portraitId>=0&&m.portraitId<PORTRAITS_PER_CLASS)used[m.portraitId]++;
+   else missing.push(m);
+  }
+  // Prefer every unused face before reusing any; keep existing identities unchanged.
+  for(const m of missing){
+   let start=hash(m.id||m.name)%PORTRAITS_PER_CLASS,choice=start;
+   for(let i=1;i<PORTRAITS_PER_CLASS;i++){
+    let n=(start+i)%PORTRAITS_PER_CLASS;if(used[n]<used[choice])choice=n;
+   }
+   m.portraitId=choice;used[choice]++;
+  }
+ }
+}
 export function normalizeMember(m){
  const h=hash(m.id||m.name);
  m.personality??=personalities[h%personalities.length];m.ambition??=ambitions[(h>>>5)%ambitions.length];
@@ -104,6 +128,7 @@ export function normalizeWorld(s){
  w.guildEvents??=[];w.nextGuildEventDay??=s.day+rand(5,9);w.potions??=0;w.research??=0;w.construction??=[];w.alliances??=[];w.chronicle??=[];w.marketUntil??=0;w.bosses??=[];w.legacy??=false;
  for(const k of ['barracks','alchemy','library','intelligence','treasury','portal','monument'])s.facilities[k]??=0;
  for(const m of [...s.members,...s.applicants])normalizeMember(m);
+ normalizePortraits(s);
  for(const m of [...s.missions,...s.expeditions,...s.history]){m.region??=suggestedRegion(m.rank).id;m.site??=regionOf(m.region).sites[0];m.slots??=Math.max(1,Math.ceil((m.party?.length||m.min||1)/4));}
  if(!w.localRepSeeded){for(const e of s.history){if(e.status==='success'&&w.regions[e.region])w.regions[e.region].reputation+=e.gained||e.rep||0;}w.localRepSeeded=true;}
  for(const [i,g] of s.rivals.entries()){g.id??='rival-'+i;g.region??=suggestedRegion(rankForRep(g.rep)).id;g.home??=g.region;g.members??=4+ri(rankNames[[0,500,2000,7500,25000,75000,200000,500000].reduce((a,t,j)=>g.rep>=t?j:a,0)])*4;g.completed??=0;g.recruitUntil??=0;g.job??=null;}

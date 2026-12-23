@@ -48,3 +48,7 @@
 .facility-art.art-hall,.facility-art.art-barracks,.facility-art.art-treasury{background-position:0 100%}.facility-art.art-blacksmith,.facility-art.art-alchemy{background-position:25% 100%}.facility-art.art-academy,.facility-art.art-library,.facility-art.art-intelligence,.facility-art.art-portal,.facility-art.art-monument{background-position:50% 100%}.facility-art.art-infirmary{background-position:75% 100%}.facility-art.art-tavern{background-position:100% 100%}
 .illustrated-facility .facility-art{width:92px;height:92px;aspect-ratio:1;align-self:flex-start;max-height:none}.facility-art span{position:absolute;bottom:2px;right:2px;line-height:1.2;padding:1px 5px;border-radius:3px;background:#132019dd;font-size:18px}.portrait{height:55px}.compact-character .portrait{height:48px}.rowcard .portrait{height:34px}.formation-slot .portrait{height:45px}
 @media(max-width:760px){.compact-character .portrait{height:44px}.portrait{height:40px}.rowcard .portrait{height:34px}}
+/* Persistent adventurer identities: 12 distinct portraits for every class. */
+.portrait.portrait-variant{background-size:500% 600%,500% 200%;background-position:var(--portrait-col) var(--portrait-row),var(--portrait-col) 0;background-repeat:no-repeat}
+.portrait.portrait-bank-0{background-image:url('maps/portraits-a.webp'),url('maps/management.webp')}
+.portrait.portrait-bank-1{background-image:url('maps/portraits-b.webp'),url('maps/management.webp')}
