@@ -1,5 +1,5 @@
 // Bounded cosmetic events; actual HP and gold remain authoritative in combat.js.
-let floatingNotices=[];let damageNumbersEnabled=true;try{damageNumbersEnabled=localStorage.getItem('aetheris-damage-numbers')!=='off'}catch(_){}
+let floatingNotices=[];let damageNumbersEnabled=!document.documentElement.classList.contains('aetheris-mobile');try{const saved=localStorage.getItem('aetheris-damage-numbers');if(saved==='on'||saved==='off')damageNumbersEnabled=saved==='on'}catch(_){}
 function initDamageNumbers(){const b=$('damageNumbersToggle');if(!b)return;const paint=()=>{b.checked=damageNumbersEnabled};paint();b.onchange=()=>{damageNumbersEnabled=b.checked;try{localStorage.setItem('aetheris-damage-numbers',damageNumbersEnabled?'on':'off')}catch(_){}if(!damageNumbersEnabled)floatingNotices=floatingNotices.filter(n=>n.kind!=='damage')}}
 function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damageNumbersEnabled)return;
  if(floatingNotices.length>=180)floatingNotices.shift();

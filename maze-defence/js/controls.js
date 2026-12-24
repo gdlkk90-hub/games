@@ -41,7 +41,7 @@ function release(e){try{if(canvas.hasPointerCapture(e.pointerId))canvas.releaseP
 function touchDown(e){
  e.preventDefault();if(fingers.size===0){touchMoved=false;touchStart=touchPoint(e)}
  fingers.set(e.pointerId,touchPoint(e));capture(e);hover=-1;
- if(fingers.size>1){touchMoved=true;touchTwist=0;touchRotating=false;canvas.classList.add('dragging')}
+ if(fingers.size>1){if(wallStroke)wallStroke.suspended=true;touchMoved=true;touchTwist=0;touchRotating=false;canvas.classList.add('dragging')}
 }
 function touchMove(e){
  if(!fingers.has(e.pointerId))return;e.preventDefault();
@@ -53,6 +53,11 @@ function touchMove(e){
    pan(after.x-before.x,after.y-before.y);canvas.classList.add('dragging');return;
  }
  fingers.set(e.pointerId,next);
+ if(wallStroke?.id===e.pointerId&&!wallStroke.suspended){wallStrokeMove(e);return}
+ if(!touchMoved&&touchStart&&Math.hypot(next.cx-touchStart.cx,next.cy-touchStart.cy)>=TAP_SLOP&&$('mobileWallDraw')?.getAttribute('aria-pressed')==='true'){
+  const start={pointerId:e.pointerId,clientX:touchStart.cx,clientY:touchStart.cy};
+  if(wallStrokeStart(start)){touchMoved=true;wallStrokeMove(e);return}
+ }
  if(!touchMoved&&touchStart&&Math.hypot(next.cx-touchStart.cx,next.cy-touchStart.cy)>=TAP_SLOP){touchMoved=true;pan(next.x-touchStart.x,next.y-touchStart.y);canvas.classList.add('dragging')}
  else if(touchMoved)pan(next.x-old.x,next.y-old.y);
 }
@@ -64,7 +69,7 @@ function touchEnd(e,cancelled=false){
  fingers.delete(e.pointerId);touchTwist=0;touchRotating=false;if(cancelled)touchMoved=true;
  if(!fingers.size){canvas.classList.remove('dragging');touchStart=null;touchMoved=false;hover=-1}
  else{touchMoved=true;touchStart=null}
- release(e);
+ if(wallStroke?.id===e.pointerId)wallStrokeEnd(e,cancelled||wallStroke.suspended);else release(e);
  if(tap)interact(e);
 }
 canvas.addEventListener('contextmenu',e=>e.preventDefault());canvas.addEventListener('auxclick',e=>e.preventDefault());

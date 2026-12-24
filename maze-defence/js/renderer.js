@@ -1,19 +1,28 @@
 // Local visual preferences; never change combat or network simulation.
 const graphicsPresets={low:{ratio:.7,shadow:0,particles:.25,scenery:.35,fps:30},medium:{ratio:1,shadow:1024,particles:.55,scenery:.65,fps:60},high:{ratio:1.5,shadow:2048,particles:1,scenery:1,fps:60}};
-const graphicsMobile=matchMedia('(pointer:coarse)').matches;let graphicsChoice=graphicsMobile?'medium':'high';try{const v=localStorage.getItem('aetheris-graphics-quality');if(Object.hasOwn(graphicsPresets,v))graphicsChoice=v}catch(_){}
+const graphicsMobile=document.documentElement.classList.contains('aetheris-mobile');let graphicsChoice=graphicsMobile?'low':'high';try{const v=localStorage.getItem('aetheris-graphics-quality');if(Object.hasOwn(graphicsPresets,v))graphicsChoice=v}catch(_){}
 let graphicsFPSOverride=0;try{const v=Number(localStorage.getItem('aetheris-render-fps'));if([30,60].includes(v))graphicsFPSOverride=v}catch(_){}
 function graphicsSettings(){return graphicsPresets[graphicsChoice]}
+// IW/IH are logical picking coordinates; cap only the GPU drawing buffer on phones.
+function graphicsPixelRatio(){
+ const max=Math.min(window.devicePixelRatio||1,graphicsSettings().ratio);
+ if(!graphicsMobile||graphicsChoice==='high')return max;
+ const rect=$('board')?.getBoundingClientRect();
+ if(!rect||!rect.width||!rect.height)return max;
+ const density=graphicsChoice==='low'?1:1.5;
+ return Math.min(max,Math.max(.3,density*Math.min(rect.width/IW,rect.height/IH)));
+}
 let graphicsLastDraw=-Infinity,graphicsLastHUD=-Infinity;
 function graphicsDrawDue(now){const fps=graphicsFPSOverride||graphicsSettings().fps,interval=1000/fps;if(now-graphicsLastDraw<interval-1)return false;graphicsLastDraw=now;return true}
-function graphicsCombatHUD(){const now=performance.now();if(over||!active||now-graphicsLastHUD>=100){graphicsLastHUD=now;hud()}}
+function graphicsCombatHUD(){const now=performance.now();if(over||!active||now-graphicsLastHUD>=(graphicsMobile?200:100)){graphicsLastHUD=now;hud()}}
 function initGraphicsSettings(){const q=$('graphicsQuality'),f=$('graphicsFPS');if(!q||!f)return;q.value=graphicsChoice;f.value=String(graphicsFPSOverride);q.onchange=()=>{if(!Object.hasOwn(graphicsPresets,q.value))return;graphicsChoice=q.value;try{localStorage.setItem('aetheris-graphics-quality',graphicsChoice)}catch(_){}web3D?.applyGraphics?.();graphicsLastDraw=-Infinity};f.onchange=()=>{graphicsFPSOverride=[30,60].includes(Number(f.value))?Number(f.value):0;try{localStorage.setItem('aetheris-render-fps',String(graphicsFPSOverride))}catch(_){}graphicsLastDraw=-Infinity}}
 /* WebGL rendering adapter. Gameplay, pathfinding and upgrade definitions remain independent. */
 async function initWebGL(){
  const target=$('world3d'), status=$('renderStatus');
  try {
   const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
-  const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,graphicsSettings().ratio));renderer.setSize(IW,IH,false);
+  const renderer=new THREE.WebGLRenderer({canvas:target,antialias:!graphicsMobile||graphicsChoice==='high',alpha:false,powerPreference:graphicsMobile&&graphicsChoice==='low'?'low-power':'high-performance'});
+  renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);
   renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=sceneProfile.exposure;
   const scene=new THREE.Scene();scene.background=new THREE.Color(sceneProfile.background);scene.fog=null;
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,Math.max(6000,sceneProfile.distance*4));
@@ -453,9 +462,9 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let pool of Object.values(fxPools)){pool.mesh.count=pool.n;pool.mesh.instanceMatrix.needsUpdate=true;if(pool.mesh.instanceColor)pool.mesh.instanceColor.needsUpdate=true}
   }
 
-  function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,g.ratio));renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
+  function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
   function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
-  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics,resizeViewport(){renderer.setSize(IW,IH,false);updateCamera()}};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';webGLFailed=false;syncBattleView();target.hidden=view!=='iso';status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics,resizeViewport(){const ratio=graphicsPixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(IW,IH,false);updateCamera()}};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';webGLFailed=false;syncBattleView();target.hidden=view!=='iso';status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
