@@ -42,7 +42,7 @@ function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
 // Natural cavern: continuous weathered rock arch, recessed tunnel and buried strata.
 const caveZ=-48.3,caveFront=-43.0;
-const colorsRock=abyss?[0x474351,0x575062,0x6a6176,0x393543,0x51495e]:desert?[0xa98256,0xb69263,0xc3a377,0x8d6948,0xb08a60]:[0x74776b,0x85877a,0x666b61,0x535b52,0x96978a];
+const colorsRock=abyss?[0x474351,0x575062,0x6a6176,0x393543,0x51495e]:desert?[0xa98256,0xb69263,0xc3a377,0x8d6948,0xb08a60]:sharedPreview?[0x687886,0x87929c,0x768998,0x53636c,0x9ea6aa]:[0x74776b,0x85877a,0x666b61,0x535b52,0x96978a];
 const caveStone=colorsRock.map(mat),caveDark=new T.MeshBasicMaterial({color:0x090b09,side:T.DoubleSide});
 const cv=[],cc=[];function caveTri(a,b,d,color){cv.push(...a,...b,...d);const k=new T.Color(color);for(let j=0;j<3;j++)cc.push(k.r,k.g,k.b)}
 // The lower ends are vertical jambs; the upper arc is rounded, with a slightly asymmetric profile.
@@ -55,7 +55,7 @@ connect(front,tunnel1,[0x42483e,0x30362d,0x383d34]);connect(tunnel1,tunnel2,[0x1
 const caveGeo=new T.BufferGeometry();caveGeo.setAttribute('position',new T.Float32BufferAttribute(cv,3));caveGeo.setAttribute('color',new T.Float32BufferAttribute(cc,3));caveGeo.computeVertexNormals();mesh(caveGeo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1}),0,0,0);
 const mouthShape=new T.Shape();mouthShape.moveTo(tunnel2[0][0],tunnel2[0][1]);for(let i=1;i<tunnel2.length;i++)mouthShape.lineTo(tunnel2[i][0],tunnel2[i][1]);mouthShape.closePath();mesh(new T.ShapeGeometry(mouthShape),caveDark,0,0,-49.72);
 // Individually modelled, bevelled stone ribs around the cave mouth.
-const faceColors=desert?[0xb79a75,0xc7ad8a,0x9e825f]:abyss?[0x71677e,0x877b94,0x5c5569]:[0x9a9586,0xada797,0x858376];
+const faceColors=desert?[0xb79a75,0xc7ad8a,0x9e825f]:abyss?[0x71677e,0x877b94,0x5c5569]:sharedPreview?[0x8d9aa2,0xa6afb1,0x788894]:[0x9a9586,0xada797,0x858376];
 const faceMats=faceColors.map(color=>new T.MeshStandardMaterial({color,roughness:.94,flatShading:true}));
 function archWedge(a,b,r0,r1,cy,z,depth,k){const s=new T.Shape();const pt=(t,r)=>[Math.cos(t)*r,cy+Math.sin(t)*r];s.moveTo(...pt(a,r0));s.lineTo(...pt(b,r0));s.lineTo(...pt(b,r1));s.lineTo(...pt(a,r1));s.closePath();const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:.075,bevelSize:.075,bevelSegments:1,steps:1});return mesh(geo,faceMats[k%3],0,0,z)}
 for(let k=0;k<7;k++){const a=k*Math.PI/7+.024,b=(k+1)*Math.PI/7-.024;archWedge(a,b,2.10,k===3?3.02:2.83,1.38,-43.52,k===3?.94:.80,k)}
@@ -505,7 +505,7 @@ function buildEmeraldWilderness(T){
  }
  const bridgeClear=(x,z,m=0)=>Math.abs(z-bridgeZ)<2+m&&Math.abs(x-bridgeX)<bridgeW/2+1+m;
  // Forest groves, with taller conifers at the rear, shorter ones near the grid.
- const trees=[],mountainZones=[[-47,-53,12,9],[-33,-54,12,8],[-24,-54,10,7],[32,-53,12,8],[42,-52,8,7],[-52,-27,7,11]];
+ const trees=[],mountainZones=[[-47,-53,12,9],[-33,-54,12,8],[-21,-54,12,9],[-8,-54,12,9],[5,-54,12,9],[19,-54,12,9],[32,-53,12,8],[42,-52,8,7],[-52,-27,7,11]];
  const inMountain=(x,z)=>mountainZones.some(([a,b,w,d])=>((x-a)/w)**2+((z-b)/d)**2<.72);
  function stableLand(x,z,radius){
   const c=cellAt(x,z);return c&&!c.field&&!c.water&&!c.gate&&[[radius,0],[-radius,0],[0,radius],[0,-radius]].every(([dx,dz])=>{const n=cellAt(x+dx,z+dz);return n&&!n.water&&!n.field&&Math.abs(n.y-c.y)<.1;});
@@ -546,8 +546,8 @@ function buildEmeraldWilderness(T){
  }
  // Connected mountain massifs. Overlapping peaks share an irregular triangulated
  // surface and snowline; the broad, mossy foothills descend into the terraces.
- function massif(name,bounds,peaks,snowHeight){
-  const [xmin,xmax,zmin,zmax]=bounds,g={p:[],c:[]},rows=[],s=1.85;
+ function massif(name,bounds,peaks,snowHeight,cavern=false){
+  const [xmin,xmax,zmin,zmax]=bounds,g={p:[],c:[]},rows=[],edges=new Map(),s=1.85;
   const nx=Math.ceil((xmax-xmin)/s),nz=Math.ceil((zmax-zmin)/s);
   const slate=[0x687886,0x87929c,0x9ea6aa,0x768998,0x8998a1],snow=[0xf1f2e8,0xe0e9e9,0xcddce0];
   function rise(x,z){
@@ -559,8 +559,17 @@ function buildEmeraldWilderness(T){
    const row=[];for(let i=0;i<=nx;i++){
     const x=mix(xmin,xmax,i/nx)+(i===0||i===nx?0:r(-.41,.41)),z=mix(zmin,zmax,j/nz)+(j===0||j===nz?0:r(-.41,.41));
     const c=cellAt(x,z);
-    if(!c||c.field||c.water||c.gate||!safe(x,z,.25)){row.push(null);continue}
-    const lift=rise(x,z);row.push({p:[x,c.y-.12+lift,z],lift,x,z});
+    // Behind the entrance only, the ridge may overlap the cave's existing rock
+    // arch. The flat spawn threshold in front of z=-43 stays completely clear.
+    const overCave=cavern&&z<=-44.4&&Math.abs(x)<10.6;
+    if(!c||c.field||c.water||(c.gate&&!overCave)||!safe(x,z,.25)){row.push(null);continue}
+    let lift=rise(x,z);
+    if(overCave&&Math.abs(x)<6.1){
+     // The lowest lip meets the existing roof; the actual tunnel remains below.
+     const t=clamp((-z-44.4)/6.0,0,1),roof=3.3+1.7*(1-Math.min(1,Math.abs(x)/6.1));
+     lift=Math.max(roof,mix(roof,lift,t));
+    }
+    row.push({p:[x,c.y-.12+lift,z],lift,x,z,key:i+','+j,ground:c.y});
    }rows.push(row)
   }
   function face(a,b,c){
@@ -569,15 +578,31 @@ function buildEmeraldWilderness(T){
    const snowline=snowHeight+1.15*Math.sin(x*.8-z*.46)+.72*Math.cos(z*.95);
    const col=avg>snowline?snow[Math.floor(random()*snow.length)]:avg<1.6?0x80a54a:avg<3.4?0x78935f:slate[Math.floor(random()*slate.length)];
    tri(g,a.p,b.p,c.p,tint(col,r(.93,1.07)));
+   if(cavern)for(const [u,v] of [[a,b],[b,c],[c,a]]){const k=[u.key,v.key].sort().join('|');if(edges.has(k))edges.delete(k);else edges.set(k,[u,v])}
   }
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
    const [a,b,c,d]=[rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1]];
    if((i+j)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}
   }
+  if(cavern)for(const [a,b] of edges.values()){
+   const x=(a.x+b.x)/2,z=(a.z+b.z)/2;
+   if(Math.abs(x)>13||z<-56||z>-40.5||Math.max(a.lift,b.lift)<.25)continue;
+   // Close the roof's exposed base edges, but stop above the monster
+   // tunnel. The existing sculpted cave arch hides the central seam.
+   const foot=v=>[v.x,Math.min(v.p[1],Math.abs(v.x)<3.5&&v.z>-51?3.95:v.ground-.12),v.z];
+   const c=foot(b),d=foot(a);
+   quad(g,a.p,b.p,c,d,tint(slate[Math.floor(random()*slate.length)],r(.90,1.0)));
+  }
   surface(g,name,{castShadow:false});
  }
- massif('Northwest Emerald Range',[-57.8,-15.5,-60.0,-41.3],[[-47.2,-54.2,13.2,10.0,17.7],[-38.0,-54.0,12.0,9.4,13.8],[-26.2,-53.7,11.0,8.4,9.8]],9.4);
- massif('Northeast Emerald Range',[18.0,48.4,-59.5,-41.8],[[31.3,-53.0,12.5,9.9,14.5],[40.8,-51.8,9.7,8.4,10.1]],9.2);
+ // One uninterrupted, multi-peak ridge behind the monster spawn. The
+ // middle summit grows directly out of the cavern's stone roof.
+ massif('Emerald Cavern Ridge',[-58.2,48.4,-60.0,-41.3],[
+  [-47.2,-54.2,14.6,10.0,17.7],[-36.0,-54.0,16.0,9.9,13.5],
+  [-22.0,-53.7,16.5,9.8,12.8],[-9.8,-54.6,17.0,11.2,14.7],
+  [1.0,-53.7,14.6,11.0,21.0],[15.1,-54.2,17.0,10.6,13.6],
+  [29.3,-53.0,15.4,10.1,15.2],[40.8,-51.8,10.9,8.4,10.1]
+ ],9.7,true);
  massif('Western grassy crags',[-57.5,-42.0,-39.3,-15.2],[[-53.0,-27.0,7.0,13.0,8.2],[-51.0,-21.0,6.5,8.0,5.4]],99);
  // A few fallen logs and flowers give the terraces a hand-dressed feel.
  const logGeo=new T.CylinderGeometry(.24,.32,1,7);
@@ -866,7 +891,7 @@ function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera
  const p=profile(id,C,unit);
  if(['frontier','crossing','desert'].includes(id)){
   if(C!==31)throw Error('Reference preview requires its original 31×31 grid');
-  const anchor=new T.Group();parent.add(anchor);if((id==='frontier'||id==='desert')&&layout.baseDirection==='N')anchor.rotation.y=Math.PI;return buildExactPreviewScene(T,{parent:anchor,variant:id==='crossing'?'river':id==='desert'?'desert':'forest',unit,terrainFlip:id==='frontier'&&layout.baseDirection==='N'});
+  const anchor=new T.Group();parent.add(anchor);if((id==='frontier'||id==='desert')&&layout.baseDirection==='N')anchor.rotation.y=Math.PI;return buildExactPreviewScene(T,{parent:anchor,variant:id==='crossing'?'river':id==='desert'?'desert':'forest',unit,terrainFlip:false});
  }
  const root=new T.Group();parent.add(root);root.scale.setScalar(p.scale);
  if(id==='abyss')return buildAbyssTestScene(T,{parent:root,halfField:41,C:41,S:2,depth,layout,kitModule,camera});
