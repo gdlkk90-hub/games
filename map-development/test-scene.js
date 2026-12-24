@@ -441,8 +441,8 @@ function buildEmeraldWilderness(T){
  const tri=(g,a,b,c,col)=>{g.p.push(...a,...b,...c);for(let n=0;n<3;n++)g.c.push(col.r,col.g,col.b)};
  const quad=(g,a,b,c,d,col)=>{tri(g,a,b,c,col);tri(g,a,c,d,col)};
  const surface=(g,name,extra={})=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geo.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geo.computeVertexNormals();const o=solid(geo,mat(0xffffff,{vertexColors:true,side:T.DoubleSide,...extra.Material}));o.name=name;o.castShadow=extra.castShadow??true;return o};
- const grassColor=(x,z,y)=>tint(0x88bc43,.95+.07*Math.sin(x*.22+z*.17)+.045*Math.cos(x*.41-z*.19)+.025*y);
- const cliffColors=[0x9ca6af,0x8b9aa5,0x96a4ae,0xaab1b3,0x82939f];
+ const grassColor=(x,z,y)=>tint(0x8dc34a,.95+.07*Math.sin(x*.22+z*.17)+.045*Math.cos(x*.41-z*.19)+.025*y);
+ const cliffColors=[0xa0aab0,0x8698a4,0x9aa7b1,0xb0b7b5,0x8393a0];
  // Build only exposed faces, not individual stacks of overlapping cubes.
  // The original grass mesh covers the entire playfield at y=.025.
  function cliff(c,x0,z0,x1,z1,bottom){
@@ -505,7 +505,7 @@ function buildEmeraldWilderness(T){
  }
  const bridgeClear=(x,z,m=0)=>Math.abs(z-bridgeZ)<2+m&&Math.abs(x-bridgeX)<bridgeW/2+1+m;
  // Forest groves, with taller conifers at the rear, shorter ones near the grid.
- const trees=[],mountainZones=[[-48,-54,10,8],[-27,-56,10,7],[33,-55,10,8],[-56,-27,7,11]];
+ const trees=[],mountainZones=[[-47,-53,12,9],[-33,-54,12,8],[-24,-54,10,7],[32,-53,12,8],[42,-52,8,7],[-52,-27,7,11]];
  const inMountain=(x,z)=>mountainZones.some(([a,b,w,d])=>((x-a)/w)**2+((z-b)/d)**2<.72);
  function stableLand(x,z,radius){
   const c=cellAt(x,z);return c&&!c.field&&!c.water&&!c.gate&&[[radius,0],[-radius,0],[0,radius],[0,-radius]].every(([dx,dz])=>{const n=cellAt(x+dx,z+dz);return n&&!n.water&&!n.field&&Math.abs(n.y-c.y)<.1;});
@@ -513,15 +513,15 @@ function buildEmeraldWilderness(T){
  function tree(x,z,s){
   const y=height(x,z),ry=r(0,6.28),tone=r(.89,1.12),isSlim=random()<.32;
   add('tree bark',trunk,x,y+.51*s,z,.29*s,1.02*s,.29*s,0x6a4c32,ry);
-  const widths=isSlim?[1.02,.83,.58]:[1.44,1.10,.73],hs=isSlim?[2.6,2.1,1.9]:[2.05,1.92,1.82],ys=isSlim?[1.95,3.08,4.20]:[1.62,2.66,3.65];
-  for(let k=0;k<3;k++)add('pine layer '+k,cone,x,y+ys[k]*s,z,widths[k]*s,hs[k]*s,widths[k]*s,tint([0x23683b,0x388940,0x59a33e][k],tone),ry+k*.36);
+  const widths=isSlim?[1.04,.85,.59]:[1.57,1.23,.81],hs=isSlim?[2.6,2.1,1.9]:[2.05,1.92,1.82],ys=isSlim?[1.95,3.08,4.20]:[1.62,2.66,3.65];
+  for(let k=0;k<3;k++)add('pine layer '+k,cone,x,y+ys[k]*s,z,widths[k]*s,hs[k]*s,widths[k]*s,tint([0x267438,0x419440,0x67ad40][k],tone),ry+k*.36);
   trees.push({x,z,s});
  }
  for(let k=0;k<2300&&trees.length<155;k++){
   const x=r(-59,61),z=r(-61,55),d=Math.max(Math.abs(x),Math.abs(z))-H,c=cellAt(x,z);
   if(d<3.0||!c||c.water||c.gate||gate(x,z,1.4)||bridgeClear(x,z,2)||inMountain(x,z))continue;
   if(Math.sin(x*.32+z*.17)+Math.cos(z*.28-x*.13)<-.40&&random()<.86)continue;
-  const s=r(.65,d>10?1.47:1.06);
+  const s=r(.58,d>10?1.48:1.1);
   if(!stableLand(x,z,1.05*s)||trees.some(p=>Math.hypot(p.x-x,p.z-z)<(p.s+s)*1.43))continue;
   tree(x,z,s);
  }
@@ -544,32 +544,41 @@ function buildEmeraldWilderness(T){
    if(safe(x,z,s*1.3))add('cliff ribs',stoneGeo,x,n.y+h*.48,z,s,h*.58,s,tint(0x8c969b,r(.92,1.08)),r(0,6.28));break;
   }
  }
- // Sculpted overlapping mountain ridges, not uniform cones. Vertices share
- // asymmetric ridgelines and broken snowlines; the foothills blend into green.
- function mountain(x,z,w,d,h,snow=true){
-  const g={p:[],c:[]},N=11,base=height(x,z)-1.2,rings=[];
-  const noise=Array.from({length:N},()=>r(.8,1.2)),ridge=Array.from({length:N},()=>r(-.075,.075));
-  for(let j=0;j<4;j++){
-   const fac=[1,.70,.40,.17][j],rel=[0,.33,.59,.79][j];
-   rings[j]=Array.from({length:N},(_,i)=>{const a=i*2*Math.PI/N,rad=fac*noise[i]*r(.94,1.06);return [x+Math.cos(a)*w*rad+j*.38,base+h*(rel+(j?ridge[i]:0)),z+Math.sin(a)*d*rad-j*.27]});
+ // Connected mountain massifs. Overlapping peaks share an irregular triangulated
+ // surface and snowline; the broad, mossy foothills descend into the terraces.
+ function massif(name,bounds,peaks,snowHeight){
+  const [xmin,xmax,zmin,zmax]=bounds,g={p:[],c:[]},rows=[],s=1.85;
+  const nx=Math.ceil((xmax-xmin)/s),nz=Math.ceil((zmax-zmin)/s);
+  const slate=[0x687886,0x87929c,0x9ea6aa,0x768998,0x8998a1],snow=[0xf1f2e8,0xe0e9e9,0xcddce0];
+  function rise(x,z){
+   let sum=0;
+   for(const [cx,cz,w,d,h] of peaks){const q=Math.hypot((x-cx)/w,(z-cz)/d),e=h*Math.pow(Math.max(0,1-q),.72);sum+=e**3}
+   const v=Math.cbrt(sum);return v*(1+.075*Math.sin(x*.77+z*.56)+.055*Math.cos(z*.95-x*.35))
   }
-  const summit=[x+1.8,base+h,z-1.1];
-  const slate=[0x586b7d,0x738796,0x8d9a9f,0x627687,0x87949d],snowColor=[0xe6eced,0xc9d9df,0xd8e5e7,0xaebfc9];
-  for(let j=0;j<3;j++)for(let i=0;i<N;i++){const k=(i+1)%N;
-   const lower=j===0&&i%3===0?0x668348:j===2&&snow&&(i%3!==1)?snowColor[(i+1)%4]:slate[(i+j*2)%slate.length],upper=j===2&&snow?snowColor[i%4]:slate[(i+1+j)%slate.length];
-   tri(g,rings[j][i],rings[j+1][i],rings[j][k],tint(lower,r(.93,1.08)));
-   tri(g,rings[j][k],rings[j+1][i],rings[j+1][k],tint(j===2?upper:slate[(i+2+j)%slate.length],r(.94,1.07)));
+  for(let j=0;j<=nz;j++){
+   const row=[];for(let i=0;i<=nx;i++){
+    const x=mix(xmin,xmax,i/nx)+(i===0||i===nx?0:r(-.41,.41)),z=mix(zmin,zmax,j/nz)+(j===0||j===nz?0:r(-.41,.41));
+    const c=cellAt(x,z);
+    if(!c||c.field||c.water||c.gate||!safe(x,z,.25)){row.push(null);continue}
+    const lift=rise(x,z);row.push({p:[x,c.y-.12+lift,z],lift,x,z});
+   }rows.push(row)
   }
-  for(let i=0;i<N;i++)tri(g,rings[3][i],summit,rings[3][(i+1)%N],tint(snow?snowColor[i%4]:slate[i%5],r(.93,1.06)));
-  surface(g,'Faceted mountain ridge',{castShadow:false});
+  function face(a,b,c){
+   if(!a||!b||!c)return;const avg=(a.lift+b.lift+c.lift)/3;if(avg<.15)return;
+   const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3;
+   const snowline=snowHeight+1.15*Math.sin(x*.8-z*.46)+.72*Math.cos(z*.95);
+   const col=avg>snowline?snow[Math.floor(random()*snow.length)]:avg<1.6?0x80a54a:avg<3.4?0x78935f:slate[Math.floor(random()*slate.length)];
+   tri(g,a.p,b.p,c.p,tint(col,r(.93,1.07)));
+  }
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+   const [a,b,c,d]=[rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1]];
+   if((i+j)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}
+  }
+  surface(g,name,{castShadow:false});
  }
- // The biggest peaks sit beyond the northwestern border, leaving the cave clear.
- mountain(-47,-53,9.0,7.3,17.9,true);
- mountain(-37,-54,8.4,6.4,13.9,true);
- mountain(-26,-54,8.1,6.3,10.4,false);
- mountain(32,-53,9.5,6.8,14.1,true);
- mountain(42,-52,6.5,6.5,9.1,false);
- mountain(-52,-27,5.4,10.0,9.3,false);
+ massif('Northwest Emerald Range',[-57.8,-15.5,-60.0,-41.3],[[-47.2,-54.2,13.2,10.0,17.7],[-38.0,-54.0,12.0,9.4,13.8],[-26.2,-53.7,11.0,8.4,9.8]],9.4);
+ massif('Northeast Emerald Range',[18.0,48.4,-59.5,-41.8],[[31.3,-53.0,12.5,9.9,14.5],[40.8,-51.8,9.7,8.4,10.1]],9.2);
+ massif('Western grassy crags',[-57.5,-42.0,-39.3,-15.2],[[-53.0,-27.0,7.0,13.0,8.2],[-51.0,-21.0,6.5,8.0,5.4]],99);
  // A few fallen logs and flowers give the terraces a hand-dressed feel.
  const logGeo=new T.CylinderGeometry(.24,.32,1,7);
  for(const [x,z,angle] of [[-45,20,1.1],[-24,44,2.1],[44,-42,.6],[-18,-45,.2]]){
@@ -624,7 +633,7 @@ const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAt
 
 }
 // Grass variation over the playable area (one mesh).
-const verts=[],cols=[];for(let x=0;x<31;x++)for(let z=0;z<31;z++){const a=x*2.6-40.3,b=z*2.6-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+2.6,a+2.6,.025,b,a+2.6,.025,b,a,.025,b+2.6,a+2.6,.025,b+2.6);const c=sharedPreview?new T.Color(0x8cbb47).multiplyScalar(.975+.042*Math.sin(x*.36+z*.31)+.027*Math.cos(x*.61-z*.43)+.018*Math.sin(x*1.77+z*2.31)):new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
+const verts=[],cols=[];for(let x=0;x<31;x++)for(let z=0;z<31;z++){const a=x*2.6-40.3,b=z*2.6-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+2.6,a+2.6,.025,b,a+2.6,.025,b,a,.025,b+2.6,a+2.6,.025,b+2.6);const c=sharedPreview?new T.Color(0x90c048).multiplyScalar(.975+.042*Math.sin(x*.36+z*.31)+.027*Math.cos(x*.61-z*.43)+.018*Math.sin(x*1.77+z*2.31)):new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
 const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(verts,3));gg.setAttribute('color',new T.Float32BufferAttribute(cols,3));gg.computeVertexNormals();mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0).castShadow=false;
 const grid=new T.Group();const linePoints=[];for(let i=0;i<=31;i++){let p=-40.3+i*2.6;if(crossing){if(i<=14||i>=17)linePoints.push(-40.3,0,p,40.3,0,p);linePoints.push(p,0,-40.3,p,0,-3.9,p,0,3.9,p,0,40.3)}else linePoints.push(-40.3,0,p,40.3,0,p,p,0,-40.3,p,0,40.3)}const gridLines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(linePoints,3)),new T.LineBasicMaterial({color:abyss?0x9a80ba:desert?0x9a7749:variant==='forest'?0x416d2c:0x7f9a61,transparent:true,opacity:variant==='forest'?.22:.20}));grid.add(gridLines);grid.position.y=.06;scene.add(grid);
 // Stylised flowing river: shallow turquoise banks, deep blue centre, soft animated caustics and ripples.
