@@ -42,7 +42,7 @@ function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
 // Natural cavern: continuous weathered rock arch, recessed tunnel and buried strata.
 const caveZ=-48.3,caveFront=-43.0;
-const colorsRock=abyss?[0x474351,0x575062,0x6a6176,0x393543,0x51495e]:desert?[0xa98256,0xb69263,0xc3a377,0x8d6948,0xb08a60]:sharedPreview?[0x687886,0x87929c,0x768998,0x53636c,0x9ea6aa]:[0x74776b,0x85877a,0x666b61,0x535b52,0x96978a];
+const colorsRock=abyss?[0x474351,0x575062,0x6a6176,0x393543,0x51495e]:desert?[0xa98256,0xb69263,0xc3a377,0x8d6948,0xb08a60]:sharedPreview?[0x77827e,0x929b91,0x788b86,0x53625b,0x9aa498]:[0x74776b,0x85877a,0x666b61,0x535b52,0x96978a];
 const caveStone=colorsRock.map(mat),caveDark=new T.MeshBasicMaterial({color:0x090b09,side:T.DoubleSide});
 const cv=[],cc=[];function caveTri(a,b,d,color){cv.push(...a,...b,...d);const k=new T.Color(color);for(let j=0;j<3;j++)cc.push(k.r,k.g,k.b)}
 // The lower ends are vertical jambs; the upper arc is rounded, with a slightly asymmetric profile.
@@ -55,7 +55,7 @@ connect(front,tunnel1,[0x42483e,0x30362d,0x383d34]);connect(tunnel1,tunnel2,[0x1
 const caveGeo=new T.BufferGeometry();caveGeo.setAttribute('position',new T.Float32BufferAttribute(cv,3));caveGeo.setAttribute('color',new T.Float32BufferAttribute(cc,3));caveGeo.computeVertexNormals();mesh(caveGeo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1}),0,0,0);
 const mouthShape=new T.Shape();mouthShape.moveTo(tunnel2[0][0],tunnel2[0][1]);for(let i=1;i<tunnel2.length;i++)mouthShape.lineTo(tunnel2[i][0],tunnel2[i][1]);mouthShape.closePath();mesh(new T.ShapeGeometry(mouthShape),caveDark,0,0,-49.72);
 // Individually modelled, bevelled stone ribs around the cave mouth.
-const faceColors=desert?[0xb79a75,0xc7ad8a,0x9e825f]:abyss?[0x71677e,0x877b94,0x5c5569]:sharedPreview?[0x8d9aa2,0xa6afb1,0x788894]:[0x9a9586,0xada797,0x858376];
+const faceColors=desert?[0xb79a75,0xc7ad8a,0x9e825f]:abyss?[0x71677e,0x877b94,0x5c5569]:sharedPreview?[0x929b91,0xa5afa3,0x788b86]:[0x9a9586,0xada797,0x858376];
 const faceMats=faceColors.map(color=>new T.MeshStandardMaterial({color,roughness:.94,flatShading:true}));
 function archWedge(a,b,r0,r1,cy,z,depth,k){const s=new T.Shape();const pt=(t,r)=>[Math.cos(t)*r,cy+Math.sin(t)*r];s.moveTo(...pt(a,r0));s.lineTo(...pt(b,r0));s.lineTo(...pt(b,r1));s.lineTo(...pt(a,r1));s.closePath();const geo=new T.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:.075,bevelSize:.075,bevelSegments:1,steps:1});return mesh(geo,faceMats[k%3],0,0,z)}
 for(let k=0;k<7;k++){const a=k*Math.PI/7+.024,b=(k+1)*Math.PI/7-.024;archWedge(a,b,2.10,k===3?3.02:2.83,1.38,-43.52,k===3?.94:.80,k)}
@@ -392,7 +392,7 @@ return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stair
 // Raised terraces, trees, water and boulders are exterior-only scenery.
 function buildEmeraldWilderness(T){
  const group=new T.Group();group.name='Emerald Wilderness · Highland valley';
- const step=1.3,H=40.3,low=-8.0;
+ const step=1.3,H=40.3,low=-7.4;
  let seed=104729;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},r=(a,b)=>a+(b-a)*random();
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
  const tint=(c,f=1)=>new T.Color(c).multiplyScalar(f);
@@ -409,75 +409,94 @@ function buildEmeraldWilderness(T){
  const field=(x,z)=>Math.max(Math.abs(x),Math.abs(z))<=H;
  const safe=(x,z,m=0)=>Math.max(Math.abs(x),Math.abs(z))>H+m;
  const gate=(x,z,m=0)=>Math.abs(x)<9.5+m&&Math.abs(z)>H-m;
- const riverX=z=>50.7+2.6*Math.sin(z*.115)+1.18*Math.sin(z*.23+.4);
- const riverHalf=z=>2.58+.57*Math.sin(z*.17+1.2);
+ const riverX=z=>51.2+3.1*Math.sin(z*.083+.3)+1.65*Math.sin(z*.177+.85);
+ const riverHalf=z=>2.66+.65*Math.sin(z*.125+1.2)+.35*Math.cos(z*.265);
  const fallZ=-19.5,waterY=z=>z<fallZ?1.02:-1.52;
  // Broad connected meadow shelves, with several overlapping grass-covered hills.
- const hills=[[-48,-48,12,14,5.8],[-30,-53,14,9,4.1],[-53,-19,10,13,4.3],[-52,11,8,15,3.6],[-47,39,10,12,5.2],[31,-53,13,9,4.7],[57,-29,7,13,4.4],[57,24,7,12,3.7],[27,51,15,9,3.3],[-24,52,12,8,2.6]];
+ const hills=[[-51,-45,12,14,5.6],[-33,-60,20,13,4.0],[-50,-20,10,13,5.2],[-53,4,8,16,3.2],[-46,31,10,14,3.8],[-34,49,13,9,3.7],[-15,54,10,7,2.4],[25,-61,17,14,4.5],[57,-31,9,13,3.0],[58,25,8,14,3.1],[25,50,17,11,3.0]];
  const inside=(x,z)=>{
-  const west=56.3+2*Math.sin(z*.123)+1.1*Math.cos(z*.29),east=60.8+1.1*Math.cos(z*.15),
-   north=59.4+1.8*Math.cos(x*.12)+1.5*Math.sin(x*.23),south=54.5+1.8*Math.sin(x*.14)+.8*Math.cos(x*.32);
+  const west=56.2+2.6*Math.sin(z*.109)+1.4*Math.cos(z*.248),east=61.0+1.7*Math.cos(z*.12)+.75*Math.sin(z*.28),
+   north=68.3+3.3*Math.cos(x*.087)+2.0*Math.sin(x*.165),south=53.5+2.1*Math.sin(x*.115)+1.3*Math.cos(x*.27);
   // Keep the river open through the front edge; trim corner shelves naturally.
-  return x>=-west&&x<=east&&z>=-north&&z<=south&&!(Math.abs(x)>52&&Math.abs(z)>51&&(Math.abs(x)+Math.abs(z)>110));
+  return x>=-west&&x<=east&&z>=-north&&z<=south&&!(z>0&&Math.abs(x)>52&&z>49&&(Math.abs(x)+z>108))&&!(z<0&&Math.abs(x)>52&&-z>63&&(Math.abs(x)-z>121));
  };
- for(let j=-49;j<46;j++)for(let i=-46;i<49;i++){
+ for(let j=-58;j<46;j++)for(let i=-47;i<50;i++){
   const x=(i+.5)*step,z=(j+.5)*step;
   if(field(x,z)){terrain.set(key(i,j),{i,j,x,z,y:0,field:true,water:false});continue}
   if(!inside(x,z))continue;
   const distance=Math.max(Math.abs(x),Math.abs(z))-H;
   const gx=gate(x,z)?0:clamp((Math.abs(x)-9.5)/4,0,1);
-  let h=0;for(const [cx,cz,rx,rz,amp] of hills){const q=((x-cx)/rx)**2+((z-cz)/rz)**2;h=Math.max(h,amp*Math.exp(-q*1.2))}
-  const water=Math.abs(x-riverX(z))<riverHalf(z)&&x>H+3.5;
-  const bank=Math.abs(x-riverX(z))<riverHalf(z)+2.0&&x>H+3.0;
-  h*=clamp((distance-1.1)/4.4,0,1)*(Math.abs(z)>H-1?gx:1);
-  let y=Math.round(h/1.3)*1.3;
-  if(bank&&!water)y=z<fallZ?Math.max(2.6,y):Math.max(0,Math.min(1.3,y));
+  let h=0;for(const [cx,cz,rx,rz,amp] of hills){const q=((x-cx)/rx)**2+((z-cz)/rz)**2;h=Math.max(h,amp*Math.exp(-q*1.15))}
+  const water=Math.abs(x-riverX(z))<riverHalf(z)&&x>H+2.3;
+  const bank=Math.abs(x-riverX(z))<riverHalf(z)+2.4&&x>H+2.0;
+  h*=clamp((distance-.8)/5.1,0,1)*(Math.abs(z)>H-1?gx:1);
+  let y=h*(.94+.10*Math.sin(x*.36+z*.23)+.055*Math.cos(z*.48-x*.29));
+  if(bank&&!water){const margin=clamp((Math.abs(x-riverX(z))-riverHalf(z))/2.4,0,1);const shore=z<fallZ?1.55:-.35;y=mix(shore,Math.max(shore,y),margin);}
   if(water)y=waterY(z)-1.45;
   if(gate(x,z))y=0;
   terrain.set(key(i,j),{i,j,x,z,y,water,gate:gate(x,z),field:false});
  }
- const height=(x,z)=>cellAt(x,z)?.y??0;
+ // Shared corner heights form a seamless triangulated meadow rather than
+ // stacked green boxes. The playable field itself remains exactly flat.
+ const cornerCache=new Map();
+ function cornerY(i,j){
+  const k=key(i,j);if(cornerCache.has(k))return cornerCache.get(k);
+  const x=i*step,z=j*step;
+  const cells=[at(i-1,j-1),at(i,j-1),at(i-1,j),at(i,j)].filter(c=>c&&!c.water);
+  const y=field(x,z)||gate(x,z)||cells.some(c=>c.field)?0:cells.length?cells.reduce((sum,c)=>sum+c.y,0)/cells.length:0;
+  cornerCache.set(k,y);return y;
+ }
+ const height=(x,z)=>{
+  const c=cellAt(x,z);if(!c||c.field||c.gate)return 0;if(c.water)return c.y;
+  const u=x/step-c.i,v=z/step-c.j,a=cornerY(c.i,c.j),b=cornerY(c.i+1,c.j),d=cornerY(c.i,c.j+1),e=cornerY(c.i+1,c.j+1);
+  return u+v<=1?a+(b-a)*u+(d-a)*v:e+(d-e)*(1-u)+(b-e)*(1-v);
+ };
  const landGeo={p:[],c:[]},waterGeo={p:[],c:[]};
  const tri=(g,a,b,c,col)=>{g.p.push(...a,...b,...c);for(let n=0;n<3;n++)g.c.push(col.r,col.g,col.b)};
  const quad=(g,a,b,c,d,col)=>{tri(g,a,b,c,col);tri(g,a,c,d,col)};
  const surface=(g,name,extra={})=>{const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geo.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geo.computeVertexNormals();const o=solid(geo,mat(0xffffff,{vertexColors:true,side:T.DoubleSide,...extra.Material}));o.name=name;o.castShadow=extra.castShadow??true;return o};
- const grassColor=(x,z,y)=>tint(0x8dc34a,.95+.07*Math.sin(x*.22+z*.17)+.045*Math.cos(x*.41-z*.19)+.025*y);
- const cliffColors=[0xa0aab0,0x8698a4,0x9aa7b1,0xb0b7b5,0x8393a0];
- // Build only exposed faces, not individual stacks of overlapping cubes.
- // The original grass mesh covers the entire playfield at y=.025.
- function cliff(c,x0,z0,x1,z1,bottom){
-  const top=c.y,drop=top-bottom;
-  if(drop<=.015)return;
-  const layers=[{y:top,col:0x6f9b36},{y:Math.max(bottom,top-.47),col:0x9b7a52},{y:Math.max(bottom,top-1.12),col:cliffColors[(Math.abs(c.i*11+c.j*7))%5]}];
-  if(drop>6)layers.push({y:Math.max(bottom,top-4.8),col:0x8192a0});
-  layers.push({y:bottom,col:0x6c8193});
+ const meadow=(x,z)=>.5+.23*Math.sin(x*.16+z*.09)+.14*Math.cos(z*.18-x*.11)+.10*Math.sin(x*.43-z*.31)+.045*Math.cos(x*.91+z*.79);
+ const grassColor=(x,z,y)=>new T.Color(0x749c4e).lerp(new T.Color(0xa0b966),clamp(meadow(x,z),0,1)).lerp(new T.Color(0xb4ac68),Math.pow(Math.max(0,Math.sin(x*.21+z*.16)*Math.cos(z*.18-x*.11)),4)*.19);
+ const cliffColors=[0x8c9693,0x7e8b8a,0x9ba09a,0xa4a89c,0x7b8a87];
+ function cliff(c,x0,z0,x1,z1,y0,y1,bottom,outside){
+  if(Math.max(y0,y1)-bottom<=.015)return;
+  // Rock strata lean inward at the outer edge; banks have irregular stone
+  // faces rather than a vertical grass-tile wall.
+  const point=(x,z,y,f)=>{const q=outside?1-.055*f:1;return [x*q,y,z*q]};
+  const layers=[{d:0,col:0x6a8b49},{d:.38,col:0x8e7657},{d:.92,col:cliffColors[(Math.abs(c.i*11+c.j*7))%5]},{d:3.1,col:0x85918d},{d:100,col:0x697e80}];
   for(let k=0;k<layers.length-1;k++){
-   const a=layers[k],b=layers[k+1];if(a.y-b.y<.001)continue;
-   const col=tint(c.water?0x587787:a.col,r(.92,1.06));
-   quad(landGeo,[x0,a.y,z0],[x1,a.y,z1],[x1,b.y,z1],[x0,b.y,z0],col);
+   const a=layers[k],b=layers[k+1],v0=Math.max(bottom,y0-a.d),v1=Math.max(bottom,y1-a.d),w0=Math.max(bottom,y0-b.d),w1=Math.max(bottom,y1-b.d);
+   if(v0-w0<.001&&v1-w1<.001)continue;
+   const f=d=>Math.min(1,d/8),col=tint(c.water?0x527a7d:a.col,.94+.075*Math.sin(c.x*.74+c.z*.63+k));
+   const A=point(x0,z0,v0,f(y0-v0)),B=point(x1,z1,v1,f(y1-v1)),C=point(x1,z1,w1,f(y1-w1)),D=point(x0,z0,w0,f(y0-w0));
+   tri(landGeo,A,B,C,col);tri(landGeo,A,C,D,col.clone().multiplyScalar(.96));
   }
  }
  for(const c of terrain.values()){
   const {i,j,x,z,y}=c,l=x-step/2,u=x+step/2,b=z-step/2,t=z+step/2;
+  const ya=c.water?y:cornerY(i,j),yb=c.water?y:cornerY(i+1,j),yd=c.water?y:cornerY(i,j+1),ye=c.water?y:cornerY(i+1,j+1);
   if(!c.field){
-   const col=c.water?tint(0x66838a,.95):grassColor(x,z,y);
-   quad(landGeo,[l,y,b],[l,y,t],[u,y,t],[u,y,b],col);
+   const a=[l,ya,b],d=[l,yd,t],b1=[u,yb,b],e=[u,ye,t],steep=Math.max(ya,yb,yd,ye)-Math.min(ya,yb,yd,ye);
+   const col=c.water?tint(0x688a82,.96):grassColor(x,z,y).lerp(new T.Color(0x8d9781),clamp((steep-.65)*.6,0,.65));
+   tri(landGeo,a,d,b1,col);tri(landGeo,b1,d,e,col.clone().multiplyScalar(.975+.05*Math.sin(x*.65-z*.4)));
    if(c.water){const wy=waterY(z),center=Math.abs(x-riverX(z))/riverHalf(z);
-    const wcol=tint(center>.75?0x25b9cf:0x169ec9,r(.96,1.05));
+    const wcol=new T.Color(0x218da8).lerp(new T.Color(0x49b5b0),clamp((center-.38)*1.5,0,.8)).multiplyScalar(r(.96,1.05));
     quad(waterGeo,[l,wy,b],[l,wy,t],[u,wy,t],[u,wy,b],wcol);
    }
   }
-  for(const [di,dj,x0,z0,x1,z1] of [[-1,0,l,t,l,b],[1,0,u,b,u,t],[0,-1,l,b,u,b],[0,1,u,t,l,t]]){
-   const n=at(i+di,j+dj);if(!n||n.y<y)cliff(c,x0,z0,x1,z1,n?.y??low);
+  for(const [di,dj,x0,z0,x1,z1,h0,h1] of [[-1,0,l,t,l,b,yd,ya],[1,0,u,b,u,t,yb,ye],[0,-1,l,b,u,b,ya,yb],[0,1,u,t,l,t,ye,yd]]){
+   const n=at(i+di,j+dj);
+   if(!n)cliff(c,x0,z0,x1,z1,h0,h1,low,true);
+   else if(n.water&&(!c.water||n.y<c.y))cliff(c,x0,z0,x1,z1,h0,h1,n.y,false);
   }
  }
  // Closed cutaway underside (concealed under the ground during normal play).
  box('underside',0,low-.35,0,80.6,.7,80.6,0x4d6173,0,false);
  surface(landGeo,'Connected grass terraces and stone cliffs');
- const water=surface(waterGeo,'Exterior winding creek',{castShadow:false,Material:{roughness:.27,metalness:.12,emissive:0x08628d,emissiveIntensity:.17}});
+ const water=surface(waterGeo,'Exterior winding creek',{castShadow:false,Material:{roughness:.35,metalness:.05,emissive:0x145d66,emissiveIntensity:.11}});
  // Whitewater meshes and two cascading faces.
  const foam=[],falls=[],foamMat=mat(0xd8fbfa,{emissive:0x80c7d6,emissiveIntensity:.3});
- const waterMat=mat(0x23b8de,{roughness:.27,metalness:.1,emissive:0x0d7295,emissiveIntensity:.20});
+ const waterMat=mat(0x44aab6,{roughness:.35,metalness:.05,emissive:0x166879,emissiveIntensity:.12});
  const lip=(cells,z,yTop,yBottom,outer=false)=>{
   if(!cells.length)return;
   const x0=Math.min(...cells.map(c=>c.x))-step*.5,x1=Math.max(...cells.map(c=>c.x))+step*.5,x=(x0+x1)/2,w=x1-x0,h=yTop-yBottom;
@@ -496,7 +515,7 @@ function buildEmeraldWilderness(T){
  const ripples=new T.InstancedMesh(new T.BoxGeometry(1,.035,1),foamMat,foam.length);ripples.frustumCulled=false;group.add(ripples);
  // Decorative bridge across a lower section, never a gameplay crossing.
  const bridgeZ=12.2,bridgeX=riverX(bridgeZ),bridgeW=2*riverHalf(bridgeZ)+2.8;
- const deckY=.37;
+ const deckY=Math.max(height(bridgeX-bridgeW/2,bridgeZ),height(bridgeX+bridgeW/2,bridgeZ))+.42;
  for(let k=0;k<12;k++)box('timber deck',bridgeX-bridgeW/2+(k+.5)*bridgeW/12,deckY,bridgeZ,bridgeW/12-.04,.25,2.45,tint(0xb9854c,r(.86,1.1)));
  for(const side of [-1,1]){
   box('bridge underbeam',bridgeX,deckY-.25,bridgeZ+side*.80,bridgeW,.27,.23,0x69492f);
@@ -505,23 +524,24 @@ function buildEmeraldWilderness(T){
  }
  const bridgeClear=(x,z,m=0)=>Math.abs(z-bridgeZ)<2+m&&Math.abs(x-bridgeX)<bridgeW/2+1+m;
  // Forest groves, with taller conifers at the rear, shorter ones near the grid.
- const trees=[],mountainZones=[[-47,-53,12,9],[-33,-54,12,8],[-21,-54,12,9],[-8,-54,12,9],[5,-54,12,9],[19,-54,12,9],[32,-53,12,8],[42,-52,8,7],[-52,-27,7,11]];
+ const trees=[],mountainZones=[[-40,-62,21,16],[-17,-61,16,13],[0,-61,19,16],[21,-61,17,11],[36,-58,13,12],[-52,-27,7,11]];
  const inMountain=(x,z)=>mountainZones.some(([a,b,w,d])=>((x-a)/w)**2+((z-b)/d)**2<.72);
  function stableLand(x,z,radius){
-  const c=cellAt(x,z);return c&&!c.field&&!c.water&&!c.gate&&[[radius,0],[-radius,0],[0,radius],[0,-radius]].every(([dx,dz])=>{const n=cellAt(x+dx,z+dz);return n&&!n.water&&!n.field&&Math.abs(n.y-c.y)<.1;});
+  const c=cellAt(x,z);return c&&!c.field&&!c.water&&!c.gate&&[[radius,0],[-radius,0],[0,radius],[0,-radius]].every(([dx,dz])=>{const n=cellAt(x+dx,z+dz);return n&&!n.water&&!n.field&&Math.abs(height(x+dx,z+dz)-height(x,z))<.62;});
  }
  function tree(x,z,s){
-  const y=height(x,z),ry=r(0,6.28),tone=r(.89,1.12),isSlim=random()<.32;
+  const y=height(x,z),ry=r(0,6.28),tone=r(.87,1.10),isSlim=random()<.38;
   add('tree bark',trunk,x,y+.51*s,z,.29*s,1.02*s,.29*s,0x6a4c32,ry);
   const widths=isSlim?[1.04,.85,.59]:[1.57,1.23,.81],hs=isSlim?[2.6,2.1,1.9]:[2.05,1.92,1.82],ys=isSlim?[1.95,3.08,4.20]:[1.62,2.66,3.65];
-  for(let k=0;k<3;k++)add('pine layer '+k,cone,x,y+ys[k]*s,z,widths[k]*s,hs[k]*s,widths[k]*s,tint([0x267438,0x419440,0x67ad40][k],tone),ry+k*.36);
+  const palette=[[0x24623a,0x387b42,0x56964a],[0x375f42,0x467e51,0x60985b],[0x3b703b,0x538b42,0x78a04d]][Math.floor(random()*3)];
+  for(let k=0;k<3;k++)add('pine layer '+k,cone,x,y+ys[k]*s,z,widths[k]*s,hs[k]*s,widths[k]*s,tint(palette[k],tone),ry+k*.36);
   trees.push({x,z,s});
  }
- for(let k=0;k<2300&&trees.length<155;k++){
-  const x=r(-59,61),z=r(-61,55),d=Math.max(Math.abs(x),Math.abs(z))-H,c=cellAt(x,z);
+ for(let k=0;k<3200&&trees.length<172;k++){
+  const x=r(-59,61),z=r(-69,55),d=Math.max(Math.abs(x),Math.abs(z))-H,c=cellAt(x,z);
   if(d<3.0||!c||c.water||c.gate||gate(x,z,1.4)||bridgeClear(x,z,2)||inMountain(x,z))continue;
-  if(Math.sin(x*.32+z*.17)+Math.cos(z*.28-x*.13)<-.40&&random()<.86)continue;
-  const s=r(.58,d>10?1.48:1.1);
+  if(Math.sin(x*.19+z*.14)+Math.cos(z*.24-x*.1)<-.15&&random()<.90)continue;
+  const s=r(.55,d>9?1.60:1.18);
   if(!stableLand(x,z,1.05*s)||trees.some(p=>Math.hypot(p.x-x,p.z-z)<(p.s+s)*1.43))continue;
   tree(x,z,s);
  }
@@ -530,8 +550,9 @@ function buildEmeraldWilderness(T){
  for(let k=0;k<1500;k++){
   const x=r(-59,61),z=r(-61,55),c=cellAt(x,z);
   if(!c||c.field||c.water||c.gate||!safe(x,z,.40)||gate(x,z,.8)||bridgeClear(x,z,.9)||inMountain(x,z)||trees.some(p=>Math.hypot(p.x-x,p.z-z)<p.s*.88))continue;
-  const edge= Math.abs(x-riverX(z))-riverHalf(z),y=c.y;
+  const edge= Math.abs(x-riverX(z))-riverHalf(z),y=height(x,z);
   if(random()<.24||edge<1.4&&edge>=0){const s=edge<1.4?r(.23,.65):r(.35,1.1);if(safe(x,z,s*1.3)&&stableLand(x,z,.2))add('angular boulder',stoneGeo,x,y+s*.47,z,s*r(.95,1.35),s*r(.72,1.03),s,tint(0x9ca5aa,r(.86,1.10)),r(0,6.28));}
+  else if(edge<1.35&&edge>0&&random()<.52){for(let j=0;j<4;j++){const dx=r(-.20,.20),dz=r(-.22,.22),h=r(.33,.83);if(safe(x+dx,z+dz,.27))add('river reeds',cone,x+dx,height(x+dx,z+dz)+h*.45,z+dz,.085,h,.09,tint(0x718c3f,r(.83,1.12)),r(0,6.28),r(-.24,.24),r(-.3,.3),false)}}
   else if(random()<.21){for(let j=0;j<3;j++){const dx=r(-.18,.18),dz=r(-.18,.18),h=r(.26,.52);if(safe(x+dx,z+dz,.28))add('grass tuft',cone,x+dx,y+h*.4,z+dz,.10,h,.13,j%2?0x618d34:0x4b8537,r(0,6.28),r(-.28,.28),r(-.28,.28),false)}}
   else if(random()<.11&&safe(x,z,.5)){const col=flowers[Math.floor(random()*flowers.length)];for(let j=0;j<3;j++){const dx=r(-.23,.23),dz=r(-.23,.23);add('wildflowers',tinyGeo,x+dx,y+.13,z+dz,.10,.10,.10,col,0,0,0,false)}}
  }
@@ -539,9 +560,9 @@ function buildEmeraldWilderness(T){
  for(const c of terrain.values()){
   if(c.field||c.water||c.gate||!safe(c.x,c.z,.9)||random()>.40)continue;
   for(const [di,dj] of [[-1,0],[1,0],[0,-1],[0,1]]){
-   const n=at(c.i+di,c.j+dj);if(!n||c.y-n.y<1.24||n.field||n.water)continue;
+   const n=at(c.i+di,c.j+dj);if(!n||c.y-n.y<.70||n.field||n.water)continue;
    const x=c.x+di*.46,z=c.z+dj*.46,h=c.y-n.y,s=r(.42,.70);
-   if(safe(x,z,s*1.3))add('cliff ribs',stoneGeo,x,n.y+h*.48,z,s,h*.58,s,tint(0x8c969b,r(.92,1.08)),r(0,6.28));break;
+   if(safe(x,z,s*1.3))add('cliff ribs',stoneGeo,x,height(x,z)+h*.25,z,s,h*.58,s,tint(0x8c969b,r(.92,1.08)),r(0,6.28));break;
   }
  }
  // Connected mountain massifs. Overlapping peaks share an irregular triangulated
@@ -549,11 +570,11 @@ function buildEmeraldWilderness(T){
  function massif(name,bounds,peaks,snowHeight,cavern=false){
   const [xmin,xmax,zmin,zmax]=bounds,g={p:[],c:[]},rows=[],edges=new Map(),s=1.85;
   const nx=Math.ceil((xmax-xmin)/s),nz=Math.ceil((zmax-zmin)/s);
-  const slate=[0x687886,0x87929c,0x9ea6aa,0x768998,0x8998a1],snow=[0xf1f2e8,0xe0e9e9,0xcddce0];
+  const slate=[0x77827e,0x929b91,0x86958d,0x788b86,0x9aa498],snow=[0xe6ebdf,0xdce5df,0xc7d5d3];
   function rise(x,z){
    let sum=0;
-   for(const [cx,cz,w,d,h] of peaks){const q=Math.hypot((x-cx)/w,(z-cz)/d),e=h*Math.pow(Math.max(0,1-q),.72);sum+=e**3}
-   const v=Math.cbrt(sum);return v*(1+.075*Math.sin(x*.77+z*.56)+.055*Math.cos(z*.95-x*.35))
+   for(const [cx,cz,w,d,h] of peaks){const q=Math.hypot((x-cx)/w,(z-cz)/d),e=h*Math.pow(Math.max(0,1-q),1.02);sum+=e**3}
+   const v=Math.cbrt(sum);return v*(1+.080*Math.sin(x*.55+z*.43)+.045*Math.cos(z*.72-x*.31))
   }
   for(let j=0;j<=nz;j++){
    const row=[];for(let i=0;i<=nx;i++){
@@ -569,15 +590,19 @@ function buildEmeraldWilderness(T){
      const t=clamp((-z-44.4)/6.0,0,1),roof=3.3+1.7*(1-Math.min(1,Math.abs(x)/6.1));
      lift=Math.max(roof,mix(roof,lift,t));
     }
-    row.push({p:[x,c.y-.12+lift,z],lift,x,z,key:i+','+j,ground:c.y});
+    const base=height(x,z);row.push({p:[x,base-.08+lift,z],lift,x,z,key:i+','+j,ground:base});
    }rows.push(row)
   }
   function face(a,b,c){
    if(!a||!b||!c)return;const avg=(a.lift+b.lift+c.lift)/3;if(avg<.15)return;
    const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3;
-   const snowline=snowHeight+1.15*Math.sin(x*.8-z*.46)+.72*Math.cos(z*.95);
-   const col=avg>snowline?snow[Math.floor(random()*snow.length)]:avg<1.6?0x80a54a:avg<3.4?0x78935f:slate[Math.floor(random()*slate.length)];
-   tri(g,a.p,b.p,c.p,tint(col,r(.93,1.07)));
+   const snowline=snowHeight+2.35*Math.sin(x*.19-z*.26)+1.2*Math.cos(z*.55+x*.21);
+   const slope=Math.max(a.p[1],b.p[1],c.p[1])-Math.min(a.p[1],b.p[1],c.p[1]);
+   const grass=new T.Color(0x759c50).lerp(new T.Color(0x668859),clamp(avg/8,0,1));
+   const rock=new T.Color(slate[Math.floor(random()*slate.length)]);
+   const col=grass.lerp(rock,clamp((avg-2.4)/6.5+slope*.065,0,1));
+   if(avg>snowline-1)col.lerp(new T.Color(snow[Math.floor(random()*snow.length)]),clamp((avg-snowline+1)/2.7,0,1));
+   tri(g,a.p,b.p,c.p,tint(col,r(.96,1.04)));
    if(cavern)for(const [u,v] of [[a,b],[b,c],[c,a]]){const k=[u.key,v.key].sort().join('|');if(edges.has(k))edges.delete(k);else edges.set(k,[u,v])}
   }
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
@@ -586,7 +611,7 @@ function buildEmeraldWilderness(T){
   }
   if(cavern)for(const [a,b] of edges.values()){
    const x=(a.x+b.x)/2,z=(a.z+b.z)/2;
-   if(Math.abs(x)>13||z<-56||z>-40.5||Math.max(a.lift,b.lift)<.25)continue;
+   if(Math.max(a.lift,b.lift)<.18)continue;
    // Close the roof's exposed base edges, but stop above the monster
    // tunnel. The existing sculpted cave arch hides the central seam.
    const foot=v=>[v.x,Math.min(v.p[1],Math.abs(v.x)<3.5&&v.z>-51?3.95:v.ground-.12),v.z];
@@ -597,13 +622,16 @@ function buildEmeraldWilderness(T){
  }
  // One uninterrupted, multi-peak ridge behind the monster spawn. The
  // middle summit grows directly out of the cavern's stone roof.
- massif('Emerald Cavern Ridge',[-58.2,48.4,-60.0,-41.3],[
-  [-47.2,-54.2,14.6,10.0,17.7],[-36.0,-54.0,16.0,9.9,13.5],
-  [-22.0,-53.7,16.5,9.8,12.8],[-9.8,-54.6,17.0,11.2,14.7],
-  [1.0,-53.7,14.6,11.0,21.0],[15.1,-54.2,17.0,10.6,13.6],
-  [29.3,-53.0,15.4,10.1,15.2],[40.8,-51.8,10.9,8.4,10.1]
- ],9.7,true);
- massif('Western grassy crags',[-57.5,-42.0,-39.3,-15.2],[[-53.0,-27.0,7.0,13.0,8.2],[-51.0,-21.0,6.5,8.0,5.4]],99);
+ massif('Emerald Cavern Ridge',[-59.0,48.4,-74.0,-41.3],[
+  // Offset high summits behind staggered lower ridges: the front reads as
+  // a valley with several massifs, rather than a single sheer white wall.
+  [-43.0,-60.8,16.0,16.2,19.5],[-31.0,-63.5,19.0,13.4,25.8],
+  [-19.0,-56.5,19.0,12.6,10.5],[-8.0,-54.6,17.5,12.5,7.8],
+  [1.8,-63.2,22.0,18.5,25.0],[.3,-51.9,13.0,10.2,10.5],
+  [19.0,-61.5,18.0,13.2,10.8],[31.0,-56.0,16.6,13.0,16.2],
+  [42.2,-52.5,10.6,9.8,7.2]
+ ],16.0,true);
+ massif('Western grassy crags',[-58.5,-41.3,-40.0,-14.5],[[-53.0,-29.0,9.0,12.5,5.8],[-50.5,-21.0,7.5,8.2,3.7]],99);
  // A few fallen logs and flowers give the terraces a hand-dressed feel.
  const logGeo=new T.CylinderGeometry(.24,.32,1,7);
  for(const [x,z,angle] of [[-45,20,1.1],[-24,44,2.1],[44,-42,.6],[-18,-45,.2]]){
@@ -657,10 +685,43 @@ groundY=function(x,z){if(Math.max(Math.abs(x),Math.abs(z))<=40.3)return 0;for(co
 const cg=new T.BufferGeometry();cg.setAttribute('position',new T.Float32BufferAttribute(cliff,3));cg.setAttribute('color',new T.Float32BufferAttribute(colors,3));cg.computeVertexNormals();if(!sharedPreview)mesh(cg,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.95}),0,0,0);
 
 }
-// Grass variation over the playable area (one mesh).
-const verts=[],cols=[];for(let x=0;x<31;x++)for(let z=0;z<31;z++){const a=x*2.6-40.3,b=z*2.6-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+2.6,a+2.6,.025,b,a+2.6,.025,b,a,.025,b+2.6,a+2.6,.025,b+2.6);const c=sharedPreview?new T.Color(0x90c048).multiplyScalar(.975+.042*Math.sin(x*.36+z*.31)+.027*Math.cos(x*.61-z*.43)+.018*Math.sin(x*1.77+z*2.31)):new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)}
+// A softly mottled meadow under the tactical grid. Continuous vertex
+// colours mimic patches of grass and worn soil without any physical obstacle.
+const verts=[],cols=[];
+if(sharedPreview){
+ const count=62,step=80.6/count,grassAt=(x,z)=>{
+  const p=.5+.23*Math.sin(x*.16+z*.09)+.14*Math.cos(z*.18-x*.11)+.10*Math.sin(x*.43-z*.31)+.045*Math.cos(x*.91+z*.79);
+  const shade=Math.max(0,Math.min(1,p));
+  const color=new T.Color(0x749c4e).lerp(new T.Color(0xa0b966),shade);
+  const dry=Math.pow(Math.max(0,Math.sin(x*.21+z*.16)*Math.cos(z*.18-x*.11)),4)*.19;
+  return color.lerp(new T.Color(0xb4ac68),dry);
+ };
+ for(let i=0;i<count;i++)for(let j=0;j<count;j++){
+  const x=i*step-40.3,z=j*step-40.3;
+  for(const [dx,dz] of [[0,0],[0,step],[step,0],[step,0],[0,step],[step,step]]){
+   verts.push(x+dx,.025,z+dz);const c=grassAt(x+dx,z+dz);cols.push(c.r,c.g,c.b);
+  }
+ }
+ // Ground-only meadow marks sit lower than the tactical grid. They are
+ // visual surface detail, not decorations with collision or blocked tiles.
+ let tuftSeed=88293;const tr=()=>{tuftSeed=(Math.imul(tuftSeed,1664525)+1013904223)>>>0;return tuftSeed/4294967296},marks=[],mcolors=[];
+ for(let i=0;i<470;i++){
+  const x=(tr()-.5)*79.2,z=(tr()-.5)*79.2,d=Math.max(Math.abs(x),Math.abs(z));
+  if(d<31&&tr()>.30||Math.abs(x)<3&&Math.abs(z)>34)continue;
+  const shade=grassAt(x,z).multiplyScalar(.78+tr()*.33);
+  for(let j=0;j<4;j++){
+   const px=x+(tr()-.5)*.54,pz=z+(tr()-.5)*.54,ang=tr()*Math.PI*2,len=.14+tr()*.31,w=.045+tr()*.05,dx=Math.cos(ang),dz=Math.sin(ang);
+   marks.push(px-dz*w,.031,pz+dx*w,px+dx*len,.031,pz+dz*len,px+dz*w,.031,pz-dx*w);
+   for(let k=0;k<3;k++)mcolors.push(shade.r,shade.g,shade.b)
+  }
+ }
+ const mg=new T.BufferGeometry();mg.setAttribute('position',new T.Float32BufferAttribute(marks,3));mg.setAttribute('color',new T.Float32BufferAttribute(mcolors,3));mg.computeVertexNormals();const detail=mesh(mg,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide}),0,0,0);detail.name='Flat meadow surface detail';detail.castShadow=false;
+}else for(let x=0;x<31;x++)for(let z=0;z<31;z++){
+ const a=x*2.6-40.3,b=z*2.6-40.3;if(crossing&&z>=14&&z<=16)continue;verts.push(a,.025,b,a,.025,b+2.6,a+2.6,.025,b,a+2.6,.025,b,a,.025,b+2.6,a+2.6,.025,b+2.6);
+ const c=new T.Color(abyss?(desert?0x75616c:crossing?0x57586c:0x535064):desert?0xc3a16b:0x55763b).multiplyScalar(range(.84,1.10));for(let j=0;j<6;j++)cols.push(c.r,c.g,c.b)
+}
 const gg=new T.BufferGeometry();gg.setAttribute('position',new T.Float32BufferAttribute(verts,3));gg.setAttribute('color',new T.Float32BufferAttribute(cols,3));gg.computeVertexNormals();mesh(gg,new T.MeshStandardMaterial({vertexColors:true,roughness:1}),0,0,0).castShadow=false;
-const grid=new T.Group();const linePoints=[];for(let i=0;i<=31;i++){let p=-40.3+i*2.6;if(crossing){if(i<=14||i>=17)linePoints.push(-40.3,0,p,40.3,0,p);linePoints.push(p,0,-40.3,p,0,-3.9,p,0,3.9,p,0,40.3)}else linePoints.push(-40.3,0,p,40.3,0,p,p,0,-40.3,p,0,40.3)}const gridLines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(linePoints,3)),new T.LineBasicMaterial({color:abyss?0x9a80ba:desert?0x9a7749:variant==='forest'?0x416d2c:0x7f9a61,transparent:true,opacity:variant==='forest'?.22:.20}));grid.add(gridLines);grid.position.y=.06;scene.add(grid);
+const grid=new T.Group();const linePoints=[];for(let i=0;i<=31;i++){let p=-40.3+i*2.6;if(crossing){if(i<=14||i>=17)linePoints.push(-40.3,0,p,40.3,0,p);linePoints.push(p,0,-40.3,p,0,-3.9,p,0,3.9,p,0,40.3)}else linePoints.push(-40.3,0,p,40.3,0,p,p,0,-40.3,p,0,40.3)}const gridLines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(linePoints,3)),new T.LineBasicMaterial({color:abyss?0x9a80ba:desert?0x9a7749:variant==='forest'?0x466a38:0x7f9a61,transparent:true,opacity:variant==='forest'?.12:.20}));grid.add(gridLines);grid.position.y=.06;scene.add(grid);
 // Stylised flowing river: shallow turquoise banks, deep blue centre, soft animated caustics and ripples.
 const riverZ=x=>crossing?0:-57.1+1.3*Math.sin(x*.13)+.55*Math.sin(x*.29);
 const riverW=x=>crossing?7.8:4.8+.45*Math.sin(x*.19)+.22*Math.cos(x*.41);
@@ -885,7 +946,7 @@ function profile(id,C,unit=48){
  const native=exact?2.6:abyss?2:40,scale=unit/native,half=C*native/2,edge=half+Math.max(8*native,half*.24);
  const pos=exact?[105,105,125]:abyss?[116,105,132]:bastion?[7000,7800,8400]:[edge*2,edge*2.1,edge*2.3];
  const h=exact?65:abyss?76:bastion?(half+29*native)*1.23:edge*1.15;
- return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:Math.atan2(pos[0],pos[2]),pitch:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:abyss?0x18171f:id==='frontier'?0x6e9fb0:0x10151d,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
+ return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:Math.atan2(pos[0],pos[2]),pitch:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:abyss?0x18171f:id==='frontier'?0x92b4ba:0x10151d,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
 }
 function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera,active=()=>true}){
  const p=profile(id,C,unit);
