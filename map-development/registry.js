@@ -37,7 +37,16 @@ mapLane((n-1)*n+m,c+n,'#ec9b92','SOUTH SPAWN','SOUTH GATE','S SPAWN','S GATE','S
 mapLane(m*n,c-1,'#a7d89e','WEST SPAWN','WEST GATE','W SPAWN','W GATE','W',-Math.PI/2)
 ],reserved:centralTiles(n),ruins:new Set(),description:n+' × '+n+' battlefield. Defend one central castle from four invading armies.',routeHeading:'N / E / S / W routes',hint:'Protect the central castle from North, East, South and West. All four ground routes must stay open.'}});
 
-registerMap('crossroads',41,n=>edgeKeepLayout(n,battleDirection('N'),2));
+// Crossroads: four compass gates, two opposing routes, two independent keeps.
+function crossroadsLayout(n,primary='N'){
+ const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1,S:(n-1)*n+m,W:m*n},rot={N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2},names={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST'};
+ const start=optionDirections.indexOf(primary),base=start<0?'N':primary,turn=optionDirections.indexOf(base),directions=[base,optionDirections[(turn+1)%4]];
+ const keeps=directions.map(d=>({tile:tiles[d],direction:d,rotation:rot[d],label:names[d]+' KEEP'}));
+ const lanes=keeps.map((k,i)=>{const d=optionDirections[(optionDirections.indexOf(k.direction)+2)%4];return {...mapLane(tiles[d],k.tile,['#edb765','#8ed5f4'][i],names[d]+' CAVE',k.label,d+' CAVE',k.direction+' KEEP',d,rot[d]),active:true,keepDirection:k.direction}});
+ const reserved=new Set(lanes.flatMap(l=>[l.entry,l.exit])),cameraYaw=Math.atan2(keeps.reduce((s,k)=>s+Math.sin(k.rotation),0),keeps.reduce((s,k)=>s+Math.cos(k.rotation),0));
+ return {name:'The Crossroads',size:n,central:false,edgeKeep:true,multiKeep:true,baseDirection:base,keepTile:keeps[0].tile,keepRotation:keeps[0].rotation,keepLabel:directions.join(' / ')+' KEEPS',keeps,lanes,caves:lanes,cameraYaw,reserved,blocked:new Set(),ruins:new Set(),buildable:new Set(Array.from({length:n*n},(_,i)=>i).filter(i=>!reserved.has(i))),description:n+' × '+n+' · Two caves, two castles',routeHeading:lanes.map(l=>l.direction+' → '+l.keepDirection).join(' / '),hint:'Protect both castles. Each cave leads across the battlefield to the opposite castle. Both routes must stay open.'};
+}
+registerMap('crossroads',41,n=>crossroadsLayout(n,battleDirection('N')));
 
 registerMap('frontier',31,n=>edgeKeepLayout(n,'S',1));
 function triadLayout(n,baseDirection){
@@ -108,12 +117,14 @@ function authoredMapSize(id){return mapFactories[id].size}
 function abyssReferenceLayout(){return battlefieldLayout('frontier',41)}
 
 // Fixed candidate locations, shared by the setup preview and deployed battle.
-const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','S','W'],triad:['N','E','S']};
+const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','E','S','W'],triad:['N','E','S']};
 function defenderChoices(id){return defenderSpots[id]||[]}
 function selectableLayout(id,n,preference){
  const spots=defenderChoices(id);if(!spots.length)return id==='abyss'?abyssReferenceLayout():battlefieldLayout(id,n);
  const base=spots.includes(preference)?preference:spots[Math.floor(Math.random()*spots.length)];
+ if(id==='crossroads')return crossroadsLayout(n,base);
  const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1,S:(n-1)*n+m,W:m*n},rot={N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2},names={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST'},colors=['#edb765','#8ed5f4','#ec9b92'];
  const keep=tiles[base],lanes=spots.filter(d=>d!==base).map((d,i)=>({...mapLane(tiles[d],keep,colors[i],names[d]+' SPAWN',names[base]+' KEEP',d+' SPAWN',base+' KEEP',d,rot[d]),active:true})),reserved=new Set([keep,...lanes.map(l=>l.entry)]);
  return {name:{frontier:'The Frontier',desert:'Dune Frontier',crossroads:'The Crossroads',triad:'The Triad'}[id],size:n,central:false,edgeKeep:true,baseDirection:base,keepTile:keep,keepRotation:rot[base],keepLabel:names[base]+' KEEP',lanes,caves:lanes,reserved,blocked:new Set(),ruins:new Set(),buildable:new Set(Array.from({length:n*n},(_,i)=>i).filter(i=>!reserved.has(i))),description:n+' × '+n+' · '+lanes.length+' enemy entrances',routeHeading:lanes.map(l=>l.direction).join(' / ')+' → '+base+' keep'};
 }
+

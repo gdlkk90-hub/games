@@ -2,7 +2,7 @@
 (function(global){
 'use strict';
 const themes={
- crossroads:{style:'autumn',ground:[0x809345,0xb3ad50],rim:[0x769242,0xb7b75a],stone:[0x9b9688,0x7e8582],accent:0xd78b39,soil:0x9a7852,plants:[0xc37832,0xe5a146,0xa54e32,0x6b8739],sky:0xadc1c8},
+ crossroads:{style:'autumn',ground:[0x637d3d,0x9bb052],rim:[0x5d813d,0x9cb24e],stone:[0x9b9a8d,0x687779],accent:0xd78b39,soil:0x947049,plants:[0xbb552d,0xe3a03d,0xac6e28,0x426d37],sky:0x9dbcc6},
  triad:{style:'highland',ground:[0x78a744,0x9fc85c],rim:[0x6b9b42,0xa1c558],stone:[0x94a3a7,0x748d9a],accent:0x5cbbcc,soil:0x837657,plants:[0x2d693b,0x468841,0x6ca64b],sky:0x85b6c3},
  citadel:{style:'royal',ground:[0x8ca46a,0xbac09a],rim:[0x8da361,0xb9bd91],stone:[0xb3b4a6,0x8b99a1],accent:0x365f91,soil:0x95846a,plants:[0x3f773c,0x6c9a55,0x85a459],sky:0xa9bcc7},
  labyrinth:{style:'ruins',ground:[0x708044,0x959a62],rim:[0x6c8644,0x929e60],stone:[0xa5a18c,0x777f78],accent:0x8da750,soil:0x82755c,plants:[0x456940,0x5d8245,0x86a356],sky:0x9baea5},
@@ -19,6 +19,7 @@ function theme(id,accent){const t=themes[id]||themes.triad;return accent?{...t,a
 function tileColor(T,id,x,z,S,C,accent){
  const t=theme(id,accent),u=x/S,v=z/S,p=clamp(.49+.20*Math.sin(u*.26+v*.18)+.18*Math.cos(v*.42-u*.17)+.095*Math.sin(u*1.3+v*1.1));
  const c=new T.Color(t.ground[0]).lerp(new T.Color(t.ground[1]),p);
+ if(id==='crossroads'){const patch=.5+.5*Math.sin(u*.78+Math.cos(v*.47)*1.9)*Math.cos(v*.63+Math.sin(u*.42));c.lerp(new T.Color(0xbdad68),clamp((patch-.65)*.75));}
  if(t.style==='royal'){const r=Math.max(Math.abs(u),Math.abs(v))/(C/2);c.lerp(new T.Color(0xb6b7a5),clamp((.24-r)*2.7)+.12*clamp((r-.87)*6))}
  if(t.style==='siege'){const q=Math.sin(u*.37+v*.2)*Math.cos(v*.33-u*.13);if(q>.54)c.lerp(new T.Color(0x514b3e),clamp((q-.54)*.64))}
  return c.multiplyScalar(.94+.09*(.5+.5*Math.sin(u*2.318+v*2.751)));
@@ -60,6 +61,15 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
    else if(t.style==='desert'||t.style==='royal'||t.style==='siege'||t.style==='ruins'){const s=R(.055,.135)*S;add('rock',r()<.45?t.stone[0]:t.stone[1],px,y+s*.30,pz,s,s*.55,s*.78,R(0,6.28),0,i,false,false);if(t.style==='desert'&&r()<.35)add('blade',t.plants[1],px+.13*S,y,pz,.14*S,.10*S,.14*S,R(0,6.28),0,i,false,false)}
    else add('blade',t.plants[Math.floor(r()*t.plants.length)],px,y,pz,R(.15,.27)*S,R(.12,.24)*S,R(.14,.25)*S,R(0,6.28),0,i,false,false);
   }
+  if(id==='crossroads'){
+   const cluster=.5+.5*Math.sin(u*.39+Math.cos(v*.28)*2.1)*Math.cos(v*.37-Math.sin(u*.27)*1.8);
+   if(r()<.035+cluster*.045){const h=R(.19,.30)*S,colour=r()<.42?0xaab14e:0x628341;for(let k=0;k<3;k++)add('rock',new T.Color(colour).multiplyScalar(.87+k*.10),x+(k-1)*.12*S,y+h*.53,z+(k%2-.5)*.10*S,h*.76,h*.62,h*.68,R(0,6.28),0,i,false,false);}
+   if(r()<.11+cluster*.19){
+    const px=x+R(-.18,.18)*S,pz=z+R(-.18,.18)*S;
+    if(r()<.36){const h=R(.14,.30)*S;add('rock',t.stone[Math.floor(r()*t.stone.length)],px,y+h*.30,pz,h*.90,h*.63,h*.70,R(0,6.28),0,i,false,false);add('blade',t.plants[3],px+.12*S,y,pz-.10*S,.18*S,.20*S,.18*S,1,0,i,false,false)}
+    else{const h=R(.15,.30)*S;for(let k=0;k<3;k++)add('blade',k%2?t.plants[3]:0x829847,px+R(-.10,.10)*S,y,pz+R(-.10,.10)*S,.20*S,h*R(.7,1.1),.20*S,R(0,6.28),0,i,false,false);if(r()<.37)add('rock',t.plants[1],px,y+h*.45,pz,.10*S,.065*S,.10*S,R(0,6.28),0,i,false,false)}
+   }
+  }
   if(C<=41&&r()<density*.11){const px=x+R(-.25,.25)*S,pz=z+R(-.25,.25)*S;
    if(['autumn','highland','river','ruins'].includes(t.style))for(let k=0;k<3;k++)add('crystal',t.style==='autumn'?0xd9a14b:k%2?0xe7cc67:0xded6b1,px+R(-.06,.06)*S,y+.05*S,pz+R(-.06,.06)*S,.022*S,.024*S,.022*S,0,0,i,false,false);
    else add('cube',t.stone[1],px,y+.012*S,pz,.12*S,.024*S,.07*S,R(-.3,.3),0,i,false,false);
@@ -75,11 +85,11 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
 }
 function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,accent,limit,seed=71209}){
  const t=theme(id,accent),B=makeBatches(T,parent,id+' · Biome perimeter props'),add=B.add,r=rng(seed+C*131+id.charCodeAt(0)),R=(a,b)=>mix(a,b,r()),pick=a=>a[Math.floor(r()*a.length)],placed=[];
- const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??Math.min(220,Math.round(115*scale));
+ const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?235:Math.min(220,Math.round(115*scale)));
  const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z);
  function tree(x,z,y,q){const h=S*q,ry=R(0,6.28);
   add('pillar',0x795438,x,y+h*.29,z,h*.11,h*.60,h*.11,ry);
-  if(t.style==='autumn'&&r()<.8){const co=pick(t.plants);for(let k=0;k<3;k++){const s=h*(k===0?.42:.29);add('rock',co,x+Math.cos(ry+k*2.4)*h*.19,y+h*(.57+k*.09),z+Math.sin(ry+k*2.4)*h*.19,s,s*.90,s,ry+k*.8)}}
+  if(t.style==='autumn'&&r()<.8){const co=pick(t.plants);for(let k=0;k<3;k++){const s=h*(k===0?.46:.31);add('rock',new T.Color(co).multiplyScalar(.90+k*.08),x+Math.cos(ry+k*2.4)*h*.19,y+h*(.57+k*.09),z+Math.sin(ry+k*2.4)*h*.19,s,s*.90,s,ry+k*.8)}}
   else{for(let k=0;k<3;k++){const w=h*(.35-k*.085),l=h*(.43-k*.07);add('pine',t.plants[Math.min(k,t.plants.length-1)],x,y+h*(.40+k*.21),z,w,l,w,ry+k*.31)}}
  }
  function palm(x,z,y,q){const h=S*q,ry=R(0,6.28);add('pillar',0xa17b51,x,y+h*.5,z,h*.105,h,h*.105,ry,.04);for(let k=0;k<7;k++)add('leaf',pick(t.plants),x,y+h*.97,z,h*.70,h*.52,h*.69,ry+k*.897,0,-1,false,true);add('rock',0xa58045,x,y+h*.99,z,h*.12,h*.11,h*.12,ry)}
@@ -93,9 +103,9 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  function tent(x,z,y,q){const h=S*q,rot=R(0,6.28);add('cube',0x746044,x,y+h*.25,z,h*.76,h*.50,h*.74,rot);add('roof',t.accent,x,y+h*.70,z,h*.63,h*.54,h*.63,rot+Math.PI/4);add('cube',0x9a744a,x+h*.72,y+h*.14,z,h*.32,h*.28,h*.33,rot)}
  for(let attempts=0;attempts<target*29&&placed.length<target;attempts++){
-  const x=R(-extent,extent),z=R(-extent,extent),q=R(.65,1.55)*scale,rad=S*q*.32;
+  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.10,2.35):R(.65,1.55))*scale,rad=S*q*(id==='crossroads'?.38:.32);
   if(!ok(x,z,rad)||placed.some(p=>Math.hypot(x-p.x,z-p.z)<rad+p.rad))continue;
-  const y=height(x,z);if(!Number.isFinite(y)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
+  const y=height(x,z);if(!Number.isFinite(y)||(id==='crossroads'&&y>S*3.8)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
   const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(.68+.40*p))continue;
   placed.push({x,z,rad});const f=r();
   if(t.style==='arcane'||t.style==='abyss'){if(f<.62)crystal(x,z,y,q);else if(f<.8)ruin(x,z,y,q*.85);else rubble(x,z,y,q)}
@@ -127,11 +137,25 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  return {group:B.group,batches:B.finish()};
 }
-function rim(T,{parent,id,C,S,layout,clear=()=>true,accent,bandTiles,river=false}){
+function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,bandTiles,river=false}){
  const t=theme(id,accent),half=C*S/2,band=(bandTiles??Math.max(7,Math.ceil(C*.115)))*S,extent=half+band,
   sub=C<=41?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
  const data=new Map(),key=(i,j)=>i+','+j,at=(i,j)=>data.get(key(i,j)),p=[],co=[],r=rng(8217+C*101+id.charCodeAt(1)),R=(a,b)=>mix(a,b,r());
- const arc=t.style==='arcane',pond=t.style==='highland';
+ const arc=t.style==='arcane',pond=t.style==='highland',cross=id==='crossroads',crossCaves=cross?(layout?.caves||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
+ // One connected, irregular mountain chain on each cave side. Large faceted
+ // faces sit above the chunky lower terraces rather than making a staircase.
+ function mountain(x,z){
+  if(!cross)return 0;let height=0;
+  for(const {nx,nz} of crossCaves){const out=x*nx+z*nz-half,lat=x*nz-z*nx,along=lat/S,d=out/band;if(out<=0||out>=band||Math.abs(lat)>half+band*.34)continue;
+   const edgeFade=clamp((half+band*.34-Math.abs(lat))/(4*S));
+   const peaks=[[-18,5.6,5.4],[-11,7.7,5],[-3.7,6.4,4.9],[3.2,8.9,5.2],[11.2,6.8,5.7],[18.0,5.1,5.6]];
+   let crown=0;for(const [c,h,w] of peaks)crown=Math.max(crown,h*Math.exp(-Math.pow((along-c)/w,2)));
+   // The rear crest bends naturally, breaking a straight ridge silhouette.
+   const crest=.58+.075*Math.sin(along*.36)+.055*Math.sin(along*.81),profile=d<crest?Math.pow(clamp(d/crest),1.55):Math.pow(clamp((1-d)/(1-crest)),.87);
+   const gap=clamp((out/S-2.48)/1.28),mouth=clamp((Math.abs(along)-1.85)/1.42),opening=Math.max(gap,mouth);
+   height=Math.max(height,S*(2.2+crown*.79)*edgeFade*profile*opening);
+  }return height;
+ }
  function allowed(x,z){if(!arc)return true;return (Math.abs(x)>half&&Math.abs(z)<(11*S+band*.43))||(Math.abs(z)>half&&Math.abs(x)<(11*S+band*.43))}
  function pondAt(x,z){return pond&&x>half+band*.45&&Math.abs(z+half+band*.46)<S*1.25}
  function waterAt(x,z){return river&&Math.abs(z)<1.5*S}
@@ -143,7 +167,11 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,accent,bandTiles,river=false
   let amp=t.style==='highland'?3.8:t.style==='desert'?3.1:t.style==='royal'?.64:t.style==='siege'?1.45:2.30;
   if(arc)amp=2.0;
   let h=Math.round((Math.max(0,noise)*amp*S*Math.sin(Math.PI*bandT*.83)*clamp((d-step*.35)/(2*S)))/(S*.28))*S*.28;
-  if(!clear(x,z,S*.35))h=0;
+  if(cross){
+   const foothill=S*(.42+1.55*noise)*Math.sin(Math.PI*bandT)*clamp((d-step*.35)/(1.8*S));
+   h=Math.round(Math.max(h,foothill,Math.min(mountain(x,z),S*2.2))/(S*.33))*S*.33;
+  }
+  if(!terrainClear(x,z,S*(cross?.15:.35)))h=0;
   const water=waterAt(x,z)||pondAt(x,z);if(water)h=-S*.68;
   data.set(key(i,j),{i,j,x,z,h,water});
  }
@@ -152,19 +180,44 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,accent,bandTiles,river=false
  const color=(c,f=1)=>new T.Color(c).multiplyScalar(f);
  function wall(c,x0,z0,x1,z1,bottom){
   const top=c.h,drop=top-bottom;if(drop<=.002)return;
-  const layers=[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
+  const rockFace=cross&&top>S*2.8, layers=[[top,rockFace?t.stone[0]:t.rim[0]],[Math.max(bottom,top-.16*S),rockFace?t.stone[1]:t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
   for(let k=0;k<layers.length-1;k++){const a=layers[k],b=layers[k+1];if(a[0]-b[0]<.001)continue;quad([x0,a[0],z0],[x1,a[0],z1],[x1,b[0],z1],[x0,b[0],z0],color(c.water?t.stone[1]:a[1],R(.92,1.08)))}
  }
  const poolP=[],poolC=[];
  for(const c of data.values()){
   const {i,j,x,z,h}=c,l=x-step/2,u=x+step/2,b=z-step/2,e=z+step/2,c0=new T.Color(t.rim[0]).lerp(new T.Color(t.rim[1]),clamp(.50+.22*Math.sin(x/S*.34+z/S*.23)+.17*Math.cos(z/S*.43-x/S*.22))).multiplyScalar(R(.94,1.04));
+  if(cross&&h>2.5*S){const high=clamp((h/S-2.5)/3.2);c0.lerp(new T.Color(t.stone[0]).lerp(new T.Color(0xc0bfb0),high*.5),clamp(high+.28+.16*Math.sin(x/S*.64+z/S*.83)));}
   quad([l,h,b],[l,h,e],[u,h,e],[u,h,b],c.water?color(t.stone[1]):c0);
   if(c.water&&pond&&!river){const wy=-S*.10,cw=new T.Color(0x48aec5).multiplyScalar(R(.91,1.08));poolP.push(l,wy,b,l,wy,e,u,wy,e,l,wy,b,u,wy,e,u,wy,b);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b);if(!at(i+1,j)&&x>half){poolP.push(u,wy,b,u,low,e,u,wy,e,u,wy,b,u,low,b,u,low,e);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b)}}
   for(const [di,dj,x0,z0,x1,z1] of [[-1,0,l,e,l,b],[1,0,u,b,u,e],[0,-1,l,b,u,b],[0,1,u,e,l,e]]){const q=at(i+di,j+dj),inside=i+di>=0&&i+di<n&&j+dj>=0&&j+dj<n;const bottom=q?q.h:inside?0:low;if(bottom<h)wall(c,x0,z0,x1,z1,bottom)}
  }
  function surface(pos,colors,name,water=false){if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:water?.36:.94,flatShading:true,side:T.DoubleSide,...(water?{metalness:.08,emissive:0x1c6572,emissiveIntensity:.12}:{})}));m.name=name;m.castShadow=!water;m.receiveShadow=true;group.add(m)}
  surface(p,co,id+' · Layered block relief');surface(poolP,poolC,'Highland creek and waterfall',true);
- const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>cell(x,z)?.h??0,land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
+ const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>Math.max(cell(x,z)?.h??0,cross?mountain(x,z):0),land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
+ if(cross){
+  const vp=[],vc=[],stepR=S*1.12,nr=Math.ceil(extent*2/stepR),ds=extent*2/nr,verts=new Map();
+  function point(i,j){
+   const key=i+','+j;if(verts.has(key))return verts.get(key);
+   let x=-extent+i*ds,z=-extent+j*ds;if(i>0&&i<nr&&j>0&&j<nr){x+=ds*.27*Math.sin(i*5.617+j*7.113);z+=ds*.25*Math.cos(i*6.753+j*4.528)}
+   const m=mountain(x,z),base=cell(x,z)?.h??0,ry=m>.4*S?S*.13*Math.sin(i*7.77+j*3.15)*Math.min(1,m/S):0;
+   const v={x,z,m,y:Math.max(base-.10*S,m+ry)};verts.set(key,v);return v;
+  }
+  function face(a,b,c){
+   const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3,y=(a.y+b.y+c.y)/3,m=mountain(x,z);
+   if(m<S*.86||Math.max(Math.abs(x),Math.abs(z))<=half+S*.3||!terrainClear(x,z,0))return;
+   if(Math.max(a.m,b.m,c.m)<S*1.05)return;
+   // Draw only the mountain; the near fringe disappears into the low slopes.
+   const ns=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();
+   const high=clamp((y/S-2.15)/4.5),grass=clamp((2.5-y/S)*.55)*(Math.abs(ns.y)>.53?1:.50),c0=new T.Color(t.stone[1]).lerp(new T.Color(t.stone[0]),clamp(.40+high*.48+R(-.13,.14))).lerp(new T.Color(0x718b46),grass);
+   if(high>.55&&Math.abs(ns.y)>.64)c0.lerp(new T.Color(0xc4c2b4),clamp((high-.48)*.62));c0.multiplyScalar(R(.89,1.11));
+   for(const v of [a,b,c]){vp.push(v.x,v.y,v.z);vc.push(c0.r,c0.g,c0.b)}
+  }
+  for(let j=0;j<nr;j++)for(let i=0;i<nr;i++){
+   const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);
+   if((i+j)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}
+  }
+  surface(vp,vc,'Faceted autumn mountain range');
+ }
  props(T,{parent:group,id,C,S,half,extent,height,clear,land,accent});
  return {group,height,extent,land,tick(){}};
 }
