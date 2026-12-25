@@ -100,7 +100,7 @@ if(frontierStyled){
  // BEHIND the actual portals while their entrances remain open at ground level.
  const terrainClear=hillCaves?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>(highland?9.25:5.1)*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out>2.0*S+p||v.lat>3.5*S+p;}):clear;
  const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:highland?13:cross?10:undefined});frontierTick=t=>world.tick(t);
- if(hillCaves){
+ if(cross){
   // Worn stone approaches visually connect each entrance to the playable grid.
   for(const i of keepTiles){const [x,z]=at(i),len=Math.hypot(x,z),nx=x/len,nz=z/len;
    const g=new T.Group();g.rotation.y=Math.atan2(nx,nz);g.position.set(x,0,z);scene.add(g);
@@ -220,7 +220,7 @@ function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,paren
     for(let k=0;k<23;k++)block(.40,.33,.68,-7.94+k*.72,1.68,10.94,stone[1]);
     for(let k=0;k<20;k++)for(let row=0;row<3;row++)block(.73,.34,.075,-7.72+k*.80+.05*(row%2),.33+row*.34,11.345,stone[(k+row)%4]);
     // Level stone courtyard with a readable path to the original keep gate.
-    for(let row=0;row<4;row++)for(let j=-3;j<=3;j++)block(.68,.055,.56,j*.70,.028,1.18+row*.58,stone[(row+j+8)%4]);
+    for(let row=0;row<5;row++)for(let j=-3;j<=3;j++)block(.68,.055,.56,j*.70,.028,.83+row*.58,stone[(row+j+8)%4]);
    }
   }}
 const portals=[];
