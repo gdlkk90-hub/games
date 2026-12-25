@@ -192,22 +192,22 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   return h;
  }
- // Triad has a separate terrain identity. The western edge is always
- // unoccupied by the selectable keep/caves, so its watershed stays fixed
- // regardless of the chosen keep. Water is well outside the maze.
+ // Triad's western cave is always active. Keep the waterfall and lake
+ // northwest of it, draining north away from the central cave approach.
+ // Water remains outside the battlefield and all three tunnel corridors.
  const westLocal=(x,z)=>({u:(-x-half)/S,v:z/S});
  const highRiver=v=>5.25+1.04*Math.sin(v*.18)+.51*Math.sin(v*.53);
- const highSpring=u=>-16.1+.67*Math.sin((u-8)*.65);
+ const highSpring=u=>-22.6+.67*Math.sin((u-8)*.65);
  function highlandWater(x,z){
   const {u,v}=westLocal(x,z);
   if(u<1.5||u>=16.1||Math.abs(v)>half/S+16.1)return null;
   const width=1.80+.71*Math.exp(-((u-14.2)**2)/3);
   if(u>=12.0&&u<15.65&&Math.abs(v-highSpring(u))<width)return {kind:'spring',level:8.30*S,bed:7.60*S,flowX:1,flowZ:0};
   if(u>=9.0&&u<12.0&&Math.abs(v-highSpring(u))<width+.40)return {kind:'spring',level:3.85*S,bed:3.13*S,flowX:1,flowZ:0};
-  const lake=((u-6.0)/4.05)**2+((v+14.1)/7.30)**2<1+.10*Math.sin(u*1.3+v*.79);
+  const lake=((u-6.0)/4.05)**2+((v+20.6)/7.30)**2<1+.10*Math.sin(u*1.3+v*.79);
   const plunge=u>=8.5&&u<9.0&&Math.abs(v-highSpring(u))<2.35;
-  const creek=v>=-9.7&&v<=half/S+16.05&&Math.abs(u-highRiver(v))<1.38+.23*Math.sin(v*.25);
-  if(lake||plunge||creek)return {kind:creek&&!lake&&!plunge?'river':'lake',level:-.22*S,bed:-1.05*S,flowX:creek?0:1,flowZ:creek?1:0};
+  const creek=v<=-24.1&&v>=-half/S-16.05&&Math.abs(u-highRiver(v))<1.38+.23*Math.sin(v*.25);
+  if(lake||plunge||creek)return {kind:creek&&!lake&&!plunge?'river':'lake',level:-.22*S,bed:-1.05*S,flowX:creek?0:1,flowZ:creek?-1:0};
   return null;
  }
  // Larger, fractured highland escarpments, not another ring of modest hills.
@@ -231,7 +231,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   const {u,v}=westLocal(x,z),delta=Math.abs(v-highSpring(u));
   if(u>=12.0&&u<16.1&&delta<6.45)h=Math.max(h,delta<3.5?9.15:delta<4.6?7.8:5.4);
   else if(u>=9.0&&u<12.0&&delta<5.8)h=Math.max(h,delta<3.35?4.65:delta<4.4?4.1:2.65);
-  else if(u>1.5&&u<10.2&&(((u-6.0)/4.7)**2+((v+14.1)/8.25)**2<1.23||v>-10.2&&Math.abs(u-highRiver(v))<2.4))h=Math.min(h,.60);
+  else if(u>1.5&&u<10.2&&(((u-6.0)/4.7)**2+((v+20.6)/8.25)**2<1.23||v<-23.2&&Math.abs(u-highRiver(v))<2.4))h=Math.min(h,.60);
   return h*S;
  }
  function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=highland?(d+.5)/1.5-.5:d,lat=highland?l/1.5:l;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat};}return null}
@@ -419,7 +419,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }else{
    // Low stone footbridge on the western creek; its mossy masonry
    // and stepped ends distinguish it from Crossroads' wooden bridge.
-   const bridge=makeBatches(T,group,'Highland stone footbridge'),v=14,u=highRiver(v),x=-half-u*S,z=v*S;
+   const bridge=makeBatches(T,group,'Highland stone footbridge'),v=-33,u=highRiver(v),x=-half-u*S,z=v*S;
    const b=(w,h,d,dx,y,dz,color)=>bridge.add('cube',color,x+dx*S*1.30,y*S,z+dz*S,w*S*1.30,h*S,d*S);
    for(let k=0;k<12;k++){const dx=-2.11+(k+.5)*.352,y=.66-.21*Math.abs(dx)/2.11;b(.35,.19,1.62,dx,y,0,k%3?0x9ba6a0:0xb0b6ac)}
    for(const side of [-1,1]){
@@ -463,7 +463,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   B.finish();
  }
- const scenicClear=highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v-14)>1.15+p/S||Math.abs(q.u-highRiver(14))>3.05+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
+ const scenicClear=highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v+33)>1.15+p/S||Math.abs(q.u-highRiver(-33))>3.05+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
  props(T,{parent:group,id,C,S,half,extent,height,clear:scenicClear,land,accent});
  return {group,height,extent,land,tick(t){group.userData.waterTick?.(t)}};
 }
