@@ -5,7 +5,7 @@ const themes={
  crossroads:{style:'autumn',ground:[0x637d3d,0x9bb052],rim:[0x5d813d,0x9cb24e],stone:[0x9b9a8d,0x687779],accent:0xd78b39,soil:0x947049,plants:[0xbb552d,0xe3a03d,0xac6e28,0x426d37],sky:0x9dbcc6},
  triad:{style:'highland',ground:[0x50813f,0x93b964],rim:[0x426e3d,0x91af58],stone:[0x9faeab,0x536e73],accent:0x54b9ca,soil:0x757354,plants:[0x285c39,0x3b7542,0x77a24d],sky:0x8cb7c7},
  citadel:{style:'royal',ground:[0x50783b,0xa8be75],rim:[0x537a41,0x96af68],stone:[0xbdb5a0,0x81877b],accent:0x315c91,soil:0x8b7855,plants:[0x315f38,0x648e4d,0x92a75b],sky:0x9fbcc9},
- labyrinth:{style:'ruins',ground:[0x668c48,0xa0aa61],rim:[0x507947,0x89a054],stone:[0xa5a18c,0x777f78],accent:0x8da750,soil:0x82755c,plants:[0x456940,0x5d8245,0x86a356],sky:0x9baea5},
+ labyrinth:{style:'ruins',ground:[0x548446,0x9bb368],rim:[0x487c43,0x8bad5b],stone:[0xaea995,0x78877d],accent:0x75af79,soil:0x79674c,plants:[0x3e7443,0x5d9346,0x9bb158],sky:0x97b4b5},
  siege:{style:'siege',ground:[0x887b50,0xa59b5d],rim:[0x77784b,0xa09259],stone:[0x918d82,0x655e56],accent:0xa55232,soil:0x75543e,plants:[0x666f3b,0x7b8346,0x897a44],sky:0xb3a89a},
  bastions:{style:'desert',ground:[0xb98a55,0xe0b578],rim:[0xb7804d,0xd6a568],stone:[0xc18c62,0x995d45],accent:0xecbc66,soil:0xa15f41,plants:[0x697b49,0x8a964c,0x4c743f],sky:0xd6b891},
  crossing:{style:'river',ground:[0x79a74b,0xa6c56b],rim:[0x76a245,0xaecb61],stone:[0xa0a9a4,0x788c99],accent:0x45b9cf,soil:0x82745a,plants:[0x2c683f,0x4c854b,0x76ac58],sky:0x8fbfc7},
@@ -16,6 +16,22 @@ const themes={
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const rng=seed=>{let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}};
 function theme(id,accent){const t=themes[id]||themes.triad;return accent?{...t,accent}:t}
+// Ancient pavement is a flat ground treatment, not a lane or restriction.
+function labyrinthPaving(u,v,C){
+ const r=Math.max(Math.abs(u),Math.abs(v),.69*(Math.abs(u)+Math.abs(v))),weather=.5+.5*Math.sin(u*1.19+v*.87)*Math.cos(v*.91-u*.51),k=C/61;
+ const outer=7.65*Math.max(.77,k),inner=outer-1.2;
+ const court=clamp((outer-r)*1.45),edge=clamp(1-Math.abs(r-inner)*1.4),innerRing=clamp(1-Math.abs(r-2.75)*1.8);
+ const central=court*(.80+.20*weather);
+ let ruins=0,sum=0;
+ for(const [a,b,w,h,phase] of [[-.26,-.255,.115,.105,1],[.245,-.265,.105,.115,2],[-.255,.245,.122,.088,3],[.228,.235,.102,.123,4]]){
+  const dx=(u-a*C)/(w*C),dz=(v-b*C)/(h*C),q=Math.max(Math.abs(dx),Math.abs(dz),.68*(Math.abs(dx)+Math.abs(dz)));
+  const torn=1+.10*Math.sin(u*.75+v*.61+phase)+.08*Math.cos(v*.66-u*.94+phase);
+  const cover=clamp((torn-q)*3.0)*(.58+.41*weather);
+  const rim=clamp(1-Math.abs(q-.82)*5.5)*(.65+.32*weather);
+  ruins=Math.max(ruins,cover,rim*.95);sum=Math.max(sum,rim);
+ }
+ return {strength:Math.max(central,ruins),edge:Math.max(edge*.8,innerRing*.78)*court,secondary:sum,weather};
+}
 function tileColor(T,id,x,z,S,C,accent){
  const t=theme(id,accent),u=x/S,v=z/S,p=clamp(.49+.20*Math.sin(u*.26+v*.18)+.18*Math.cos(v*.42-u*.17)+.095*Math.sin(u*1.3+v*1.1));
  const c=new T.Color(t.ground[0]).lerp(new T.Color(t.ground[1]),p);
@@ -39,7 +55,12 @@ function tileColor(T,id,x,z,S,C,accent){
   if(plaza>.2&&cross<.75&&radius>4.5)c.lerp(new T.Color(0xb8a375),.24*plaza);
 
  }
- if(id==='labyrinth'){const moss=.5+.5*Math.sin(u*.47+Math.cos(v*.38))*Math.cos(v*.42-u*.3);c.lerp(new T.Color(0x507c49),.26*moss);const ring=Math.hypot(u,v);if(ring<4.25)c.lerp(new T.Color(0xaaa892),clamp((4.25-ring)*.55)*.75);}
+ if(id==='labyrinth'){
+  const moss=.5+.5*Math.sin(u*.31+Math.cos(v*.21)*2.4)*Math.cos(v*.28-u*.23),meadow=.5+.5*Math.sin(u*.69+Math.sin(v*.43))*Math.sin(v*.62);
+  c.lerp(new T.Color(0x437c46),.50*moss);c.lerp(new T.Color(0xb3bd76),.18*meadow);
+  const f=labyrinthPaving(u,v,C),stone=new T.Color(0xd0c5aa).lerp(new T.Color(0x9da78d),f.weather*.65);
+  c.lerp(stone,f.strength*.96);c.lerp(new T.Color(0x648f88),f.edge*.84);c.lerp(new T.Color(0xb5b7a2),f.secondary*.35);
+ }
  if(t.style==='siege'){const q=Math.sin(u*.37+v*.2)*Math.cos(v*.33-u*.13);if(q>.54)c.lerp(new T.Color(0x514b3e),clamp((q-.54)*.64))}
  return c.multiplyScalar(.94+.09*(.5+.5*Math.sin(u*2.318+v*2.751)));
 }
@@ -72,11 +93,24 @@ function makeBatches(T,parent,name,field=false){
 }
 function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent,floorOffset=.008*S}){
  const t=theme(id,accent),field=makeBatches(T,parent,id+' · Tile-aware biome detail',true),add=field.add,r= rng(24571+id.split('').reduce((s,c)=>s+c.charCodeAt(0),0)*173+C),R=(a,b)=>mix(a,b,r()),half=C*S/2;
- const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:1500)/Math.max(1,permitted.size));
+ const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):1500)/Math.max(1,permitted.size));
  for(let i=0;i<C*C;i++){
   const world=reverse?C*C-1-i:i;if(!permitted.has(world)||layout.runes?.has(world))continue;
   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(world)+floorOffset;
   const u=x/S,v=z/S,patch=clamp(.53+.25*Math.sin(u*.33+v*.21)+.20*Math.cos(v*.37-u*.18)),stone=t.style==='desert'||t.style==='arcane'||t.style==='abyss'||t.style==='royal'||t.style==='ruins'||t.style==='siege';
+  if(id==='labyrinth'){
+   const f=labyrinthPaving(u,v,C),moss=[0x618c4a,0x7c9e53,0x9baf5c];
+   if(f.strength>.33&&r()<f.strength*.94){
+    const col=new T.Color(f.edge>.3?0x91a7a0:[0xb9b19e,0xa5a391,0xc1b8a1,0x899b87][Math.floor(r()*4)]).lerp(new T.Color(0x6e9353),f.weather*.24);
+    const width=f.strength>.7?R(.72,.93):R(.39,.86),depth=f.strength>.7?R(.63,.91):R(.32,.84),px=x+R(-.035,.035)*S,pz=z+R(-.045,.045)*S;
+    add('cube',col,px,y+.017*S,pz,width*S,.032*S,depth*S,R(-.035,.035),0,i,false,false);
+    if(r()<.40)add('cube',0x587b43,px+R(-.11,.11)*S,y+.035*S,pz+R(-.09,.09)*S,.18*S,.014*S,.14*S,0,0,i,false,false);
+   }else if(r()<.18*patch){
+    const px=x+R(-.19,.19)*S,pz=z+R(-.19,.19)*S;
+    for(let k=0;k<3;k++)add('blade',moss[k],px+R(-.11,.11)*S,y,pz+R(-.11,.11)*S,.21*S,R(.15,.32)*S,.21*S,R(0,6.28),0,i,false,false);
+    if(r()<.22)for(let k=0;k<3;k++)add('rock',k%2?0xdab66d:0xe5d9a9,px+R(-.09,.09)*S,y+.115*S,pz+R(-.09,.09)*S,.045*S,.045*S,.045*S,0,0,i,false,false);
+   }
+  }
   if(r()<density*(.58+patch*.33)){
    const n=C<=41&&r()<.25?2:1;
    for(let k=0;k<n;k++){const px=x+R(-.21,.21)*S,pz=z+R(-.21,.21)*S,h=R(.014,.045)*S,c=tileColor(T,id,px,pz,S,C,accent).multiplyScalar(R(.83,1.16));
@@ -112,7 +146,7 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
 }
 function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,accent,limit,seed=71209}){
  const t=theme(id,accent),B=makeBatches(T,parent,id+' · Biome perimeter props'),add=B.add,r=rng(seed+C*131+id.charCodeAt(0)),R=(a,b)=>mix(a,b,r()),pick=a=>a[Math.floor(r()*a.length)],placed=[];
- const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:id==='triad'?555:id==='citadel'?425:id==='labyrinth'?235:Math.min(220,Math.round(115*scale)));
+ const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:id==='triad'?555:id==='citadel'?425:id==='labyrinth'?Math.round(225+4.1*C):Math.min(220,Math.round(115*scale)));
  const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(!['crossroads','triad','citadel','labyrinth'].includes(id)||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
  function tree(x,z,y,q){const h=S*q,ry=R(0,6.28);
   if(['crossroads','triad','citadel','labyrinth'].includes(id)){
@@ -137,14 +171,14 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  function tent(x,z,y,q){const h=S*q,rot=R(0,6.28);add('cube',0x746044,x,y+h*.25,z,h*.76,h*.50,h*.74,rot);add('roof',t.accent,x,y+h*.70,z,h*.63,h*.54,h*.63,rot+Math.PI/4);add('cube',0x9a744a,x+h*.72,y+h*.14,z,h*.32,h*.28,h*.33,rot)}
  for(let attempts=0;attempts<target*29&&placed.length<target;attempts++){
-  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.58,3.10):id==='citadel'?R(1.18,2.25):id==='labyrinth'?R(1.35,2.65):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad','citadel','labyrinth'].includes(id)?.38:.32);
+  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.58,3.10):id==='citadel'?R(1.18,2.25):id==='labyrinth'?R(1.42,3.04):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad','citadel','labyrinth'].includes(id)?.38:.32);
   if(!ok(x,z,rad)||placed.some(p=>Math.hypot(x-p.x,z-p.z)<rad+p.rad))continue;
   const y=height(x,z);if(!Number.isFinite(y)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
   const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(id==='triad'||id==='citadel'?.36+.74*p:.68+.40*p))continue;
   placed.push({x,z,rad});const f=r();
   if(t.style==='arcane'||t.style==='abyss'){if(f<.62)crystal(x,z,y,q);else if(f<.8)ruin(x,z,y,q*.85);else rubble(x,z,y,q)}
   else if(t.style==='desert'){if(f<.23)cactus(x,z,y,q);else if(f<.35)palm(x,z,y,q);else if(f<.45)ruin(x,z,y,q*.75);else rubble(x,z,y,q)}
-  else if(t.style==='ruins'){if(f<.16)ruin(x,z,y,q*.75);else if(f<.82)tree(x,z,y,q);else rubble(x,z,y,q)}
+  else if(t.style==='ruins'){if(f<.19)ruin(x,z,y,q*.85);else if(f<.83)tree(x,z,y,q);else rubble(x,z,y,q)}
   else if(t.style==='siege'){if(f<.16)tent(x,z,y,q);else if(f<.41)ruin(x,z,y,q*.75);else if(f<.60)tree(x,z,y,q*.76);else rubble(x,z,y,q)}
   else if(id==='citadel'&&f<.085)ruin(x,z,y,q*.55);
   else if(f<(id==='triad'?.86:id==='crossroads'?.84:t.style==='royal'?.80:.77))tree(x,z,y,q);else rubble(x,z,y,q);
@@ -317,28 +351,40 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   return h*S;
  }
  function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=(d+.5)/caveScale-.5,lat=l/caveScale;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat,side:(Math.round(Math.atan2(nx,nz)/(Math.PI/2))+4)%4};}return null}
-// Two wooded springs cascade into ponds, well outside all buildable tiles.
- function labLocal(x,z,k){return k?{u:(x-half)/S,v:z/S,nx:1,nz:0}:{u:(-z-half)/S,v:x/S,nx:0,nz:-1}}
+ // Larger double cascades and irregular woodland ponds with winding
+ // outlets. All water is outside the buildable grid.
+ function labLocal(x,z,k){return k?{u:(x-half)/S,v:-z/S,nx:1,nz:0,tx:0,tz:-1}:{u:(-z-half)/S,v:x/S,nx:0,nz:-1,tx:1,tz:0}}
+ function labStream(v){return 3.6+.66*Math.sin(v*.27)+.38*Math.cos(v*.51)}
  function labWater(x,z){
-  for(let k=0;k<2;k++){const {u,v,nx,nz}=labLocal(x,z,k),center=k?3.5:-2.2;
-   if(u<1.1||u>=9.05)continue;
-   const line=center+.26*Math.sin(u*.85),width=k?1.15:1.40;
-   if(u>=6.5&&Math.abs(v-line)<width)return {kind:'spring',level:(k?2.55:3.35)*S,bed:(k?2.05:2.80)*S,flowX:-nx,flowZ:-nz};
-   const lake=((u-3.9)/2.55)**2+((v-center)/3.5)**2<1+.07*Math.sin(u*2+v);
-   if(lake||u>=5.5&&u<6.5&&Math.abs(v-line)<width+.5)return {kind:'lake',level:-.25*S,bed:-.83*S,flowX:-nx,flowZ:-nz};
+  for(let k=0;k<2;k++){
+   const {u,v,nx,nz,tx,tz}=labLocal(x,z,k),center=k?2.5:-3.8,end=Math.min(19,half/S-8.5),q=v-center,upper=center+.6*Math.sin(u*.77);
+   if(u<1.0||u>=12.01||Math.abs(v)>half/S-5.0)continue;
+   const width=k?1.8:2.30;
+   if(u>=9.2&&Math.abs(v-upper)<width)return {kind:'spring',level:(k?4.45:5.20)*S,bed:(k?3.90:4.62)*S,flowX:-nx,flowZ:-nz};
+   if(u>=6.7&&u<9.2&&Math.abs(v-upper)<width+.50)return {kind:'spring',level:(k?1.95:2.55)*S,bed:(k?1.40:2.0)*S,flowX:-nx,flowZ:-nz};
+   const lake=((u-4.0)/2.75)**2+(q/(k?4.9:6.0))**2<1+.09*Math.sin(u*1.66+v*.91);
+   const plunge=u>=5.4&&u<6.7&&Math.abs(v-upper)<width+.58;
+   const creek=q>2.5&&q<end&&Math.abs(u-labStream(q))<1.15+.19*Math.sin(q*.58);
+   const endPool=q>=end-3.1&&((u-labStream(end-1.3))/1.9)**2+((q-end+1.4)/2.4)**2<1;
+   if(lake||plunge||creek||endPool)return {kind:creek&&!lake?'river':'lake',level:-.27*S,bed:-.94*S,flowX:creek?tx:-nx,flowZ:creek?tz:-nz};
   }return null;
  }
  function labRelief(x,z,h){
-  for(let k=0;k<2;k++){const {u,v}=labLocal(x,z,k),center=k?3.5:-2.2,a=Math.abs(v-center);
-   if(u>=6.5&&a<4.4)h=Math.max(h,(k?3.05:3.85)*S*clamp((4.4-a)/1.9));
-   else if(u>1&&u<6.5&&a<4.2)h=Math.min(h,.38*S);
+  const d=Math.max(Math.abs(x),Math.abs(z))/S-half/S;
+  const u=x/S,v=z/S,noise=.52+.24*Math.sin(u*.23+v*.18)+.20*Math.cos(v*.31-u*.20);
+  h=Math.max(h,S*(.42+noise*2.0)*smooth(0,2,d)*(1-.22*smooth(9,12,d)));
+  for(let k=0;k<2;k++){
+   const {u,v}=labLocal(x,z,k),center=k?2.5:-3.8,a=Math.abs(v-center-.6*Math.sin(u*.77)),q=v-center;
+   if(u>=9.2&&a<5.3)h=Math.max(h,(k?5.10:5.85)*S*clamp((5.3-a)/2.2));
+   else if(u>=6.7&&a<5.1)h=Math.max(h,(k?2.60:3.20)*S*clamp((5.1-a)/1.9));
+   else if(u>1&&u<6.7&&(a<6.7||q>2.5&&q<Math.min(20,half/S-8)&&Math.abs(u-labStream(q))<2.0))h=Math.min(h,.38*S);
   }
-  // Distinct low forest hills, not a copy of the highland mountain range.
   for(const sx of [-1,1])for(const sz of [-1,1]){
-   const a=(sx*x-half)/S,b=(sz*z-half)/S,q=((a-5.4)/4.6)**2+((b-5.8)/4.3)**2;
-   h=Math.max(h,(3.15+.38*sx-.32*sz)*S*clamp(1-q*.85));
+   const a=(sx*x-half)/S,b=(sz*z-half)/S;
+   const q=((a-7.8)/5.6)**2+((b-8.0)/5.2)**2,shoulder=((a-4.9)/4.5)**2+((b-8.6)/3.2)**2;
+   h=Math.max(h,(4.45+.38*sx-.32*sz)*S*clamp(1-q*.85),3.4*S*clamp(1-shoulder));
   }
-  return Math.round(h/(.38*S))*.38*S;
+  return Math.round(h/(.45*S))*.45*S;
  }
   function hillRelief(x,z){
   if(!hillCaves||royal)return 0;let height=0;
@@ -588,6 +634,15 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   for(const s of shore){if(r()<.50){const w=R(.15,.36)*S;bank.add('rock',0x929b94,s.x,s.y+w*.37,s.z,w,w*.7,w*.83,R(0,6.28))}
    else for(let j=0;j<3;j++)bank.add('blade',j%2?0x87974a:0x577a38,s.x+R(-.12,.12)*S,s.y,s.z+R(-.12,.12)*S,.12*S,R(.22,.42)*S,.12*S,R(0,6.28),0,-1,false,false);
   }
+  if(lab){
+   for(const c of data.values()){
+    if(c.water||!clear(c.x,c.z,.22*S)||r()>.48)continue;
+    const near=[at(c.i-1,c.j),at(c.i+1,c.j),at(c.i,c.j-1),at(c.i,c.j+1)].some(q=>q?.flow);
+    if(!near)continue;const w=R(.28,.59)*S;
+    bank.add('rock',r()<.5?0x9aa99a:0x75887e,c.x,c.h+w*.23,c.z,w,w*.61,w*.86,R(0,6.28));
+    if(r()<.65)bank.add('rock',0x6f9b53,c.x-.05*S,c.h+w*.56,c.z,w*.52,w*.17,w*.46,0);
+   }
+  }
   if(highland){
    // Granite boulders, small moss caps and reeds at the water-contact
    // edges, including the upper pool, without hiding the cascade sheets.
@@ -700,7 +755,33 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   B.finish();
  }
- const scenicClear=royal?(x,z,p=0)=>clear(x,z,p)&&!nearRoyalSite(x,z,p)&&!citadelWater(x,z)&&[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)):highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v+33)>1.15+p/S||Math.abs(q.u-highRiver(-33))>3.05+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
+ // Two worn stone footbridges, positioned only over the scenic creeks.
+ // Their supports touch dry banks and never the playable board.
+ const labBridges=[];
+ if(lab){
+  const B=makeBatches(T,group,'Labyrinth · Ancient creek crossings');
+  for(let k=0;k<2;k++){
+   const center=k?2.5:-3.8,q=Math.min(11,Math.max(6,half/S-12)),v=center+q,u=labStream(q),reach=2.20;
+   const world=(a,b)=>k?[(half+(u+a)*S),-(v+b)*S]:[(v+b)*S,-(half+(u+a)*S)];
+   const left=world(-reach,0),right=world(reach,0);if(!land(...left)||!land(...right))continue;
+   const y=Math.max(height(...left),height(...right))+.21*S,yaw=k?0:Math.PI/2;
+   labBridges.push(world(0,0));
+   const block=(a,b,h,w,hh,d,col)=>{const [x,z]=world(a,b);B.add('cube',col,x,h,z,w*S,hh*S,d*S,yaw)};
+   for(let i=0;i<12;i++){const a=-reach+(i+.5)*reach/6,deck=y+.20*S*(1-(a/reach)**2);
+    block(a,0,deck,.355,.14,1.45,i%3?0xb4b2a0:0x909d90);
+    for(const side of [-1,1])block(a,side*.67,deck+.22*S,.36,.29,.16,0x9ca597);
+   }
+   for(const side of [-1,1]){
+    const x=side*(reach-.19);
+    block(x,0,y-.25*S,.52,.56,1.50,0x77877d);
+    for(const v of [-.67,.67]){
+     block(x,v,y+.36*S,.28,.57,.24,0xb4b19d);
+     block(x,v,y+.69*S,.35,.12,.33,0x78964e);
+    }
+   }
+  }B.finish();
+ }
+ const scenicClear=lab?(x,z,p=0)=>clear(x,z,p)&&labBridges.every(q=>Math.hypot(x-q[0],z-q[1])>2.4*S+p):royal?(x,z,p=0)=>clear(x,z,p)&&!nearRoyalSite(x,z,p)&&!citadelWater(x,z)&&[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)):highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v+33)>1.15+p/S||Math.abs(q.u-highRiver(-33))>3.05+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
  props(T,{parent:group,id,C,S,half,extent,height,clear:scenicClear,land,accent});
  return {group,height,extent,land,tick(t){group.userData.waterTick?.(t)}};
 }
@@ -708,19 +789,54 @@ function ruinDressing(T,{parent,id,C,S,layout,height=()=>0,accent}){
  if(!layout?.ruins?.size)return;
  const B=makeBatches(T,parent,id+' · Existing ruin decoration'),r=rng(543+C),t=theme(id,accent),half=C*S/2;
  if(id==='labyrinth'){
-  const stone=[0x8f9487,0xa9a699,0x777e73,0x959b8a,0xb0ad9b],moss=[0x547e41,0x718e42,0x8d9e50];
-  for(const i of layout.ruins){
-   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(i),horizontal=(i%C>0&&layout.ruins.has(i-1))||(i%C<C-1&&layout.ruins.has(i+1));
-   const prev=horizontal?i-1:i-C,next=horizontal?i+1:i+C,end=!layout.ruins.has(prev)||!layout.ruins.has(next),rot=horizontal?0:Math.PI/2;
-   const rows=end?3+Math.floor(r()*2):2+Math.floor(r()*3),H=.23*S,w=end?.88:.74,pick=a=>a[Math.floor(r()*a.length)];
-   const put=(u,v,h,W,D,col)=>B.add('cube',col,x+(horizontal?u:v)*S,y+h*S,z+(horizontal?v:u)*S,W*S,H*.95,D*S,rot);
-   B.add('cube',stone[2],x,y+.08*S,z,S*.98,.16*S,S*.92,rot);
-   for(let k=0;k<rows;k++){
-    const split=.39+.18*r(),yy=.17+.23*(k+.5);
-    put(-.49+split/2,0,yy,split-.025,w,pick(stone));put(split-.49+(.98-split)/2,0,yy,.98-split-.025,w,pick(stone));
+  const stone=[0x9caa9d,0xc2bdaa,0x71867d,0xa1a69a,0xb5b4a2],moss=[0x477a42,0x6f994b,0x8fae5b],pick=a=>a[Math.floor(r()*a.length)];
+  const groups=[],seen=new Set();
+  for(const i of layout.ruins){if(seen.has(i))continue;const run=[],queue=[i];seen.add(i);while(queue.length){const j=queue.pop();run.push(j);for(const q of [j%C>0?j-1:-1,j%C<C-1?j+1:-1,j-C,j+C])if(layout.ruins.has(q)&&!seen.has(q)){seen.add(q);queue.push(q);}}groups.push(run.sort((a,b)=>a-b))}
+  for(let f=0;f<groups.length;f++){
+   const run=groups[f],horizontal=run.length<2||Math.floor(run[0]/C)===Math.floor(run.at(-1)/C),rot=horizontal?0:Math.PI/2;const arcade=f%3!==2&&run.length>=6,span=arcade?Math.min(4,run.length-2):0;
+   for(let j=0;j<run.length;j++){
+    const i=run[j],x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(i),end=j===0||j===run.length-1;
+    const box=(u,v,yy,w,h,d,col,ang=0)=>B.add('cube',col,x+(horizontal?u:v)*S,y+yy*S,z+(horizontal?v:u)*S,w*S,h*S,d*S,rot+ang);
+    const crown=j===Math.floor(run.length*.52)&&run.length>=5,monument=!(arcade&&j<=span)&&(end&&(j===0||f%3!==1)||crown&&f%2===0);
+    const rows=monument?4:2+Math.floor(4*(.5+.5*Math.sin(j*1.12+f*2.14))),width=monument?.86:.70+(.10*Math.sin(j+f));
+    box(0,0,.09,.985,.18,.96,stone[2]);box(0,0,.22,.96,.11,.88,stone[1]);
+    for(let k=0;k<rows;k++){
+     const split=.40+.14*r(),yy=.275+.26*(k+.5);
+     box(-.49+split/2,0,yy,split-.025,.25,width,pick(stone));box(split-.49+(.98-split)/2,0,yy,.98-split-.025,.25,width,pick(stone));
+    }
+    const top=.275+rows*.26;
+    if(monument){
+     const H=1.08+.55*(.5+.5*Math.sin(f*2.2+j)),shaft=.53+.07*Math.sin(f);
+     box(0,0,top+.08,.95,.16,.91,stone[1]);box(0,0,top+.23,.74,.14,.72,stone[2]);
+     if(f%3===1){B.add('pillar',stone[0],x,y+(top+.30+H*.5)*S,z,shaft*.68*S,H*S,shaft*.68*S,rot);B.add('pillar',stone[1],x,y+(top+.31+H)*S,z,.38*S,.18*S,.38*S,rot)}
+     else{box(0,0,top+.30+H*.5,shaft,H,shaft,stone[0]);for(const side of [-1,1])box(0,side*(shaft*.5+.012),top+.51+H*.35,.12,H*.54,.029,stone[2]);}
+     box(0,0,top+.40+H,.82,.14,.81,stone[1]);box(0,0,top+.52+H,.67,.12,.66,stone[0]);
+     if(f%3!==0)B.add('crystal',0x91c8aa,x,y+(top+.76+H)*S,z,.15*S,.40*S,.15*S,rot,0,-1,true);
+     else box(.03,-.05,top+.61+H,.45,.13,.42,pick(moss));
+    }else{
+     if(r()<.8)box(.02,0,top+.07,.86,.13,.88,stone[1]);
+     if(r()<.86){box(.02,.01,top+.15,.40,.045,.46,pick(moss));B.add('blade',moss[0],x,y+(top+.17)*S,z,.20*S,.27*S,.20*S,0);}
+     if(rows<=3){const w=(.22+.1*r())*S;B.add('rock',pick(stone),x+.11*S,y+(top+.09)*S,z-.1*S,w,w*.64,w*.74,rot);}
+    }
+    // A ruined colonnade survives across several of the blocked cells.
+    // Each lintel/pier is within its wall tile; the low solid wall underneath
+    // makes the blocked footprint unmistakable, even under the arch.
+    if(arcade&&j<=span){
+     const H=3.45+.22*Math.sin(f),pier=j===0||j===span||j===Math.floor(span/2);
+     if(pier){
+      box(0,0,top+.14,.93,.28,.94,stone[2]);box(0,0,(top+.28+H)*.5,.65,H-top-.28,.83,stone[0]);
+      for(const side of [-1,1])box(0,side*.423,(top+.28+H)*.5,.27,H-top-.48,.023,stone[2]);
+      box(0,0,H+.12,.94,.24,.95,stone[1]);
+     }else{
+      // Stepped arch stones bridge each adjacent pier, with a hollow
+      // above the wall foundation and a jagged missing roof line.
+      box(0,0,H-.02,.97,.23,.73,stone[2]);box(0,0,H+.20,.98,.22,.83,stone[1]);
+      if(f%2===0)box(.04,0,H+.39,.70,.15,.66,pick(stone));
+     }
+     if(j%2===0)box(.04,.02,H+.33,.51,.055,.56,pick(moss));
+    }
+    for(const side of [-1,1])if(r()<.77){const h=.28+.35*r(),v=side*(width*.5+.008);box((r()-.5)*.43,v,.38+h*.5,.18,h,.018,pick(moss));box(.07,v,.26,.32,.09,.02,moss[0]);}
    }
-   if(end||r()<.62)B.add('cube',pick(stone),x,y+(.19+rows*.23)*S,z,S*.92,.12*S,S*.91,rot);
-   if(r()<.85){B.add('cube',pick(moss),x+(r()-.5)*S*.25,y+(.27+rows*.23)*S,z+(r()-.5)*S*.22,S*.39,.05*S,S*.39,rot);B.add('blade',moss[0],x,y+(.28+rows*.23)*S,z,.17*S,.24*S,.18*S,0);}
   }B.finish();return;
  }
  for(const i of layout.ruins){const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(i)+S*.45;

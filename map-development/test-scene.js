@@ -203,30 +203,59 @@ function labyrinthEntrance(T,g,S,index){
  // Rear walls are hidden from the front by the hollow arch, never a
  // floating backdrop, and the whole structure stays outside the grid.
  b(3.75,.18,2.55,0,.09,3,stone[2]);
+ for(const side of [-1,1]){
+  b(.56,.18,.66,side*2.34,.09,1.83,stone[2]);
+  b(.45,1.42,.43,side*2.34,.89,1.83,stone[1]);
+  b(.62,.15,.58,side*2.34,1.67,1.83,stone[2]);
+  b(.36,.26,.34,side*2.34,1.87,1.83,moss);
+  for(let j=0;j<4;j++){const m=b(.26+.055*Math.sin(j),.13,.42,side*(1.65+j*.29),2.69+j*.14,2.17+j*.23,moss);m.rotation.y=.10*j;}
+ }
+ for(let j=0;j<5;j++){const offset=(j-2)*.38;b(.31,.14,.43,offset,3.88+.07*Math.sin(j+index),2.02,moss);}
+
 }
 function labyrinthSanctuary(T,g,S){
- g.name='The Sanctuary · Ancient emerald shrine';
- const a=new T.MeshStandardMaterial({color:0xacae99,roughness:1,flatShading:true}),b=new T.MeshStandardMaterial({color:0x717e70,roughness:1,flatShading:true}),moss=new T.MeshStandardMaterial({color:0x668e43,roughness:1}),gold=new T.MeshStandardMaterial({color:0xe4bc76,metalness:.18,roughness:.55}),gem=new T.MeshStandardMaterial({color:0x74e1a1,emissive:0x28b96c,emissiveIntensity:.8,roughness:.38,flatShading:true});
+ g.name='The Sanctuary · Emerald heart of the ancient temple';
+ const a=new T.MeshStandardMaterial({color:0xc0baa6,roughness:1,flatShading:true}),b=new T.MeshStandardMaterial({color:0x72867c,roughness:1,flatShading:true}),moss=new T.MeshStandardMaterial({color:0x709e4e,roughness:1}),gold=new T.MeshStandardMaterial({color:0xe4bc76,metalness:.18,roughness:.55}),gem=new T.MeshStandardMaterial({color:0x9aefbd,emissive:0x2ddb8a,emissiveIntensity:1.65,roughness:.30,flatShading:true}),dark=new T.MeshStandardMaterial({color:0x435e58,roughness:1});
  const put=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x*S,y*S,z*S);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
  const box=(w,h,d,x,y,z,m)=>put(new T.BoxGeometry(w*S,h*S,d*S),m,x,y,z);
- box(2.94,.16,2.94,0,.08,0,b);box(2.72,.13,2.72,0,.22,0,a);
- for(let i=0;i<4;i++){const q=i*Math.PI/2,u=Math.sin(q),v=Math.cos(q);box(.9,.08,.48,u*1.27,.05,v*1.27,a).rotation.y=q;box(.24,.04,.59,u*1.12,.30,v*1.12,gold).rotation.y=q;}
- for(const x of [-1,1])for(const z of [-1,1]){
-  box(.56,.18,.56,x,.36,z,b);
-  const H=2.07+.16*x-.10*z;put(new T.CylinderGeometry(.18*S,.23*S,H*S,8),a,x,.45+H/2,z);
-  box(.48,.21,.48,x,.45+H,z,a);box(.35,.12,.36,x,.62+H,z,moss);
-  box(.10,.25,.04,x,.93,z+.22,gold);
+ // A taller silhouette, within the original reserved square; the four
+ // cardinal gates stay readable and the low plaza is still walkable.
+ box(2.94,.14,2.94,0,.07,0,b);box(2.72,.13,2.72,0,.205,0,a);
+ for(let i=0;i<4;i++){
+  const q=i*Math.PI/2,u=Math.sin(q),v=Math.cos(q);
+  box(.96,.07,.48,u*1.26,.04,v*1.26,a).rotation.y=q;
+  box(.78,.035,.13,u*1.23,.29,v*1.23,gold).rotation.y=q;
+  box(.43,.27,.25,-v*1.10+u*1.34,.43,u*1.10+v*1.34,dark).rotation.y=q;
  }
- put(new T.CylinderGeometry(.60*S,.82*S,.21*S,8),b,0,.42,0);
- put(new T.CylinderGeometry(.47*S,.60*S,.54*S,8),a,0,.77,0);
- put(new T.CylinderGeometry(.58*S,.58*S,.10*S,8),gold,0,1.06,0);
- const crystal=put(new T.OctahedronGeometry(.69*S,0),gem,0,1.92,0);crystal.scale.y=1.60;crystal.rotation.y=Math.PI/4;
- const ring=put(new T.TorusGeometry(.54*S,.028*S,5,32),gold,0,1.18,0);ring.rotation.x=Math.PI/2;
+ for(const x of [-1,1])for(const z of [-1,1]){
+  box(.75,.20,.75,x,.36,z,b);box(.65,.16,.65,x,.54,z,a);
+  const H=2.38+.23*x-.13*z;
+  put(new T.CylinderGeometry(.22*S,.27*S,H*S,8),a,x,.62+H/2,z);
+  for(let k=0;k<3;k++){put(new T.CylinderGeometry(.28*S,.28*S,.075*S,8),b,x,.76+H*(k+.16)/3,z);}
+  box(.65,.17,.65,x,.69+H,z,a);box(.52,.13,.52,x,.84+H,z,b);
+  if(x===z){box(.33,.25,.33,x,.98+H,z,moss)}
+  else{const c=put(new T.OctahedronGeometry(.21*S,0),gem,x,1.12+H,z);c.scale.y=1.35}
+  box(.11,.31,.052,x,1.30,z+.24,gold);
+ }
+ // Layered octagonal stone spire below the conspicuous emerald heart.
+ put(new T.CylinderGeometry(.94*S,1.16*S,.30*S,8),b,0,.46,0);
+ put(new T.CylinderGeometry(.83*S,.99*S,.55*S,8),a,0,.89,0);
+ put(new T.CylinderGeometry(.70*S,.82*S,.20*S,8),gold,0,1.26,0);
+ put(new T.CylinderGeometry(.52*S,.73*S,1.64*S,8),a,0,2.18,0);
+ for(let i=0;i<4;i++){
+  const q=i*Math.PI/2,u=Math.sin(q),v=Math.cos(q);
+  box(.24,.68,.09,u*.586,2.05,v*.586,dark).rotation.y=q;
+  box(.09,.41,.054,u*.652,2.05,v*.652,gold).rotation.y=q;
+ }
+ put(new T.CylinderGeometry(.85*S,.62*S,.24*S,8),b,0,3.12,0);
+ put(new T.CylinderGeometry(.86*S,.79*S,.11*S,8),gold,0,3.30,0);
+ const crystal=put(new T.OctahedronGeometry(.97*S,0),gem,0,4.55,0);crystal.scale.set(1,1.65,1);crystal.rotation.y=Math.PI/4;
+ for(let i=0;i<3;i++){const ring=put(new T.TorusGeometry((.78+i*.085)*S,.046*S,5,32),i===1?gem:gold,0,3.52+i*.39,0);ring.rotation.x=Math.PI/2;}
  return crystal;
 }
 function labyrinthRuneTiles(T,scene,C,S,layout){
  const g=new T.Group();g.name='Twenty-four enchanted floor tiles';scene.add(g);
- const half=C*S/2,slate=new T.MeshStandardMaterial({color:0x3b4b46,roughness:1}),shapes={
+ const half=C*S/2,slate=new T.MeshStandardMaterial({color:0xffffff,roughness:1}),shapes={
   might:[[-.2,-.24,.20,.24],[-.21,.01,.03,.25],[-.20,-.24,-.08,-.21],[-.20,-.24,-.17,-.10]],
   sorcery:[[0,-.26,.20,.17],[.20,.17,-.20,.17],[-.20,.17,0,-.26],[-.24,0,.24,0]],
   haste:[[-.22,-.2,0,.0],[0,0,-.22,.2],[.02,-.2,.24,0],[.24,0,.02,.2]],
@@ -234,15 +263,15 @@ function labyrinthRuneTiles(T,scene,C,S,layout){
   precision:[[0,-.25,.22,0],[.22,0,0,.25],[0,.25,-.22,0],[-.22,0,0,-.25],[-.07,0,.07,0]],
   fortune:[[-.16,-.21,.16,-.21],[.16,-.21,.24,0],[.24,0,.16,.21],[.16,.21,-.16,.21],[-.16,.21,-.24,0],[-.24,0,-.16,-.21],[0,-.14,0,.14]]
  };
- const materials=Object.fromEntries(Object.entries(labyrinthRuneTypes).map(([k,r])=>[k,new T.MeshBasicMaterial({color:r.color})]));
+ const materials=Object.fromEntries(Object.entries(labyrinthRuneTypes).map(([k,r])=>[k,new T.MeshBasicMaterial({color:r.color,toneMapped:false})]));
  const geo=new T.BoxGeometry(1,1,1),tiles=new T.InstancedMesh(geo,slate,layout.runes.size),dummy=new T.Object3D(),pieces={};
  let n=0;for(const [i,key] of layout.runes){
   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half;
-  dummy.position.set(x,.032*S,z);dummy.scale.set(.93*S,.064*S,.93*S);dummy.updateMatrix();tiles.setMatrixAt(n++,dummy.matrix);
+  dummy.position.set(x,.032*S,z);dummy.scale.set(.97*S,.064*S,.97*S);dummy.updateMatrix();tiles.setMatrixAt(n,dummy.matrix);tiles.setColorAt(n++,new T.Color(labyrinthRuneTypes[key].color).lerp(new T.Color(0x273b31),.64));
   const a=pieces[key]??=[];
   const line=(x0,z0,x1,z1,w=.045)=>a.push([x+(x0+x1)/2*S,z+(z0+z1)/2*S,Math.hypot(x1-x0,z1-z0)*S,w*S,-Math.atan2(z1-z0,x1-x0)]);
-  for(const u of [-1,1])for(const v of [-1,1]){line(u*.43,v*.43,u*.25,v*.43,.062);line(u*.43,v*.43,u*.43,v*.25,.062);}
-  for(const v of shapes[key])line(...v,.066);
+  for(const u of [-1,1])for(const v of [-1,1]){line(u*.43,v*.43,u*.12,v*.43,.095);line(u*.43,v*.43,u*.43,v*.12,.095);}
+  for(const v of shapes[key])line(...v.map(x=>x*1.15),.095);
  }
  tiles.receiveShadow=true;g.add(tiles);
  for(const [key,data] of Object.entries(pieces)){const mesh=new T.InstancedMesh(geo,materials[key],data.length);
@@ -263,11 +292,11 @@ if(frontierStyled){
  const keepTiles=layout.keeps?.map(k=>k.tile)||(layout.edgeKeep?[layout.keepTile]:[]),caveTiles=(layout.caves||lanes).map(l=>l.entry);
  const entries=[...caveTiles,...keepTiles,...(mapId==='siege'?[layout.objectiveTile]:[])];
  function polar(i,x,z){const [a,b]=at(i),dx=x-a,dz=z-b,len=Math.hypot(a,b)||1,nx=a/len,nz=b/len;return {dist:Math.hypot(dx,dz),out:dx*nx+dz*nz,lat:Math.abs(dx*nz-dz*nx)}}
- const clear=(x,z,p=0)=>entries.every(i=>{const v=polar(i,x,z);return v.dist>S*(hillCaves?5.4:4.8)+p&&(v.out<0||v.lat>S*(highland&&keepTiles.includes(i)?11.45:highland?5.4:royal?4.50:hillCaves?3.6:3.10)+p||(hillCaves&&caveTiles.includes(i)&&v.out>(highland?12.3:royal?10.8:8.3)*S+p))});
+ const clear=(x,z,p=0)=>entries.every(i=>{const v=polar(i,x,z);return lab?v.dist>8.7*S+p&&(v.out<0||v.lat>5.85*S+p||v.out>10.1*S+p):v.dist>S*(hillCaves?5.4:4.8)+p&&(v.out<0||v.lat>S*(highland&&keepTiles.includes(i)?11.45:highland?5.4:royal?4.50:hillCaves?3.6:3.10)+p||(hillCaves&&caveTiles.includes(i)&&v.out>(highland?12.3:royal?10.8:8.3)*S+p))});
  // Keep a full level apron under the large castles. Grassy cave hills can rise
  // BEHIND the actual portals while their entrances remain open at ground level.
- const terrainClear=lab?(x,z,p=0)=>caveTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.out>4.2*S+p||v.lat>3.4*S+p}):hillCaves?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>(highland?11.65:5.1)*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.out>(highland?3.0:royal?2.50:2.0)*S+p||v.lat>(highland?5.25:royal?2.35:3.5)*S+p;}):clear;
- const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:highland?16:cross?10:mapId==='citadel'?12:lab?9:undefined});frontierTick=t=>world.tick(t);
+ const terrainClear=lab?(x,z,p=0)=>caveTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.out>7.55*S+p||v.lat>5.85*S+p}):hillCaves?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>(highland?11.65:5.1)*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.out>(highland?3.0:royal?2.50:2.0)*S+p||v.lat>(highland?5.25:royal?2.35:3.5)*S+p;}):clear;
+ const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:highland?16:cross?10:mapId==='citadel'?12:lab?12:undefined});frontierTick=t=>world.tick(t);
  if(cross){
   // Worn stone approaches visually connect each entrance to the playable grid.
   for(const i of keepTiles){const [x,z]=at(i),len=Math.hypot(x,z),nx=x/len,nz=z/len;
@@ -295,7 +324,7 @@ if(frontierStyled){
  for(const i of layout.cliffs||[]){const [x,z]=at(i);box(S*.98,24,S*.98,wallMat,x,12,z)}
  for(const i of layout.stairs||[]){const [x,z]=at(i),h=layout.heights.get(i)||0;for(let j=0;j<4;j++)box(S*.96,Math.max(2,h+j*2),S/4,wallMat,x,Math.max(2,h+j*2)/2,z+(j-1.5)*S/4)}
 function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,parent,kind,{unit:S,abyss:false,desert:false})}
- function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group();if(lab&&!keep){o.name='Labyrinth · Ruined corner entrance';o.position.set(x,0,z);o.rotation.y=rotation;o.userData.endpoint=i;scene.add(o);labyrinthEntrance(T,o,S,lanes.findIndex(l=>l.entry===i));return}const s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=highland?(keep?5.15:1.40)*S:cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(highland?(keep?3.35:1.72):cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':hillCaves?'Square hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);
+ function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group();if(lab&&!keep){o.name='Labyrinth · Ruined corner entrance';o.position.set(x,0,z);o.rotation.y=rotation;o.userData.endpoint=i;scene.add(o);labyrinthEntrance(T,o,S*1.65,lanes.findIndex(l=>l.entry===i));return}const s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=highland?(keep?5.15:1.40)*S:cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(highland?(keep?3.35:1.72):cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':hillCaves?'Square hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);
   if(hillCaves&&!keep){
    // A real hollow tunnel remains in the block hill. Weathered, angular
    // Frontier-like stonework wraps its mouth, blending naturally into the sod.
@@ -1282,8 +1311,8 @@ function profile(id,C,unit=48){
  const exact=['frontier','crossing','desert'].includes(id),abyss=id==='abyss',bastion=id==='bastions';
  const native=exact?2.6:abyss?2:40,scale=unit/native,half=C*native/2,edge=half+Math.max(8*native,half*.24);
  const pos=exact?[105,105,125]:abyss?[116,105,132]:bastion?[7000,7800,8400]:[edge*2,edge*2.1,edge*2.3];
- const h=exact?65:abyss?76:bastion?(half+29*native)*1.23:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+16*native)*1.18:id==='citadel'?(half+12*native)*1.20:id==='labyrinth'?(half+9*native)*1.19:edge*1.15;
- return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:Math.atan2(pos[0],pos[2]),pitch:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*54/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
+ const h=exact?65:abyss?76:bastion?(half+29*native)*1.23:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+16*native)*1.18:id==='citadel'?(half+12*native)*1.20:id==='labyrinth'?(half+12*native)*1.19:edge*1.15;
+ return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:Math.atan2(pos[0],pos[2]),pitch:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
 }
 function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera,active=()=>true}){
  const p=profile(id,C,unit);let built;
