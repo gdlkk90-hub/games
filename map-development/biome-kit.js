@@ -3,7 +3,7 @@
 'use strict';
 const themes={
  crossroads:{style:'autumn',ground:[0x637d3d,0x9bb052],rim:[0x5d813d,0x9cb24e],stone:[0x9b9a8d,0x687779],accent:0xd78b39,soil:0x947049,plants:[0xbb552d,0xe3a03d,0xac6e28,0x426d37],sky:0x9dbcc6},
- triad:{style:'highland',ground:[0x78a744,0x9fc85c],rim:[0x6b9b42,0xa1c558],stone:[0x94a3a7,0x748d9a],accent:0x5cbbcc,soil:0x837657,plants:[0x2d693b,0x468841,0x6ca64b],sky:0x85b6c3},
+ triad:{style:'highland',ground:[0x638b47,0x94b85e],rim:[0x4d783f,0x94ae5a],stone:[0x99a6a2,0x627b80],accent:0x54b9ca,soil:0x757354,plants:[0x285c39,0x3b7542,0x77a24d],sky:0x8cb7c7},
  citadel:{style:'royal',ground:[0x8ca46a,0xbac09a],rim:[0x8da361,0xb9bd91],stone:[0xb3b4a6,0x8b99a1],accent:0x365f91,soil:0x95846a,plants:[0x3f773c,0x6c9a55,0x85a459],sky:0xa9bcc7},
  labyrinth:{style:'ruins',ground:[0x708044,0x959a62],rim:[0x6c8644,0x929e60],stone:[0xa5a18c,0x777f78],accent:0x8da750,soil:0x82755c,plants:[0x456940,0x5d8245,0x86a356],sky:0x9baea5},
  siege:{style:'siege',ground:[0x887b50,0xa59b5d],rim:[0x77784b,0xa09259],stone:[0x918d82,0x655e56],accent:0xa55232,soil:0x75543e,plants:[0x666f3b,0x7b8346,0x897a44],sky:0xb3a89a},
@@ -20,6 +20,7 @@ function tileColor(T,id,x,z,S,C,accent){
  const t=theme(id,accent),u=x/S,v=z/S,p=clamp(.49+.20*Math.sin(u*.26+v*.18)+.18*Math.cos(v*.42-u*.17)+.095*Math.sin(u*1.3+v*1.1));
  const c=new T.Color(t.ground[0]).lerp(new T.Color(t.ground[1]),p);
  if(id==='crossroads'){const patch=.5+.5*Math.sin(u*.78+Math.cos(v*.47)*1.9)*Math.cos(v*.63+Math.sin(u*.42));c.lerp(new T.Color(0xbdad68),clamp((patch-.65)*.75));}
+ if(id==='triad'){const moor=.5+.5*Math.sin(u*.34+Math.cos(v*.22)*1.4)*Math.cos(v*.30-u*.11);c.lerp(new T.Color(0xb4b66b),clamp((moor-.45)*.35));}
  if(t.style==='royal'){const r=Math.max(Math.abs(u),Math.abs(v))/(C/2);c.lerp(new T.Color(0xb6b7a5),clamp((.24-r)*2.7)+.12*clamp((r-.87)*6))}
  if(t.style==='siege'){const q=Math.sin(u*.37+v*.2)*Math.cos(v*.33-u*.13);if(q>.54)c.lerp(new T.Color(0x514b3e),clamp((q-.54)*.64))}
  return c.multiplyScalar(.94+.09*(.5+.5*Math.sin(u*2.318+v*2.751)));
@@ -69,7 +70,7 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
    else if(t.style==='desert'||t.style==='royal'||t.style==='siege'||t.style==='ruins'){const s=R(.055,.135)*S;add('rock',r()<.45?t.stone[0]:t.stone[1],px,y+s*.30,pz,s,s*.55,s*.78,R(0,6.28),0,i,false,false);if(t.style==='desert'&&r()<.35)add('blade',t.plants[1],px+.13*S,y,pz,.14*S,.10*S,.14*S,R(0,6.28),0,i,false,false)}
    else add('blade',t.plants[Math.floor(r()*t.plants.length)],px,y,pz,R(.15,.27)*S,R(.12,.24)*S,R(.14,.25)*S,R(0,6.28),0,i,false,false);
   }
-  if(id==='crossroads'){
+  if(id==='crossroads'||id==='triad'&&r()<density){
    const cluster=.5+.5*Math.sin(u*.39+Math.cos(v*.28)*2.1)*Math.cos(v*.37-Math.sin(u*.27)*1.8);
    if(r()<.035+cluster*.045){const h=R(.19,.30)*S,colour=r()<.42?0xaab14e:0x628341;for(let k=0;k<3;k++)add('rock',new T.Color(colour).multiplyScalar(.87+k*.10),x+(k-1)*.12*S,y+h*.53,z+(k%2-.5)*.10*S,h*.76,h*.62,h*.68,R(0,6.28),0,i,false,false);}
    if(r()<.11+cluster*.19){
@@ -93,14 +94,14 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
 }
 function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,accent,limit,seed=71209}){
  const t=theme(id,accent),B=makeBatches(T,parent,id+' · Biome perimeter props'),add=B.add,r=rng(seed+C*131+id.charCodeAt(0)),R=(a,b)=>mix(a,b,r()),pick=a=>a[Math.floor(r()*a.length)],placed=[];
- const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:Math.min(220,Math.round(115*scale)));
- const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(id!=='crossroads'||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
+ const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:id==='triad'?410:Math.min(220,Math.round(115*scale)));
+ const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(!['crossroads','triad'].includes(id)||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
  function tree(x,z,y,q){const h=S*q,ry=R(0,6.28);
-  if(id==='crossroads'){
+  if(id==='crossroads'||id==='triad'){
    const tone=R(.89,1.12),slim=r()<.32,f=h/4.85;
    add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
    const widths=slim?[1.12,.88,.62]:[1.71,1.35,.91],hs=slim?[2.55,2.06,1.84]:[2.12,1.98,1.90],ys=slim?[1.90,3.04,4.15]:[1.67,2.79,3.82];
-   const palette=pick([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x7e3a28,0xa9512c,0xd9783b],[0x365b30,0x567b3b,0x809a45]]);
+   const palette=id==='triad'?pick([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):pick([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x7e3a28,0xa9512c,0xd9783b],[0x365b30,0x567b3b,0x809a45]]);
    for(let k=0;k<3;k++)add('bough',new T.Color(palette[k]).multiplyScalar(tone),x,y+ys[k]*f,z,widths[k]*f,hs[k]*f,widths[k]*f,ry+k*.36);
   }else{
    add('pillar',0x795438,x,y+h*.29,z,h*.11,h*.60,h*.11,ry);
@@ -118,7 +119,7 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  function tent(x,z,y,q){const h=S*q,rot=R(0,6.28);add('cube',0x746044,x,y+h*.25,z,h*.76,h*.50,h*.74,rot);add('roof',t.accent,x,y+h*.70,z,h*.63,h*.54,h*.63,rot+Math.PI/4);add('cube',0x9a744a,x+h*.72,y+h*.14,z,h*.32,h*.28,h*.33,rot)}
  for(let attempts=0;attempts<target*29&&placed.length<target;attempts++){
-  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):R(.65,1.55))*scale,rad=S*q*(id==='crossroads'?.38:.32);
+  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.40,2.55):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad'].includes(id)?.38:.32);
   if(!ok(x,z,rad)||placed.some(p=>Math.hypot(x-p.x,z-p.z)<rad+p.rad))continue;
   const y=height(x,z);if(!Number.isFinite(y)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
   const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(.68+.40*p))continue;
@@ -127,7 +128,7 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
   else if(t.style==='desert'){if(f<.23)cactus(x,z,y,q);else if(f<.35)palm(x,z,y,q);else if(f<.45)ruin(x,z,y,q*.75);else rubble(x,z,y,q)}
   else if(t.style==='ruins'){if(f<.24)ruin(x,z,y,q);else if(f<.69)tree(x,z,y,q);else rubble(x,z,y,q)}
   else if(t.style==='siege'){if(f<.16)tent(x,z,y,q);else if(f<.41)ruin(x,z,y,q*.75);else if(f<.60)tree(x,z,y,q*.76);else rubble(x,z,y,q)}
-  else if(f<(id==='crossroads'?.84:t.style==='royal'?.68:.77))tree(x,z,y,q);else rubble(x,z,y,q);
+  else if(f<(id==='triad'?.86:id==='crossroads'?.84:t.style==='royal'?.68:.77))tree(x,z,y,q);else rubble(x,z,y,q);
  }
  // Decorative fortifications live outside the playable square, with
  // intentional openings for every existing entrance and keep.
@@ -154,13 +155,13 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
 }
 function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,bandTiles,river=false}){
  const t=theme(id,accent),half=C*S/2,band=(bandTiles??Math.max(7,Math.ceil(C*.115)))*S,extent=half+band,
-  sub=C<=41?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
+  sub=C<=41||id==='triad'?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
  const data=new Map(),key=(i,j)=>i+','+j,at=(i,j)=>data.get(key(i,j)),p=[],co=[],r=rng(8217+C*101+id.charCodeAt(1)),R=(a,b)=>mix(a,b,r());
- const arc=t.style==='arcane',pond=t.style==='highland',cross=id==='crossroads',crossCaves=cross?(layout?.caves||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
+ const arc=t.style==='arcane',pond=false,cross=id==='crossroads',highland=id==='triad',hillCaves=cross||highland,crossCaves=hillCaves?(layout?.caves||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
  // Original block-cut woodland hills for Crossroads. Every grass cap and
  // stone riser is axis-aligned; the tunnel is a genuine rectangular void.
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
- const waterAxis=crossCaves.length===2?{n:crossCaves[0],l:crossCaves[1]}:null;
+ const waterAxis=cross&&crossCaves.length===2?{n:crossCaves[0],l:crossCaves[1]}:null;
  const waterLocal=(x,z)=>waterAxis?{u:(x*waterAxis.n.nx+z*waterAxis.n.nz-half)/S,v:(x*waterAxis.l.nx+z*waterAxis.l.nz-half)/S}:null;
  const springLine=u=>-5.7+.35*Math.sin((u-5)*1.05);
  const outletLine=v=>2.75+.78*Math.sin((v+1)*.25)+.35*Math.sin((v+1)*.65);
@@ -187,9 +188,46 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   return h;
  }
+ // Triad has a separate terrain identity. The western edge is always
+ // unoccupied by the selectable keep/caves, so its watershed stays fixed
+ // regardless of the chosen keep. Water is well outside the maze.
+ const westLocal=(x,z)=>({u:(-x-half)/S,v:z/S});
+ const highRiver=v=>4.5+.72*Math.sin(v*.18)+.42*Math.sin(v*.53);
+ const highSpring=u=>-15.4+.45*Math.sin((u-8)*.65);
+ function highlandWater(x,z){
+  const {u,v}=westLocal(x,z);
+  if(u<1.5||u>=13.1||Math.abs(v)>half/S+13.1)return null;
+  const width=1.38+.50*Math.exp(-((u-11.7)**2)/3);
+  if(u>=9.8&&u<12.65&&Math.abs(v-highSpring(u))<width)return {kind:'spring',level:5.35*S,bed:4.75*S,flowX:1,flowZ:0};
+  if(u>=7.25&&u<9.8&&Math.abs(v-highSpring(u))<width+.35)return {kind:'spring',level:2.65*S,bed:2.10*S,flowX:1,flowZ:0};
+  const lake=((u-5.0)/3.0)**2+((v+14.0)/5.9)**2<1+.08*Math.sin(u*1.5+v*.9);
+  const plunge=u>=6.75&&u<7.25&&Math.abs(v-highSpring(u))<1.8;
+  const creek=v>=-10.4&&v<=half/S+13.05&&Math.abs(u-highRiver(v))<1.05+.18*Math.sin(v*.25);
+  if(lake||plunge||creek)return {kind:creek&&!lake&&!plunge?'river':'lake',level:-.22*S,bed:-.92*S,flowX:creek?0:1,flowZ:creek?1:0};
+  return null;
+ }
+ // Layered shoulders and blocky bluffs instead of Crossroads' low rolling hills.
+ function highlandRelief(x,z){
+  let h=0;
+  const plateau=(u,v,a,b,c,d,ht)=>{
+   const q=Math.pow(Math.pow(Math.abs((u-a)/c),5)+Math.pow(Math.abs((v-b)/d),5),.2);
+   return ht*clamp(1-.80*q*q);
+  };
+  for(let k=0;k<4;k++){
+   const a=k*Math.PI/2,nx=Math.sin(a),nz=Math.cos(a),u=(x*nx+z*nz-half)/S,v=(x*nz-z*nx)/S;
+   if(u<=0||u>=13.1||Math.abs(v)>half/S+8.3)continue;
+   const sites=k===3?[[9,-24,4.5,9,4.8],[10,14,4.9,13,6.4],[10,29,4.4,8,4.6]]:k===0?[[7.8,-25,5.4,10.5,5.4],[9.5,22,4.9,13,6.3]]:k===1?[[8.8,-24,5.6,12.5,6.0],[9.2,20,4.3,12,5.1]]:[[9,-21,5.2,14,5.7],[8.9,22,5.0,11,6.6]];
+   for(const [a,b,c,d,height] of sites)h=Math.max(h,plateau(u,v,a,b,c,d,height)*smooth(0,2,u));
+  }
+  const {u,v}=westLocal(x,z),delta=Math.abs(v-highSpring(u));
+  if(u>=9.8&&u<13.1&&delta<5.0)h=Math.max(h,delta<2.9?5.9:delta<3.7?5.2:3.75);
+  else if(u>=7.25&&u<9.8&&delta<4.7)h=Math.max(h,delta<2.55?3.2:delta<3.6?2.8:1.6);
+  else if(u>1.5&&u<8.2&&(((u-5)/3.65)**2+((v+14)/6.7)**2<1.22||v>-11&&Math.abs(u-highRiver(v))<1.9))h=Math.min(h,.50);
+  return h*S;
+ }
  function caveLocal(x,z){for(const {nx,nz} of crossCaves){const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;if(out>=0&&out<band/S+.1&&Math.abs(lat)<8.5)return {out,lat};}return null}
  function hillRelief(x,z){
-  if(!cross)return 0;let height=0;
+  if(!hillCaves)return 0;let height=0;
   for(const {nx,nz} of crossCaves){
    const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;
    if(out<=0||out>=band/S||Math.abs(lat)>half/S+2.8)continue;
@@ -204,6 +242,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    const shoulder=blockHill(5.4,5.8,4.5,3.65,2.35);
    const knolls=Math.max(blockHill(-12.2,5.9,4.7,3.25,1.75),blockHill(14.5,5.9,4.25,3.15,1.65));
    let h=Math.max(crown,crest,shoulder,knolls)*fade;
+   if(highland)h=Math.max(h*1.29,blockHill(.85,7.9,5.1,4.5,6.6),blockHill(-4.4,5.8,4.3,3.85,4.9));
    // A square cliff-face at the entrance, with a grass-roofed rectangular
    // tunnel 3 cells wide and 2.5 cells high below the solid hillside.
    if(out<1.5&&Math.abs(lat)<3.5)h=0;
@@ -226,12 +265,16 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    const foothill=S*(.28+.91*noise)*Math.sin(Math.PI*bandT)*clamp((d-step*.35)/(1.8*S));
    h=Math.round(autumnWaterRelief(x,z,Math.max(foothill,hillRelief(x,z)))/(S*.50))*S*.50;
   }
-  if(!terrainClear(x,z,S*(cross?.15:.35)))h=0;
-  const cave=cross?caveLocal(x,z):null;
+  if(highland){
+   const meadow=S*(.5+1.65*noise)*Math.sin(Math.PI*bandT)*clamp(d/(2.4*S));
+   h=Math.round(Math.max(meadow,highlandRelief(x,z),hillRelief(x,z))/(S*.5))*S*.5;
+  }
+  if(!terrainClear(x,z,S*(hillCaves?.15:.35)))h=0;
+  const cave=hillCaves?caveLocal(x,z):null;
   const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=3*S);
   const apron=!!(cave&&cave.out<1.5&&Math.abs(cave.lat)<1.5);
   const portal=!!(cave&&cave.out>=1.5&&cave.out<3.0&&Math.abs(cave.lat)<3.4);
-  const flow=cross?autumnWater(x,z):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
+  const flow=cross?autumnWater(x,z):highland?highlandWater(x,z):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
   data.set(key(i,j),{i,j,x,z,h,water,tunnel,apron,portal,flow});
  }
  function tri(a,b,c,color){p.push(...a,...b,...c);for(let k=0;k<3;k++)co.push(color.r,color.g,color.b)}
@@ -239,13 +282,13 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  const color=(c,f=1)=>new T.Color(c).multiplyScalar(f);
  function wall(c,x0,z0,x1,z1,bottom){
   const top=c.h,drop=top-bottom;if(drop<=.002)return;
-  const hillStep=cross&&bottom>=-.95*S;
+  const hillStep=hillCaves&&bottom>=-.95*S;
   if(hillStep){
    // Grass-and-earth risers plus individually coloured square stone courses.
    const cap=Math.max(bottom,top-S*.15),earth=Math.max(bottom,top-S*.50);
-   if(top>cap)quad([x0,top,z0],[x1,top,z1],[x1,cap,z1],[x0,cap,z0],color(0x71963f,R(.93,1.07)));
+   if(top>cap)quad([x0,top,z0],[x1,top,z1],[x1,cap,z1],[x0,cap,z0],color(highland?0x72954d:0x71963f,R(.93,1.07)));
    if(cap>earth)quad([x0,cap,z0],[x1,cap,z1],[x1,earth,z1],[x0,earth,z0],color(c.portal?0x8b795d:0x8d7950,R(.90,1.08)));
-   for(let y=earth;y>bottom+.001;y-=S*.5){const b=Math.max(bottom,y-S*.5),col=c.portal?[0x8c9591,0x78817d,0x969b90][Math.floor(R(0,3))]:bottom<-.1*S?[0x899b98,0x738988,0x85928e][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(.92,1.08)))}
+   for(let y=earth;y>bottom+.001;y-=S*.5){const b=Math.max(bottom,y-S*.5),col=c.portal?[0x8c9591,0x78817d,0x969b90][Math.floor(R(0,3))]:bottom<-.1*S?[0x899b98,0x738988,0x85928e][Math.floor(R(0,3))]:highland?[0x697d77,0x87958d,0x788980][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(.92,1.08)))}
    return;
   }
   const layers=[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
@@ -295,13 +338,13 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
  }
  function surface(pos,colors,name,water=false){if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:water?.36:.94,flatShading:true,side:T.DoubleSide,...(water?{metalness:.08,emissive:0x1c6572,emissiveIntensity:.12}:{})}));m.name=name;m.castShadow=!water;m.receiveShadow=true;group.add(m)}
- surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':'Highland creek and waterfall',true);
- surface(fallP,fallC,'Crossroads cascading waterfall curtains',true);
+ surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':'Highland spring, lake and winding creek',true);
+ surface(fallP,fallC,cross?'Crossroads cascading waterfall curtains':'Highland cascading waterfall curtains',true);
  const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>cell(x,z)?.h??0,land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
- if(cross){
+ if(hillCaves){
   // Roof and shoulders have their own terrain-aware decoration, because
   // general perimeter props avoid the cave approach. Keep it all off-grid.
-  const B=makeBatches(T,group,'Crossroads · Mossy cave hill vegetation'),rr=rng(68913+C),Q=(a,b)=>mix(a,b,rr()),choose=a=>a[Math.floor(rr()*a.length)],trees=[];
+  const B=makeBatches(T,group,(cross?'Crossroads':'Triad')+' · Mossy cave hill vegetation'),rr=rng(68913+C),Q=(a,b)=>mix(a,b,rr()),choose=a=>a[Math.floor(rr()*a.length)],trees=[];
   const safe=(x,z,p)=>land(x,z)&&[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)&&Math.abs(height(x+a,z+b)-height(x,z))<.76*S);
   for(const c of data.values()){
    const q=caveLocal(c.x,c.z);if(!q||c.water||c.h<.49*S||q.out<2.0||q.out>9.0||Math.abs(q.lat)>6.7)continue;
@@ -322,14 +365,14 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   for(const {nx,nz} of crossCaves)for(const [lat,out,scale] of [[-3.1,5.80,1.98],[2.7,6.6,1.72],[-.7,7.9,1.55],[5.0,4.2,1.7]]){
    const x=nx*(half+out*S)+nz*lat*S,z=nz*(half+out*S)-nx*lat*S,y=height(x,z);
    if(y<.50*S||!safe(x,z,.38*S)||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.6*S))continue;
-   trees.push([x,z]);const f=S*scale/4.85,ry=Q(0,6.28),pal=choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
+   trees.push([x,z]);const f=S*scale/4.85,ry=Q(0,6.28),pal=highland?choose([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
    B.add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
    for(let k=0;k<3;k++)B.add('bough',pal[k],x,y+[1.67,2.79,3.82][k]*f,z,[1.71,1.35,.91][k]*f,[2.12,1.98,1.90][k]*f,[1.71,1.35,.91][k]*f,ry+k*.36);
   }
   B.finish();
  }
  const motion=[];
- if(cross&&waterAxis){
+ if((cross&&waterAxis)||highland){
   // Moving surface glints, tall narrow waterfall ribbons and whitewater foam,
   // in a single cheap instanced batch. No extra per-frame mesh creation.
   for(const f of falls){
@@ -348,6 +391,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    }fx.instanceMatrix.needsUpdate=true;
   }
   update(0);group.userData.waterTick=update;
+  if(cross){
   const bridge=makeBatches(T,group,'Autumn creek footbridge'),v=5.0,u=outletLine(v),deck=.67*S;
   const world=(a,b)=>[(half+(u+a)*S)*waterAxis.n.nx+(half+(v+b)*S)*waterAxis.l.nx,(half+(u+a)*S)*waterAxis.n.nz+(half+(v+b)*S)*waterAxis.l.nz];
   const yaw=Math.atan2(-waterAxis.n.nz,waterAxis.n.nx);
@@ -359,12 +403,38 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    plank(0,side*.58,deck+.43*S,3.10,.11,.12,0x93683c);
   }
   bridge.finish();
-  const bank=makeBatches(T,group,'Autumn streambank rocks and reeds');
+  }else{
+   // Low stone footbridge on the western creek; its mossy masonry
+   // and stepped ends distinguish it from Crossroads' wooden bridge.
+   const bridge=makeBatches(T,group,'Highland stone footbridge'),v=14,u=highRiver(v),x=-half-u*S,z=v*S;
+   const b=(w,h,d,dx,y,dz,color)=>bridge.add('cube',color,x+dx*S,y*S,z+dz*S,w*S,h*S,d*S);
+   for(let k=0;k<12;k++){const dx=-2.11+(k+.5)*.352,y=.66-.21*Math.abs(dx)/2.11;b(.35,.19,1.62,dx,y,0,k%3?0x9ba6a0:0xb0b6ac)}
+   for(const side of [-1,1]){
+    b(.62,.79,1.62,side*1.68,-.03,0,0x7e8c86);
+    for(let k=0;k<5;k++)b(.73,.32,.21,-1.56+k*.78,.79,side*.8,k%2?0x8c9e94:0xa6b1a5);
+    for(const end of [-1,1])b(.29,.51,.31,end*1.94,.84,side*.80,0x9eaaa1);
+   }
+   bridge.finish();
+  }
+  const bank=makeBatches(T,group,cross?'Autumn streambank rocks and reeds':'Highland granite streambank and reeds');
   for(const s of shore){if(r()<.50){const w=R(.15,.36)*S;bank.add('rock',0x929b94,s.x,s.y+w*.37,s.z,w,w*.7,w*.83,R(0,6.28))}
    else for(let j=0;j<3;j++)bank.add('blade',j%2?0x87974a:0x577a38,s.x+R(-.12,.12)*S,s.y,s.z+R(-.12,.12)*S,.12*S,R(.22,.42)*S,.12*S,R(0,6.28),0,-1,false,false);
+  }
+  if(highland){
+   // Granite boulders, small moss caps and reeds at the water-contact
+   // edges, including the upper pool, without hiding the cascade sheets.
+   for(const c of data.values()){
+    if(c.water||c.x>-half||c.h<-.01*S||c.h>6.5*S)continue;
+    const northSouth=[at(c.i,c.j-1),at(c.i,c.j+1)];
+    if(!northSouth.some(q=>q?.flow)||r()>.31)continue;
+    const w=R(.18,.41)*S,x=c.x+R(-.12,.12)*S,z=c.z+R(-.13,.13)*S;
+    bank.add('rock',r()<.45?0x9aa99d:0x778e87,x,c.h+w*.30,z,w,w*.65,w*.83,R(0,6.28));
+    if(r()<.50)bank.add('rock',0x66874e,x-.06*S,c.h+w*.65,z,w*.57,w*.20,w*.50,R(0,6.28));
+    if(c.h<.8*S&&r()<.70)for(let k=0;k<3;k++)bank.add('blade',k%2?0x64844a:0x7d9c55,x+R(-.14,.14)*S,c.h,z+R(-.14,.14)*S,.15*S,R(.23,.41)*S,.15*S,R(0,6.28),0,-1,false,false);
+   }
   }bank.finish();
  }
- const scenicClear=cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
+ const scenicClear=highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v-14)>1.15+p/S||Math.abs(q.u-highRiver(14))>2.35+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
  props(T,{parent:group,id,C,S,half,extent,height,clear:scenicClear,land,accent});
  return {group,height,extent,land,tick(t){group.userData.waterTick?.(t)}};
 }

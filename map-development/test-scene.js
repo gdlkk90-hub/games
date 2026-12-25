@@ -82,7 +82,7 @@ return {group:scene,grid,debris:sharedPreview.debris,mist:sharedPreview.mist,tic
 }
 function buildTacticalTestScene(T,{parent,mapId,C,S,layout,active=()=>true,rune=()=>null}){
 const scene=new T.Group();parent.add(scene);const lanes=layout.lanes,half=C*S/2,edge=half+Math.max(8*S,half*.24);
- const arcane=mapId==='convergence',cross=mapId==='crossroads',ruined=mapId==='labyrinth'||mapId==='siege';
+ const arcane=mapId==='convergence',cross=mapId==='crossroads',highland=mapId==='triad',hillCaves=cross||highland,ruined=mapId==='labyrinth'||mapId==='siege';
  const mat=color=>new T.MeshStandardMaterial({color,roughness:1,flatShading:true});
  const rockMat=mat(arcane?0x63586f:0x858783),grassMat=mat(arcane?0x51495b:0x55783c),wallMat=mat(arcane?0x51445e:0x8e9183);
  let seed=173;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},range=(a,b)=>a+(b-a)*rnd();
@@ -95,12 +95,12 @@ if(frontierStyled){
  const keepTiles=layout.keeps?.map(k=>k.tile)||(layout.edgeKeep?[layout.keepTile]:[]),caveTiles=(layout.caves||lanes).map(l=>l.entry);
  const entries=[...caveTiles,...keepTiles,...(mapId==='siege'?[layout.objectiveTile]:[])];
  function polar(i,x,z){const [a,b]=at(i),dx=x-a,dz=z-b,len=Math.hypot(a,b)||1,nx=a/len,nz=b/len;return {dist:Math.hypot(dx,dz),out:dx*nx+dz*nz,lat:Math.abs(dx*nz-dz*nx)}}
- const clear=(x,z,p=0)=>entries.every(i=>{const v=polar(i,x,z);return v.dist>S*(cross?5.4:4.8)+p&&(v.out<0||v.lat>S*(cross?3.6:3.10)+p||(cross&&caveTiles.includes(i)&&v.out>8.3*S+p))});
+ const clear=(x,z,p=0)=>entries.every(i=>{const v=polar(i,x,z);return v.dist>S*(hillCaves?5.4:4.8)+p&&(v.out<0||v.lat>S*(highland&&keepTiles.includes(i)?9.1:hillCaves?3.6:3.10)+p||(hillCaves&&caveTiles.includes(i)&&v.out>8.3*S+p))});
  // Keep a full level apron under the large castles. Grassy cave hills can rise
  // BEHIND the actual portals while their entrances remain open at ground level.
- const terrainClear=cross?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>5.1*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out>2.0*S+p||v.lat>3.5*S+p;}):clear;
- const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:cross?10:undefined});frontierTick=t=>world.tick(t);
- if(cross){
+ const terrainClear=hillCaves?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>(highland?9.25:5.1)*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out>2.0*S+p||v.lat>3.5*S+p;}):clear;
+ const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:highland?13:cross?10:undefined});frontierTick=t=>world.tick(t);
+ if(hillCaves){
   // Worn stone approaches visually connect each entrance to the playable grid.
   for(const i of keepTiles){const [x,z]=at(i),len=Math.hypot(x,z),nx=x/len,nz=z/len;
    const g=new T.Group();g.rotation.y=Math.atan2(nx,nz);g.position.set(x,0,z);scene.add(g);
@@ -127,8 +127,8 @@ if(frontierStyled){
  for(const i of layout.cliffs||[]){const [x,z]=at(i);box(S*.98,24,S*.98,wallMat,x,12,z)}
  for(const i of layout.stairs||[]){const [x,z]=at(i),h=layout.heights.get(i)||0;for(let j=0;j<4;j++)box(S*.96,Math.max(2,h+j*2),S/4,wallMat,x,Math.max(2,h+j*2)/2,z+(j-1.5)*S/4)}
 function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,parent,kind,{unit:S,abyss:false,desert:false})}
- function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group(),s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':cross?'Square hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);
-  if(cross&&!keep){
+ function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group(),s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=highland?(keep?4.15:1.40)*S:cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(highland?(keep?2.70:1.72):cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':hillCaves?'Square hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);
+  if(hillCaves&&!keep){
    // A real hollow tunnel remains in the block hill. Weathered, angular
    // Frontier-like stonework wraps its mouth, blending naturally into the sod.
    o.name='Weathered hillside cave entrance';o.scale.setScalar(1);o.position.set(x,0,z);
@@ -178,7 +178,51 @@ function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,paren
     b(.31,.24,.31,side*2.13,1.02,1.07,light);
     b(.36,.10,.36,side*2.13,1.19,1.07,dark);
    }
-  }else trialStructure(o,keep?'keep':'cave')}
+  }else{
+   trialStructure(o,keep?'keep':'cave');
+   if(highland&&keep){
+    // Keep is still the single original objective. The wings, towers and
+    // courtyard are exterior-only scenery anchored to its selected side.
+    const g=new T.Group();g.name='Highland fortress curtain walls';g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+    const stone=[0x9aa69f,0xbbc1b6,0x89978f,0xaeb6ab].map(mat),slate=mat(0x475d6f),blue=mat(0x375b85),trim=mat(0xd1d1bd),dark=mat(0x4b5451);
+    const put=(geom,m,dx,y,dz)=>{const n=new T.Mesh(geom,m);n.position.set(dx*S,y*S,dz*S);n.castShadow=n.receiveShadow=true;g.add(n);return n};
+    const block=(w,h,d,dx,y,dz,m)=>put(new T.BoxGeometry(w*S,h*S,d*S),m,dx,y,dz);
+    for(const side of [-1,1]){
+     block(4.40,.24,2.4,side*6.20,.12,4.15,stone[2]);
+     block(4.40,1.58,.74,side*6.20,.89,3.42,stone[0]);
+     block(4.46,.18,.91,side*6.20,1.69,3.42,trim);
+     for(let k=0;k<7;k++)block(.37,.42,.67,side*(4.28+k*.62),1.95,3.42,stone[1]);
+     for(let row=0;row<4;row++)for(let k=0;k<9;k++)block(.45,.32,.075,side*(4.15+k*.47+(row%2)*.08),.36+row*.33,3.018,stone[(row+k)%4]);
+     const dx=side*8.25,dz=3.42;
+     put(new T.CylinderGeometry(.87*S,.99*S,2.65*S,8),stone[2],dx,1.325,dz);
+     put(new T.CylinderGeometry(.98*S,.88*S,.20*S,8),trim,dx,2.72,dz);
+     for(let k=0;k<8;k++){const a=k*Math.PI/4,n=block(.34,.41,.36,dx+Math.cos(a)*.84,2.94,dz+Math.sin(a)*.84,stone[1]);n.rotation.y=-a}
+     put(new T.ConeGeometry(.86*S,1.27*S,8),blue,dx,3.43,dz);
+     block(.20,.58,.08,dx,1.75,dz-.89,dark);
+     block(.16,.49,.12,dx+.1,3.96,dz,slate);
+    }
+    // Return the curtain walls around the rear of the keep to form
+    // a complete fortified compound, not disconnected decorative wings.
+    for(const side of [-1,1]){
+     block(.74,1.30,7.28,side*8.25,.72,7.27,stone[0]);
+     block(.92,.16,7.35,side*8.25,1.44,7.27,trim);
+     for(let k=0;k<10;k++)block(.67,.33,.40,side*8.25,1.68,3.94+k*.69,stone[1]);
+     const dx=side*6.0,dz=8.02;
+     block(2.06,.16,1.98,dx,.08,dz,stone[2]);block(1.86,1.43,1.74,dx,.86,dz,stone[0]);
+     for(let k=0;k<3;k++)block(.58,.27,.06,dx-.59+.59*k,.54,dz-.89,stone[(k+1)%4]);
+     const roof=put(new T.ConeGeometry(1.53*S,.77*S,4),blue,dx,1.94,dz);roof.rotation.y=Math.PI/4;
+     block(.40,.63,.07,dx,.47,dz-.93,dark);
+     // A small supply stack in the tucked-away side courtyard.
+     for(let k=0;k<3;k++)block(.34,.38,.42,dx+side*(.16+k*.36),.23,dz-1.36,mat(k%2?0x94734c:0x765a3a));
+    }
+    block(16.50,1.30,.74,0,.72,10.94,stone[0]);
+    block(16.62,.16,.92,0,1.44,10.94,trim);
+    for(let k=0;k<23;k++)block(.40,.33,.68,-7.94+k*.72,1.68,10.94,stone[1]);
+    for(let k=0;k<20;k++)for(let row=0;row<3;row++)block(.73,.34,.075,-7.72+k*.80+.05*(row%2),.33+row*.34,11.345,stone[(k+row)%4]);
+    // Level stone courtyard with a readable path to the original keep gate.
+    for(let row=0;row<4;row++)for(let j=-3;j<=3;j++)block(.68,.055,.56,j*.70,.028,1.18+row*.58,stone[(row+j+8)%4]);
+   }
+  }}
 const portals=[];
 for(const l of layout.caves||lanes){if(arcane){const [x,z]=at(l.entry),g=new T.Group();g.position.set(x,S,z);g.rotation.y=l.rotation;scene.add(g);const ring=new T.Mesh(new T.TorusGeometry(S*.83,S*.14,8,32),new T.MeshStandardMaterial({color:0x9a75cc,emissive:0x9a55ff,emissiveIntensity:1}));g.add(ring);const disk=new T.Mesh(new T.CircleGeometry(S*.75,32),new T.MeshBasicMaterial({color:0x7648c8,side:T.DoubleSide,transparent:true,opacity:.8}));g.add(disk);portals.push({ring,disk,index:lanes.indexOf(l)})}else gate(l.entry,l.rotation)}
  if(layout.keeps?.length)for(const k of layout.keeps)gate(k.tile,k.rotation,true);else if(layout.edgeKeep)gate(layout.keepTile,layout.keepRotation,true);else if(arcane){mesh(new T.OctahedronGeometry(S*1.6),new T.MeshStandardMaterial({color:0xbda2ff,emissive:0x7950c8,emissiveIntensity:.8}),0,S*2+(layout.heights?.get(Math.floor(C/2)*C+Math.floor(C/2))||0),0)}else{const i=layout.objectiveTile??Math.floor(C/2)*C+Math.floor(C/2),[x,z]=at(i),o=new T.Group();o.position.set(x,0,z);if(mapId==='citadel'){o.scale.set(1.55,1.95,1.55)};scene.add(o);trialStructure(o,'keep')}
@@ -1047,8 +1091,8 @@ function profile(id,C,unit=48){
  const exact=['frontier','crossing','desert'].includes(id),abyss=id==='abyss',bastion=id==='bastions';
  const native=exact?2.6:abyss?2:40,scale=unit/native,half=C*native/2,edge=half+Math.max(8*native,half*.24);
  const pos=exact?[105,105,125]:abyss?[116,105,132]:bastion?[7000,7800,8400]:[edge*2,edge*2.1,edge*2.3];
- const h=exact?65:abyss?76:bastion?(half+29*native)*1.23:id==='crossroads'?(half+10*native)*1.18:edge*1.15;
- return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:Math.atan2(pos[0],pos[2]),pitch:id==='crossroads'?Math.PI*50/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
+ const h=exact?65:abyss?76:bastion?(half+29*native)*1.23:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+13*native)*1.20:edge*1.15;
+ return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:Math.atan2(pos[0],pos[2]),pitch:['crossroads','triad'].includes(id)?Math.PI*50/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
 }
 function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera,active=()=>true}){
  const p=profile(id,C,unit);let built;
