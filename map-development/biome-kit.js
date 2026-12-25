@@ -105,7 +105,7 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  for(let attempts=0;attempts<target*29&&placed.length<target;attempts++){
   const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.10,2.35):R(.65,1.55))*scale,rad=S*q*(id==='crossroads'?.38:.32);
   if(!ok(x,z,rad)||placed.some(p=>Math.hypot(x-p.x,z-p.z)<rad+p.rad))continue;
-  const y=height(x,z);if(!Number.isFinite(y)||(id==='crossroads'&&y>S*3.8)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
+  const y=height(x,z);if(!Number.isFinite(y)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
   const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(.68+.40*p))continue;
   placed.push({x,z,rad});const f=r();
   if(t.style==='arcane'||t.style==='abyss'){if(f<.62)crystal(x,z,y,q);else if(f<.8)ruin(x,z,y,q*.85);else rubble(x,z,y,q)}
@@ -142,18 +142,25 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   sub=C<=41?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
  const data=new Map(),key=(i,j)=>i+','+j,at=(i,j)=>data.get(key(i,j)),p=[],co=[],r=rng(8217+C*101+id.charCodeAt(1)),R=(a,b)=>mix(a,b,r());
  const arc=t.style==='arcane',pond=t.style==='highland',cross=id==='crossroads',crossCaves=cross?(layout?.caves||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
- // One connected, irregular mountain chain on each cave side. Large faceted
- // faces sit above the chunky lower terraces rather than making a staircase.
- function mountain(x,z){
+ // Crossroads lives in wooded rolling autumn country, not Frontier's alpine
+ // mountains. Separate rounded grassy hills rise above the two caves, with
+ // lower knolls around the sides and wide gaps between the hill groups.
+ const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+ function hillRelief(x,z){
   if(!cross)return 0;let height=0;
-  for(const {nx,nz} of crossCaves){const out=x*nx+z*nz-half,lat=x*nz-z*nx,along=lat/S,d=out/band;if(out<=0||out>=band||Math.abs(lat)>half+band*.34)continue;
-   const edgeFade=clamp((half+band*.34-Math.abs(lat))/(4*S));
-   const peaks=[[-18,5.6,5.4],[-11,7.7,5],[-3.7,6.4,4.9],[3.2,8.9,5.2],[11.2,6.8,5.7],[18.0,5.1,5.6]];
-   let crown=0;for(const [c,h,w] of peaks)crown=Math.max(crown,h*Math.exp(-Math.pow((along-c)/w,2)));
-   // The rear crest bends naturally, breaking a straight ridge silhouette.
-   const crest=.58+.075*Math.sin(along*.36)+.055*Math.sin(along*.81),profile=d<crest?Math.pow(clamp(d/crest),1.55):Math.pow(clamp((1-d)/(1-crest)),.87);
-   const gap=clamp((out/S-2.48)/1.28),mouth=clamp((Math.abs(along)-1.85)/1.42),opening=Math.max(gap,mouth);
-   height=Math.max(height,S*(2.2+crown*.79)*edgeFade*profile*opening);
+  for(const {nx,nz} of crossCaves){
+   const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;
+   if(out<=0||out>=band/S||Math.abs(lat)>half/S+2.8)continue;
+   // Flatten the entrance apron, then let the grassy roof merge into the
+   // rock arch behind the mouth. Nothing changes on playable cells.
+   const mouth=Math.max(smooth(1.90,3.05,out),smooth(1.85,3.5,Math.abs(lat)));
+   const fade=smooth(0,1.9,out)*(1-smooth(8.7,band/S,out));
+   const bump=(u,v,a,b,h)=>h*Math.exp(-Math.pow((lat-u)/a,2)-Math.pow((out-v)/b,2));
+   const crown=bump(-.8,5.15,6.9,3.65,4.65);
+   const shoulder=bump(5.7,5.5,4.5,3.0,2.85);
+   const knolls=Math.max(bump(-12.8,5.9,5.0,3.25,2.25),bump(14.9,5.8,4.9,3.1,2.05));
+   const rolling=Math.max(crown,shoulder,knolls)*fade*mouth;
+   height=Math.max(height,S*rolling*(.98+.065*Math.sin(lat*.43+out*.56)+.036*Math.cos(lat*.76-out*.38)));
   }return height;
  }
  function allowed(x,z){if(!arc)return true;return (Math.abs(x)>half&&Math.abs(z)<(11*S+band*.43))||(Math.abs(z)>half&&Math.abs(x)<(11*S+band*.43))}
@@ -168,8 +175,10 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   if(arc)amp=2.0;
   let h=Math.round((Math.max(0,noise)*amp*S*Math.sin(Math.PI*bandT*.83)*clamp((d-step*.35)/(2*S)))/(S*.28))*S*.28;
   if(cross){
-   const foothill=S*(.42+1.55*noise)*Math.sin(Math.PI*bandT)*clamp((d-step*.35)/(1.8*S));
-   h=Math.round(Math.max(h,foothill,Math.min(mountain(x,z),S*2.2))/(S*.33))*S*.33;
+   // Broad contours, with larger sod shelves rather than a sharp rocky wall.
+   const foothill=S*(.28+.91*noise)*Math.sin(Math.PI*bandT)*clamp((d-step*.35)/(1.8*S));
+   const mound=Math.max(foothill,Math.min(2.20*S,hillRelief(x,z)));
+   h=Math.round(mound/(S*.38))*S*.38;
   }
   if(!terrainClear(x,z,S*(cross?.15:.35)))h=0;
   const water=waterAt(x,z)||pondAt(x,z);if(water)h=-S*.68;
@@ -180,43 +189,42 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  const color=(c,f=1)=>new T.Color(c).multiplyScalar(f);
  function wall(c,x0,z0,x1,z1,bottom){
   const top=c.h,drop=top-bottom;if(drop<=.002)return;
-  const rockFace=cross&&top>S*2.8, layers=[[top,rockFace?t.stone[0]:t.rim[0]],[Math.max(bottom,top-.16*S),rockFace?t.stone[1]:t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
+  const hillStep=cross&&bottom>=-.01*S;
+  const layers=hillStep
+   ?[[top,0x6a913e],[Math.max(bottom,top-.19*S),0x536e36],[Math.max(bottom,top-.42*S),0x8e7750],[Math.max(bottom,top-.8*S),t.stone[0]],[bottom,t.stone[1]]]
+   :[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
   for(let k=0;k<layers.length-1;k++){const a=layers[k],b=layers[k+1];if(a[0]-b[0]<.001)continue;quad([x0,a[0],z0],[x1,a[0],z1],[x1,b[0],z1],[x0,b[0],z0],color(c.water?t.stone[1]:a[1],R(.92,1.08)))}
  }
  const poolP=[],poolC=[];
  for(const c of data.values()){
   const {i,j,x,z,h}=c,l=x-step/2,u=x+step/2,b=z-step/2,e=z+step/2,c0=new T.Color(t.rim[0]).lerp(new T.Color(t.rim[1]),clamp(.50+.22*Math.sin(x/S*.34+z/S*.23)+.17*Math.cos(z/S*.43-x/S*.22))).multiplyScalar(R(.94,1.04));
-  if(cross&&h>2.5*S){const high=clamp((h/S-2.5)/3.2);c0.lerp(new T.Color(t.stone[0]).lerp(new T.Color(0xc0bfb0),high*.5),clamp(high+.28+.16*Math.sin(x/S*.64+z/S*.83)));}
+  if(cross){const lush=clamp(.26+.15*Math.sin(x/S*.64+z/S*.83)+.13*Math.cos(z/S*.52-x/S*.43)+h/S*.035);c0.lerp(new T.Color(0x91aa52),lush);}
   quad([l,h,b],[l,h,e],[u,h,e],[u,h,b],c.water?color(t.stone[1]):c0);
   if(c.water&&pond&&!river){const wy=-S*.10,cw=new T.Color(0x48aec5).multiplyScalar(R(.91,1.08));poolP.push(l,wy,b,l,wy,e,u,wy,e,l,wy,b,u,wy,e,u,wy,b);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b);if(!at(i+1,j)&&x>half){poolP.push(u,wy,b,u,low,e,u,wy,e,u,wy,b,u,low,b,u,low,e);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b)}}
   for(const [di,dj,x0,z0,x1,z1] of [[-1,0,l,e,l,b],[1,0,u,b,u,e],[0,-1,l,b,u,b],[0,1,u,e,l,e]]){const q=at(i+di,j+dj),inside=i+di>=0&&i+di<n&&j+dj>=0&&j+dj<n;const bottom=q?q.h:inside?0:low;if(bottom<h)wall(c,x0,z0,x1,z1,bottom)}
  }
  function surface(pos,colors,name,water=false){if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:water?.36:.94,flatShading:true,side:T.DoubleSide,...(water?{metalness:.08,emissive:0x1c6572,emissiveIntensity:.12}:{})}));m.name=name;m.castShadow=!water;m.receiveShadow=true;group.add(m)}
  surface(p,co,id+' · Layered block relief');surface(poolP,poolC,'Highland creek and waterfall',true);
- const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>Math.max(cell(x,z)?.h??0,cross?mountain(x,z):0),land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
+ const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>Math.max(cell(x,z)?.h??0,cross&&terrainClear(x,z,0)?hillRelief(x,z):0),land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
  if(cross){
-  const vp=[],vc=[],stepR=S*1.12,nr=Math.ceil(extent*2/stepR),ds=extent*2/nr,verts=new Map();
+  // Soft grassy caps on the main knolls, retaining the lower chunky terraces.
+  const vp=[],vc=[],stepR=S*.80,nr=Math.ceil(extent*2/stepR),ds=extent*2/nr,verts=new Map();
   function point(i,j){
-   const key=i+','+j;if(verts.has(key))return verts.get(key);
-   let x=-extent+i*ds,z=-extent+j*ds;if(i>0&&i<nr&&j>0&&j<nr){x+=ds*.27*Math.sin(i*5.617+j*7.113);z+=ds*.25*Math.cos(i*6.753+j*4.528)}
-   const m=mountain(x,z),base=cell(x,z)?.h??0,ry=m>.4*S?S*.13*Math.sin(i*7.77+j*3.15)*Math.min(1,m/S):0;
-   const v={x,z,m,y:Math.max(base-.10*S,m+ry)};verts.set(key,v);return v;
+   const k=i+','+j;if(verts.has(k))return verts.get(k);
+   let x=-extent+i*ds,z=-extent+j*ds;
+   if(i>0&&i<nr&&j>0&&j<nr){x+=ds*.16*Math.sin(i*4.9+j*6.4);z+=ds*.14*Math.cos(i*6.1+j*4.5)}
+   const raw=terrainClear(x,z,0)?hillRelief(x,z):0,b=cell(x,z)?.h??0;
+   const v={x,z,raw,y:Math.max(b-.06*S,raw)};verts.set(k,v);return v;
   }
   function face(a,b,c){
-   const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3,y=(a.y+b.y+c.y)/3,m=mountain(x,z);
-   if(m<S*.86||Math.max(Math.abs(x),Math.abs(z))<=half+S*.3||!terrainClear(x,z,0))return;
-   if(Math.max(a.m,b.m,c.m)<S*1.05)return;
-   // Draw only the mountain; the near fringe disappears into the low slopes.
-   const ns=new T.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).cross(new T.Vector3(c.x-a.x,c.y-a.y,c.z-a.z)).normalize();
-   const high=clamp((y/S-2.15)/4.5),grass=clamp((2.5-y/S)*.55)*(Math.abs(ns.y)>.53?1:.50),c0=new T.Color(t.stone[1]).lerp(new T.Color(t.stone[0]),clamp(.40+high*.48+R(-.13,.14))).lerp(new T.Color(0x718b46),grass);
-   if(high>.55&&Math.abs(ns.y)>.64)c0.lerp(new T.Color(0xc4c2b4),clamp((high-.48)*.62));c0.multiplyScalar(R(.89,1.11));
+   const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3,y=(a.y+b.y+c.y)/3;
+   if(Math.max(Math.abs(x),Math.abs(z))<=half+S*.35||!terrainClear(x,z,0)||hillRelief(x,z)<S*1.38||Math.max(a.raw,b.raw,c.raw)<S*1.78)return;
+   const light=clamp(.50+.18*Math.sin(x/S*.32+z/S*.41)+.15*Math.cos(x/S*.51-z/S*.28)+.055*y/S);
+   const c0=new T.Color(0x638b3b).lerp(new T.Color(0x9cb34f),light).multiplyScalar(R(.95,1.06));
    for(const v of [a,b,c]){vp.push(v.x,v.y,v.z);vc.push(c0.r,c0.g,c0.b)}
   }
-  for(let j=0;j<nr;j++)for(let i=0;i<nr;i++){
-   const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);
-   if((i+j)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}
-  }
-  surface(vp,vc,'Faceted autumn mountain range');
+  for(let j=0;j<nr;j++)for(let i=0;i<nr;i++){const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);if((i+j)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}}
+  surface(vp,vc,'Rounded grassy hill crowns');
  }
  props(T,{parent:group,id,C,S,half,extent,height,clear,land,accent});
  return {group,height,extent,land,tick(){}};
