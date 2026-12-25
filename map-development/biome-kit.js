@@ -4,7 +4,7 @@
 const themes={
  crossroads:{style:'autumn',ground:[0x637d3d,0x9bb052],rim:[0x5d813d,0x9cb24e],stone:[0x9b9a8d,0x687779],accent:0xd78b39,soil:0x947049,plants:[0xbb552d,0xe3a03d,0xac6e28,0x426d37],sky:0x9dbcc6},
  triad:{style:'highland',ground:[0x50813f,0x93b964],rim:[0x426e3d,0x91af58],stone:[0x9faeab,0x536e73],accent:0x54b9ca,soil:0x757354,plants:[0x285c39,0x3b7542,0x77a24d],sky:0x8cb7c7},
- citadel:{style:'royal',ground:[0x56823e,0xa3b667],rim:[0x588241,0x9cb36a],stone:[0xc0bfb0,0x7e8c89],accent:0x365f91,soil:0x8b7855,plants:[0x315f38,0x648e4d,0x92a75b],sky:0xa4bec8},
+ citadel:{style:'royal',ground:[0x568637,0xa7c769],rim:[0x5b923d,0xacbf67],stone:[0xa8aaa0,0x71857d],accent:0x365f91,soil:0x8b7855,plants:[0x315f38,0x648e4d,0x92a75b],sky:0xa4bec8},
  labyrinth:{style:'ruins',ground:[0x708044,0x959a62],rim:[0x6c8644,0x929e60],stone:[0xa5a18c,0x777f78],accent:0x8da750,soil:0x82755c,plants:[0x456940,0x5d8245,0x86a356],sky:0x9baea5},
  siege:{style:'siege',ground:[0x887b50,0xa59b5d],rim:[0x77784b,0xa09259],stone:[0x918d82,0x655e56],accent:0xa55232,soil:0x75543e,plants:[0x666f3b,0x7b8346,0x897a44],sky:0xb3a89a},
  bastions:{style:'desert',ground:[0xb98a55,0xe0b578],rim:[0xb7804d,0xd6a568],stone:[0xc18c62,0x995d45],accent:0xecbc66,soil:0xa15f41,plants:[0x697b49,0x8a964c,0x4c743f],sky:0xd6b891},
@@ -27,7 +27,7 @@ function tileColor(T,id,x,z,S,C,accent){
  }
  if(t.style==='royal'){
   const r=Math.max(Math.abs(u),Math.abs(v)),f=r/(C/2),weather=.5+.5*Math.sin(u*.83+Math.cos(v*.38))*Math.cos(v*.68-u*.17);
-  c.lerp(new T.Color(0x97a85f),.26*weather);
+  c.lerp(new T.Color(0x88ad4e),.23*weather);
   // The central cobbled plaza is only a surface treatment: all existing
   // buildable tiles and dynamic enemy routes remain unchanged.
   const plaza=clamp((7.7-r)*.90),stone=new T.Color(0xb3b3a0).lerp(new T.Color(0x858e7c),weather*.48);
@@ -105,8 +105,8 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
 }
 function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,accent,limit,seed=71209}){
  const t=theme(id,accent),B=makeBatches(T,parent,id+' · Biome perimeter props'),add=B.add,r=rng(seed+C*131+id.charCodeAt(0)),R=(a,b)=>mix(a,b,r()),pick=a=>a[Math.floor(r()*a.length)],placed=[];
- const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:id==='triad'?555:id==='citadel'?420:Math.min(220,Math.round(115*scale)));
- const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(!['crossroads','triad'].includes(id)||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
+ const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:id==='triad'?555:id==='citadel'?495:Math.min(220,Math.round(115*scale)));
+ const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(!['crossroads','triad','citadel'].includes(id)||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
  function tree(x,z,y,q){const h=S*q,ry=R(0,6.28);
   if(['crossroads','triad','citadel'].includes(id)){
    const tone=R(.89,1.12),slim=r()<.32,f=h/4.85;
@@ -130,16 +130,16 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  function tent(x,z,y,q){const h=S*q,rot=R(0,6.28);add('cube',0x746044,x,y+h*.25,z,h*.76,h*.50,h*.74,rot);add('roof',t.accent,x,y+h*.70,z,h*.63,h*.54,h*.63,rot+Math.PI/4);add('cube',0x9a744a,x+h*.72,y+h*.14,z,h*.32,h*.28,h*.33,rot)}
  for(let attempts=0;attempts<target*29&&placed.length<target;attempts++){
-  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.58,3.10):id==='citadel'?R(.90,1.75):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad','citadel'].includes(id)?.38:.32);
+  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.58,3.10):id==='citadel'?R(1.18,2.25):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad','citadel'].includes(id)?.38:.32);
   if(!ok(x,z,rad)||placed.some(p=>Math.hypot(x-p.x,z-p.z)<rad+p.rad))continue;
   const y=height(x,z);if(!Number.isFinite(y)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
-  const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(id==='triad'?.36+.74*p:.68+.40*p))continue;
+  const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(id==='triad'||id==='citadel'?.36+.74*p:.68+.40*p))continue;
   placed.push({x,z,rad});const f=r();
   if(t.style==='arcane'||t.style==='abyss'){if(f<.62)crystal(x,z,y,q);else if(f<.8)ruin(x,z,y,q*.85);else rubble(x,z,y,q)}
   else if(t.style==='desert'){if(f<.23)cactus(x,z,y,q);else if(f<.35)palm(x,z,y,q);else if(f<.45)ruin(x,z,y,q*.75);else rubble(x,z,y,q)}
   else if(t.style==='ruins'){if(f<.24)ruin(x,z,y,q);else if(f<.69)tree(x,z,y,q);else rubble(x,z,y,q)}
   else if(t.style==='siege'){if(f<.16)tent(x,z,y,q);else if(f<.41)ruin(x,z,y,q*.75);else if(f<.60)tree(x,z,y,q*.76);else rubble(x,z,y,q)}
-  else if(f<(id==='triad'?.86:id==='crossroads'?.84:t.style==='royal'?.68:.77))tree(x,z,y,q);else rubble(x,z,y,q);
+  else if(f<(id==='triad'?.86:id==='crossroads'?.84:t.style==='royal'?.81:.77))tree(x,z,y,q);else rubble(x,z,y,q);
  }
  // Decorative fortifications live outside the playable square, with
  // intentional openings for every existing entrance and keep.
@@ -164,158 +164,11 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  return {group:B.group,batches:B.finish()};
 }
-// Citadel is a royal stronghold, not a fourth woodland biome. All walls,
-// tunnels, watchtowers and foliage are outside the playable square.
-function royalRamparts(T,{parent,C,S,half,extent,height,layout}){
- const r=rng(51982+C),R=(a,b)=>mix(a,b,r()),pick=a=>a[Math.floor(r()*a.length)];
- const stone=[0xa8aea3,0xb9bdb0,0x929e98,0xc6c6b6,0x828f8a],trim=0xd3d1bd,dark=0x4e5b55,blue=0x32577d,gold=0xd0aa58;
- const outer=half/S+5.65,wallB=makeBatches(T,parent,'Citadel · Royal curtain walls and battlements');
- const box=(B,c,x,y,z,w,h,d,ry=0)=>B.add('cube',c,x*S,y*S,z*S,w*S,h*S,d*S,ry);
- const cornerB=makeBatches(T,parent,'Citadel · Corner bastions and ruined watchtowers');
- function tower(B,x,z,h,radius,ruined=false){
-  B.add('pillar',stone[2],x*S,.23*S,z*S,radius*1.16*S,.46*S,radius*1.16*S);
-  B.add('pillar',stone[0],x*S,(.25+h/2)*S,z*S,radius*S,h*S,radius*S);
-  for(let row=0;row<Math.floor(h/.48);row++)for(let k=0;k<7;k++){
-   const a=(k+(row%2)*.5)*Math.PI*2/7,rad=radius*.91;
-   box(B,pick(stone),x+Math.cos(a)*rad,.48+row*.48,z+Math.sin(a)*rad,.57,.42,.075,Math.PI/2-a);
-  }
-  B.add('pillar',trim,x*S,(h+.32)*S,z*S,radius*1.12*S,.22*S,radius*1.12*S);
-  for(let k=0;k<7;k++){if(ruined&&k>=2&&k<=4)continue;const a=k*Math.PI*2/7;box(B,stone[1],x+Math.cos(a)*radius*.89,h+.57,z+Math.sin(a)*radius*.89,.39,.45,.40,Math.PI/2-a)}
-  for(let k=0;k<4;k++){const a=k*Math.PI/2;box(B,dark,x+Math.cos(a)*radius*.95,h*.66,z+Math.sin(a)*radius*.95,.17,.61,.09,Math.PI/2-a)}
-  if(!ruined){
-   B.add('roof',blue,x*S,(h+.99)*S,z*S,radius*1.04*S,1.22*S,radius*1.04*S,Math.PI/4);
-   box(B,gold,x,h+1.75,z,.10,.55,.10);
-   box(B,blue,x+.31,h+1.80,z,.60,.32,.045);
-   box(B,gold,x+.30,h+1.80,z,.09,.23,.06);
-  }else{
-   for(let k=0;k<5;k++)B.add('rock',pick(stone),(x+R(-1.4,1.4))*S,R(.28,.55)*S,(z+R(-1.4,1.4))*S,R(.18,.38)*S,R(.15,.33)*S,R(.18,.38)*S,R(0,6.28));
-  }
- }
- // Four independent wing runs around an actual square ring. The center
- // gaps are occupied by the integrated gatehouses, never by wall blocks.
- for(let side=0;side<4;side++){
-  const rot=side*Math.PI/2,nx=Math.sin(rot),nz=Math.cos(rot),world=(u,v)=>[u*nz+v*nx,v*nz-u*nx];
-  for(const sign of [-1,1]){
-   const start=4.1,end=outer-1.30,L=end-start,n=Math.ceil(L/1.35),w=L/n;
-   for(let j=0;j<n;j++){
-    const u=sign*(start+(j+.5)*w),[x,z]=world(u,outer),damage=(side+sign+4)%3===0&&Math.abs(Math.abs(u)-21)<2.3;
-    const h=damage?R(.72,1.20):1.82;
-    box(wallB,stone[2],x,.35,z,w*.995,.70,1.00,rot);
-    box(wallB,stone[0],x,.45+h/2,z,w*.995,h,.77,rot);
-    for(let row=0;row<Math.floor(h/.40);row++)for(const offset of [-.25,.25])for(const face of [-1,1]){
-     const [px,pz]=world(u+offset*w+(row%2?.04:-.04),outer+face*.399);
-     box(wallB,pick(stone),px,.67+row*.40,pz,w*.46,.35,.075,rot);
-    }
-    box(wallB,trim,x,.45+h+.10,z,w*.995,.19,.99,rot);
-    if(!damage||j%2===0){for(const a of [-.25,.25]){const [px,pz]=world(u+a*w,outer);box(wallB,stone[1],px,.45+h+.34,pz,w*.32,.35,.89,rot)}}
-    if(damage)for(let k=0;k<2;k++){const [px,pz]=world(u+R(-.38,.38),outer-R(.70,1.05));wallB.add('rock',pick(stone),px*S,.24*S,pz*S,.31*S,.23*S,.33*S,R(0,6.28))}
-   }
-   // Compact watchtowers, some ruined, staggered away from each entrance.
-   for(const distance of [13.5,27.0]){const [x,z]=world(sign*distance,outer);tower(cornerB,x,z,distance===13.5?2.65:2.92,.87,distance===27&&(side+sign+4)%3===0)}
-  }
- }
- for(const sx of [-1,1])for(const sz of [-1,1])tower(cornerB,sx*outer,sz*outer,3.30,1.47,false);
- wallB.finish();cornerB.finish();
- // Distinct royal corner yards break up the otherwise perfect symmetry.
- const yards=makeBatches(T,parent,'Citadel · Royal gardens and abandoned guard yards');
- for(const sx of [-1,1])for(const sz of [-1,1]){
-   const x=sx*(half/S+2.65),z=sz*(half/S+2.65);
-   for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)box(yards,pick([0xa9ac9c,0x939d8e,0xb5b7a6]),x+a*.56,.04,z+b*.56,.52,.07,.52);
-   if(sx===sz){
-    // A shallow octagonal spring basin, golden stone rim, blue water.
-    yards.add('pillar',stone[2],x*S,.19*S,z*S,1.03*S,.34*S,1.03*S);
-    yards.add('pillar',0x3b95b2,x*S,.37*S,z*S,.86*S,.07*S,.86*S);
-    for(let k=0;k<7;k++){const a=k*Math.PI*2/7;box(yards,trim,x+Math.cos(a)*.91,.44,z+Math.sin(a)*.91,.40,.20,.24,Math.PI/2-a)}
-    yards.add('pillar',trim,x*S,.72*S,z*S,.23*S,.68*S,.23*S);
-    yards.add('pillar',stone[0],x*S,1.06*S,z*S,.40*S,.15*S,.40*S);
-    yards.add('pillar',0x62bfce,x*S,1.15*S,z*S,.28*S,.075*S,.28*S);
-    for(let k=0;k<3;k++)box(yards,0x7e94a1,x-.25+k*.23,.42,z+.24,.10,.025,.15);
-   }else {
-    // A weathered supply courtyard: the fallen stone column remains
-    // low, with stacked timber crates, barrels and scattered rubble.
-    for(let k=0;k<4;k++)box(yards,pick(stone),x-.95,.24+k*.39,z+.65,.52,.37,.56,.04);
-    for(let k=0;k<3;k++){box(yards,0x8b6748,x+.45+k*.40,.25,z-.50,.38,.41,.40,.08);box(yards,0xb08a58,x+.45+k*.40,.46,z-.50,.39,.07,.41,.08)}
-    for(let k=0;k<4;k++)yards.add('rock',pick(stone),(x+R(-1.10,.25))*S,R(.14,.32)*S,(z+R(-.75,.45))*S,R(.20,.39)*S,R(.18,.34)*S,R(.23,.43)*S,R(0,6.28));
-   }
-   for(const a of [-1,1])for(const b of [-1,1]){
-    box(yards,stone[2],x+a*1.22,.12,z+b*1.22,.38,.23,.38);
-    for(let k=0;k<3;k++)yards.add('rock',pick([0x527c3e,0x6c9345,0x8baa56]),(x+a*1.22+R(-.13,.13))*S,.29*S,(z+b*1.22+R(-.13,.13))*S,.19*S,.15*S,.19*S,R(0,6.28));
-   }
- }
- yards.finish();
-
- for(const lane of layout.lanes){
-  const i=lane.entry,x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,g=new T.Group();
-  g.name='Citadel · Fortified cave entrance';g.userData.endpoint=i;g.position.set(x,0,z);g.rotation.y=lane.rotation;parent.add(g);
-  const B=makeBatches(T,g,'Citadel · Gate masonry and furnishings');
-  const o=(c,x,y,z,w,h,d,ry=0)=>box(B,c,x,y,z,w,h,d,ry);
-  // The real concave masonry volume has an arch-shaped void, open in
-  // front and enclosed on both sides and above. No painted-on doorway.
-  const radius=1.63,cy=1.26,front=2.88,rear=7.9,top=4.48;
-  const section=new T.Shape();
-  section.moveTo(-4.15*S,0);section.lineTo(-radius*S,0);section.lineTo(-radius*S,cy*S);
-  for(let k=1;k<=12;k++){const a=Math.PI-k*Math.PI/12;section.lineTo(Math.cos(a)*radius*S,(cy+Math.sin(a)*radius)*S)}
-  section.lineTo(radius*S,0);section.lineTo(4.15*S,0);section.lineTo(4.15*S,top*S);section.lineTo(-4.15*S,top*S);section.closePath();
-  const body=new T.Mesh(new T.ExtrudeGeometry(section,{depth:(rear-front)*S,bevelEnabled:false}),new T.MeshStandardMaterial({color:0x828c84,roughness:1,flatShading:true,side:T.DoubleSide}));
-  body.position.z=front*S;body.castShadow=body.receiveShadow=true;body.name='Solid vaulted gatehouse';g.add(body);
-  const hole=new T.Shape();hole.moveTo(-radius*S,0);hole.lineTo(radius*S,0);hole.lineTo(radius*S,cy*S);for(let k=1;k<=12;k++){const a=k*Math.PI/12;hole.lineTo(Math.cos(a)*radius*S,(cy+Math.sin(a)*radius)*S)}hole.closePath();
-  const end=new T.Mesh(new T.ShapeGeometry(hole),new T.MeshBasicMaterial({color:0x101815,side:T.DoubleSide}));end.name='Dark cave rear wall';end.position.z=(rear-.08)*S;g.add(end);
-  // Stepped dark flooring and progressively dimmer vaulted lining.
-  for(let k=0;k<10;k++)o(k<2?0x85867b:k<5?0x4f5852:0x252d29,0,.027,front+(k+.5)*(rear-front)/10,radius*1.98,.045,(rear-front)/10);
-  const mats=stone.map(color=>new T.MeshStandardMaterial({color,roughness:.96,flatShading:true}));
-  for(let k=0;k<9;k++){
-   const a=k*Math.PI/9+.022,b=(k+1)*Math.PI/9-.022,rad=R(2.06,2.25),p=(a,r)=>[Math.cos(a)*r*S,(cy+Math.sin(a)*r)*S];
-   const sh=new T.Shape();sh.moveTo(...p(a,radius+.035));sh.lineTo(...p(b,radius+.035));sh.lineTo(...p(b,rad));sh.lineTo(...p(a,rad));sh.closePath();
-   const mesh=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:.42*S,bevelEnabled:true,bevelThickness:.045*S,bevelSize:.045*S,bevelSegments:1,steps:1}),mats[k%5]);mesh.position.z=(front-.38)*S;mesh.castShadow=mesh.receiveShadow=true;g.add(mesh);
-  }
-  for(const side of [-1,1]){
-   for(let j=0;j<3;j++)o(pick(stone),side*1.93,.23+j*.42,front-.19,.56,.40,.48);
-   // Staggered limestone courses, stone buttresses and moss at the foot.
-   for(let row=0;row<10;row++)for(let k=0;k<4;k++){
-    const px=side*(2.41+k*.41+(row%2?.08:0));if(row>=7&&Math.abs(px)<2.25)continue;
-    o(pick(stone),px,.24+row*.42,front-.045,.37,.37,.12);
-   }
-   for(let row=0;row<10;row++)for(let k=0;k<8;k++){
-    const zz=front+.32+k*.59+(row%2?.10:0);
-    o(pick(stone),side*4.18,.25+row*.42,zz,.54,.36,.085,Math.PI/2);
-   }
-   o(stone[2],side*3.77,.58,front-.10,.72,1.15,1.04);o(stone[1],side*3.77,1.79,front+.02,.56,1.32,.72);
-   o(trim,side*3.77,2.48,front+.02,.73,.15,.89);
-   o(0x475650,side*2.57,1.31,front-.25,.20,.63,.22);
-   B.add('crystal',0xffba59,side*2.57*S,1.74*S,(front-.25)*S,.20*S,.30*S,.20*S,0,0,-1,true);
-   // Blue royal banners with narrow gold trim and heraldic center.
-   o(gold,side*3.15,3.87,front-.22,1.01,.085,.10);
-   o(blue,side*3.15,3.31,front-.22,.84,1.11,.065);
-   o(gold,side*3.15,3.32,front-.275,.17,.53,.066);
-   o(gold,side*3.15,2.80,front-.25,.86,.08,.08);
-   for(let k=0;k<5;k++){const dx=side*(2.45+R(0,1.30)),dz=front-R(.30,.95);B.add('rock',pick(stone),dx*S,R(.13,.30)*S,dz*S,R(.20,.45)*S,R(.18,.35)*S,R(.25,.48)*S,R(0,6.28));if(k%2)o(0x728d4e,dx,.33,dz,.31,.07,.28)}
-   tower(B,side*3.32,5.94,4.65,.83,false);
-  }
-  // The back is sealed with rockwork, so the only visible opening
-  // faces the battlefield. The dark tunnel wall sits just inside it.
-  o(stone[2],0,1.53,rear+.04,3.46,3.06,.24);
-  for(let row=0;row<7;row++)for(let k=0;k<5;k++)o(pick(stone),-1.34+k*.67+(row%2?.04:0),.24+row*.42,rear+.18,.63,.37,.075);
-  o(trim,0,top+.12,(front+rear)/2,8.44,.24,rear-front+.23);
-  // Roof walk and central watch shelter: the top reads as masonry
-  // fortification from a steep game camera, not a bare flat box.
-  for(let a=-4;a<=4;a++)for(let b=0;b<6;b++)o(pick([0xb1b5a9,0xbcc0b4,0xa5ada3]),a*.70,top+.255,front+.40+b*.72,.66,.07,.68);
-  o(stone[0],0,top+.68,6.58,1.75,.72,1.24);
-  o(dark,0,top+.69,5.94,.38,.53,.07);
-  B.add('roof',blue,0,(top+1.50)*S,6.58*S,1.35*S,.92*S,.98*S,Math.PI/4);
-  o(gold,0,top+2.04,6.58,.07,.25,.07);
-  for(const v of [front+.1,rear-.1])for(let k=0;k<12;k++)o(stone[1],-3.85+k*.70,top+.41,v,.42,.39,.43);
-  for(const sign of [-1,1])for(let k=1;k<7;k++)o(stone[1],sign*4.03,top+.41,front+k*.70,.43,.39,.43);
-  // Worn stone approach: starts at the playable edge, without occupying
-  // any buildable tile or obscuring the actual route.
-  for(let row=0;row<6;row++)for(let k=-2;k<=2;k++)o(pick([0x96998a,0xb2af9a,0xa3a58f,0x8b9485]),k*.57,.037,.70+row*.36,.53,.055,.35);
-  B.finish();
- }
-}
 function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,bandTiles,river=false}){
  const t=theme(id,accent),half=C*S/2,band=(bandTiles??Math.max(7,Math.ceil(C*.115)))*S,extent=half+band,
   sub=C<=41||id==='triad'||id==='citadel'?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
  const data=new Map(),key=(i,j)=>i+','+j,at=(i,j)=>data.get(key(i,j)),p=[],co=[],r=rng(8217+C*101+id.charCodeAt(1)),R=(a,b)=>mix(a,b,r());
- const arc=t.style==='arcane',pond=false,cross=id==='crossroads',highland=id==='triad',royal=id==='citadel',hillCaves=cross||highland,crossCaves=hillCaves?(layout?.caves||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
+ const arc=t.style==='arcane',pond=false,cross=id==='crossroads',highland=id==='triad',royal=id==='citadel',hillCaves=cross||highland||royal,caveScale=highland?1.5:royal?1.25:1,crossCaves=hillCaves?(layout?.caves||layout?.lanes||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
  // Original block-cut woodland hills for Crossroads. Every grass cap and
  // stone riser is axis-aligned; the tunnel is a genuine rectangular void.
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
@@ -388,9 +241,49 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   else if(u>1.5&&u<10.2&&(((u-6.0)/4.7)**2+((v+20.6)/8.25)**2<1.23||v<-23.2&&Math.abs(u-highRiver(v))<2.4))h=Math.min(h,.60);
   return h*S;
  }
- function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=highland?(d+.5)/1.5-.5:d,lat=highland?l/1.5:l;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat};}return null}
+ // Citadel's corner spring is fully outside the construction grid; it
+ // drains from a higher north-eastern stone shelf into a small woodland pond.
+ const springNE=(x,z)=>({u:(-z-half)/S,v:x/S}),citadelSpring=u=>28.1+.42*Math.sin(u*.75);
+ function citadelWater(x,z){
+  const {u,v}=springNE(x,z);if(u<1.3||u>=11.6||v<22||v>34.4)return null;
+  const w=1.45+.26*Math.sin(u*.9);
+  if(u>=8.0&&Math.abs(v-citadelSpring(u))<w)return {kind:'spring',level:4.25*S,bed:3.55*S,flowX:0,flowZ:1};
+  if(u>=6.4&&u<8&&Math.abs(v-citadelSpring(u))<w+.15)return {kind:'spring',level:1.75*S,bed:1.16*S,flowX:0,flowZ:1};
+  const lake=((u-3.85)/2.57)**2+((v-28.0)/4.10)**2<1+.08*Math.sin(v*1.7+u*1.3);
+  const plunge=u>=5.6&&u<6.4&&Math.abs(v-citadelSpring(u))<1.69;
+  if(lake||plunge)return {kind:'lake',level:-.18*S,bed:-.88*S,flowX:0,flowZ:1};
+  return null;
+ }
+ function citadelNaturalRelief(x,z){
+  let h=0;
+  // Short stony knolls, with irregular gaps and different heights on
+  // each compass side. Terrain is much lower than Triad's highlands.
+  const mound=(u,v,a,b,w,l,H)=>{
+   const du=(u-a)/w,dv=(v-b)/l,q=du*du+dv*dv;return H*clamp(1-q*.79);
+  };
+  const sites=[
+   [[6.7,-29,5.0,6.8,4.25],[7.4,-15,4.4,8.5,3.50],[8.5,15.6,4.8,7.8,3.95],[6.1,29,4.1,6.8,4.55]],
+   [[7.3,-29,4.8,9.7,4.65],[6.1,-16,4.3,7,2.35],[8.3,15.8,5.0,8.7,4.65],[7.5,31,4.8,7.6,3.3]],
+   [[7.8,-30,5.5,6.9,3.95],[6.8,-17.4,4.4,8.0,3.65],[8.6,14.5,5.1,9.3,4.50],[7.5,30,4.3,8.2,3.85]],
+   [[7.9,-28,5.2,9.2,4.4],[5.9,-14.7,4.1,7.2,3.2],[7.2,17,4.5,8.2,4.6],[7.5,29,4.9,7.5,3.5]]
+  ];
+  for(let k=0;k<4;k++){
+   const a=k*Math.PI/2,nx=Math.sin(a),nz=Math.cos(a),u=(x*nx+z*nz-half)/S,v=(x*nz-z*nx)/S;
+   if(u<=0||u>=band/S||Math.abs(v)>half/S+5)continue;
+   for(const [A,B,W,L,H] of sites[k])h=Math.max(h,mound(u,v,A,B,W,L,H)*smooth(0,1.8,u));
+   // Different cave roof silhouettes on each side, not duplicated
+   // buildings. Overlapping rounded/faceted knolls crown a hollow base.
+   h=Math.max(h,mound(u,v,5.4+(k%2)*.6,-.7+(k%2)*1.5,4.35,6.5,4.7)*smooth(0,1.4,u),mound(u,v,7.6,2.65-k*.6,3.8,3.8,5.2)*smooth(0,2,u));
+  }
+  const {u,v}=springNE(x,z),a=Math.abs(v-citadelSpring(u));
+  if(u>=8&&u<11.9&&a<4.0)h=Math.max(h,a<2.5?4.55:a<3.1?3.35:2.0);
+  else if(u>=6.4&&u<8&&a<3.8)h=Math.max(h,a<2.35?2.15:a<3.1?1.75:1.15);
+  else if(u>1&&u<6.4&&((u-3.85)/3.1)**2+((v-28.0)/4.85)**2<1.35)h=Math.min(h,.45);
+  return h*S;
+ }
+ function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=(d+.5)/caveScale-.5,lat=l/caveScale;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat};}return null}
  function hillRelief(x,z){
-  if(!hillCaves)return 0;let height=0;
+  if(!hillCaves||royal)return 0;let height=0;
   for(const {nx,nz} of crossCaves){
    const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;
    if(out<=0||out>=band/S||Math.abs(lat)>half/S+2.8)continue;
@@ -437,18 +330,19 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    h=levels.reduce((a,b)=>Math.abs(b-raw)<Math.abs(a-raw)?b:a,0)*S;
   }
   if(royal){
-   // Level inner apron and wall foundation. A lower outer grass terrace
-   // gives the royal border a square, layered diorama silhouette.
-   const lat=Math.min(Math.abs(x),Math.abs(z))/S,off=d/S;
-   h=(off<3.0?0:off<7.8?.25:off<10?.48:.66)*S;
-   if(lat<5.5)h=0;
+   const rolling=S*(.35+.90*noise)*smooth(0,2,d/S)*(.65+.35*Math.sin(Math.PI*bandT));
+   const raw=Math.max(rolling,citadelNaturalRelief(x,z))/S,levels=[0,.38,.82,1.35,2.0,2.8,3.7,4.45,5.15,5.85];
+   h=levels.reduce((a,b)=>Math.abs(b-raw)<Math.abs(a-raw)?b:a,0)*S;
+   const q=caveLocal(x,z);
+   if(q&&q.out<1.5&&Math.abs(q.lat)<3.65)h=0;
+   if(q&&q.out>=1.5&&q.out<7.45&&Math.abs(q.lat)<3.0)h=Math.max(h,4.45*S);
   }
   if(!terrainClear(x,z,S*(hillCaves?.15:.35)))h=0;
   const cave=hillCaves?caveLocal(x,z):null;
-  const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=(highland?4.5:3)*S);
+  const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=(highland?4.5:royal?4.1:3)*S);
   const apron=!!(cave&&cave.out<1.5&&Math.abs(cave.lat)<1.5);
   const portal=!!(cave&&cave.out>=1.5&&cave.out<3.0&&Math.abs(cave.lat)<3.4);
-  const flow=cross?autumnWater(x,z):highland?highlandWater(x,z):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
+  const flow=cross?autumnWater(x,z):highland?highlandWater(x,z):royal?citadelWater(x,z):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
   data.set(key(i,j),{i,j,x,z,h,water,tunnel,apron,portal,flow});
  }
  function tri(a,b,c,color){p.push(...a,...b,...c);for(let k=0;k<3;k++)co.push(color.r,color.g,color.b)}
@@ -460,15 +354,15 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   if(hillStep){
    // Grass-and-earth risers plus individually coloured square stone courses.
    const cap=Math.max(bottom,top-S*.15),earth=Math.max(bottom,top-S*.50);
-   if(top>cap)quad([x0,top,z0],[x1,top,z1],[x1,cap,z1],[x0,cap,z0],color(highland?0x72954d:0x71963f,R(.93,1.07)));
+   if(top>cap)quad([x0,top,z0],[x1,top,z1],[x1,cap,z1],[x0,cap,z0],color(highland?0x72954d:royal?0x78a44a:0x71963f,R(.93,1.07)));
    if(cap>earth)quad([x0,cap,z0],[x1,cap,z1],[x1,earth,z1],[x0,earth,z0],color(c.portal?0x8b795d:0x8d7950,R(.90,1.08)));
-   for(let y=earth;y>bottom+.001;y-=S*(highland?.92:.5)){const b=Math.max(bottom,y-S*(highland?.92:.5)),col=c.portal?[0x8c9591,0x78817d,0x969b90][Math.floor(R(0,3))]:bottom<-.1*S?[0x899b98,0x738988,0x85928e][Math.floor(R(0,3))]:highland?[0x697d77,0x87958d,0x788980][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(.92,1.08)))}
+   for(let y=earth;y>bottom+.001;y-=S*(highland?.92:royal?.77:.5)){const b=Math.max(bottom,y-S*(highland?.92:royal?.77:.5)),col=c.portal?[0x8c9591,0x78817d,0x969b90][Math.floor(R(0,3))]:bottom<-.1*S?[0x899b98,0x738988,0x85928e][Math.floor(R(0,3))]:highland||royal?[0x697d77,0x87958d,0x788980][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(.92,1.08)))}
    return;
   }
   const layers=[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
   for(let k=0;k<layers.length-1;k++){const a=layers[k],b=layers[k+1];if(a[0]-b[0]<.001)continue;quad([x0,a[0],z0],[x1,a[0],z1],[x1,b[0],z1],[x0,b[0],z0],color(c.water?t.stone[1]:a[1],R(.92,1.08)))}
  }
- const poolP=[],poolC=[],fallP=[],fallC=[],falls=[],ripples=[],shore=[],ceiling=(highland?3.75:2.5)*S;
+ const poolP=[],poolC=[],fallP=[],fallC=[],falls=[],ripples=[],shore=[],ceiling=(2.5*caveScale)*S;
  function waterQuad(pos,colors,a,b,c,d,col){pos.push(...a,...b,...c,...a,...c,...d);for(let k=0;k<6;k++)colors.push(col.r,col.g,col.b)}
  function waterfall(c,q,x0,z0,x1,z1,di,dj){
   const hi=c.flow.level,lo=q?.flow?.level??low+.05*S;if(hi-lo<.2*S)return;
@@ -512,13 +406,13 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
  }
  function surface(pos,colors,name,water=false){if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:water?.36:.94,flatShading:true,side:T.DoubleSide,...(water?{metalness:.08,emissive:0x1c6572,emissiveIntensity:.12}:{})}));m.name=name;m.castShadow=!water;m.receiveShadow=true;group.add(m)}
- surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':'Highland spring, lake and winding creek',true);
- surface(fallP,fallC,cross?'Crossroads cascading waterfall curtains':'Highland cascading waterfall curtains',true);
+ surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':royal?'Citadel spring and woodland pond':'Highland spring, lake and winding creek',true);
+ surface(fallP,fallC,cross?'Crossroads cascading waterfall curtains':royal?'Citadel cascading waterfall curtains':'Highland cascading waterfall curtains',true);
  const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>cell(x,z)?.h??0,land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
  if(hillCaves){
   // Roof and shoulders have their own terrain-aware decoration, because
   // general perimeter props avoid the cave approach. Keep it all off-grid.
-  const B=makeBatches(T,group,(cross?'Crossroads':'Triad')+' · Mossy cave hill vegetation'),rr=rng(68913+C),Q=(a,b)=>mix(a,b,rr()),choose=a=>a[Math.floor(rr()*a.length)],trees=[];
+  const B=makeBatches(T,group,(cross?'Crossroads':royal?'Citadel':'Triad')+' · Mossy cave hill vegetation'),rr=rng(68913+C),Q=(a,b)=>mix(a,b,rr()),choose=a=>a[Math.floor(rr()*a.length)],trees=[];
   const safe=(x,z,p)=>land(x,z)&&[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)&&Math.abs(height(x+a,z+b)-height(x,z))<.76*S);
   for(const c of data.values()){
    const q=caveLocal(c.x,c.z);if(!q||c.water||c.h<.49*S||q.out<2.0||q.out>9.0||Math.abs(q.lat)>6.7)continue;
@@ -531,22 +425,22 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    if(rr()<.29){const w=Q(.16,.33)*S;B.add('cube',choose([0x778a45,0x92a453,0x79934a]),x,y+.025*S,z,w,.05*S,w*.8,0)}
   }
   for(const {nx,nz} of crossCaves)for(const [lat,out,s] of [[-1.65,3.9,.56],[1.85,4.10,.42],[-3.0,4.7,.40],[.55,5.40,.32]]){
-   const x=nx*(half+(highland?out*1.5:out)*S)+nz*lat*S*(highland?1.5:1),z=nz*(half+(highland?out*1.5:out)*S)-nx*lat*S*(highland?1.5:1),y=height(x,z);
+   const x=nx*(half+(out*caveScale)*S)+nz*lat*S*caveScale,z=nz*(half+(out*caveScale)*S)-nx*lat*S*caveScale,y=height(x,z);
    if(y<2*S||!safe(x,z,.22*S))continue;
    for(let k=0;k<3;k++){const q=S*s*Q(.43,.76);B.add('rock',choose([0x6a8442,0x84964b,0x577741]),x+(k-1)*s*.28*S,y+q*.47,z+Q(-.11,.11)*S,q,q*.74,q*.95,Q(0,6.28))}
    for(let k=0;k<4;k++)B.add('blade',choose([0x789044,0x526e36]),x+Q(-.21,.21)*S,y,z+Q(-.21,.21)*S,.20*S,Q(.19,.35)*S,.20*S,Q(0,6.28),0,-1,false,false);
   }
   for(const {nx,nz} of crossCaves)for(const [lat,out,scale] of [[-3.1,5.80,1.98],[2.7,6.6,1.72],[-.7,7.9,1.55],[5.0,4.2,1.7]]){
-   const x=nx*(half+(highland?out*1.5:out)*S)+nz*lat*S*(highland?1.5:1),z=nz*(half+(highland?out*1.5:out)*S)-nx*lat*S*(highland?1.5:1),y=height(x,z);
+   const x=nx*(half+(out*caveScale)*S)+nz*lat*S*caveScale,z=nz*(half+(out*caveScale)*S)-nx*lat*S*caveScale,y=height(x,z);
    if(y<.50*S||!safe(x,z,.38*S)||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.6*S))continue;
-   trees.push([x,z]);const f=S*scale*(highland?1.38:1)/4.85,ry=Q(0,6.28),pal=highland?choose([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
+   trees.push([x,z]);const f=S*scale*(highland?1.38:1)/4.85,ry=Q(0,6.28),pal=highland||royal?choose([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
    B.add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
    for(let k=0;k<3;k++)B.add('bough',pal[k],x,y+[1.67,2.79,3.82][k]*f,z,[1.71,1.35,.91][k]*f,[2.12,1.98,1.90][k]*f,[1.71,1.35,.91][k]*f,ry+k*.36);
   }
   B.finish();
  }
  const motion=[];
- if((cross&&waterAxis)||highland){
+ if((cross&&waterAxis)||highland||royal){
   // Moving surface glints, tall narrow waterfall ribbons and whitewater foam,
   // in a single cheap instanced batch. No extra per-frame mesh creation.
   for(const f of falls){
@@ -577,7 +471,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    plank(0,side*.58,deck+.43*S,3.10,.11,.12,0x93683c);
   }
   bridge.finish();
-  }else{
+  }else if(highland){
    // Low stone footbridge on the western creek; its mossy masonry
    // and stepped ends distinguish it from Crossroads' wooden bridge.
    const bridge=makeBatches(T,group,'Highland stone footbridge'),v=-33,u=highRiver(v),x=-half-u*S,z=v*S;
@@ -590,7 +484,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    }
    bridge.finish();
   }
-  const bank=makeBatches(T,group,cross?'Autumn streambank rocks and reeds':'Highland granite streambank and reeds');
+  const bank=makeBatches(T,group,cross?'Autumn streambank rocks and reeds':royal?'Citadel pond rocks and reeds':'Highland granite streambank and reeds');
   for(const s of shore){if(r()<.50){const w=R(.15,.36)*S;bank.add('rock',0x929b94,s.x,s.y+w*.37,s.z,w,w*.7,w*.83,R(0,6.28))}
    else for(let j=0;j<3;j++)bank.add('blade',j%2?0x87974a:0x577a38,s.x+R(-.12,.12)*S,s.y,s.z+R(-.12,.12)*S,.12*S,R(.22,.42)*S,.12*S,R(0,6.28),0,-1,false,false);
   }
@@ -624,13 +518,27 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   B.finish();
  }
- if(royal)royalRamparts(T,{parent:group,C,S,half,extent,height,layout});
- const scenicClear=royal?(x,z,p=0)=>{
-  const d=Math.max(Math.abs(x),Math.abs(z))-half,lat=Math.min(Math.abs(x),Math.abs(z));
-  // Leave the stone chicanes, watchtowers, corner bastions and gate
-  // approaches intact; plants only inhabit the separate grass strips.
-  return clear(x,z,p)&&lat>5.4*S+p&&(Math.abs(Math.abs(x)-(half+2.65*S))>1.60*S+p||Math.abs(Math.abs(z)-(half+2.65*S))>1.60*S+p)&&Math.abs(d-5.65*S)>1.95*S+p&&Math.min(Math.abs(Math.abs(x)-(half+5.65*S)),Math.abs(Math.abs(z)-(half+5.65*S)))>1.3*S+p;
- }:highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v+33)>1.15+p/S||Math.abs(q.u-highRiver(-33))>3.05+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
+ if(royal){
+  const B=makeBatches(T,group,'Citadel · Faceted grassy rock outcrops'),rr=rng(820131+C),Q=(a,b)=>mix(a,b,rr()),pick=a=>a[Math.floor(rr()*a.length)],placed=[];
+  // Group roof boulders and fractured steps into natural clusters and
+  // soften the square block relief with the same faceted rock family as Frontier.
+  for(const c of data.values()){
+   const edge=Math.max(Math.abs(c.x),Math.abs(c.z))-half;
+   if(c.water||c.h<1.30*S||edge<1.15*S||!clear(c.x,c.z,.56*S)||rr()>.20)continue;
+   const candidates=[[-1,0],[1,0],[0,-1],[0,1]].map(([a,b])=>({a,b,q:at(c.i+a,c.j+b)})).filter(v=>v.q&&!v.q.water&&c.h-v.q.h>.66*S);
+   if(!candidates.length||placed.some(p=>Math.hypot(p[0]-c.x,p[1]-c.z)<1.65*S))continue;
+   const {a,b,q}=candidates[0],x=c.x+a*.26*S,z=c.z+b*.26*S,drop=c.h-q.h;
+   if(Math.max(Math.abs(x),Math.abs(z))<half+1.0*S||!clear(x,z,.7*S))continue;
+   placed.push([x,z]);
+   const w=Q(.50,.91)*S,rad=Q(.73,1.08)*w;
+   B.add('rock',pick([0x8c9890,0x9ea59c,0x748780,0xa4a79a]),x,q.h+drop*.48,z,w,Math.max(drop*.54,.53*S),rad,Q(0,6.28),Q(-.19,.19));
+   B.add('rock',pick([0x759f48,0x86ac4f,0x6f9442]),x-a*.10*S,c.h+.045*S,z-b*.10*S,w*.63,w*.16,w*.60,Q(0,6.28));
+   if(rr()<.64)B.add('rock',0x9b9f91,x-a*.32*S,c.h+.17*S,z-b*.29*S,w*.43,w*.30,w*.40,Q(0,6.28));
+   if(rr()<.50)for(let k=0;k<3;k++){const xx=x-a*.22*S+Q(-.23,.23)*S,zz=z-b*.22*S+Q(-.23,.23)*S;if(land(xx,zz))B.add('blade',pick([0x587b39,0x7ba047,0x9ebc5b]),xx,height(xx,zz),zz,.18*S,Q(.18,.39)*S,.18*S,Q(0,6.28),0,-1,false,false);}
+  }
+  B.finish();
+ }
+ const scenicClear=royal?(x,z,p=0)=>clear(x,z,p)&&!citadelWater(x,z)&&[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)):highland?(x,z,p=0)=>{const q=westLocal(x,z);return clear(x,z,p)&&(Math.abs(q.v+33)>1.15+p/S||Math.abs(q.u-highRiver(-33))>3.05+p/S)}:cross&&waterAxis?(x,z,p=0)=>{const q=waterLocal(x,z);return clear(x,z,p)&&(!q||Math.abs(q.v-5)>1.05+p/S||Math.abs(q.u-outletLine(5))>2.10+p/S)}:clear;
  props(T,{parent:group,id,C,S,half,extent,height,clear:scenicClear,land,accent});
  return {group,height,extent,land,tick(t){group.userData.waterTick?.(t)}};
 }
