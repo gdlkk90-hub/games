@@ -714,82 +714,171 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
   for(const sx of [-1,1]){const xx=sx*1.65;box(g,0x493428,xx,.0,.38,.2,1.3,.2);add(g,rockGeo,0xffbd55,xx,1.42,.38,.22,.33,.22);}
   box(g,0x733e32,0,0,-9,9.1,1.8,.46);
  }
- // One continuous fortified city beyond the two original exits, not a third keep.
+ // Two independent sandstone bastions form one fortified city, joined by
+ // a real masonry arch bridge. Every structure is beyond the original exits.
  const exits=[...new Set(lanes.map(l=>l.exit))].map(i=>center(i)[0]).sort((a,b)=>a-b);
- const front=half+2.2,back=half+23.0,W=86,stone=palette.stone,trim=palette.trim;
- const row=(x,z,w,d,h=4.9,y=0)=>{box(city,stone[0],x,y,z,w,h,d);for(let j=.55;j<h;j+=.58)box(city,stone[3],x,y+j,z,w+.015,.045,d+.015);box(city,trim,x,y+h,z,w+.25,.24,d+.25);const along=w>d,L=along?w:d,N=Math.max(1,Math.floor(L/.78));for(let k=0;k<N;k++){const a=(k+.5)*L/N-L/2;box(city,stone[(k+1)%4],x+(along?a:0),y+h+.24,z+(along?0:a),along?.45:w+.18,.60,along?d+.18:.45);}};
- function tower(x,z,h=7.7,r=1.6,blue=false){
-  box(city,stone[3],x,0,z,r*2.2,.3,r*2.2);box(city,stone[1],x,.3,z,r*2,h-.3,r*2);
-  for(let j=.8;j<h;j+=.65)box(city,stone[j%2|0],x,j,z,r*2+.03,.055,r*2+.03);
-  box(city,trim,x,h,z,r*2.2,.26,r*2.2);
-  for(const side of [-1,1])for(let k=-1;k<=1;k++){box(city,stone[2],x+k*r*.63,h+.26,z+side*r,r*.38,.52,.35);if(k===0)box(city,stone[2],x+side*r,h+.26,z,.35,.52,r*.38)}
-  for(const side of [-1,1]){box(city,palette.dark,x,h*.55,z+side*(r+.014),.27,.75,.045);box(city,palette.dark,x+side*(r+.014),h*.55,z,.045,.75,.27)}
-  if(blue){box(city,stone[1],x,h+.26,z,r*.95,.48,r*.95);add(city,cone,palette.blue,x,h+1.40,z,r*.80,1.35,r*.80,Math.PI/4);cyl(city,0xd4b166,x,h+2.05,z,.08,.53);}
+ const front=half+2.5,back=half+22.3,mid=(front+back)/2,stone=palette.stone,trim=palette.trim;
+ const mortar=0x9f8060,ashlar=[0xbda07c,0xcbb18d,0xdac099,0xe6cca4,0xc3a783],gold=0xe4bb65;
+ function masonry(x,y,z,w,h,d){
+  box(city,mortar,x,y,z,w,h,d);
+  const course=.67,rows=Math.ceil(h/course);
+  for(let j=0;j<rows;j++){
+   const oy=j*h/rows,hh=h/rows-.044;
+   for(const side of [-1,1])for(const axis of ['x','z']){
+    const L=axis==='x'?w:d,n=Math.max(1,Math.round(L/1.18));
+    for(let k=-1;k<n;k++){
+     const a=Math.max(-L/2,-L/2+(k+(j%2)*.5)*L/n),b=Math.min(L/2,-L/2+(k+1+(j%2)*.5)*L/n);
+     if(b-a<.10)continue;
+     const m=(a+b)/2,col=ashlar[(j*7+k*3+side+25)%ashlar.length];
+     box(city,col,x+(axis==='x'?m:side*(w/2+.035)),y+oy+.02,z+(axis==='z'?m:side*(d/2+.035)),axis==='x'?b-a-.035:.085,hh,axis==='z'?b-a-.035:.085);
+    }
+   }
+  }
  }
- // The city floor is a suspended masonry deck with open arches above the gorge.
- box(city,0xb68d65,0,-.62,(front+back)/2,W, .62,back-front);
- for(const z of [front+1.0,(front+back)/2,back-1]){
-  for(const side of [-1,1])box(city,stone[3],side*4.5,height-.65,z,1.6,6.2,1.8);
-  for(let j=0;j<15;j++){const a=Math.PI*(j+.5)/15;add(city,cube,stone[j%4],Math.cos(a)*4.5,-5.4+Math.sin(a)*5.15,z,1.1,1.2,1.7,0,a-Math.PI/2);}
+ function battlements(x,z,y,w,d,all=true){
+  box(city,trim,x,y,z,w+.28,.24,d+.28);
+  for(const side of [-1,1]){
+   const n=Math.max(2,Math.floor(w/.89));for(let k=0;k<n;k++)box(city,ashlar[k%5],x+(k+.5)*w/n-w/2,y+.24,z+side*d/2,.50,.64,.54);
+   if(all){const m=Math.max(2,Math.floor(d/.89));for(let k=1;k<m-1;k++)box(city,ashlar[(k+2)%5],x+side*w/2,y+.24,z+(k+.5)*d/m-d/2,.54,.64,.50);}
+  }
  }
- let edge=-W/2;
+ function fortWall(x,z,w,d,h=4.2,y=0){
+  masonry(x,y,z,w,h,d);
+  box(city,stone[3],x,y,z,w+.27,.34,d+.27);
+  battlements(x,z,y+h,w,d,true);
+ }
+ function tower(x,z,h=8.7,r=1.68,roof=true,y=0){
+  const w=r*2;
+  box(city,stone[3],x,y,z,w+.46,.38,w+.46);masonry(x,y+.38,z,w,h-.38,w);
+  box(city,stone[1],x,y+h-1.0,z,w+.28,.27,w+.28);
+  for(const side of [-1,1])for(let j=-1;j<=1;j++){
+   box(city,stone[1],x+j*r*.58,y+h-.74,z+side*(r+.07),.39,.62,.39);
+   box(city,stone[1],x+side*(r+.07),y+h-.74,z+j*r*.58,.39,.62,.39);
+  }
+  battlements(x,z,y+h,w+.34,w+.34);
+  for(const side of [-1,1]){
+   box(city,0x5c4d3c,x,y+h*.61,z+side*(r+.085),.32,.97,.075);
+   box(city,0x5c4d3c,x+side*(r+.085),y+h*.61,z,.075,.97,.32);
+  }
+  if(roof){
+   box(city,stone[1],x,y+h+.26,z,r*1.32,.68,r*1.32);
+   add(city,cone,palette.blue,x,y+h+2.12,z,r*1.30,2.42,r*1.30,Math.PI/8);
+   cyl(city,gold,x,y+h+3.30,z,.085,.61);
+  }
+ }
+ // Reusable extruded flat-faced wedge. These are true arch stones, not
+ // blocks placed in a half-circle; the inner rim leaves an open passage.
+ function archWedge(inner,outer,depth,step){
+  const sh=new T.Shape(),a=step*.46;
+  sh.moveTo(inner*Math.cos(-a),inner*Math.sin(-a));sh.lineTo(outer*Math.cos(-a),outer*Math.sin(-a));
+  sh.lineTo(outer*Math.cos(a),outer*Math.sin(a));sh.lineTo(inner*Math.cos(a),inner*Math.sin(a));sh.closePath();
+  const g=new T.ExtrudeGeometry(sh,{depth,bevelEnabled:false,curveSegments:1});g.translate(0,0,-depth/2);return g;
+ }
+ const gateStone=archWedge(2.31,2.95,.63,Math.PI/13);
+ function gate(x,side){
+  const gz=front+.95,r=2.31,spring=2.35;
+  // Flanking towers stand clear of the full-width enemy entrance.
+  tower(x-4.05,gz,9.15+(side<0?.4:0),1.65,true);
+  tower(x+4.05,gz,9.15+(side>0?.4:0),1.65,true);
+  for(const s of [-1,1]){
+   masonry(x+s*2.73,0,gz,.86,spring,2.7);
+   box(city,trim,x+s*2.73,spring-.21,gz,.99,.23,2.86);
+  }
+  for(let j=0;j<13;j++)add(city,gateStone,j===6?trim:ashlar[j%5],x,spring,front-.42,1,1,1,0,(j+.5)*Math.PI/13);
+  // Solid masonry above the arch; the hollow interior is open from both sides.
+  const sh=new T.Shape();sh.moveTo(-3.18,5.95);sh.lineTo(3.18,5.95);sh.lineTo(3.18,spring);sh.lineTo(r,spring);
+  for(let j=1;j<=24;j++){const a=j*Math.PI/24;sh.lineTo(r*Math.cos(a),spring+r*Math.sin(a))}
+  sh.lineTo(-3.18,spring);sh.closePath();
+  const g=new T.ExtrudeGeometry(sh,{depth:2.36,bevelEnabled:false});g.translate(0,0,-1.18);add(city,g,stone[1],x,0,gz,1,1,1);
+  masonry(x,5.95,gz,6.36,1.69,2.36);battlements(x,gz,7.64,6.55,2.42);
+  box(city,palette.blue,x,5.43,front-.32,1.06,1.88,.09);
+  box(city,gold,x,6.08,front-.38,.60,.12,.08);
+  for(const s of [-1,1]){
+   box(city,palette.dark,x+s*2.98,1.48,front-.69,.18,.68,.24);
+   box(city,0xffce76,x+s*2.98,2.12,front-.69,.38,.46,.38);
+   box(city,stone[3],x+s*2.98,2.59,front-.69,.48,.13,.48);
+   box(city,palette.blue,x+s*4.05,4.25,gz-1.78,.62,1.59,.09);
+  }
+  box(city,0xe6cfa7,x,.004,half+1.24,4.53,.075,2.48);
+  box(city,0xd2b990,x,.015,front+4.4,4.53,.09,8.8);
+ }
+ // Bridge at the city's central avenue, with its own low parapets. The
+ // canyon runs visibly through the tall opening below the deck.
+ const bridgeZ=front+8.95,bridgeW=18.6,bridgeD=6.1,span=6.72,spring=-5.66,rise=6.83,deck=2.04;
+ const archProfile=new T.Shape();
+ archProfile.moveTo(-bridgeW/2,deck);archProfile.lineTo(bridgeW/2,deck);
+ archProfile.lineTo(bridgeW/2,spring);archProfile.lineTo(span,spring);
+ for(let j=1;j<=32;j++){const a=j*Math.PI/32;archProfile.lineTo(span*Math.cos(a),spring+rise*Math.sin(a))}
+ archProfile.lineTo(-bridgeW/2,spring);archProfile.closePath();
+ const bridgeGeo=new T.ExtrudeGeometry(archProfile,{depth:bridgeD,bevelEnabled:false});bridgeGeo.translate(0,0,-bridgeD/2);
+ add(city,bridgeGeo,stone[1],0,0,bridgeZ,1,1,1);
+ for(const s of [-1,1]){
+  box(city,stone[3],s*8.08,height-.6,bridgeZ,2.48,1.05,bridgeD+.40);
+  // Stone bands follow the face of the central voussoir ring.
+  // The elliptical ring stones must rotate before scaling, so use a
+  // dedicated face geometry for each angled stone.
+  for(let j=0;j<19;j++){
+   const a=j*Math.PI/19+.011,b=(j+1)*Math.PI/19-.011,sh=new T.Shape();
+   sh.moveTo(span*Math.cos(a),rise*Math.sin(a));sh.lineTo((span+.62)*Math.cos(a),(rise+.62)*Math.sin(a));sh.lineTo((span+.62)*Math.cos(b),(rise+.62)*Math.sin(b));sh.lineTo(span*Math.cos(b),rise*Math.sin(b));sh.closePath();
+   const g=new T.ExtrudeGeometry(sh,{depth:.25,bevelEnabled:false});g.translate(0,0,-.125);add(city,g,j===9?trim:ashlar[j%5],0,spring,bridgeZ+s*(bridgeD/2+.25),1,1,1);
+  }
+  box(city,stone[3],0,deck-.12,bridgeZ+s*(bridgeD/2+.04),bridgeW,.23,.55);
+  box(city,stone[0],0,deck+.10,bridgeZ+s*(bridgeD/2-.22),bridgeW,.98,.48);
+  box(city,trim,0,deck+1.08,bridgeZ+s*(bridgeD/2-.22),bridgeW+.12,.18,.65);
+  for(let j=0;j<18;j++)box(city,stone[j%3],(j-8.5)*1.02,deck+1.26,bridgeZ+s*(bridgeD/2-.22),.57,.52,.60);
+ }
+ box(city,0xddc39b,0,deck,bridgeZ,bridgeW,.10,bridgeD);
+ for(let j=-8;j<=8;j++)box(city,0xb9a07e,j*1.02,deck+.10,bridgeZ,.045,.014,bridgeD-.65);
+ for(const x of [-9.65,9.65])for(const s of [-1,1])tower(x,bridgeZ+s*2.82,5.25,1.13,false);
+ // Each bastion is anchored on its own riverbank. The inner curtain wall
+ // is broken on the bridge avenue; the two sides remain connected.
  for(const x of exits){
-  const gap=3.3;if(x-gap>edge)row((edge+x-gap)/2,front,x-gap-edge,1.15);
-  // Monumental twin gatehouses, each directly aligned to its original objective.
-  tower(x-3.3,front+1.1,8.6,1.77,true);tower(x+3.3,front+1.1,8.6,1.77,true);
-  box(city,stone[1],x,4.8,front+1.1,4.9,3.8,3.5);
-  box(city,trim,x,8.6,front+1.1,5.15,.32,3.8);
-  for(let j=0;j<9;j++){const a=Math.PI*(j+.5)/9;add(city,cube,stone[j%4],x+Math.cos(a)*2.08,2.65+Math.sin(a)*2.08,front-.73,.79,.87,.65,0,a-Math.PI/2);}
-  for(const sx of [-1,1])box(city,stone[2],x+sx*2.11,0,front-.76,.82,2.70,.78);
-  // Battlements and prominent blue/gold banners give the gatehouses readable silhouettes.
-  for(let j=0;j<6;j++)box(city,stone[2],x-2.18+j*.87,8.92,front-.65,.48,.83,.62);
-  box(city,palette.blue,x,5.70,front-.68,1.42,2.10,.08);box(city,0xe4bd65,x,6.45,front-.74,.65,.12,.08);
-  for(const sx of [-1,1]){
-   box(city,palette.dark,x+sx*2.18,1.80,front-1.08,.16,.60,.17);box(city,0xffc965,x+sx*2.18,2.38,front-1.08,.38,.44,.36);
+  const side=Math.sign(x),outer=side*40.7,inner=side*9.55,left=Math.min(outer,inner),right=Math.max(outer,inner),w=right-left,localMid=(left+right)/2;
+  box(city,0xbd996e,localMid,-.35,mid,w+.5,.36,back-front+1.4);
+  gate(x,side);
+  const gateLeft=x-5.73,gateRight=x+5.73;
+  if(gateLeft>left)fortWall((left+gateLeft)/2,front,gateLeft-left,1.13,4.3);
+  if(gateRight<right)fortWall((gateRight+right)/2,front,right-gateRight,1.13,4.3);
+  fortWall(localMid,back,w,1.18,4.6);fortWall(outer,mid,1.22,back-front,4.55);
+  for(const [a,b] of [[front,bridgeZ-3.5],[bridgeZ+3.5,back]])if(b>a)fortWall(inner,(a+b)/2,1.2,b-a,4.4);
+  for(const xx of [outer,inner])for(const zz of [front+.40,back-.35])tower(xx,zz,xx===outer?8.0:7.45,1.45,true);
+  tower(outer,mid,7.2,1.32,false);
+  // Broad elevated palace terrace and a prominent tiered keep.
+  const kz=back-5.2,kx=x+side*2.2;
+  box(city,stone[3],kx,0,kz,12.3,.42,9.35);box(city,stone[1],kx,.42,kz,11.8,.40,9.05);
+  masonry(kx,.82,kz,8.35,6.35,6.5);battlements(kx,kz,7.17,8.6,6.8);
+  masonry(kx,7.17,kz,5.15,3.4,4.7);box(city,trim,kx,10.57,kz,5.65,.26,5.20);
+  add(city,cone,palette.blue,kx,12.48,kz,4.11,3.3,4.11,Math.PI/4);cyl(city,gold,kx,14.1,kz,.12,.85);
+  for(const s of [-1,1]){
+   tower(kx+s*4.39,kz+2.48,8.4+(side===s?.75:0),1.30,true,.82);
+   tower(kx+s*4.39,kz-2.48,6.82,1.22,false,.82);
+   box(city,0x524739,kx+s*1.50,8.51,kz-2.39,.52,1.15,.08);
+   box(city,palette.blue,kx+s*2.48,3.85,kz-3.31,.86,1.85,.09);
   }
-  box(city,0xe2c89e,x,0,half+1.02,4.25,.065,2.04);
-  // A real, large fortress building immediately behind each entrance. Its
-  // silhouette belongs to the same city and adds no extra gameplay objective.
-  const kz=front+9.2;
-  box(city,stone[3],x,.03,kz,10.4,.55,8.4);
-  box(city,stone[1],x,.58,kz,9.1,6.35,7.2);
-  for(let j=1;j<7;j++)box(city,stone[0],x,j*.90,kz,9.13,.055,7.23);
-  box(city,trim,x,6.94,kz,9.4,.32,7.5);
-  // Distinct blue-roofed square keeps above the town walls.
-  box(city,stone[1],x,7.26,kz,5.0,3.30,4.6);
-  add(city,cone,palette.blue,x,12.05,kz,3.95,3.05,3.95,Math.PI/4);
-  for(const sx of [-1,1]){
-   tower(x+sx*4.45,kz+2.8,9.4,1.43,true);
-   box(city,palette.dark,x+sx*1.55,8.65,kz-2.32,.55,1.26,.07);
-   box(city,palette.blue,x+sx*2.80,4.0,kz-3.61,.80,1.52,.07);
+  box(city,palette.dark,kx,1.05,kz-3.31,1.48,2.44,.10);
+  for(let j=0;j<3;j++)box(city,stone[2],kx,.10+j*.21,kz-5.08+j*.38,3.64,.23,.78);
+  // Broad stone-paved streets and stair approach to the raised bridge.
+  box(city,0xdcc49e,localMid,.03,bridgeZ,w-.65,.09,4.84);
+  for(let j=0;j<7;j++){const xx=side*(9.15+j*.75);box(city,0xd4bb92,xx,.03,bridgeZ,.78,deck*(7-j)/7,4.45);}
+  for(let j=0;j<9;j++)box(city,0xb8a17e,x,.105,front+1.2+j*.70,4.48,.015,.055);
+  // Compact sandstone townhouses along the side of the main courtyards.
+  for(const z of [front+5.1,back-3.8])for(const xx of [localMid+side*10.8,localMid-side*9.0]){
+   if(Math.abs(xx-kx)<7&&z>mid)continue;
+   const w=range(3.1,3.7),d=range(2.8,3.35),h=range(2.55,3.9);
+   masonry(xx,0,z,w,h,d);box(city,trim,xx,h,z,w+.18,.20,d+.18);
+   if(rand()<.56){box(city,stone[1],xx,h+.21,z,w*.61,.54,d*.61);add(city,dome,pick([palette.blue,palette.blue2,0x78a5ab]),xx,h+.75,z,w*.39,w*.43,d*.42)}
+   else{for(const s of [-1,1])box(city,stone[1],xx+s*w*.46,h+.20,z,.24,.32,d);box(city,stone[1],xx,h+.20,z+d*.46,w,.32,.23)}
+   box(city,palette.dark,xx,.035,z-d/2-.09,.66,1.03,.09);
+   for(const s of [-1,1])box(city,palette.dark,xx+s*w*.31,h*.58,z-d/2-.09,.32,.55,.09);
   }
-  box(city,palette.dark,x,2.23,kz-3.62,1.14,2.17,.06);
-  cyl(city,0xdfb95d,x,13.58,kz,.10,.87);
-  edge=x+gap;
+  const plazaX=x-side*8.3,plazaZ=back-4.3;
+  cyl(city,stone[3],plazaX,.03,plazaZ,1.76,.34);cyl(city,0x39a3b0,plazaX,.38,plazaZ,1.53,.10);cyl(city,trim,plazaX,.48,plazaZ,.32,1.02);cyl(city,palette.blue2,plazaX,1.48,plazaZ,.63,.20);
+  for(const j of [0,1]){const xx=x+side*(9.9+j*2.4),z=bridgeZ+3.48;
+   for(const a of [-1,1])for(const b of [-1,1])box(city,palette.wood,xx+a*.82,.0,z+b*.54,.10,1.55,.10);
+   box(city,j?0xbb804c:palette.blue2,xx,1.55,z,2.02,.14,1.44);
+  }
+  palm(city,x-side*9.4,0,front+4.7,.95);palm(city,x+side*12.2,0,back-2.45,.95);
  }
- if(edge<W/2)row((edge+W/2)/2,front,W/2-edge,1.15);
- row(0,back,W,1.12);for(const sx of [-1,1]){row(sx*W/2,(front+back)/2,1.15,back-front);tower(sx*W/2,front,7.25,1.67,true);tower(sx*W/2,back,8.0,1.67,true);}
- for(const x of [-16,0,16])tower(x,back,6.6,1.39,true);
- // Paved avenues connect both gatehouses to the communal plaza.
- for(const x of exits){box(city,0xdcc69e,x,.006,(front+back)/2,3.5,.055,back-front-1.5);for(let j=1;j<13;j++)box(city,0xcbb28b,x,.066,front+j*.93,3.25,.018,.07)}
- box(city,0xdcc69e,0,.021,front+7.8,W-3.0,.055,3.2);
- // Town houses, stepped parapets, turquoise roof pavilions and market awnings.
- for(let z=front+4;z<back-2;z+=3.6)for(let x=-W/2+3.4;x<W/2-2.8;x+=3.8){
-  if(exits.some(g=>Math.abs(x-g)<6.0&&z<front+15)||Math.abs(z-(front+8))<1.6||Math.abs(x)<3.8)continue;
-  const w=range(2.7,3.35),d=range(2.4,3.05),h=range(2.0,4.1);
-  box(city,pick(stone),x,0,z,w,h,d);box(city,trim,x,h,z,w+.2,.14,d+.2);
-  if(rand()<.28){box(city,stone[1],x,h+.15,z,w*.57,.65,d*.58);add(city,dome,pick([palette.blue,palette.blue2,0x98b8b4]),x,h+.8,z,w*.35,w*.34,d*.38)}
-  else{for(const sx of [-1,1])box(city,pick(stone),x+sx*w*.46,h+.14,z,.20,.26,d);box(city,stone[1],x,h+.14,z+d*.44,w,.26,.18)}
-  box(city,palette.dark,x,.05,z-d/2-.02,.48,.80,.04);for(const sx of [-1,1])box(city,0x6e5741,x+sx*w*.30,h*.55,z-d/2-.035,.31,.38,.035);
- }
- // The shared central plaza and its ceremonial fountain, not an objective.
- box(city,0xd5bd91,0,.025,front+7.8,7.0,.075,7.5);
- cyl(city,stone[3],0,.1,front+7.8,1.85,.32);cyl(city,0x49a5ac,0,.43,front+7.8,1.53,.08);cyl(city,trim,0,.48,front+7.8,.32,1.05);cyl(city,palette.blue2,0,1.46,front+7.8,.61,.20);
- for(const sx of [-1,1])for(let j=0;j<4;j++){const x=sx*(5.2+j*3.1),z=front+7.8;
-  for(const a of [-1,1])for(const b of [-1,1])box(city,palette.wood,x+a*.75,0,z+b*.50,.095,1.30,.10);
-  box(city,j%2?palette.blue2:0xc27b44,x,1.30,z,1.8,.12,1.4);
- }
- for(const x of [-30,-19,-6,6,19,30])palm(city,x,0,back-1.8,.92);
  // Thin animated glints follow the river and never become walkable geometry.
  const glints=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xc0f1e6,transparent:true,opacity:.70}),220),flow=[];
  for(let j=0;j<glints.count;j++)flow.push({z:range(-riverEnd,riverEnd),off:range(-.78,.78),speed:range(.65,1.5),w:range(.05,.20),d:range(.30,1.05)});
