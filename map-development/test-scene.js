@@ -534,7 +534,11 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
    if(r<edge){const shape=Math.min(1,Math.max(0,(1-r/edge)*2.25));h=Math.max(h,p.h*(.24+.76*shape));}
   }
   // more uneven flat caps with terraces and fault lines.
-  h*=.84+.16*Math.sin(x*.29+z*.19)**2;return Math.floor(h/1.7)*1.7;
+  h*=.84+.16*Math.sin(x*.29+z*.19)**2;
+  // Taper the last cliffs down to the southern oasis banks so the pools
+  // read clearly from the default north-facing camera, rather than behind rock.
+  if(z>half-11)h*=1-.68*Math.min(1,(z-(half-11))/13);
+  return Math.floor(h/1.7)*1.7;
  }
  // Only exposed column faces are rendered, with vertex-painted strata.
  const step=1.65,N=Math.floor(2*extent/step)-1,offset=-extent+step*.5,heights=new Map();
@@ -578,6 +582,71 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
    box(rim,r>edge?0x9a9c61:r>.76?0x63b9ad:0x3196a4,x+dx,.035,z+dz,1.002,r>edge?.07:.105,1.002);
   }
   for(let j=0;j<15;j++){const a=j*6.283/15,xx=x+Math.sin(a)*(w+1.1),zz=z+Math.cos(a)*(d+1.2);rock(flora,pick(palette.stone),xx,.05,zz,.65,.52,.63);if(j%2===0)palm(flora,xx,.1,zz,range(1.0,1.55));else bush(flora,xx,.05,zz,1.25);}
+ }
+ // Large southern corner oases, flanking the city. These occupy the formerly
+ // empty exterior corners, completely beyond the playable 101x101 grid.
+ const cornerOases=[];
+ for(const side of [-1,1]){
+  const cx=side*(half+10),cz=half+12.3,grove=group('Twin Bastions · '+(side<0?'Western':'Eastern')+' royal oasis',cx,0,cz);
+  const w=9.35,d=6.9,step=.76;
+  const contour=(x,z)=>{
+   const nx=x/(w*(side<0?1:.91)),nz=z/(d*(side<0?.94:1.05));
+   const r=Math.hypot(nx+.08*Math.sin(nz*3.0+side),nz+.07*Math.cos(nx*4.5));
+   return r-(1+.09*Math.sin(x*.73+z*.43+side)+.055*Math.cos(z*.83-x*.33));
+  };
+  const inside=(x,z,p=0)=>Math.abs(cx+x)>44.8+p&&Math.abs(cx+x)<extent-.65-p&&cz+z>half+.8+p&&cz+z<extent-.65-p;
+  // Azure water with stepped natural banks, reed-coloured grass and sand;
+  // use a smooth colour gradient across each cell for a lush, non-uniform shore.
+  for(let j=-14;j<=14;j++)for(let k=-18;k<=18;k++){
+   const x=k*step,z=j*step;if(!inside(x,z,step*.51))continue;
+   const r=contour(x,z);if(r>.36)continue;
+   let color,h;
+   if(r>.23){color=new T.Color(0x94a36a).lerp(new T.Color(0xcbb07a),range(.10,.54));h=.045;}
+   else if(r>.02){color=new T.Color(0x619951).lerp(new T.Color(0x9bb55d),range(.05,.72));h=.063;}
+   else if(r>-.11){color=new T.Color(0xcabc85).lerp(new T.Color(0x9ac5aa),range(.1,.5));h=.080;}
+   else if(r>-.31){color=new T.Color(0x59c8c0).lerp(new T.Color(0x399ea8),range(.08,.45));h=.096;}
+   else{color=new T.Color(0x2e9eaf).lerp(new T.Color(0x176c97),Math.min(.8,(-r-.31)*1.18));color.multiplyScalar(range(.93,1.07));h=.105;}
+   // The cell surface remains a 3D tile with a small visible wet edge.
+   box(grove,color,x,.029,z,step+.006,h,step+.006);
+  }
+  // Tall palms arranged in asymmetric groves; the pool stays open and readable.
+  const palms=[];
+  for(let j=0;j<105&&palms.length<19;j++){
+   const a=range(0,Math.PI*2),r=range(1.03,1.30),x=Math.cos(a)*w*r,z=Math.sin(a)*d*r;
+   if(!inside(x,z,2.35)||contour(x,z)<.025||palms.some(p=>Math.hypot(p[0]-x,p[1]-z)<2.45))continue;
+   palms.push([x,z]);palm(grove,x,.10,z,range(1.45,2.10));
+  }
+  for(let j=0;j<125;j++){
+   const a=rand()*Math.PI*2,x=Math.cos(a)*w*range(.94,1.29),z=Math.sin(a)*d*range(.94,1.30),r=contour(x,z);
+   if(!inside(x,z,.38)||r<-.09||r>.33||palms.some(p=>Math.hypot(p[0]-x,p[1]-z)<.60))continue;
+   if(rand()<.46)bush(grove,x,.10,z,range(.95,1.55));
+   else if(rand()<.55)rock(grove,pick(palette.stone),x,.10,z,range(.36,.86),range(.30,.87),range(.35,.75),rand()*6.28);
+   else{for(let k=0;k<3;k++)add(grove,cone,pick(palette.green),x+range(-.27,.27),.24,z+range(-.27,.27),.11,range(.35,.62),.11,0,range(-.25,.25));}
+  }
+  // Stone spring set into the exterior bank. A few stepped shelves feed the oasis.
+  const sx=side*4.8,sz=4.8;
+  if(inside(sx,sz,2.6)){
+   for(let k=0;k<3;k++){
+    const t=k/3;box(grove,palette.cliff[(k+2)%palette.cliff.length],sx+side*k*.33,.08+k*.72,sz+k*.43,4.3-t*1.9,.72,3.7-t*1.0);
+   }
+   const topX=sx+side*.66,topZ=sz+.86;
+   box(grove,0x55b8b5,topX,2.25,topZ,1.40,.10,1.4);
+   // Overlapping narrow sheets form a visibly connected cascade.
+   for(let k=0;k<3;k++){
+    const z=sz+(.86-k*.78),y=2.20-k*.72;
+    box(grove,0x61c6ca,topX-side*k*.24,y-.37,z,.95,.78,.095);
+    box(grove,0xc5f1e5,topX-side*k*.24-.22,y-.30,z-.06,.065,.62,.04);
+    box(grove,0x4db7bf,topX-side*k*.24,y-.73,z-.38,1.12,.075,.87);
+   }
+  }
+  // Water glints are kept only inside the blue/deep-water cells.
+  const shimmer=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xcaf5e9,transparent:true,opacity:.57,depthWrite:false}),42),spots=[];
+  for(let j=0;j<320&&spots.length<42;j++){
+   const x=range(-w*.82,w*.82),z=range(-d*.83,d*.83);
+   if(contour(x,z)>-.28||!inside(x,z,.65))continue;
+   spots.push({x,z,w:range(.16,.52),d:range(.025,.11),phase:rand()*6.28});
+  }
+  shimmer.count=spots.length;grove.add(shimmer);cornerOases.push({shimmer,spots});
  }
  // A pair of springs spill from rocky shelves into the canyon.
  const spill=group('Twin Bastions · Canyon spring and waterfall');
@@ -729,7 +798,11 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
   const mesh=new T.InstancedMesh(b.geo,new T.MeshStandardMaterial({color:0xffffff,roughness:.91,flatShading:true}),b.rows.length);
   b.rows.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,p.color)});mesh.castShadow=b.shadow;mesh.receiveShadow=true;b.group.add(mesh);
  }
- function tick(t){for(let i=0;i<flow.length;i++){const p=flow[i],z=((p.z+riverEnd+t*.001*p.speed)%(riverEnd*2)+riverEnd*2)%(riverEnd*2)-riverEnd;dummy.position.set(riverX(z)+p.off*riverW(z),height+.68,z);dummy.rotation.set(0,0,0);dummy.scale.set(p.w,.025,p.d);dummy.updateMatrix();glints.setMatrixAt(i,dummy.matrix)}glints.instanceMatrix.needsUpdate=true;}
+ function tick(t){for(let i=0;i<flow.length;i++){const p=flow[i],z=((p.z+riverEnd+t*.001*p.speed)%(riverEnd*2)+riverEnd*2)%(riverEnd*2)-riverEnd;dummy.position.set(riverX(z)+p.off*riverW(z),height+.68,z);dummy.rotation.set(0,0,0);dummy.scale.set(p.w,.025,p.d);dummy.updateMatrix();glints.setMatrixAt(i,dummy.matrix)}glints.instanceMatrix.needsUpdate=true;
+  for(const {shimmer,spots} of cornerOases){for(let i=0;i<spots.length;i++){const p=spots[i],a=t*.001+p.phase;
+   dummy.position.set(p.x+.20*Math.sin(a*.8),.153,p.z+.17*Math.cos(a*.6));dummy.rotation.set(0,.10*Math.sin(a),0);dummy.scale.set(p.w*(.72+.28*Math.sin(a*1.2)),.010,p.d);dummy.updateMatrix();shimmer.setMatrixAt(i,dummy.matrix);}
+   shimmer.instanceMatrix.needsUpdate=true;}
+ }
  tick(0);return {group:scene,grid:tiles,city,tick};
 }
 function buildCrossingTestScene(T,{parent,C,S,layout}){
