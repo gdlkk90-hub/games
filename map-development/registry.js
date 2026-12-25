@@ -57,7 +57,7 @@ function triadLayout(n,baseDirection){
 function baseDirectionName(d){return {N:'north',E:'east',S:'south',W:'west'}[d]}
 registerMap('triad',71,n=>triadLayout(n,battleDirection('N')));
 
-const labyrinthSize=[41,61,71].includes(Number(mapParams.get('size')))?Number(mapParams.get('size')):41;
+const labyrinthSize=[41,61,71].includes(Number(mapParams.get('size')))?Number(mapParams.get('size')):61;
 registerMap('labyrinth',labyrinthSize,n=>{const m=Math.floor(n/2),c=m*n+m,ruins=new Set(),reserved=centralTiles(n);
 // Scale the eleven original fragmented walls with the board, keeping
 // their one-tile thickness and the same relative maze arrangement.
