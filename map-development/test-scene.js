@@ -129,16 +129,54 @@ if(frontierStyled){
 function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,parent,kind,{unit:S,abyss:false,desert:false})}
  function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group(),s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':cross?'Square hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);
   if(cross&&!keep){
-   // The actual cave is carved in the terrain mesh. Here only the two
-   // square stone-mounted lanterns and threshold markers dress the opening.
-   o.scale.setScalar(1);o.position.set(x,0,z);
-   const add=(w,h,d,x,y,z,col,lit=false)=>{const material=new T.MeshStandardMaterial({color:col,roughness:lit?.4:.95,flatShading:true,...(lit?{emissive:0xf5a43b,emissiveIntensity:.95}:{})});const m=new T.Mesh(new T.BoxGeometry(w*S,h*S,d*S),material);m.position.set(x*S,y*S,z*S);m.castShadow=!lit;m.receiveShadow=true;o.add(m);};
+   // A real hollow tunnel remains in the block hill. Weathered, angular
+   // Frontier-like stonework wraps its mouth, blending naturally into the sod.
+   o.name='Weathered hillside cave entrance';o.scale.setScalar(1);o.position.set(x,0,z);
+   const R=(a,b,k)=>a+(b-a)*(.5+.5*Math.sin(k*7.23+i*.091));
+   const stone=[0x8d8c7e,0xa5a193,0x787d73,0x95988a,0x6e776c];
+   const mats=stone.map(color=>new T.MeshStandardMaterial({color,roughness:1,flatShading:true}));
+   const moss=[0x637948,0x7e9250,0x536b42].map(color=>new T.MeshStandardMaterial({color,roughness:1,flatShading:true}));
+   const b=(w,h,d,x,y,z,material)=>{const m=new T.Mesh(new T.BoxGeometry(w*S,h*S,d*S),material);m.position.set(x*S,y*S,z*S);m.castShadow=true;m.receiveShadow=true;o.add(m);return m;};
+   const outline=(points)=>{const p=new T.Shape();points.forEach(([x,y],j)=>j?p.lineTo(x*S,y*S):p.moveTo(x*S,y*S));p.closePath();return p};
+   const extrude=(shape,depth,z,material,bevel=.04)=>{const g=new T.ExtrudeGeometry(shape,{depth:depth*S,bevelEnabled:bevel>0,bevelThickness:bevel*S,bevelSize:bevel*S,bevelSegments:1,steps:1});const m=new T.Mesh(g,material);m.position.z=z*S;m.castShadow=true;m.receiveShadow=true;o.add(m);return m;};
+   const radius=1.22,cy=1.16;
+   const archPoint=(angle,r)=>[Math.cos(angle)*r,cy+Math.sin(angle)*r];
+   const inner=Array.from({length:9},(_,j)=>archPoint(Math.PI*j/8,radius));
+   const hole=[[radius,.025],...inner,[-radius,.025]];
+   const face=outline([[-2.48,0],[-2.50,.48],[-2.27,1.18],[-2.13,2.04],[-1.83,2.64],[-1.33,3.01],[-.72,3.15],[-.18,3.29],[.48,3.19],[1.23,3.10],[1.70,2.84],[2.12,2.31],[2.32,1.50],[2.47,.82],[2.68,.11],[2.27,0]]);
+   const h=new T.Path();hole.forEach(([x,y],j)=>j?h.lineTo(x*S,y*S):h.moveTo(x*S,y*S));h.closePath();face.holes.push(h);
+   extrude(face,.46,1.72,mats[4],.025);
+   // Irregular individually bevelled voussoirs, with deeper side jambs.
+   for(let k=0;k<8;k++){
+    const a=k*Math.PI/8+.018,beta=(k+1)*Math.PI/8-.018,outer=R(1.67,1.92,k);
+    const mid=(a+beta)/2,pts=[archPoint(a,radius+.065),archPoint(beta,radius+.065),archPoint(beta,outer-.07),archPoint(mid,outer+.12),archPoint(a,outer)];
+    extrude(outline(pts),R(.28,.48,k+20),R(1.45,1.59,k+8),mats[(k+1)%mats.length],.045);
+   }
    for(const side of [-1,1]){
-    add(.45,.23,.48,side*1.76,.115,1.69,0x747d75);
-    add(.17,.68,.17,side*1.76,.56,1.69,0x594b38);
-    add(.31,.24,.31,side*1.76,1.02,1.69,0xffbe54,true);
-    add(.36,.10,.36,side*1.76,1.19,1.69,0x544a3b);
-    add(.36,.23,.36,side*2.2,.115,1.45,0x858a7f);
+    for(let k=0;k<3;k++){
+     const y=.18+k*.43,innerX=side*(radius+.07),outerX=side*R(1.87,2.12,k+side*3);
+     extrude(outline([[innerX,y-.16],[outerX,y-.19],[outerX+side*.12,y+.06],[outerX-side*.05,y+.28],[innerX,y+.26]]),R(.32,.52,k+side*10),R(1.42,1.57,k+side*9),mats[(k+(side>0?2:0))%mats.length],.05);
+    }
+    // Large irregular flank stones break up the exposed square cliff face.
+    for(let k=0;k<3;k++){
+     const px=side*R(2.12,2.87,k+side*37),y=[.41,1.10,2.02][k],w=R(.31,.49,k+side*21);
+     const m=new T.Mesh(new T.IcosahedronGeometry(1,0),mats[(k+3)%mats.length]);m.scale.set(w*S,R(.35,.59,k+25)*S,R(.23,.34,k+29)*S);m.rotation.set(.06,R(-.6,.6,k),R(-.25,.25,k+4));m.position.set(px*S,y*S,R(1.59,1.82,k+37)*S);m.castShadow=true;m.receiveShadow=true;o.add(m);
+    }
+    // Weathered slates and scattered rubble skirt the broad hillside face.
+    for(let k=0;k<4;k++){
+     const px=side*R(1.95,2.47,k+7*side),y=R(.18,2.02,k+side*4),w=R(.24,.52,k+side*8);
+     const m=new T.Mesh(new T.IcosahedronGeometry(1,0),mats[(k+2)%mats.length]);m.scale.set(w*S,R(.18,.36,k+13)*S,R(.19,.31,k+19)*S);m.rotation.set(0,R(-.6,.6,k),R(-.25,.25,k+1));m.position.set(px*S,y*S,R(1.46,1.62,k+12)*S);m.castShadow=true;m.receiveShadow=true;o.add(m);
+    }
+    // Moss runs over the crown edges and flanks, never across the tunnel.
+    for(let k=0;k<7;k++){
+     const px=side*R(1.49,2.18,k+side*11),py=R(1.57,2.62,k+side*28);
+     const m=b(R(.15,.27,k),R(.08,.20,k+3),.10,px,py,1.40,moss[k%3]);m.rotation.z=R(-.22,.22,k+14);
+    }
+    const dark=new T.MeshStandardMaterial({color:0x594b38,roughness:1}),light=new T.MeshStandardMaterial({color:0xffbe54,emissive:0xf5a43b,emissiveIntensity:.95,roughness:.4});
+    b(.45,.23,.48,side*2.13,.115,1.07,mats[2]);
+    b(.17,.68,.17,side*2.13,.56,1.07,dark);
+    b(.31,.24,.31,side*2.13,1.02,1.07,light);
+    b(.36,.10,.36,side*2.13,1.19,1.07,dark);
    }
   }else trialStructure(o,keep?'keep':'cave')}
 const portals=[];

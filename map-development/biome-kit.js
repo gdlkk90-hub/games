@@ -197,10 +197,13 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    // Superelliptic rectangular terraces, with offsets and side knolls to
    // keep the silhouette natural without any smooth/rounded dome.
    const blockHill=(u,v,a,b,h)=>{const du=Math.abs((lat-u)/a),dv=Math.abs((out-v)/b),q=Math.pow(Math.pow(du,5)+Math.pow(dv,5),.2);return h*clamp(1-q*q*.80)};
-   const crown=blockHill(-.35,5.35,6.9,4.8,4.25);
+   const crown=blockHill(-.55,5.45,6.9,4.8,4.05);
+   // Smaller overlapping square knolls prevent a single flat roof;
+   // they stay low enough to preserve Crossroads' rolling-hill profile.
+   const crest=Math.max(blockHill(-2.15,6.65,3.0,2.7,4.80),blockHill(2.40,5.95,2.7,2.45,4.35),blockHill(-1.7,3.85,2.1,1.6,4.50));
    const shoulder=blockHill(5.4,5.8,4.5,3.65,2.35);
    const knolls=Math.max(blockHill(-12.2,5.9,4.7,3.25,1.75),blockHill(14.5,5.9,4.25,3.15,1.65));
-   let h=Math.max(crown,shoulder,knolls)*fade;
+   let h=Math.max(crown,crest,shoulder,knolls)*fade;
    // A square cliff-face at the entrance, with a grass-roofed rectangular
    // tunnel 3 cells wide and 2.5 cells high below the solid hillside.
    if(out<1.5&&Math.abs(lat)<3.5)h=0;
@@ -295,6 +298,36 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':'Highland creek and waterfall',true);
  surface(fallP,fallC,'Crossroads cascading waterfall curtains',true);
  const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>cell(x,z)?.h??0,land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
+ if(cross){
+  // Roof and shoulders have their own terrain-aware decoration, because
+  // general perimeter props avoid the cave approach. Keep it all off-grid.
+  const B=makeBatches(T,group,'Crossroads · Mossy cave hill vegetation'),rr=rng(68913+C),Q=(a,b)=>mix(a,b,rr()),choose=a=>a[Math.floor(rr()*a.length)],trees=[];
+  const safe=(x,z,p)=>land(x,z)&&[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)&&Math.abs(height(x+a,z+b)-height(x,z))<.76*S);
+  for(const c of data.values()){
+   const q=caveLocal(c.x,c.z);if(!q||c.water||c.h<.49*S||q.out<2.0||q.out>9.0||Math.abs(q.lat)>6.7)continue;
+   const chance=.38+.19*Math.sin(q.lat*1.2+q.out*.83);
+   if(rr()>chance)continue;
+   const x=c.x+Q(-.15,.15)*S,z=c.z+Q(-.15,.15)*S,y=c.h;
+   if(rr()<.25){const w=Q(.12,.28)*S;B.add('rock',choose([0x8b9380,0x7c846e,0xa2a391]),x,y+w*.28,z,w,w*.62,w*.84,Q(0,6.28));B.add('cube',0x778c48,x-.04*S,y+w*.57,z,.12*S,.035*S,.11*S,.13)}
+   else{const h=Q(.16,.36)*S;B.add('blade',choose([0x65803d,0x59783b,0x8b9f4d,0x96a84f]),x,y,z,.22*S,h,.22*S,Q(0,6.28),0,-1,false,false);
+    if(rr()<.27)B.add('rock',choose([0xc68035,0xe0b55a,0x9b4931]),x+.06*S,y+h*.58,z,.065*S,.05*S,.065*S,1,0,-1,false,false)}
+   if(rr()<.29){const w=Q(.16,.33)*S;B.add('cube',choose([0x778a45,0x92a453,0x79934a]),x,y+.025*S,z,w,.05*S,w*.8,0)}
+  }
+  for(const {nx,nz} of crossCaves)for(const [lat,out,s] of [[-1.65,3.9,.56],[1.85,4.10,.42],[-3.0,4.7,.40],[.55,5.40,.32]]){
+   const x=nx*(half+out*S)+nz*lat*S,z=nz*(half+out*S)-nx*lat*S,y=height(x,z);
+   if(y<2*S||!safe(x,z,.22*S))continue;
+   for(let k=0;k<3;k++){const q=S*s*Q(.43,.76);B.add('rock',choose([0x6a8442,0x84964b,0x577741]),x+(k-1)*s*.28*S,y+q*.47,z+Q(-.11,.11)*S,q,q*.74,q*.95,Q(0,6.28))}
+   for(let k=0;k<4;k++)B.add('blade',choose([0x789044,0x526e36]),x+Q(-.21,.21)*S,y,z+Q(-.21,.21)*S,.20*S,Q(.19,.35)*S,.20*S,Q(0,6.28),0,-1,false,false);
+  }
+  for(const {nx,nz} of crossCaves)for(const [lat,out,scale] of [[-3.1,5.80,1.98],[2.7,6.6,1.72],[-.7,7.9,1.55],[5.0,4.2,1.7]]){
+   const x=nx*(half+out*S)+nz*lat*S,z=nz*(half+out*S)-nx*lat*S,y=height(x,z);
+   if(y<.50*S||!safe(x,z,.38*S)||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.6*S))continue;
+   trees.push([x,z]);const f=S*scale/4.85,ry=Q(0,6.28),pal=choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
+   B.add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
+   for(let k=0;k<3;k++)B.add('bough',pal[k],x,y+[1.67,2.79,3.82][k]*f,z,[1.71,1.35,.91][k]*f,[2.12,1.98,1.90][k]*f,[1.71,1.35,.91][k]*f,ry+k*.36);
+  }
+  B.finish();
+ }
  const motion=[];
  if(cross&&waterAxis){
   // Moving surface glints, tall narrow waterfall ribbons and whitewater foam,
