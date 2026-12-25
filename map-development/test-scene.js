@@ -804,7 +804,7 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
  }
  // Bridge at the city's central avenue, with its own low parapets. The
  // canyon runs visibly through the tall opening below the deck.
- const bridgeZ=front+8.95,bridgeW=18.6,bridgeD=6.1,span=6.72,spring=-5.66,rise=6.83,deck=2.04;
+ const bridgeZ=front+8.95,bridgeW=18.6,bridgeD=6.1,span=6.72,spring=-5.66,rise=9.26,deck=4.45,midLevel=deck+.10,upperLevel=9.65;
  const archProfile=new T.Shape();
  archProfile.moveTo(-bridgeW/2,deck);archProfile.lineTo(bridgeW/2,deck);
  archProfile.lineTo(bridgeW/2,spring);archProfile.lineTo(span,spring);
@@ -829,56 +829,153 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
  }
  box(city,0xddc39b,0,deck,bridgeZ,bridgeW,.10,bridgeD);
  for(let j=-8;j<=8;j++)box(city,0xb9a07e,j*1.02,deck+.10,bridgeZ,.045,.014,bridgeD-.65);
- for(const x of [-9.65,9.65])for(const s of [-1,1])tower(x,bridgeZ+s*2.82,5.25,1.13,false);
- // Each bastion is anchored on its own riverbank. The inner curtain wall
- // is broken on the bridge avenue; the two sides remain connected.
+ for(const x of [-9.65,9.65])for(const s of [-1,1])tower(x,bridgeZ+s*2.82,4.0,1.13,false,deck);
+ // Cliff citadels: both banks have a real terraced sandstone massif below
+ // the town, from the desert floor to the bridge avenue, then to the royal keep.
+ // Grid geometry emits only exposed faces, so the larger cliffs stay inexpensive.
+ const cliffPositions=[],cliffColors=[];
+ function cliffQuad(a,b,c,d,col){for(const v of [a,b,c,a,c,d]){cliffPositions.push(...v);cliffColors.push(col.r,col.g,col.b)}}
+ const hillStepX=1.28,hillStepZ=1.0,hillX=8.3,hillZ=front+4.45,hillW=27,hillD=18;
+ const strata=[0x8d5038,0xb66d46,0xd38f58,0x9f583d,0xc68150,0xe1a46a];
+ function cliffHeight(ix,iz,x){
+  if(ix<0||ix>=hillW||iz<0||iz>=hillD)return 0;
+  const xx=hillX+(ix+.5)*hillStepX,z=hillZ+(iz+.5)*hillStepZ;
+  const side=Math.sign(x),gateDist=Math.abs(xx-Math.abs(x));
+  let h=0;
+  if(iz>=2||(ix<4&&iz>=1))h=midLevel;
+  else if(gateDist>3.8){const n=.5+.5*Math.sin(xx*.83+side*2+iz*.8);h=(iz===1?1.9:1.05)+n*(iz===1?1.05:.85);}
+  // Smooth step-ups at the two ends of the bridge; no rock projects over water.
+  if(ix===0&&Math.abs(z-bridgeZ)>3.6)h=Math.max(0,h-(iz>=7?.8:1.25));
+  // Taller rear terrace: irregular exposed russet escarpment, broad enough
+  // for the entire palace and the rear city walls. Its plateau is flat.
+  if(iz>=7&&ix>=3)h=upperLevel;
+  else if(iz===6&&ix>=3&&Math.abs(xx-(Math.abs(x)+2.2))>3.0){
+   const n=.5+.5*Math.sin(xx*.56+side*2.2);
+   h=midLevel+1.15+Math.floor(n*2.1)*.58;
+  }
+  if(ix<=1&&iz>=7)h=midLevel;
+  // High natural spine behind the fortresses. The final rear cells climb
+  // into irregular red-rock shoulders; this is a cliff settlement, not a
+  // masonry plinth. Leave the river edge and tower footprints open.
+  const crag=.5+.5*Math.sin(xx*.41+side*1.1),notch=.5+.5*Math.sin(xx*.87-side*.8);
+  if(ix>=4&&ix<=25&&iz===17)h=upperLevel+1.5+Math.floor((crag*.75+notch*.25)*5.1)*1.22;
+  if(ix>=5&&ix<=24&&iz===16&&crag>.65)h=Math.max(h,upperLevel+.9+Math.floor(notch*2.2)*.66);
+  if(ix===26&&iz>=9&&iz<=15)h=upperLevel+.7+Math.floor((.5+.5*Math.sin(z*.72+side*2))*2.9)*.79;
+  return h;
+ }
  for(const x of exits){
   const side=Math.sign(x),outer=side*40.7,inner=side*9.55,left=Math.min(outer,inner),right=Math.max(outer,inner),w=right-left,localMid=(left+right)/2;
-  box(city,0xbd996e,localMid,-.35,mid,w+.5,.36,back-front+1.4);
+  // The cliff faces sit behind the city gates, entirely outside play.
+  for(let iz=0;iz<hillD;iz++)for(let ix=0;ix<hillW;ix++){
+   const h=cliffHeight(ix,iz,x);if(!h)continue;
+   const x0=side*(hillX+ix*hillStepX),x1=side*(hillX+(ix+1)*hillStepX),l=Math.min(x0,x1),r=Math.max(x0,x1),n=hillZ+iz*hillStepZ,f=n+hillStepZ,xx=(l+r)/2,z=(n+f)/2;
+   const top=new T.Color(0xd69b64).multiplyScalar(.90+.12*Math.sin(xx*.41+z*.59)**2);
+   cliffQuad([l,h,n],[l,h,f],[r,h,f],[r,h,n],top);
+   const ld=side===1?-1:1,rd=-ld;
+   for(const [dx,dz,A,B] of [[ld,0,[l,n],[l,f]],[rd,0,[r,f],[r,n]],[0,-1,[r,n],[l,n]],[0,1,[l,f],[r,f]]]){
+    const other=cliffHeight(ix+dx,iz+dz,x);
+    for(let yy=other;yy<h-.001;){
+     const k=Math.floor((yy+.002)/1.15),t=Math.min(h,Math.max(yy+.04,(k+1)*1.15));
+     const col=new T.Color(strata[(k+Math.floor(.5+.5*Math.sin(xx*.49+z*.18)))%strata.length]).multiplyScalar(.91+.14*Math.sin(xx*.88+z*.72+k*1.7)**2);
+     cliffQuad([A[0],yy,A[1]],[B[0],yy,B[1]],[B[0],t,B[1]],[A[0],t,A[1]],col);yy=t;
+    }
+   }
+   // Naturally fractured rock buttresses projecting out from the terrace.
+   // Break the long straight cliff face; stay clear of the palace staircase.
+   if(iz===6&&ix>=4&&ix<=25&&ix%3===0&&Math.abs(xx-(x+side*2.2))>4.05){
+    const hh=range(1.65,2.85);
+    rock(city,pick([0xaf6a45,0xc48253,0xd79a64]),xx,midLevel+.12,z+.15,range(.70,1.05),hh,range(.42,.68),rand()*6.28);
+   }
+   if(iz===17&&ix>=4&&ix<=24&&ix%4===0)
+    rock(city,pick(palette.cliff),xx,h-.25,z-.05,range(.45,.65),range(.60,1.20),.36,rand()*6.28);
+   // Loose angular debris at the foot of the cliff, not in the stairway.
+   if(iz===0&&Math.abs(xx-Math.abs(x))>5&&ix>1&&ix<hillW-1&&ix%3===0)
+    rock(city,pick(palette.cliff),xx,.03,z-.65,range(.35,.72),range(.45,.85),range(.37,.61),rand()*6.28);
+  }
+  // Lower gate district on the desert floor; preserve the exact exits.
+  box(city,0xbd996e,localMid,-.35,front+2.55,w+.5,.36,6.8);
   gate(x,side);
   const gateLeft=x-5.73,gateRight=x+5.73;
-  if(gateLeft>left)fortWall((left+gateLeft)/2,front,gateLeft-left,1.13,4.3);
-  if(gateRight<right)fortWall((gateRight+right)/2,front,right-gateRight,1.13,4.3);
-  fortWall(localMid,back,w,1.18,4.6);fortWall(outer,mid,1.22,back-front,4.55);
-  for(const [a,b] of [[front,bridgeZ-3.5],[bridgeZ+3.5,back]])if(b>a)fortWall(inner,(a+b)/2,1.2,b-a,4.4);
-  for(const xx of [outer,inner])for(const zz of [front+.40,back-.35])tower(xx,zz,xx===outer?8.0:7.45,1.45,true);
-  tower(outer,mid,7.2,1.32,false);
-  // Broad elevated palace terrace and a prominent tiered keep.
-  const kz=back-5.2,kx=x+side*2.2;
-  box(city,stone[3],kx,0,kz,12.3,.42,9.35);box(city,stone[1],kx,.42,kz,11.8,.40,9.05);
-  masonry(kx,.82,kz,8.35,6.35,6.5);battlements(kx,kz,7.17,8.6,6.8);
-  masonry(kx,7.17,kz,5.15,3.4,4.7);box(city,trim,kx,10.57,kz,5.65,.26,5.20);
-  add(city,cone,palette.blue,kx,12.48,kz,4.11,3.3,4.11,Math.PI/4);cyl(city,gold,kx,14.1,kz,.12,.85);
-  for(const s of [-1,1]){
-   tower(kx+s*4.39,kz+2.48,8.4+(side===s?.75:0),1.30,true,.82);
-   tower(kx+s*4.39,kz-2.48,6.82,1.22,false,.82);
-   box(city,0x524739,kx+s*1.50,8.51,kz-2.39,.52,1.15,.08);
-   box(city,palette.blue,kx+s*2.48,3.85,kz-3.31,.86,1.85,.09);
+  if(gateLeft>left)fortWall((left+gateLeft)/2,front,gateLeft-left,1.13,4.0);
+  if(gateRight<right)fortWall((gateRight+right)/2,front,right-gateRight,1.13,4.0);
+  for(const xx of [outer,inner])tower(xx,front+.40,7.7,1.45,true);
+  // Curtain walls and watchtowers follow the different cliff levels.
+  for(const xx of [outer,inner])fortWall(xx,front+3.15,1.12,6.3,3.65);
+  fortWall(outer,(front+6.45+front+11.45)/2,1.16,5,2.65,midLevel);
+  fortWall(outer,(front+11.45+back)/2,1.18,back-(front+11.45),3.0,upperLevel);
+  fortWall(inner,(bridgeZ+3.65+back)/2,1.12,back-(bridgeZ+3.65),3.1,midLevel);
+  fortWall(side*10.95,back,2.8,1.16,3.2,midLevel);
+  const rearLeft=12.25,rearRight=40.7;
+  fortWall(side*(rearLeft+rearRight)/2,back,rearRight-rearLeft,1.16,3.7,upperLevel);
+  tower(outer,front+7.75,5.35,1.38,true,midLevel);
+  tower(outer,back-.35,6.5,1.45,true,upperLevel);
+  tower(side*13.8,back-.35,7.0,1.45,true,upperLevel);
+  tower(inner,back-.35,5.4,1.32,true,midLevel);
+  // Wide lower stair cut into the first sandstone terrace. A tall retaining
+  // wall is never allowed to cover either original enemy objective.
+  const steps=13,loZ=front+3.4,hiZ=front+6.76;
+  for(let j=0;j<steps;j++){
+   const z=loZ+(j+.5)*(hiZ-loZ)/steps,hh=midLevel*(j+1)/steps;
+   box(city,0xd5b588,x,0,z,4.45,hh,(hiZ-loZ)/steps+.01);
   }
-  box(city,palette.dark,kx,1.05,kz-3.31,1.48,2.44,.10);
-  for(let j=0;j<3;j++)box(city,stone[2],kx,.10+j*.21,kz-5.08+j*.38,3.64,.23,.78);
-  // Broad stone-paved streets and stair approach to the raised bridge.
-  box(city,0xdcc49e,localMid,.03,bridgeZ,w-.65,.09,4.84);
-  for(let j=0;j<7;j++){const xx=side*(9.15+j*.75);box(city,0xd4bb92,xx,.03,bridgeZ,.78,deck*(7-j)/7,4.45);}
-  for(let j=0;j<9;j++)box(city,0xb8a17e,x,.105,front+1.2+j*.70,4.48,.015,.055);
-  // Compact sandstone townhouses along the side of the main courtyards.
-  for(const z of [front+5.1,back-3.8])for(const xx of [localMid+side*10.8,localMid-side*9.0]){
-   if(Math.abs(xx-kx)<7&&z>mid)continue;
-   const w=range(3.1,3.7),d=range(2.8,3.35),h=range(2.55,3.9);
-   masonry(xx,0,z,w,h,d);box(city,trim,xx,h,z,w+.18,.20,d+.18);
-   if(rand()<.56){box(city,stone[1],xx,h+.21,z,w*.61,.54,d*.61);add(city,dome,pick([palette.blue,palette.blue2,0x78a5ab]),xx,h+.75,z,w*.39,w*.43,d*.42)}
-   else{for(const s of [-1,1])box(city,stone[1],xx+s*w*.46,h+.20,z,.24,.32,d);box(city,stone[1],xx,h+.20,z+d*.46,w,.32,.23)}
-   box(city,palette.dark,xx,.035,z-d/2-.09,.66,1.03,.09);
-   for(const s of [-1,1])box(city,palette.dark,xx+s*w*.31,h*.58,z-d/2-.09,.32,.55,.09);
+  for(const ss of [-1,1]){
+   const xx=x+ss*2.43;
+   for(let j=0;j<6;j++){const z=loZ+(j+.5)*(hiZ-loZ)/6;box(city,stone[3],xx,0,z,.36,midLevel*(j+1)/6+.34,(hiZ-loZ)/6+.015)}
   }
-  const plazaX=x-side*8.3,plazaZ=back-4.3;
-  cyl(city,stone[3],plazaX,.03,plazaZ,1.76,.34);cyl(city,0x39a3b0,plazaX,.38,plazaZ,1.53,.10);cyl(city,trim,plazaX,.48,plazaZ,.32,1.02);cyl(city,palette.blue2,plazaX,1.48,plazaZ,.63,.20);
-  for(const j of [0,1]){const xx=x+side*(9.9+j*2.4),z=bridgeZ+3.48;
-   for(const a of [-1,1])for(const b of [-1,1])box(city,palette.wood,xx+a*.82,.0,z+b*.54,.10,1.55,.10);
-   box(city,j?0xbb804c:palette.blue2,xx,1.55,z,2.02,.14,1.44);
+  // Bridge avenue is level with the first cliff shelf. No floating deck.
+  box(city,0xdcc49e,localMid,midLevel+.018,bridgeZ,w-.65,.095,4.55);
+  for(let j=0;j<9;j++)box(city,0xb89b76,side*(10.4+j*1.53),midLevel+.113,bridgeZ,.055,.016,4.47);
+  // On the upper level: keep built directly onto living sandstone.
+  const kz=back-4.10,kx=x+side*2.2,Y=upperLevel;
+  // Upper stair ascending from the bridge avenue to the raised palace.
+  const u0=bridgeZ-.1,u1=front+11.65,N=13;
+  for(let j=0;j<N;j++){const z=u0+(j+.5)*(u1-u0)/N,hh=(Y-midLevel)*(j+1)/N;
+   box(city,0xdec39a,kx,midLevel,z,3.8,hh,(u1-u0)/N+.012);
+   for(const ss of [-1,1])box(city,stone[3],kx+ss*2.06,midLevel,z,.28,hh+.36,(u1-u0)/N+.015);
   }
-  palm(city,x-side*9.4,0,front+4.7,.95);palm(city,x+side*12.2,0,back-2.45,.95);
+  box(city,stone[3],kx,Y,kz,12.3,.42,8.2);box(city,stone[1],kx,Y+.42,kz,11.8,.40,7.9);
+  masonry(kx,Y+.82,kz,8.35,6.35,6.5);battlements(kx,kz,Y+7.17,8.6,6.8);
+  masonry(kx,Y+7.17,kz,5.15,3.4,4.7);box(city,trim,kx,Y+10.57,kz,5.65,.26,5.20);
+  add(city,cone,palette.blue,kx,Y+12.48,kz,4.11,3.3,4.11,Math.PI/4);cyl(city,gold,kx,Y+14.1,kz,.12,.85);
+  for(const ss of [-1,1]){
+   tower(kx+ss*4.39,kz+2.48,8.4+(side===ss?.75:0),1.30,true,Y+.82);
+   tower(kx+ss*4.39,kz-2.48,6.82,1.22,false,Y+.82);
+   box(city,0x524739,kx+ss*1.50,Y+8.51,kz-2.39,.52,1.15,.08);
+   box(city,palette.blue,kx+ss*2.48,Y+3.85,kz-3.31,.86,1.85,.09);
+  }
+  box(city,palette.dark,kx,Y+1.05,kz-3.31,1.48,2.44,.10);
+  for(let j=0;j<3;j++)box(city,stone[2],kx,Y+.1+j*.21,kz-4.55+j*.30,3.64,.23,.66);
+  // Smaller stone buildings occupy the separate terraces; distinct levels
+  // create a cliffside town silhouette rather than two flat rectangles.
+  function cliffHouse(xx,z,y){
+   const ww=range(3.1,3.7),dd=range(2.6,3.05),h=range(2.55,3.65);
+   masonry(xx,y,z,ww,h,dd);box(city,trim,xx,y+h,z,ww+.18,.20,dd+.18);
+   if(rand()<.56){box(city,stone[1],xx,y+h+.21,z,ww*.61,.54,dd*.61);add(city,dome,pick([palette.blue,palette.blue2,0x78a5ab]),xx,y+h+.75,z,ww*.39,ww*.43,dd*.42)}
+   else{for(const ss of [-1,1])box(city,stone[1],xx+ss*ww*.46,y+h+.20,z,.24,.32,dd);box(city,stone[1],xx,y+h+.20,z+dd*.46,ww,.32,.23)}
+   box(city,palette.dark,xx,y+.035,z-dd/2-.09,.66,1.03,.09);
+   for(const ss of [-1,1])box(city,palette.dark,xx+ss*ww*.31,y+h*.58,z-dd/2-.09,.32,.55,.09);
+  }
+  cliffHouse(x+side*10.6,front+2.9,0);
+  cliffHouse(x-side*8.1,front+2.9,0);
+  cliffHouse(side*17.2,bridgeZ-1.10,midLevel);
+  cliffHouse(side*36.3,bridgeZ+.2,midLevel);
+  cliffHouse(side*18.1,back-3.9,Y);
+  cliffHouse(side*36.85,back-3.25,Y);
+  // Small palace courtyard and green palms soften the rock-and-masonry edge.
+  const px=side*15.9,pz=back-3.9;
+  cyl(city,stone[3],px,Y+.03,pz,1.38,.29);cyl(city,0x39a3b0,px,Y+.33,pz,1.20,.10);cyl(city,trim,px,Y+.42,pz,.26,.83);cyl(city,palette.blue2,px,Y+1.26,pz,.51,.16);
+  for(const xx of [x-side*9.0,x+side*10.7]){
+   const z=front+5.05;
+   if(Math.abs(xx)<39)palm(city,xx,0,z,.87);
+  }
+  palm(city,side*38.5,Y,back-1.1,.90);
+  palm(city,side*14.2,Y,back-2.85,.87);
  }
+ const cliffGeo=new T.BufferGeometry();
+ cliffGeo.setAttribute('position',new T.Float32BufferAttribute(cliffPositions,3));
+ cliffGeo.setAttribute('color',new T.Float32BufferAttribute(cliffColors,3));cliffGeo.computeVertexNormals();
+ const cliffMesh=new T.Mesh(cliffGeo,new T.MeshStandardMaterial({vertexColors:true,roughness:.99,side:T.DoubleSide,flatShading:true}));
+ cliffMesh.name='Twin Bastions · Natural cliff terraces supporting the city';cliffMesh.castShadow=cliffMesh.receiveShadow=true;city.add(cliffMesh);
  // Thin animated glints follow the river and never become walkable geometry.
  const glints=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0xc0f1e6,transparent:true,opacity:.70}),220),flow=[];
  for(let j=0;j<glints.count;j++)flow.push({z:range(-riverEnd,riverEnd),off:range(-.78,.78),speed:range(.65,1.5),w:range(.05,.20),d:range(.30,1.05)});
