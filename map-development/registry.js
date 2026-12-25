@@ -111,7 +111,40 @@ registerMap('convergence',101,n=>{
  return {name:'The Convergence',size:n,central:true,objective:'CONVERGENCE CORE',shortObjective:'CORE',lanes,reserved,ruins,ruinClusters,voidTiles,cliffs,plateau,stairs,heights,description:n+' × '+n+' arcane plateau. Six portals and four stairways.',routeHeading:'Six portal routes',hint:'Cliffs and ruins block ground enemies. Four permanent stairs lead to the core; flying enemies bypass terrain.'};
 });
 function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advRoll(n,771)*2);return Array.from({length:6},(_,i)=>i).sort((a,b)=>advRoll(n,800+a)-advRoll(n,800+b)).slice(0,count).sort((a,b)=>a-b)}
-function battlefieldLayout(id,size){const layout=mapFactories[id].factory(size);const blocked=new Set([...(layout.ruins||[]),...(layout.water||[]),...(layout.cliffs||[]),...(layout.canyon||[]),...(layout.outcrops||[]),...(layout.voidTiles||[])]);for(const i of layout.bridges||[])blocked.delete(i);for(const i of layout.stairs||[])blocked.delete(i);layout.blocked=blocked;layout.reserved=new Set([...layout.reserved,...blocked,...(layout.bridges||[]),...(layout.stairs||[]),...layout.lanes.flatMap(l=>[l.entry,l.exit])]);layout.buildable=new Set(Array.from({length:size*size},(_,i)=>i).filter(i=>!layout.reserved.has(i)));return layout}
+// Labyrinth's original six floor enchantments. Four independent quadrants,
+ // one of every type in each. Enchantments never affect enemy movement.
+const labyrinthRuneTypes=Object.freeze({
+ might:{name:'Rune of Might',desc:'+30% physical damage',icon:'M',color:'#e7aa64'},
+ sorcery:{name:'Rune of Sorcery',desc:'+30% magic damage (including damage over time)',icon:'S',color:'#c7a3ff'},
+ haste:{name:'Rune of Haste',desc:'+25% attack speed',icon:'H',color:'#85dce8'},
+ reach:{name:'Rune of Reach',desc:'+1.5 tiles attack range (not fixed-range towers)',icon:'R',color:'#91d8a2'},
+ precision:{name:'Rune of Precision',desc:'+15 percentage points critical chance',icon:'P',color:'#f1df83'},
+ fortune:{name:'Rune of Fortune',desc:'+30% income from market buildings',icon:'F',color:'#e8b86c'}
+});
+function rollLabyrinthRunes(layout,rng=Math.random){
+ const C=layout.size,m=Math.floor(C/2),out=new Map(),types=Object.keys(labyrinthRuneTypes);
+ for(const sx of [-1,1])for(const sy of [-1,1]){
+  const candidates=[...layout.buildable].filter(i=>{const x=i%C,y=Math.floor(i/C);return x>=2&&x<=C-3&&y>=2&&y<=C-3&&Math.sign(x-m)===sx&&Math.sign(y-m)===sy;});
+  for(const key of types){if(!candidates.length)break;const j=Math.floor(rng()*candidates.length);out.set(candidates.splice(j,1)[0],key);}
+ }return out;
+}
+function applyLabyrinthRune(d,key){
+ if(!d||!labyrinthRuneTypes[key]||d.trap)return d;
+ const out={...d};
+ if(key==='fortune'&&d.income){out.income=d.income*1.3;out.floorRune=key;return out}
+ if(!(d.physicalDamage||d.magicDamage||d.burn||d.poison||d.auraDps||d.auraSlow||d.groundTime))return d;
+ if(key==='might'&&d.physicalDamage)out.physicalDamage=d.physicalDamage*1.3;
+ else if(key==='sorcery'&&(d.magicDamage||d.burn||d.poison||d.auraDps)){
+  if(d.magicDamage)out.magicDamage=d.magicDamage*1.3;
+  for(const k of ['burn','poison'])if(Array.isArray(d[k]))out[k]=[d[k][0]*1.3,...d[k].slice(1)];
+  if(d.auraDps)out.auraDps=d.auraDps*1.3;
+ }else if(key==='haste'&&d.attackInterval&&!d.auraDps&&!d.auraSlow)out.attackInterval=d.attackInterval/1.25;
+ else if(key==='reach'&&d.rangeTiles&&!d.fixedRange)out.rangeTiles=d.rangeTiles+1.5;
+ else if(key==='precision')out.criticalRate=Math.min(1,(d.criticalRate||0)+.15);
+ else return d;
+ out.floorRune=key;return out;
+}
+function battlefieldLayout(id,size){const layout=mapFactories[id].factory(size);const blocked=new Set([...(layout.ruins||[]),...(layout.water||[]),...(layout.cliffs||[]),...(layout.canyon||[]),...(layout.outcrops||[]),...(layout.voidTiles||[])]);for(const i of layout.bridges||[])blocked.delete(i);for(const i of layout.stairs||[])blocked.delete(i);layout.blocked=blocked;layout.reserved=new Set([...layout.reserved,...blocked,...(layout.bridges||[]),...(layout.stairs||[]),...layout.lanes.flatMap(l=>[l.entry,l.exit])]);layout.buildable=new Set(Array.from({length:size*size},(_,i)=>i).filter(i=>!layout.reserved.has(i)));if(id==='labyrinth')layout.runes=rollLabyrinthRunes(layout);return layout}
 
 function authoredMapSize(id){return mapFactories[id].size}
 function abyssReferenceLayout(){return battlefieldLayout('frontier',41)}
