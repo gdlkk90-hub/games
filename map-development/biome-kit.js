@@ -315,7 +315,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   for(const site of royalSites){const {u,v}=landmarkLocal(site,x,z),r=Math.max(Math.abs(u)/4.1,Math.abs(v)/2.65);if(r<1.42)h=mix(site.y,h,smooth(1,1.42,r));}
   return h*S;
  }
- function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=(d+.5)/caveScale-.5,lat=l/caveScale;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat};}return null}
+ function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=(d+.5)/caveScale-.5,lat=l/caveScale;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat,side:(Math.round(Math.atan2(nx,nz)/(Math.PI/2))+4)%4};}return null}
  function hillRelief(x,z){
   if(!hillCaves||royal)return 0;let height=0;
   for(const {nx,nz} of crossCaves){
@@ -365,11 +365,34 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   if(royal){
    const rolling=S*(.35+.90*noise)*smooth(0,2,d/S)*(.65+.35*Math.sin(Math.PI*bandT));
-   const raw=Math.max(rolling,citadelNaturalRelief(x,z))/S,levels=[0,.38,.82,1.35,2.0,2.8,3.7,4.45,5.15,5.85,6.55,7.05];
+   let raw=Math.max(rolling,citadelNaturalRelief(x,z))/S;
+   // Preserve the square voxel terraces everywhere, but the caves need
+   // a tapered, irregular three-dimensional hillside, not a rectangular
+   // slab with a hole. The narrow protected tunnel is independent of
+   // the visible surface, so the roof can rise and fall naturally.
+   const q=caveLocal(x,z),levels=[0,.38,.82,1.35,2.0,2.8,3.35,3.80,4.15,4.50,4.85,5.20,5.60,6.0,6.45,6.90,7.25];
+   if(q){
+    const {out,lat,side}=q,a=Math.abs(lat),shift=[-.24,.31,-.13,.24][side];
+    const along=smooth(.35,1.55,out),rise=smooth(1.50,5.65,out);
+    // A pair of uneven crest shoulders, with a lower saddle on one
+    // side and a broadening base further down the valley.
+    const crown=4.56+rise*(.68+.23*Math.sin(side*1.7))+.32*Math.sin(out*1.45+lat*.65+side*.85);
+    const width=2.14+.45*rise,offset=lat-shift-.40*Math.sin(out*.69+side);
+    const slope=crown*Math.exp(-.53*(offset/width)**2)*along*(1-.20*smooth(6.2,9.0,out));
+    const shoulder=2.75*Math.exp(-1*((lat-(side%2?2.85:-2.85))/2.0)**2-((out-3.55)/2.65)**2);
+    // Merge the hill skirts with adjoining relief without erasing the
+    // taper of the mouth, then enforce a thin cavern roof only over the
+    // actual hollow. Flanks are not forced to the cavern's height.
+    const blend=smooth(4.1,6.9,a);
+    raw=Math.max(raw*blend,Math.max(slope,shoulder),raw*smooth(3.95,7.4,out));
+    if(out>=1.5&&out<6.5&&a<1.5){
+     const vault=4.16+.59*rise+.22*Math.sin(out*1.0+side)+.15*Math.cos(lat*1.7);
+     raw=Math.max(raw,4.17,vault);
+    }
+    if(out<1.5&&a<1.88)raw=0;
+   }
    h=levels.reduce((a,b)=>Math.abs(b-raw)<Math.abs(a-raw)?b:a,0)*S;
-   const q=caveLocal(x,z);
-   if(q&&q.out<1.5&&Math.abs(q.lat)<3.65)h=0;
-   if(q&&q.out>=1.5&&q.out<7.45&&Math.abs(q.lat)<3.0)h=Math.max(h,4.45*S);
+   if(q&&q.out>=1.5&&q.out<6.5&&Math.abs(q.lat)<1.5)h=Math.max(h,4.15*S);
   }
   if(!terrainClear(x,z,S*(hillCaves?.15:.35)))h=0;
   const cave=hillCaves?caveLocal(x,z):null;
@@ -457,6 +480,24 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    else{const h=Q(.16,.36)*S;B.add('blade',choose([0x65803d,0x59783b,0x8b9f4d,0x96a84f]),x,y,z,.22*S,h,.22*S,Q(0,6.28),0,-1,false,false);
     if(rr()<.27)B.add('rock',choose([0xc68035,0xe0b55a,0x9b4931]),x+.06*S,y+h*.58,z,.065*S,.05*S,.065*S,1,0,-1,false,false)}
    if(rr()<.29){const w=Q(.16,.33)*S;B.add('cube',choose([0x778a45,0x92a453,0x79934a]),x,y+.025*S,z,w,.05*S,w*.8,0)}
+  }
+  if(royal){
+   // Exposed rock ribs with sod growing between them. Place these
+   // deterministically only on the real stepped cliff above the arch
+   // or at its shoulders: no arbitrary box or flat platform.
+   for(const {nx,nz} of crossCaves){
+    const side=(Math.round(Math.atan2(nx,nz)/(Math.PI/2))+4)%4;
+    const positions=[[-2.45,2.00,.76],[-1.58,2.50,.67],[.10,2.62,.61],[1.37,2.24,.77],[2.36,2.72,.86],[-2.93,3.38,.91],[2.91,3.80,.64],[-.85,4.58,.69],[.92,5.34,.57]];
+    for(let k=0;k<positions.length;k++){
+     const [l,d,w0]=positions[k],lat=l+.16*Math.sin(side*2.3+k*1.3),out=d+.14*Math.sin(side+k*.71),x=nx*(half+((out+.5)*caveScale-.5)*S)+nz*lat*S*caveScale,z=nz*(half+((out+.5)*caveScale-.5)*S)-nx*lat*S*caveScale,y=height(x,z);
+     if(!land(x,z)||y<1.2*S)continue;
+     const w=w0*S,h=w*Q(.65,.97),yaw=Q(-.7,.7),col=choose([0x85948b,0x9fa69a,0x9ea18d,0x7d8b80,0xaeb4a4]);
+     B.add('rock',col,x,y+h*.28,z,w,h,w*.78,yaw,Q(-.18,.18));
+     B.add('rock',choose([0x658745,0x7d9a52,0x597a42]),x-nz*.12*S,y+h*.73,z+nx*.12*S,w*.70,h*.20,w*.55,yaw);
+     // A little grass around the exposed shelves rather than a uniform roof.
+     if(safe(x,z,.20*S))for(let j=0;j<3;j++)B.add('blade',choose([0x5a7938,0x81974e,0x93ab57]),x+Q(-.23,.23)*S,y,z+Q(-.23,.23)*S,.20*S,Q(.20,.38)*S,.19*S,Q(0,6.28),0,-1,false,false);
+    }
+   }
   }
   for(const {nx,nz} of crossCaves)for(const [lat,out,s] of [[-1.65,3.9,.56],[1.85,4.10,.42],[-3.0,4.7,.40],[.55,5.40,.32]]){
    const x=nx*(half+(out*caveScale)*S)+nz*lat*S*caveScale,z=nz*(half+(out*caveScale)*S)-nx*lat*S*caveScale,y=height(x,z);
