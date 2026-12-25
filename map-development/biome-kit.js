@@ -35,6 +35,11 @@ function labyrinthPaving(u,v,C){
 function tileColor(T,id,x,z,S,C,accent){
  const t=theme(id,accent),u=x/S,v=z/S,p=clamp(.49+.20*Math.sin(u*.26+v*.18)+.18*Math.cos(v*.42-u*.17)+.095*Math.sin(u*1.3+v*1.1));
  const c=new T.Color(t.ground[0]).lerp(new T.Color(t.ground[1]),p);
+ if(id==='bastions'){
+  // Wind-shaped sand and exposed warm stone flats, all at ground level.
+  const dune=.5+.5*Math.sin(u*.17+v*.13+Math.cos(v*.11)*1.8),scree=.5+.5*Math.sin(u*.66+Math.cos(v*.36))*Math.cos(v*.53-u*.12);
+  c.lerp(new T.Color(0xe5c287),dune*.40);c.lerp(new T.Color(0xb67f54),scree*.27);
+ }
  if(id==='crossroads'){const patch=.5+.5*Math.sin(u*.78+Math.cos(v*.47)*1.9)*Math.cos(v*.63+Math.sin(u*.42));c.lerp(new T.Color(0xbdad68),clamp((patch-.65)*.75));}
  if(id==='triad'){
   // Varied meadow patches remain flat, free of permanent obstacles.
@@ -93,7 +98,7 @@ function makeBatches(T,parent,name,field=false){
 }
 function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent,floorOffset=.008*S}){
  const t=theme(id,accent),field=makeBatches(T,parent,id+' · Tile-aware biome detail',true),add=field.add,r= rng(24571+id.split('').reduce((s,c)=>s+c.charCodeAt(0),0)*173+C),R=(a,b)=>mix(a,b,r()),half=C*S/2;
- const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):1500)/Math.max(1,permitted.size));
+ const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):id==='bastions'?3600:1500)/Math.max(1,permitted.size));
  for(let i=0;i<C*C;i++){
   const world=reverse?C*C-1-i:i;if(!permitted.has(world)||layout.runes?.has(world))continue;
   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(world)+floorOffset;
