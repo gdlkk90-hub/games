@@ -15,7 +15,14 @@ const themes={
 };
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 const rng=seed=>{let s=seed>>>0;return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}};
-function theme(id,accent){const t=themes[id]||themes.triad;return accent?{...t,accent}:t}
+const abyssFloorPalettes={
+ '#b68afa':[0x4a4651,0x777077], '#75d8cb':[0x334d50,0x596e70],
+ '#df60ff':[0x483455,0x6a4d77], '#ff943d':[0x463b37,0x756050],
+ '#ff4769':[0x513744,0x754d5b], '#f6c47c':[0x595757,0x89827b],
+ '#b77aff':[0x34333f,0x55515f], '#f33b48':[0x4f3237,0x755054],
+ '#aa77ff':[0x39324d,0x5d547c], '#ff632e':[0x403337,0x6b4b42]
+};
+function theme(id,accent){const t=themes[id]||themes.triad;if(id==='abyss'&&abyssFloorPalettes[accent]){const ground=abyssFloorPalettes[accent];return {...t,accent,ground,stone:[ground[1],ground[0]]}}return accent?{...t,accent}:t}
 // Ancient pavement is a flat ground treatment, not a lane or restriction.
 function labyrinthPaving(u,v,C){
  const r=Math.max(Math.abs(u),Math.abs(v),.69*(Math.abs(u)+Math.abs(v))),weather=.5+.5*Math.sin(u*1.19+v*.87)*Math.cos(v*.91-u*.51),k=C/61;

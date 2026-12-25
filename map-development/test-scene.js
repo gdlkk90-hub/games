@@ -1038,17 +1038,161 @@ function gate(i,rotation,keep){const [x,z]=at(i),g=new T.Group(),off=keep?74:60;
 for(const l of lanes)gate(l.entry,l.rotation,false);for(const i of new Set(lanes.map(l=>l.exit)))gate(i,Math.PI/2,true);
 return {group:scene,tick(t){world.tick(t);waterMat.uniforms.uTime.value=t*.001}};
 }
+// The ten depths keep identical game lanes and tile rules. Only these art
+// palettes, flat pavement treatments and exterior landmarks change.
+const abyssThemes=[
+ {name:'Forgotten Crypt',accent:'#b68afa',slate:'#62606c',dark:'#383443',sky:0x21202a,style:'crypt'},
+ {name:'Hollow Catacombs',accent:'#75d8cb',slate:'#52676a',dark:'#26383e',sky:0x13272b,style:'catacombs'},
+ {name:'Corrupted Depths',accent:'#df60ff',slate:'#5c3d70',dark:'#301c43',sky:0x25172f,style:'crystal'},
+ {name:'Infernal Vault',accent:'#ff943d',slate:'#625248',dark:'#30272a',sky:0x30201c,style:'lava'},
+ {name:'Heart of the Abyss',accent:'#ff4769',slate:'#633e53',dark:'#361d38',sky:0x2d1525,style:'heart'},
+ {name:'Ashen Dominion',accent:'#f6c47c',slate:'#77716b',dark:'#3f3b40',sky:0x343036,style:'ash'},
+ {name:'Obsidian Hell',accent:'#b77aff',slate:'#41434f',dark:'#191822',sky:0x151421,style:'obsidian'},
+ {name:'Crimson Purgatory',accent:'#f33b48',slate:'#644246',dark:'#311e24',sky:0x2c151a,style:'prison'},
+ {name:'The Devouring Void',accent:'#aa77ff',slate:'#413a64',dark:'#211b3b',sky:0x171328,style:'void'},
+ {name:'Eternal Damnation',accent:'#ff632e',slate:'#524346',dark:'#211a23',sky:0x241315,style:'inferno'}
+];
+const abyssThemeFor=d=>abyssThemes[Math.max(0,Math.min(9,Math.floor(+d||1)-1))];
+
+// Substantial landmarks for each biome. They are anchored to sampled terrain
+// on the exterior ledges; all instances stay well beyond the 41x41 build grid.
+// Each floor uses the same efficient instanced primitive/material vocabulary.
+function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
+ const g=new T.Group();g.name='Abyss B'+depth+' · '+theme.name+' · exterior landmarks';parent.add(g);
+ let seed=92731+depth*1927;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*random(),pick=a=>a[Math.floor(random()*a.length)];
+ const accent=new T.Color(theme.accent),stone=new T.Color(theme.slate),dark=new T.Color(theme.dark),pale=stone.clone().lerp(new T.Color(0xc5b9aa),.60),muted=stone.clone().multiplyScalar(.76),white=accent.clone().lerp(new T.Color(0xffe9c4),.62),basalt=new T.Color(0x28242e);
+ const geometries={box:new T.BoxGeometry(1,1,1),rock:new T.DodecahedronGeometry(1,0),hex:new T.CylinderGeometry(.84,1,1,6),pyramid:new T.ConeGeometry(1,1,4),spire:new T.ConeGeometry(1,1,6),gem:new T.OctahedronGeometry(1,0),ring:new T.TorusGeometry(1,.105,5,28),sphere:new T.IcosahedronGeometry(1,1)};
+ const batches=new Map(),dummy=new T.Object3D(),solid=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,flatShading:true}),lit=new T.MeshStandardMaterial({color:0xffffff,emissive:accent,emissiveIntensity:.64,roughness:.58,flatShading:true});
+ let cx=0,cz=0,cy=0,yaw=0;
+ function put(kind,c,x,y,z,w,h,d,ry=0,rz=0,rx=0,em=false){
+  const geo=geometries[kind],key=kind+'_'+Number(em),b=batches.get(key)||{geo,em,rows:[]};batches.set(key,b);
+  const wx=cx+Math.cos(yaw)*x+Math.sin(yaw)*z,wz=cz-Math.sin(yaw)*x+Math.cos(yaw)*z;
+  dummy.position.set(wx,cy+y,wz);dummy.rotation.set(rx,ry,rz);dummy.rotateOnWorldAxis(new T.Vector3(0,1,0),yaw);dummy.scale.set(w,h,d);dummy.updateMatrix();
+  // Even the largest setpieces are bounded by the playable square.
+  b.rows.push({matrix:dummy.matrix.clone(),color:new T.Color(c)});
+ }
+ const box=(c,x,y,z,w,h,d,ry=0,rz=0)=>put('box',c,x,y+h/2,z,w,h,d,ry,rz);
+ const rune=(x,y,z,w,h,d,ry=0)=>put('box',accent,x,y+h/2,z,w,h,d,ry,0,0,true);
+ const rock=(x,y,z,w,h,d,c=stone,ry=0)=>put('rock',c,x,y+h*.38,z,w,h*.62,d,ry);
+ function beam(c,a,b,w,d,em=false){
+  const p=new T.Vector3(...a),q=new T.Vector3(...b),v=q.clone().sub(p),mid=p.add(q).multiplyScalar(.5);
+  const rot=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize()),e=new T.Euler().setFromQuaternion(rot);
+  put('box',c,mid.x,mid.y,mid.z,w,v.length(),d,e.y,e.z,e.x,em);
+ }
+ function pedestal(w,d,h=.9){box(dark,0,-2.6,0,w,2.6+h,d);box(stone,0,h-.13,0,w+.16,.22,d+.16);box(muted,0,h+.09,0,w-.45,.22,d-.45);}
+ function column(x,z,y,h,r=.65,c=stone,top=true){put('hex',muted,x,y+.23,z,r*1.35,.46,r*1.35);put('hex',c,x,y+h*.51+.26,z,r,h,r);for(let k=1;k<Math.floor(h/1.2);k++)put('hex',dark,x,y+k*1.2,z,r*1.02,.08,r*1.02);if(top){put('hex',pale,x,y+h+.48,z,r*1.27,.44,r*1.27);put('hex',muted,x,y+h+.78,z,r*1.08,.23,r*1.08)}}
+ function crystal(x,y,z,w,h,tilt=0){
+  rock(x,y,z,w*1.18,.8,w*1.05,dark);put('hex',accent,x,y+h*.35,z,w,h*.70,w,0,tilt,0,true);put('spire',white,x,y+h*.85,z,w,h*.48,w,0,tilt,0,true);
+ }
+ function arch(x,z,y,w,h,c=pale){
+  const r=w*.38,spring=h*.54;
+  for(const s of [-1,1]){for(let j=0;j<Math.ceil(spring/.65);j++)box(j%3?c:stone,x+s*r,y+j*.62,z,.92,.59,1.2);}
+  for(let i=0;i<11;i++){const a=(i+.5)*Math.PI/11;put('box',i===5?pale:c,x+r*Math.cos(a),y+spring+r*Math.sin(a),z,.68,.88,1.24,0,a-Math.PI/2)}
+ }
+ function brazier(x,y,z){column(x,z,y,.65,.36,muted);put('hex',dark,x,y+1.25,z,.57,.32,.57);put('gem',accent,x,y+1.65,z,.35,.60,.35,0,.11,0,true);}
+ function lavaPool(y,r=3.5){
+  put('hex',basalt,0,y+.05,0,r+.75,.50,r+.75,Math.PI/6);
+  put('hex',accent,0,y+.35,0,r,.16,r,Math.PI/6,0,0,true);
+  put('hex',white,0,y+.43,0,r*.34,.09,r*.34,Math.PI/6,0,0,true);
+  for(let j=0;j<9;j++){const a=j*Math.PI*2/9;rock(Math.cos(a)*(r+.2),y+.28,Math.sin(a)*(r+.2),R(.58,1.05),R(.46,.95),R(.52,.93),pick([basalt,dark,muted]),a)}
+  for(let j=0;j<12;j++){const a=R(0,6.28),rr=R(.5,r*.73);rune(Math.cos(a)*rr,y+.45,Math.sin(a)*rr,R(.32,.87),.045,.12,R(0,6.28))}
+ }
+ // Four corner setpieces and two side landmarks. Even on the shortest
+ // rim, their radius never overlaps the level playable area or objectives.
+ const sites=[[-50,-50],[50,-50],[-50,50],[50,50],[-50,-26],[50,26]];
+ for(let i=0;i<sites.length;i++){
+  [cx,cz]=sites[i];yaw=Math.atan2(-cx,-cz);const ySamples=[ground(cx,cz),ground(cx-3,cz),ground(cx+3,cz),ground(cx,cz-3),ground(cx,cz+3)];cy=Math.max(...ySamples)-.22;
+  const corner=i<4,style=theme.style;
+  // varied dark rock skirts connect masonry to the existing low-poly cliff.
+  for(let k=0;k<8;k++){const a=k*Math.PI/4+R(-.2,.2),r=R(3.5,4.5);rock(Math.cos(a)*r,-1.25,Math.sin(a)*r,R(.7,1.28),R(1.3,2.5),R(.8,1.28),pick([stone,dark,muted]),a);}
+  if(style==='crypt'){
+   // Mossy ruined mausoleums with graves, broken colonnades and violet braziers.
+   pedestal(8.0,6.7,.55);
+   box(stone,0,.80,-.8,5.7,3.0,3.3);box(dark,0,.83,.93,2.4,2.9,.17);arch(0,1.12,.85,3.3,2.9,pale);
+   put('pyramid',muted,0,5.0,-.8,4.55,2.45,3.0,Math.PI/4);
+   box(pale,0,3.78,-.8,6.1,.32,3.68);
+   for(const ss of [-1,1]){column(ss*2.75,.9,.8,2.8,.37,pale);brazier(ss*3.0,.78,2.8);for(let k=0;k<2;k++){
+    const xx=ss*(1.8+k*1.3),zz=2.1+k*.40;box(muted,xx,.78,zz,.92,.27,1.16);box(stone,xx,1.05,zz-.40,.58,1.02,.25);box(pale,xx,2.05,zz-.40,.71,.22,.32);
+   }}
+  }else if(style==='catacombs'){
+   pedestal(8.1,7.1,.55);box(dark,0,.76,-1.1,7.4,4.75,3.1);
+   for(let k=0;k<4;k++)box(stone,0,5.51+k*.55,-1.15,7.7-k*1.35,.55,3.45-k*.40);
+   for(let k=-1;k<=1;k++){const xx=k*2.23;box(0x141e25,xx,.88,.58,1.52,2.6,.10);arch(xx,.72,.86,2.05,2.55,pale);rune(xx,3.85,.61,.44,.28,.08);}
+   for(const ss of [-1,1]){column(ss*3.75,1.05,.8,4.1,.46,muted);brazier(ss*2.65,.82,2.75);}
+   for(let k=0;k<5;k++){box(stone,0,.08+k*.13,3.4-k*.47,3.95,.55, .48);}
+  }else if(style==='crystal'){
+   // Tall asymmetric crystal forests embedded in fractured rock.
+   for(let k=0;k<7;k++){const a=k*2.399,rr=k?R(1.25,3.6):0;crystal(Math.cos(a)*rr,-.15,Math.sin(a)*rr,k?R(.43,.92):1.50,k?R(2.5,6.6):9.1,R(-.20,.20));}
+   for(let k=0;k<6;k++)rock(R(-3.5,3.5),-.1,R(-3.5,3.5),R(.55,1.3),R(.4,1.3),R(.55,1.1),dark);
+  }else if(style==='lava'){
+   // Jagged volcanic caldera, lava pool and basalt fissures.
+   lavaPool(.35,3.6);
+   for(let j=0;j<10;j++){const a=j*6.28/10,xx=Math.cos(a)*3.25,zz=Math.sin(a)*3.25;if(Math.cos(a)>.55)continue;const h=R(2.3,6.5);
+    put('hex',basalt,xx,h*.45,zz,R(.68,1.24),h,R(.68,1.24),a);put('spire',muted,xx,h*.94,zz,.76,1.5,.75,a, R(-.2,.2));rune(xx,h*.52,zz+.85,.13,h*.45,.06);
+   }
+   for(let k=0;k<4;k++){const z=2.2+k*.91;box(dark,0,.0,z,2.0,.55,1.0);rune(0,.56,z,1.28,.11,1.0);}
+  }else if(style==='heart'){
+   pedestal(7.7,7.6,.58);put('hex',muted,0,1.02,0,2.8,.60,2.8,Math.PI/6);put('gem',accent,0,4.6,0,1.9,3.2,1.7,0,0,0,true);put('gem',white,0,4.5,0,.75,1.55,.73,Math.PI/4,0,0,true);
+   for(let j=0;j<6;j++){const a=j*Math.PI/3,xx=Math.cos(a),zz=Math.sin(a);rock(xx*3.1,.5,zz*3.1,1.05,2.25,1.05,dark,a);beam(dark,[xx*3.0,1.2,zz*3.0],[xx*2.05,4.0,zz*2.05],.72,.74);beam(stone,[xx*2.05,4.0,zz*2.05],[xx*.85,7.1,zz*.85],.59,.67);rune(xx*3.25,1.20,zz*3.25,.28,.90,.28);}
+   put('ring',accent,0,3.9,0,2.98,2.98,2.98,0,0,-Math.PI/2,true);
+  }else if(style==='ash'){
+   // Pale broken temple, fallen lintels, ash-covered rubble and amber lamps.
+   pedestal(8.5,6.6,.47);
+   for(const ss of [-1,1])for(let k=0;k<3;k++){let xx=ss*2.9,zz=-2.1+k*2.05,h=k===1&&!corner?2.0:R(3.5,5.6);column(xx,zz,.75,h,.53,pale,k!==2);if(k%2===0)brazier(xx*.69,.77,zz);}
+   box(pale,0,5.18,-2.06,7.1,.48,1.38);box(muted,0,5.65,-2.06,6.8,.27,1.27);
+   beam(pale,[-2.0,1.0,1.25],[.7,1.65,2.85],.92,.80);
+   for(let k=0;k<9;k++)rock(R(-3.4,3.4),.6,R(-2.8,2.8),R(.36,.82),R(.32,1.12),R(.36,.8),pick([pale,stone,muted]));
+  }else if(style==='obsidian'){
+   // Vertical dark volcanic glass blades and violet veins, not round crystals.
+   for(let k=0;k<8;k++){const a=k*2.399,rr=k?R(1.25,3.6):0,xx=Math.cos(a)*rr,zz=Math.sin(a)*rr,h=k?R(3,8.1):11.1,w=k?R(.60,1.05):1.38,lean=R(-.17,.17);
+    put('hex',pick([basalt,dark,muted]),xx,h*.39,zz,w,h*.78,w,a,lean);put('spire',dark,xx,h*.91,zz,w,h*.40,w,a,lean);put('box',accent,xx,h*.40,zz+w*.85,.13,h*.52,.06,a,lean,0,true);rock(xx,-.10,zz,w*1.22,.8,w*1.22,dark,a);
+   }
+  }else if(style==='prison'){
+   // Crimson penal ruins: heavy cells and iron bars, no gore.
+   pedestal(8.2,6.9,.60);
+   for(const ss of [-1,1]){column(ss*3.15,-2.5,.87,5.1,.58,basalt);column(ss*3.15,2.4,.87,5.1,.58,basalt);box(muted,ss*3.15,6.3,0,1.5,.44,5.8);put('spire',dark,ss*3.15,7.27,0,.80,1.53,.80);}
+   for(let k=-3;k<=3;k++){box(basalt,k*.77,.89,-2.35,.19,4.6,.21);if(k!==0)box(basalt,k*.77,.89,2.35,.19,4.6,.21);}
+   for(let k=0;k<5;k++)for(const ss of [-1,1])box(basalt,ss*3.0,.88,-1.77+k*.86,.19,4.6,.21);
+   box(stone,0,5.5,0,6.6,.44,5.5);box(dark,0,5.93,0,6.0,.35,4.8);
+   put('gem',accent,0,2.82,0,.88,1.45,.89,0,0,0,true);for(const ss of [-1,1])brazier(ss*3,.83,3.1);
+  }else if(style==='void'){
+   // Floating angular slabs, unstable cosmic rings and a suspended crystal.
+   put('hex',dark,0,.15,0,3.45,.65,3.45,Math.PI/6);
+   for(let j=0;j<3;j++){const a=j*2.1;put('rock',stone,Math.cos(a)*1.4,2.8+j*.42,Math.sin(a)*1.4,1.46,1.18,1.45,a,.20);put('gem',accent,Math.cos(a)*1.4,4.6+j*.42,Math.sin(a)*1.4,.56,1.1,.56,a,0,0,true);}
+   put('gem',accent,0,6.7,0,1.38,2.9,1.38,Math.PI/4,.14,0,true);
+   put('ring',pale,0,6.4,0,3.4,3.4,3.4,.55,.54,.8,true);
+   put('ring',accent,0,6.4,0,3.05,3.05,3.05,1.82,-.55,.57,true);
+   for(let j=0;j<9;j++){const a=j*2.4,rr=R(2.9,4.3);put('rock',stone,Math.cos(a)*rr,R(2.1,5.2),Math.sin(a)*rr,R(.32,.62),R(.35,.8),R(.32,.62),a,.3)}
+  }else{
+   // Final depth: imposing twin pointed infernal towers, furnace and fire.
+   pedestal(8.4,7.6,.63);
+   for(const ss of [-1,1]){
+    const xx=ss*2.75;
+    put('hex',dark,xx,3.65,-1.1,1.65,5.7,1.65);put('hex',stone,xx,6.48,-1.1,1.89,.40,1.89);put('spire',basalt,xx,8.80,-1.1,1.42,4.1,1.42);
+    put('gem',accent,xx,11.0,-1.1,.39,.76,.39,0,0,0,true);rune(xx,2.0,.52,.28,3.8,.08);brazier(xx,.85,2.6);
+   }
+   box(dark,0,.85,-1.15,4.4,4.7,2.7);box(0x180d14,0,.88,.27,2.5,2.7,.18);arch(0,.43,.87,3.3,3.2,stone);rune(0,1.2,.36,1.35,2.3,.10);
+   put('pyramid',basalt,0,6.65,-1.15,3.45,2.1,2.55,Math.PI/4);put('gem',accent,0,8.1,-1.15,.7,1.55,.7,0,0,0,true);
+   for(let k=0;k<5;k++)rune(0,.79,1.45+k*.46,1.45,.07,.47);
+  }
+ }
+ for(const {geo,em,rows} of batches.values()){
+  const mesh=new T.InstancedMesh(geo,em?lit:solid,rows.length);mesh.castShadow=!em;mesh.receiveShadow=true;rows.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,p.color)});mesh.computeBoundingBox();g.add(mesh);
+ }
+ return g;
+}
 function buildAbyssTestScene(T,{parent,halfField:gameHalf,depth=1,layout,C:gameC,S:gameS,kitModule,camera}){
 const scene=new T.Group();parent.add(scene);scene.scale.setScalar(gameHalf/41);
 const {createAbyssEnvironmentKit,assembleAbyssMassifs}=kitModule;
-const themes=[['Forgotten Crypt','#b68afa','#51435f','#292337'],['Hollow Catacombs','#b28aff','#51425c','#292132'],['Corrupted Depths','#d450ff','#4e3558','#281a30'],['Infernal Vault','#ff6b28','#63443b','#301c1c'],['Heart of the Abyss','#ff304c','#50343f','#241923'],['Ashen Dominion','#ff933e','#55504b','#302b2a'],['Obsidian Hell','#c757ff','#3d354d','#181520'],['Crimson Purgatory','#ff2647','#543039','#28151b'],['The Devouring Void','#b735ff','#46325e','#21142d'],['Eternal Damnation','#ff4821','#5e332b','#2c1718']];
-const [name,accent,slate,dark]=themes[Math.max(0,Math.min(9,depth-1))];
+const theme=abyssThemeFor(depth),{name,accent,slate,dark}=theme;
+depth=Math.max(1,Math.min(10,Math.floor(+depth||1)));
+scene.name='Abyssal Ruins · B'+depth+' '+name;
 let seed=491+depth*117;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rnd();
 const color=new T.Color(accent),half=41,edge=58;
 const stoneColors=[slate,dark,'#393340','#514858','#292432'].map(c=>new T.Color(c));
 function texture(){const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');c.fillStyle='#777';c.fillRect(0,0,512,512);const im=c.getImageData(0,0,512,512);for(let y=0;y<512;y++)for(let x=0;x<512;x++){let i=(y*512+x)*4,n=132+4*Math.sin(x*.12+y*.08)+9*Math.sin(x*.031-y*.067)+R(-9,9);im.data[i]=im.data[i+1]=im.data[i+2]=n;im.data[i+3]=255}c.putImageData(im,0,0);for(let i=0;i<170;i++){c.strokeStyle='rgba(20,20,20,.15)';c.lineWidth=R(.5,2);let x=R(0,512),y=R(0,512);c.beginPath();c.moveTo(x,y);for(let j=0;j<3;j++){x+=R(-10,20);y+=R(-15,15);c.lineTo(x,y)}c.stroke()}const t=new T.CanvasTexture(canvas);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t}const tex=texture();
 const mat=(c,extra={})=>new T.MeshStandardMaterial({color:c,roughness:.92,...extra});
-const masonry=mat('#9b9aa0',{map:tex,bumpMap:tex,bumpScale:.15}),rockMat=mat('#ffffff',{vertexColors:true,flatShading:true}),metal=mat('#5e626e',{metalness:.45,roughness:.65}),glow=mat(accent,{emissive:accent,emissiveIntensity:1.8,roughness:.35}),black=mat('#12131a');
+const masonry=mat(new T.Color(slate).lerp(new T.Color(0xa6a1aa),.42),{map:tex,bumpMap:tex,bumpScale:.15}),rockMat=mat('#ffffff',{vertexColors:true,flatShading:true}),metal=mat('#5e626e',{metalness:.45,roughness:.65}),glow=mat(accent,{emissive:accent,emissiveIntensity:1.8,roughness:.35}),black=mat('#12131a');
 const geo={box:new T.BoxGeometry(1,1,1),rock:new T.DodecahedronGeometry(1,0),shard:new T.OctahedronGeometry(1,0),pillar:new T.CylinderGeometry(.82,1,1,7),spire:new T.ConeGeometry(1,1,6)};
 const buckets=new Map(),dummy=new T.Object3D();function item(kind,m,x,y,z,w,h,d,ry=0,rz=0,c=null){let k=kind+'-'+m.uuid;if(!buckets.has(k))buckets.set(k,{kind,m,a:[]});buckets.get(k).a.push({x,y,z,w,h,d,ry,rz,c})}
 function mesh(g,m,x,y,z,parent=scene){let o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
@@ -1090,7 +1234,7 @@ function place(kind,index,x,z,sx,sy,sz,rotation,sink=.2){const o=kit.make(kind,i
 // Match the main game's seeded perimeter rock distribution; add restrained crystal deposits.
 for(let side=0;side<4;side++){const pos=(t,d)=>side===0?[t,-d]:side===1?[d,t]:side===2?[-t,d]:[-d,-t];for(let t=-worldHalf+2*u;t<worldHalf-2*u;t+=R(3.4,6.5)*u){const [x,z]=pos(t,half+(worldHalf-half)*R(.68,.88));if(!safe(x,z,1.4*u))continue;const h=R(.65,2.5)*u,w=R(.8,2.5)*u;place('rock',Math.floor(R(0,5)),x,z,w*1.4,h,w*1.1,R(0,6.28),.1)}
 for(let t=-half;t<half;t+=R(11,16)*u){const [x,z]=pos(t,half+(worldHalf-half)*R(.28,.58));if(!safe(x,z,2.2))continue;const s=R(1.2,1.8);place('crystal',Math.floor(R(0,3)),x,z,s,s,s,R(0,6.28),.2)}}
-for(const [i,x,z,s] of [[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]])if(Math.max(Math.abs(x),Math.abs(z))<worldHalf-1)place('tree',i,x,z,s,s,s,R(0,6.28),0);
+for(const [i,x,z,s] of (depth===1||depth===2||depth===6?[[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]]:[]))if(Math.max(Math.abs(x),Math.abs(z))<worldHalf-1)place('tree',i,x,z,s,s,s,R(0,6.28),0);
 scene.add(kit.merge(modules));
 // Fractured stone: black seam, hot irregular core and graded violet spill.
 const layers={seam:{p:[],uv:[]},spill:{p:[],uv:[]},core:{p:[],uv:[]}};
@@ -1105,14 +1249,14 @@ function fissureMesh(layer,m,order){const g=new T.BufferGeometry();g.setAttribut
 fissureMesh(layers.seam,new T.MeshBasicMaterial({color:0x180b21,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1}),1);
 const haloMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{tint:{value:violet},strength:{value:.65}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 tint;uniform float strength;void main(){float d=abs(v.x-.5)*2.;float a=exp(-d*d*8.)*(1.-smoothstep(.65,1.,d));gl_FragColor=vec4(tint,a*strength);}'});
 fissureMesh(layers.spill,haloMat,2);
-const coreMat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tint:{value:violet}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 tint;void main(){float d=abs(v.x-.5)*2.;vec3 c=mix(tint*1.4,vec3(.96,.72,1.),pow(1.-d,2.));gl_FragColor=vec4(c,1.);}'});
+const coreMat=new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tint:{value:violet}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 tint;void main(){float d=abs(v.x-.5)*2.;vec3 c=mix(tint*1.4,mix(tint,vec3(1.),.6),pow(1.-d,2.));gl_FragColor=vec4(c,1.);}'});
 fissureMesh(layers.core,coreMat,3);
 // Ruined precincts: offset wall fragments, broken archways, sarcophagi and rubble.
 const ruins=new T.Group();scene.add(ruins);function localBox(g,x,y,z,w,h,d,m=masonry){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,g)}
 function ruin(x,z,angle,kind){let g=new T.Group();g.position.set(x,0,z);g.rotation.y=angle;ruins.add(g);localBox(g,0,.15,0,8,.3,5,black);for(let i=0;i<10;i++){let xx=R(-3.5,3.5),zz=R(-2.1,2.1);localBox(g,xx,.28,zz,R(.4,1.1),R(.2,.4),R(.4,1.1))}
 if(kind==='tomb'){throw Error('Unexpected tomb scenery')}else{for(let side of [-1,1]){let h=side===1&&rnd()<.4?3:6;for(let j=0;j<h;j++)localBox(g,side*2.3+R(-.05,.05),.48+j*.82,0,1.38,.78,1.65);localBox(g,side*2.3,h*.82+.15,0,1.8,.3,1.9,metal)}for(let i=0;i<9;i++){if(i>5&&rnd()<.65)continue;let a=(i+.5)*Math.PI/9;let o=localBox(g,2.3*Math.cos(a),5.02+2.25*Math.sin(a),0,.77,.91,1.7);o.rotation.z=a-Math.PI/2}for(let j=0;j<5;j++)for(let k=0;k<3-j%3;k++)localBox(g,-3+j*.85,.35+k*.63,1.8,.8,.59,.8);}
 }
-ruin(-47,-8,.12,'arch');ruin(46,10,Math.PI+.25,'arch');if(depth!==1){ruin(18,46,Math.PI/2,'arch');ruin(-17,-46,-Math.PI/2,'arch')}
+if(depth===1||depth===2||depth===6){ruin(-47,-8,.12,'arch');ruin(46,10,Math.PI+.25,'arch');if(depth===2){ruin(18,46,Math.PI/2,'arch');ruin(-17,-46,-Math.PI/2,'arch')}}
 // Ancient stone stairs: solid chipped treads leading to short raised ruin terraces.
 const stairGroup=new T.Group();scene.add(stairGroup);
 const stepMats=[mat('#655c70'),mat('#595164'),mat('#706579'),mat('#514858')];
@@ -1165,11 +1309,12 @@ function buildAbyssCitadel(T,g,u,accent){
  // Fine luminous fracture on the central crown, confined to the front facade.
  const pts=[[0,91,-10],[2,99,-6],[-1,106,-3],[3,113,0],[1,120,3]];for(let i=1;i<pts.length;i++)beam('light',pts[i-1],pts[i],.45,.45);
 }
-const keep=new T.Group();keep.position.set(0,0,48);scene.add(keep);buildAbyssCitadel(T,keep,.115,accent);
+const keep=new T.Group();keep.position.set(0,0,48);scene.add(keep);buildAbyssCitadel(T,keep,.115,accent);keep.name='Abyss objective';
+const depthLandmarks=abyssDepthLandmarks(T,{parent:scene,theme,depth,ground:ridgeHeight,half,worldHalf});
 for(const {kind,m,a} of buckets.values()){const inst=new T.InstancedMesh(geo[kind],m,a.length);a.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,p.ry,p.rz);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();inst.setMatrixAt(i,dummy.matrix);if(p.c)inst.setColorAt(i,p.c)});inst.castShadow=true;inst.receiveShadow=true;scene.add(inst)}
 // Layered procedural mist: billboards in the outer void, not over the playable grid.
 const mist=new T.Group();scene.add(mist);
-const mistMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:portalUniforms.time,tint:{value:new T.Color('#8365b0')}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;
+const mistMat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{time:portalUniforms.time,tint:{value:new T.Color(accent).lerp(new T.Color(dark),.48)}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 float fbm(vec2 p){float n=0.,a=.5;for(int i=0;i<4;i++){n+=a*noise(p);p=p*2.03+vec2(13.1,7.7);a*=.5;}return n;}
@@ -1182,7 +1327,7 @@ function fragment(x,y,z,w,d,h,phase){const g=kit.make('fragment',fragments.lengt
 for(let i=0;i<8;i++){let a=i*Math.PI/4+R(-.13,.13),dx=Math.cos(a),dz=Math.sin(a),edgeR=edge/Math.max(Math.abs(dx),Math.abs(dz));for(let j=0;j<3;j++){let r=edgeR+R(5,13)+j*2.8,xx=dx*r-dz*R(-3,3),zz=dz*r+dx*R(-3,3);let w=j===0?R(7,12):R(1.5,4.5);if(Math.max(Math.abs(xx),Math.abs(zz))<edge+2+w*.5)continue;fragment(xx,R(-17,-5)-j*2,zz,w,w*R(.7,1.2),w*R(.7,1.25),R(0,6.28))}}
 for(let i=0;i<13;i++){let a=R(0,6.28),r=R(89,112),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<75)continue;let w=R(.8,3.4);fragment(x,R(-40,-20),z,w,w*.8,w*1.5,R(0,6.28))}
 global.AetherisBiomeKit.props(T,{parent:scene,id:'abyss',C,S,half,extent:worldHalf,height:ridgeHeight,clear:clearOfEndpoints,accent,limit:36,seed:491+depth*117});
-return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,tick(t){const s=t*.001;portalUniforms.time.value=s;haloMat.uniforms.strength.value=.62+.08*Math.sin(s*.8);for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;p.o.quaternion.copy(camera.quaternion)}}};
+return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;haloMat.uniforms.strength.value=.62+.08*Math.sin(s*.8);for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
 }
 // Original preview scene geometry, copied verbatim from test-map.html, without showcase towers or UI.
 // Frontier's landscape is deliberately independent of the gameplay grid.
@@ -1766,15 +1911,15 @@ if(variant==='forest'){
 return {group:scene,grid,fieldDressing,debris:sharedPreview?.debris||outerScenery,mist:sharedPreview?.mist||normalMist,tick(t){sharedPreview?.tick(t);mistClock.value=t*.001;for(const f of outerFragments){f.g.position.y=f.y+.28*Math.sin(t*.001*f.speed+f.phase);f.g.rotation.y=.045*Math.sin(t*.0001+f.phase)}waterMat.uniforms.uTime.value=t*.001;flames.forEach((o,i)=>{o.scale.y=.8+.2*Math.sin(t*.006+i*2.1);o.rotation.z=.12*Math.sin(t*.004+i)})}};
 }
 
-function profile(id,C,unit=48){
+function profile(id,C,unit=48,depth=1){
  const exact=['frontier','crossing','desert'].includes(id),abyss=id==='abyss',bastion=id==='bastions';
  const native=exact?2.6:abyss?2:40,scale=unit/native,half=C*native/2,edge=half+Math.max(8*native,half*.24);
  const pos=exact?[105,105,125]:abyss?[116,105,132]:bastion?[7000,7800,8400]:[edge*2,edge*2.1,edge*2.3];
  const h=exact?65:abyss?76:bastion?(half+25*native)*1.15:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+16*native)*1.18:id==='citadel'?(half+12*native)*1.20:id==='labyrinth'?(half+12*native)*1.19:edge*1.15;
- return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:bastion?Math.PI*.87:Math.atan2(pos[0],pos[2]),pitch:id==='bastions'?Math.PI*49/180:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
+ return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:bastion?Math.PI*.87:Math.atan2(pos[0],pos[2]),pitch:id==='bastions'?Math.PI*49/180:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='abyss'?abyssThemeFor(depth).sky:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
 }
 function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera,active=()=>true}){
- const p=profile(id,C,unit);let built;
+ const p=profile(id,C,unit,depth);let built;
  if(['frontier','crossing','desert'].includes(id)){
   if(C!==31)throw Error('Reference preview requires its original 31×31 grid');
   const anchor=new T.Group();parent.add(anchor);if((id==='frontier'||id==='desert')&&layout.baseDirection==='N')anchor.rotation.y=Math.PI;
@@ -1786,12 +1931,12 @@ function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera
  if(id==='abyss')built=buildAbyssTestScene(T,{parent:root,halfField:41,C:41,S:2,depth,layout,kitModule,camera});
  else if(id==='bastions')built=buildBastionTestScene(T,{parent:root,C,S:40,layout});
  else built=buildTacticalTestScene(T,{parent:root,mapId:id,C,S:40,layout,active});
- const accent=id==='abyss'?['#b68afa','#b28aff','#d450ff','#ff6b28','#ff304c','#ff933e','#c757ff','#ff2647','#b735ff','#ff4821'][Math.max(0,Math.min(9,depth-1))]:undefined;
+ const accent=id==='abyss'?abyssThemeFor(depth).accent:undefined;
  built.fieldDressing=global.AetherisBiomeKit.fieldDressing(T,{parent:built.group,id,C,S:p.native,layout,height:i=>id==='convergence'?(layout.heights?.get(i)||0):0,accent});
  global.AetherisBiomeKit.batchMasonry(T,built.group);
  return built;
 }
-global.AetherisTestScene=Object.freeze({profile,buildSharedScene,buildExactPreviewScene,buildForestTestScene,buildTacticalTestScene,buildBastionTestScene,buildCrossingTestScene,buildAbyssTestScene});
+global.AetherisTestScene=Object.freeze({profile,abyssThemes,abyssThemeFor,buildSharedScene,buildExactPreviewScene,buildForestTestScene,buildTacticalTestScene,buildBastionTestScene,buildCrossingTestScene,buildAbyssTestScene});
 })(globalThis);
 
 
