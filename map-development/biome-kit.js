@@ -142,25 +142,28 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   sub=C<=41?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
  const data=new Map(),key=(i,j)=>i+','+j,at=(i,j)=>data.get(key(i,j)),p=[],co=[],r=rng(8217+C*101+id.charCodeAt(1)),R=(a,b)=>mix(a,b,r());
  const arc=t.style==='arcane',pond=t.style==='highland',cross=id==='crossroads',crossCaves=cross?(layout?.caves||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
- // Crossroads lives in wooded rolling autumn country, not Frontier's alpine
- // mountains. Separate rounded grassy hills rise above the two caves, with
- // lower knolls around the sides and wide gaps between the hill groups.
+ // Original block-cut woodland hills for Crossroads. Every grass cap and
+ // stone riser is axis-aligned; the tunnel is a genuine rectangular void.
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+ function caveLocal(x,z){for(const {nx,nz} of crossCaves){const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;if(out>=0&&out<band/S+.1&&Math.abs(lat)<8.5)return {out,lat};}return null}
  function hillRelief(x,z){
   if(!cross)return 0;let height=0;
   for(const {nx,nz} of crossCaves){
    const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;
    if(out<=0||out>=band/S||Math.abs(lat)>half/S+2.8)continue;
-   // Flatten the entrance apron, then let the grassy roof merge into the
-   // rock arch behind the mouth. Nothing changes on playable cells.
-   const mouth=Math.max(smooth(1.90,3.05,out),smooth(1.85,3.5,Math.abs(lat)));
-   const fade=smooth(0,1.9,out)*(1-smooth(8.7,band/S,out));
-   const bump=(u,v,a,b,h)=>h*Math.exp(-Math.pow((lat-u)/a,2)-Math.pow((out-v)/b,2));
-   const crown=bump(-.8,5.15,6.9,3.65,4.65);
-   const shoulder=bump(5.7,5.5,4.5,3.0,2.85);
-   const knolls=Math.max(bump(-12.8,5.9,5.0,3.25,2.25),bump(14.9,5.8,4.9,3.1,2.05));
-   const rolling=Math.max(crown,shoulder,knolls)*fade*mouth;
-   height=Math.max(height,S*rolling*(.98+.065*Math.sin(lat*.43+out*.56)+.036*Math.cos(lat*.76-out*.38)));
+   const fade=smooth(0,.85,out)*(1-smooth(9.4,band/S,out));
+   // Superelliptic rectangular terraces, with offsets and side knolls to
+   // keep the silhouette natural without any smooth/rounded dome.
+   const blockHill=(u,v,a,b,h)=>{const du=Math.abs((lat-u)/a),dv=Math.abs((out-v)/b),q=Math.pow(Math.pow(du,5)+Math.pow(dv,5),.2);return h*clamp(1-q*q*.80)};
+   const crown=blockHill(-.35,5.35,6.9,4.8,4.25);
+   const shoulder=blockHill(5.4,5.8,4.5,3.65,2.35);
+   const knolls=Math.max(blockHill(-12.2,5.9,4.7,3.25,1.75),blockHill(14.5,5.9,4.25,3.15,1.65));
+   let h=Math.max(crown,shoulder,knolls)*fade;
+   // A square cliff-face at the entrance, with a grass-roofed rectangular
+   // tunnel 3 cells wide and 2.5 cells high below the solid hillside.
+   if(out<1.5&&Math.abs(lat)<3.5)h=0;
+   if(out>=1.5&&out<6.5&&Math.abs(lat)<3.0)h=Math.max(h,3.50);
+   height=Math.max(height,S*h);
   }return height;
  }
  function allowed(x,z){if(!arc)return true;return (Math.abs(x)>half&&Math.abs(z)<(11*S+band*.43))||(Math.abs(z)>half&&Math.abs(x)<(11*S+band*.43))}
@@ -175,14 +178,16 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   if(arc)amp=2.0;
   let h=Math.round((Math.max(0,noise)*amp*S*Math.sin(Math.PI*bandT*.83)*clamp((d-step*.35)/(2*S)))/(S*.28))*S*.28;
   if(cross){
-   // Broad contours, with larger sod shelves rather than a sharp rocky wall.
    const foothill=S*(.28+.91*noise)*Math.sin(Math.PI*bandT)*clamp((d-step*.35)/(1.8*S));
-   const mound=Math.max(foothill,Math.min(2.20*S,hillRelief(x,z)));
-   h=Math.round(mound/(S*.38))*S*.38;
+   h=Math.round(Math.max(foothill,hillRelief(x,z))/(S*.50))*S*.50;
   }
   if(!terrainClear(x,z,S*(cross?.15:.35)))h=0;
+  const cave=cross?caveLocal(x,z):null;
+  const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=3*S);
+  const apron=!!(cave&&cave.out<1.5&&Math.abs(cave.lat)<1.5);
+  const portal=!!(cave&&cave.out>=1.5&&cave.out<3.0&&Math.abs(cave.lat)<3.4);
   const water=waterAt(x,z)||pondAt(x,z);if(water)h=-S*.68;
-  data.set(key(i,j),{i,j,x,z,h,water});
+  data.set(key(i,j),{i,j,x,z,h,water,tunnel,apron,portal});
  }
  function tri(a,b,c,color){p.push(...a,...b,...c);for(let k=0;k<3;k++)co.push(color.r,color.g,color.b)}
  function quad(a,b,c,d,color){tri(a,b,c,color);tri(a,c,d,color)}
@@ -190,42 +195,48 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  function wall(c,x0,z0,x1,z1,bottom){
   const top=c.h,drop=top-bottom;if(drop<=.002)return;
   const hillStep=cross&&bottom>=-.01*S;
-  const layers=hillStep
-   ?[[top,0x6a913e],[Math.max(bottom,top-.19*S),0x536e36],[Math.max(bottom,top-.42*S),0x8e7750],[Math.max(bottom,top-.8*S),t.stone[0]],[bottom,t.stone[1]]]
-   :[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
+  if(hillStep){
+   // Grass-and-earth risers plus individually coloured square stone courses.
+   const cap=Math.max(bottom,top-S*.15),earth=Math.max(bottom,top-S*.50);
+   if(top>cap)quad([x0,top,z0],[x1,top,z1],[x1,cap,z1],[x0,cap,z0],color(0x71963f,R(.93,1.07)));
+   if(cap>earth)quad([x0,cap,z0],[x1,cap,z1],[x1,earth,z1],[x0,earth,z0],color(c.portal?0x8b795d:0x8d7950,R(.90,1.08)));
+   for(let y=earth;y>bottom+.001;y-=S*.5){const b=Math.max(bottom,y-S*.5),col=c.portal?[0x8c9591,0x78817d,0x969b90][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(.92,1.08)))}
+   return;
+  }
+  const layers=[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
   for(let k=0;k<layers.length-1;k++){const a=layers[k],b=layers[k+1];if(a[0]-b[0]<.001)continue;quad([x0,a[0],z0],[x1,a[0],z1],[x1,b[0],z1],[x0,b[0],z0],color(c.water?t.stone[1]:a[1],R(.92,1.08)))}
  }
- const poolP=[],poolC=[];
+ const poolP=[],poolC=[],ceiling=2.5*S;
+ function tunnelWall(x0,z0,x1,z1,top=ceiling,back=false){
+  for(let y=0;y<top-.001;y+=S*.50){const u=Math.min(top,y+S*.50),c=back?0x26312c:[0x5d6560,0x69736b,0x778076,0x535d56][Math.floor(R(0,4))];quad([x0,u,z0],[x1,u,z1],[x1,y,z1],[x0,y,z0],color(c,R(.85,1.05)))}
+ }
+
  for(const c of data.values()){
   const {i,j,x,z,h}=c,l=x-step/2,u=x+step/2,b=z-step/2,e=z+step/2,c0=new T.Color(t.rim[0]).lerp(new T.Color(t.rim[1]),clamp(.50+.22*Math.sin(x/S*.34+z/S*.23)+.17*Math.cos(z/S*.43-x/S*.22))).multiplyScalar(R(.94,1.04));
   if(cross){const lush=clamp(.26+.15*Math.sin(x/S*.64+z/S*.83)+.13*Math.cos(z/S*.52-x/S*.43)+h/S*.035);c0.lerp(new T.Color(0x91aa52),lush);}
   quad([l,h,b],[l,h,e],[u,h,e],[u,h,b],c.water?color(t.stone[1]):c0);
+  if(c.tunnel){
+   // Separate floor and underside leave a true hollow cavity. Only the
+   // upper interval is occupied by the roof blocks.
+   const dim=R(.76,1.0);
+   quad([l,.025*S,b],[l,.025*S,e],[u,.025*S,e],[u,.025*S,b],color(0x454c43,dim));
+   quad([l,ceiling,b],[u,ceiling,b],[u,ceiling,e],[l,ceiling,e],color(0x3d4942,dim));
+  }else if(c.apron){
+   quad([l,.025*S,b],[l,.025*S,e],[u,.025*S,e],[u,.025*S,b],color(0x9d926e,R(.91,1.06)));
+  }
   if(c.water&&pond&&!river){const wy=-S*.10,cw=new T.Color(0x48aec5).multiplyScalar(R(.91,1.08));poolP.push(l,wy,b,l,wy,e,u,wy,e,l,wy,b,u,wy,e,u,wy,b);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b);if(!at(i+1,j)&&x>half){poolP.push(u,wy,b,u,low,e,u,wy,e,u,wy,b,u,low,b,u,low,e);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b)}}
-  for(const [di,dj,x0,z0,x1,z1] of [[-1,0,l,e,l,b],[1,0,u,b,u,e],[0,-1,l,b,u,b],[0,1,u,e,l,e]]){const q=at(i+di,j+dj),inside=i+di>=0&&i+di<n&&j+dj>=0&&j+dj<n;const bottom=q?q.h:inside?0:low;if(bottom<h)wall(c,x0,z0,x1,z1,bottom)}
+  for(const [di,dj,x0,z0,x1,z1] of [[-1,0,l,e,l,b],[1,0,u,b,u,e],[0,-1,l,b,u,b],[0,1,u,e,l,e]]){
+   const q=at(i+di,j+dj),inside=i+di>=0&&i+di<n&&j+dj>=0&&j+dj<n;
+   const bottom=q?q.h:inside?0:low,faceBottom=c.tunnel?Math.max(ceiling,bottom):bottom;
+   if(faceBottom<h)wall(c,x0,z0,x1,z1,faceBottom);
+   // An ordinary hillside column beside a tunnel exposes an interior stone
+   // wall below the hollow roof, including the dark rear face of the tunnel.
+   if(!c.tunnel&&q?.tunnel&&h>.02*S){const back=!c.portal&&!!caveLocal(x,z)&&caveLocal(x,z).out>=6.5;tunnelWall(x0,z0,x1,z1,Math.min(h,ceiling),back)}
+  }
  }
  function surface(pos,colors,name,water=false){if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:water?.36:.94,flatShading:true,side:T.DoubleSide,...(water?{metalness:.08,emissive:0x1c6572,emissiveIntensity:.12}:{})}));m.name=name;m.castShadow=!water;m.receiveShadow=true;group.add(m)}
  surface(p,co,id+' · Layered block relief');surface(poolP,poolC,'Highland creek and waterfall',true);
- const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>Math.max(cell(x,z)?.h??0,cross&&terrainClear(x,z,0)?hillRelief(x,z):0),land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
- if(cross){
-  // Soft grassy caps on the main knolls, retaining the lower chunky terraces.
-  const vp=[],vc=[],stepR=S*.80,nr=Math.ceil(extent*2/stepR),ds=extent*2/nr,verts=new Map();
-  function point(i,j){
-   const k=i+','+j;if(verts.has(k))return verts.get(k);
-   let x=-extent+i*ds,z=-extent+j*ds;
-   if(i>0&&i<nr&&j>0&&j<nr){x+=ds*.16*Math.sin(i*4.9+j*6.4);z+=ds*.14*Math.cos(i*6.1+j*4.5)}
-   const raw=terrainClear(x,z,0)?hillRelief(x,z):0,b=cell(x,z)?.h??0;
-   const v={x,z,raw,y:Math.max(b-.06*S,raw)};verts.set(k,v);return v;
-  }
-  function face(a,b,c){
-   const x=(a.x+b.x+c.x)/3,z=(a.z+b.z+c.z)/3,y=(a.y+b.y+c.y)/3;
-   if(Math.max(Math.abs(x),Math.abs(z))<=half+S*.35||!terrainClear(x,z,0)||hillRelief(x,z)<S*1.38||Math.max(a.raw,b.raw,c.raw)<S*1.78)return;
-   const light=clamp(.50+.18*Math.sin(x/S*.32+z/S*.41)+.15*Math.cos(x/S*.51-z/S*.28)+.055*y/S);
-   const c0=new T.Color(0x638b3b).lerp(new T.Color(0x9cb34f),light).multiplyScalar(R(.95,1.06));
-   for(const v of [a,b,c]){vp.push(v.x,v.y,v.z);vc.push(c0.r,c0.g,c0.b)}
-  }
-  for(let j=0;j<nr;j++)for(let i=0;i<nr;i++){const a=point(i,j),b=point(i,j+1),c=point(i+1,j+1),d=point(i+1,j);if((i+j)%2){face(a,b,d);face(b,c,d)}else{face(a,b,c);face(a,c,d)}}
-  surface(vp,vc,'Rounded grassy hill crowns');
- }
+ const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>cell(x,z)?.h??0,land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
  props(T,{parent:group,id,C,S,half,extent,height,clear,land,accent});
  return {group,height,extent,land,tick(){}};
 }

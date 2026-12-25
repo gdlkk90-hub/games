@@ -98,7 +98,7 @@ if(frontierStyled){
  const clear=(x,z,p=0)=>entries.every(i=>{const v=polar(i,x,z);return v.dist>S*(cross?5.4:4.8)+p&&(v.out<0||v.lat>S*(cross?3.6:3.10)+p||(cross&&caveTiles.includes(i)&&v.out>8.3*S+p))});
  // Keep a full level apron under the large castles. Grassy cave hills can rise
  // BEHIND the actual portals while their entrances remain open at ground level.
- const terrainClear=cross?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>5.1*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out>2.5*S+p||v.lat>2.15*S+p;}):clear;
+ const terrainClear=cross?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>5.1*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out>2.0*S+p||v.lat>3.5*S+p;}):clear;
  const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:cross?10:undefined});frontierTick=t=>world.tick(t);
  if(cross){
   // Worn stone approaches visually connect each entrance to the playable grid.
@@ -127,7 +127,20 @@ if(frontierStyled){
  for(const i of layout.cliffs||[]){const [x,z]=at(i);box(S*.98,24,S*.98,wallMat,x,12,z)}
  for(const i of layout.stairs||[]){const [x,z]=at(i),h=layout.heights.get(i)||0;for(let j=0;j<4;j++)box(S*.96,Math.max(2,h+j*2),S/4,wallMat,x,Math.max(2,h+j*2)/2,z+(j-1.5)*S/4)}
 function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,parent,kind,{unit:S,abyss:false,desert:false})}
- function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group(),s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':cross?'Hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);trialStructure(o,keep?'keep':'cave')}
+ function gate(i,rotation,keep=false){const [x,z]=at(i),o=new T.Group(),s=mapId==='citadel'?1.75:mapId==='triad'?(keep?1.65:1.45):1;const off=cross?(keep?3.05:1.40)*S:(keep?74:60)*s;o.position.set(x+Math.sin(rotation)*off,0,z+Math.cos(rotation)*off);o.rotation.y=rotation;o.scale.setScalar(cross?(keep?2.12:1.72):(keep?1.30:1.24)*s);o.name=keep?'Castle objective':cross?'Square hillside cave entrance':'Cave entrance';o.userData.endpoint=i;scene.add(o);
+  if(cross&&!keep){
+   // The actual cave is carved in the terrain mesh. Here only the two
+   // square stone-mounted lanterns and threshold markers dress the opening.
+   o.scale.setScalar(1);o.position.set(x,0,z);
+   const add=(w,h,d,x,y,z,col,lit=false)=>{const material=new T.MeshStandardMaterial({color:col,roughness:lit?.4:.95,flatShading:true,...(lit?{emissive:0xf5a43b,emissiveIntensity:.95}:{})});const m=new T.Mesh(new T.BoxGeometry(w*S,h*S,d*S),material);m.position.set(x*S,y*S,z*S);m.castShadow=!lit;m.receiveShadow=true;o.add(m);};
+   for(const side of [-1,1]){
+    add(.45,.23,.48,side*1.76,.115,1.69,0x747d75);
+    add(.17,.68,.17,side*1.76,.56,1.69,0x594b38);
+    add(.31,.24,.31,side*1.76,1.02,1.69,0xffbe54,true);
+    add(.36,.10,.36,side*1.76,1.19,1.69,0x544a3b);
+    add(.36,.23,.36,side*2.2,.115,1.45,0x858a7f);
+   }
+  }else trialStructure(o,keep?'keep':'cave')}
 const portals=[];
 for(const l of layout.caves||lanes){if(arcane){const [x,z]=at(l.entry),g=new T.Group();g.position.set(x,S,z);g.rotation.y=l.rotation;scene.add(g);const ring=new T.Mesh(new T.TorusGeometry(S*.83,S*.14,8,32),new T.MeshStandardMaterial({color:0x9a75cc,emissive:0x9a55ff,emissiveIntensity:1}));g.add(ring);const disk=new T.Mesh(new T.CircleGeometry(S*.75,32),new T.MeshBasicMaterial({color:0x7648c8,side:T.DoubleSide,transparent:true,opacity:.8}));g.add(disk);portals.push({ring,disk,index:lanes.indexOf(l)})}else gate(l.entry,l.rotation)}
  if(layout.keeps?.length)for(const k of layout.keeps)gate(k.tile,k.rotation,true);else if(layout.edgeKeep)gate(layout.keepTile,layout.keepRotation,true);else if(arcane){mesh(new T.OctahedronGeometry(S*1.6),new T.MeshStandardMaterial({color:0xbda2ff,emissive:0x7950c8,emissiveIntensity:.8}),0,S*2+(layout.heights?.get(Math.floor(C/2)*C+Math.floor(C/2))||0),0)}else{const i=layout.objectiveTile??Math.floor(C/2)*C+Math.floor(C/2),[x,z]=at(i),o=new T.Group();o.position.set(x,0,z);if(mapId==='citadel'){o.scale.set(1.55,1.95,1.55)};scene.add(o);trialStructure(o,'keep')}
