@@ -275,6 +275,10 @@ function royalRamparts(T,{parent,C,S,half,extent,height,layout}){
     const px=side*(2.41+k*.41+(row%2?.08:0));if(row>=7&&Math.abs(px)<2.25)continue;
     o(pick(stone),px,.24+row*.42,front-.045,.37,.37,.12);
    }
+   for(let row=0;row<10;row++)for(let k=0;k<8;k++){
+    const zz=front+.32+k*.59+(row%2?.10:0);
+    o(pick(stone),side*4.18,.25+row*.42,zz,.54,.36,.085,Math.PI/2);
+   }
    o(stone[2],side*3.77,.58,front-.10,.72,1.15,1.04);o(stone[1],side*3.77,1.79,front+.02,.56,1.32,.72);
    o(trim,side*3.77,2.48,front+.02,.73,.15,.89);
    o(0x475650,side*2.57,1.31,front-.25,.20,.63,.22);
@@ -297,8 +301,8 @@ function royalRamparts(T,{parent,C,S,half,extent,height,layout}){
   for(let a=-4;a<=4;a++)for(let b=0;b<6;b++)o(pick([0xb1b5a9,0xbcc0b4,0xa5ada3]),a*.70,top+.255,front+.40+b*.72,.66,.07,.68);
   o(stone[0],0,top+.68,6.58,1.75,.72,1.24);
   o(dark,0,top+.69,5.94,.38,.53,.07);
-  B.add('roof',blue,0,(top+1.22)*S,6.58*S,1.35*S,.92*S,.98*S,Math.PI/4);
-  o(gold,0,top+1.76,6.58,.07,.25,.07);
+  B.add('roof',blue,0,(top+1.50)*S,6.58*S,1.35*S,.92*S,.98*S,Math.PI/4);
+  o(gold,0,top+2.04,6.58,.07,.25,.07);
   for(const v of [front+.1,rear-.1])for(let k=0;k<12;k++)o(stone[1],-3.85+k*.70,top+.41,v,.42,.39,.43);
   for(const sign of [-1,1])for(let k=1;k<7;k++)o(stone[1],sign*4.03,top+.41,front+k*.70,.43,.39,.43);
   // Worn stone approach: starts at the playable edge, without occupying
