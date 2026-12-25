@@ -98,7 +98,7 @@ if(frontierStyled){
  const clear=(x,z,p=0)=>entries.every(i=>{const v=polar(i,x,z);return v.dist>S*(hillCaves?5.4:4.8)+p&&(v.out<0||v.lat>S*(highland&&keepTiles.includes(i)?11.45:highland?5.4:hillCaves?3.6:3.10)+p||(hillCaves&&caveTiles.includes(i)&&v.out>(highland?12.3:8.3)*S+p))});
  // Keep a full level apron under the large castles. Grassy cave hills can rise
  // BEHIND the actual portals while their entrances remain open at ground level.
- const terrainClear=hillCaves?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>(highland?11.65:5.1)*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out>(highland?3.0:2.0)*S+p||v.lat>(highland?5.25:3.5)*S+p;}):clear;
+ const terrainClear=hillCaves?(x,z,p=0)=>keepTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.lat>(highland?11.65:5.1)*S+p;})&&caveTiles.every(i=>{const v=polar(i,x,z);return v.out<0||v.out>(highland?3.0:2.0)*S+p||v.lat>(highland?5.25:3.5)*S+p;}):clear;
  const world=global.AetherisBiomeKit.rim(T,{parent:scene,id:mapId,C,S,layout,clear,terrainClear,bandTiles:highland?16:cross?10:undefined});frontierTick=t=>world.tick(t);
  if(cross){
   // Worn stone approaches visually connect each entrance to the playable grid.
