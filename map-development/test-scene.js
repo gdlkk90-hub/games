@@ -83,14 +83,21 @@ return {group:scene,grid,debris:sharedPreview.debris,mist:sharedPreview.mist,tic
 function royalCitadel(T,parent,S){
  // The Citadel reserves a 7x7 central castle precinct. Model it using a
  // compact 3-unit design and scale the detail to fit that exact footprint.
- const g=new T.Group();g.name='Citadel · Central royal castle';g.scale.set(7/3,1.52,7/3);parent.add(g);
+ const g=new T.Group();g.name='Citadel · Central royal castle';g.scale.set(7/3,1.81,7/3);parent.add(g);
  const mat=c=>new T.MeshStandardMaterial({color:c,roughness:.92,flatShading:true}),stone=[0xb3b8aa,0x959f95,0xc5c6b7,0xa5aea1].map(mat);
- const trim=mat(0xdddbc7),roof=mat(0x284e88),roof2=mat(0x416da9),gold=mat(0xd3b45f),dark=mat(0x394841),iron=mat(0x4c5150),lantern=new T.MeshStandardMaterial({color:0xffbc54,emissive:0xe9a143,emissiveIntensity:.55});
+ const trim=mat(0xe0d7bd),roof=mat(0x254c8a),roof2=mat(0x4976ad),gold=mat(0xe2bf69),dark=mat(0x394841),iron=mat(0x4c5150),lantern=new T.MeshStandardMaterial({color:0xffbc54,emissive:0xe9a143,emissiveIntensity:.55});
  const put=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x*S,y*S,z*S);o.castShadow=o.receiveShadow=true;g.add(o);return o};
  const b=(w,h,d,x,y,z,m,rotation=0)=>{const o=put(new T.BoxGeometry(w*S,h*S,d*S),m,x,y,z);o.rotation.y=rotation;return o};
  const cyl=(rt,rb,h,x,y,z,m,n=8)=>put(new T.CylinderGeometry(rt*S,rb*S,h*S,n),m,x,y,z);
  const face=(rot,u,v)=>[Math.cos(rot)*u+Math.sin(rot)*v,Math.cos(rot)*v-Math.sin(rot)*u];
  b(2.96,.12,2.96,0,.06,0,stone[1]);b(2.84,.10,2.84,0,.16,0,trim);
+ // Shallow stairways in all four directions connect the raised masonry
+ // foundation to the battlefield while staying entirely within the 7x7.
+ for(let side=0;side<4;side++){
+  const rot=side*Math.PI/2;
+  for(let row=0;row<3;row++){const [x,z]=face(rot,0,1.43-row*.095);b(.78,.065+row*.045,.095,x,.032+row*.025,z,stone[(row+2)%4],rot);}
+ }
+
  // Four identical battle-facing gate walls, one for each enemy lane.
  for(let side=0;side<4;side++){
   const rot=side*Math.PI/2,part=(w,h,d,u,y,v,m)=>{const [x,z]=face(rot,u,v);return b(w,h,d,x,y,z,m,rot)};
@@ -119,15 +126,23 @@ function royalCitadel(T,parent,S){
   for(let row=0;row<4;row++)for(let k=0;k<3;k++)part(.31,.24,.045,-.33+k*.33,2.72+row*.28,.56,stone[(row+k)%4]);
   part(.20,.49,.03,0,3.58,.581,dark);part(.29,.06,.095,0,3.30,.59,trim);
   for(let k=0;k<4;k++)part(.19,.23,.21,-.45+k*.30,4.16,.56,trim);
-  part(.40,.59,.035,0,2.13,.825,roof);part(.08,.32,.045,0,2.13,.85,gold);
+  // Long royal heraldic standards, inset lancet and gold-edged crest.
+  part(.48,.77,.035,0,2.13,.825,roof);part(.57,.042,.11,0,2.54,.835,gold);
+  part(.035,.68,.041,-.219,2.13,.85,gold);part(.035,.68,.041,.219,2.13,.85,gold);
+  part(.075,.30,.048,0,2.17,.85,gold);part(.21,.07,.050,0,2.18,.85,gold);
+  part(.20,.52,.038,0,3.55,.578,dark);
+  part(.29,.065,.091,0,3.27,.60,trim);
+  part(.055,.48,.06,-.142,3.56,.60,trim);part(.055,.48,.06,.142,3.56,.60,trim);
  }
- const top=put(new T.ConeGeometry(.78*S,1.20*S,4),roof,0,4.72,0);top.rotation.y=Math.PI/4;
+ // Tall hipped royal spire, supported by a highlighted parapet.
+ const top=put(new T.ConeGeometry(.78*S,1.60*S,4),roof,0,4.94,0);top.rotation.y=Math.PI/4;
+ const topRidge=put(new T.ConeGeometry(.11*S,.28*S,4),gold,0,5.77,0);topRidge.rotation.y=Math.PI/4;
  const roofBase=.78/Math.sqrt(2);
  for(const side of [-1,1]){
   b(roofBase*2,.035,.045,0,4.14,side*roofBase,gold);
   b(.045,.035,roofBase*2,side*roofBase,4.14,0,gold);
  }
- b(.055,.45,.055,0,5.35,0,gold);b(.50,.24,.034,.25,5.47,0,roof);b(.07,.16,.045,.23,5.47,0,gold);
+ b(.055,.45,.055,0,5.96,0,gold);b(.50,.24,.034,.25,6.10,0,roof);b(.07,.16,.045,.23,6.10,0,gold);
  for(const sx of [-1,1])for(const sz of [-1,1]){
   const x=sx*1.055,z=sz*1.055,r=.365,h=2.86;
   cyl(.40,.42,.21,x,.31,z,trim);cyl(r,r,h,x,.39+h/2,z,stone[0]);
@@ -138,6 +153,11 @@ function royalCitadel(T,parent,S){
   for(let k=0;k<8;k++){const a=k*Math.PI/4;b(.14,.22,.15,x+Math.sin(a)*.37,3.43,z+Math.cos(a)*.37,trim,a)}
   cyl(.25,.39,.43,x,3.70,z,roof);cyl(.11,.27,.37,x,4.07,z,roof2);cyl(0,.13,.35,x,4.42,z,roof);
   cyl(.389,.39,.033,x,3.50,z,gold);cyl(.245,.249,.027,x,3.91,z,gold);
+  for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+   const xx=x+Math.sin(a)*.37,zz=z+Math.cos(a)*.37;
+   b(.10,.35,.042,xx,2.53,zz,dark,a);b(.17,.07,.077,xx,2.32,zz,trim,a);
+  }
+
   b(.055,.40,.055,x,4.68,z,gold);b(.26,.14,.028,x-sx*.13,4.79,z,roof);b(.035,.10,.035,x-sx*.14,4.79,z,gold);
  }
  return g;
@@ -195,7 +215,8 @@ function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,paren
    // Frontier-like stonework wraps its mouth, blending naturally into the sod.
    o.name='Weathered hillside cave entrance';o.scale.setScalar(highland?1.5:royal?1.25:1);o.position.set(x,0,z);
    const R=(a,b,k)=>a+(b-a)*(.5+.5*Math.sin(k*7.23+i*.091));
-   const stone=[0x8d8c7e,0xa5a193,0x787d73,0x95988a,0x6e776c];
+   const variant=Math.round((rotation+Math.PI*2)/(Math.PI/2))%4;
+   const stone=royal?[[0xaaa18e,0xb9b39d,0x83867b,0xa6a48e,0x737f70],[0x879690,0xb4b6a6,0x697e79,0x9ba99d,0x6b7873],[0x9f927c,0xc0b49d,0x857c6e,0xa69e88,0x747863],[0x9b9c8a,0xb6b7a4,0x7a8278,0x9fa794,0x687968]][variant]:[0x8d8c7e,0xa5a193,0x787d73,0x95988a,0x6e776c];
    const mats=stone.map(color=>new T.MeshStandardMaterial({color,roughness:1,flatShading:true}));
    const moss=[0x637948,0x7e9250,0x536b42].map(color=>new T.MeshStandardMaterial({color,roughness:1,flatShading:true}));
    const b=(w,h,d,x,y,z,material)=>{const m=new T.Mesh(new T.BoxGeometry(w*S,h*S,d*S),material);m.position.set(x*S,y*S,z*S);m.castShadow=true;m.receiveShadow=true;o.add(m);return m;};
@@ -239,6 +260,18 @@ function trialStructure(parent,kind){global.AetherisWorld.buildStructure(T,paren
     b(.17,.68,.17,side*2.13,.56,1.07,dark);
     b(.31,.24,.31,side*2.13,1.02,1.07,light);
     b(.36,.10,.36,side*2.13,1.19,1.07,dark);
+    if(royal){
+     // Broken limestone ribs or mossy stones distinguish the four mouths.
+     // All are located along the flanks, never across the passage or grid.
+     const count=1+(variant+ (side<0?1:0))%3;
+     for(let j=0;j<count;j++){
+      const h=.20+j*.34,x=side*(2.55+(variant%2)*.08);
+      const chip=b(.48-j*.055,.31,.36,x,h,1.46+j*.08,mats[(variant+j+1)%5]);chip.rotation.y=R(-.16,.16,j+11);chip.rotation.z=side*.07*j;
+     }
+     if(variant===1||variant===3){
+      for(let j=0;j<3;j++)b(.14,.20,.09,side*(1.82+j*.17),2.6-j*.21,1.57,moss[j]);
+     }
+    }
    }
   }else{
    trialStructure(o,keep?'keep':'cave');
