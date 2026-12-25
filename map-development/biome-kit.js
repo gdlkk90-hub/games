@@ -7,7 +7,7 @@ const themes={
  citadel:{style:'royal',ground:[0x50783b,0xa8be75],rim:[0x537a41,0x96af68],stone:[0xbdb5a0,0x81877b],accent:0x315c91,soil:0x8b7855,plants:[0x315f38,0x648e4d,0x92a75b],sky:0x9fbcc9},
  labyrinth:{style:'ruins',ground:[0x548446,0x9bb368],rim:[0x487c43,0x8bad5b],stone:[0xaea995,0x78877d],accent:0x75af79,soil:0x79674c,plants:[0x3e7443,0x5d9346,0x9bb158],sky:0x97b4b5},
  siege:{style:'siege',ground:[0x887b50,0xa59b5d],rim:[0x77784b,0xa09259],stone:[0x918d82,0x655e56],accent:0xa55232,soil:0x75543e,plants:[0x666f3b,0x7b8346,0x897a44],sky:0xb3a89a},
- bastions:{style:'desert',ground:[0xb98a55,0xe0b578],rim:[0xb7804d,0xd6a568],stone:[0xc18c62,0x995d45],accent:0xecbc66,soil:0xa15f41,plants:[0x697b49,0x8a964c,0x4c743f],sky:0xd6b891},
+ bastions:{style:'desert',ground:[0xb77845,0xe2b778],rim:[0xb27848,0xd8a569],stone:[0xbb8f62,0x935d44],accent:0x55b3b7,soil:0x986444,plants:[0x587845,0x92a164,0x6b884c],sky:0x9dbfca},
  crossing:{style:'river',ground:[0x79a74b,0xa6c56b],rim:[0x76a245,0xaecb61],stone:[0xa0a9a4,0x788c99],accent:0x45b9cf,soil:0x82745a,plants:[0x2c683f,0x4c854b,0x76ac58],sky:0x8fbfc7},
  convergence:{style:'arcane',ground:[0x555374,0x77769d],rim:[0x48495e,0x74738d],stone:[0x8387aa,0x4b506e],accent:0x83cbee,soil:0x454363,plants:[0x8061aa,0x5f98ba,0xa07bd6],sky:0x34364f},
  desert:{style:'desert',ground:[0xc19a63,0xe4bd7c],rim:[0xc1985e,0xdfb77a],stone:[0xc39468,0x98704e],accent:0x589e83,soil:0xa47549,plants:[0x658047,0x8b9f51,0x507440],sky:0xe0c5a1},
@@ -36,9 +36,11 @@ function tileColor(T,id,x,z,S,C,accent){
  const t=theme(id,accent),u=x/S,v=z/S,p=clamp(.49+.20*Math.sin(u*.26+v*.18)+.18*Math.cos(v*.42-u*.17)+.095*Math.sin(u*1.3+v*1.1));
  const c=new T.Color(t.ground[0]).lerp(new T.Color(t.ground[1]),p);
  if(id==='bastions'){
-  // Wind-shaped sand and exposed warm stone flats, all at ground level.
-  const dune=.5+.5*Math.sin(u*.17+v*.13+Math.cos(v*.11)*1.8),scree=.5+.5*Math.sin(u*.66+Math.cos(v*.36))*Math.cos(v*.53-u*.12);
-  c.lerp(new T.Color(0xe5c287),dune*.40);c.lerp(new T.Color(0xb67f54),scree*.27);
+  // Distinct weathered sand, harder exposed earth, broad irregular dune colour.
+  const dune=.5+.5*Math.sin(u*.13+v*.12+Math.cos(v*.11)*2.3),scree=.5+.5*Math.sin(u*.29+Math.cos(v*.23)*2.5)*Math.cos(v*.27-u*.17);
+  const rockPatch=Math.max(0,(scree-.48)*1.42),sandPatch=Math.max(0,(dune-.20)*.7);
+  c.lerp(new T.Color(0xe5c08a),sandPatch);c.lerp(new T.Color(0xae744a),rockPatch*.70);
+  const edge=Math.max(0,1-(Math.abs(u)-7)/5);c.lerp(new T.Color(0xbe9566),edge*.35);
  }
  if(id==='crossroads'){const patch=.5+.5*Math.sin(u*.78+Math.cos(v*.47)*1.9)*Math.cos(v*.63+Math.sin(u*.42));c.lerp(new T.Color(0xbdad68),clamp((patch-.65)*.75));}
  if(id==='triad'){
@@ -98,7 +100,7 @@ function makeBatches(T,parent,name,field=false){
 }
 function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent,floorOffset=.008*S}){
  const t=theme(id,accent),field=makeBatches(T,parent,id+' · Tile-aware biome detail',true),add=field.add,r= rng(24571+id.split('').reduce((s,c)=>s+c.charCodeAt(0),0)*173+C),R=(a,b)=>mix(a,b,r()),half=C*S/2;
- const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):id==='bastions'?3600:1500)/Math.max(1,permitted.size));
+ const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):id==='bastions'?5000:1500)/Math.max(1,permitted.size));
  for(let i=0;i<C*C;i++){
   const world=reverse?C*C-1-i:i;if(!permitted.has(world)||layout.runes?.has(world))continue;
   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(world)+floorOffset;
@@ -126,6 +128,15 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
    if(t.style==='arcane'||t.style==='abyss'){const h=R(.04,.12)*S;add('crystal',r()<.20?t.accent:t.stone[0],px,y+h*.55,pz,h*.42,h,h*.40,R(0,6.28),R(-.2,.2),i,false,false)}
    else if(t.style==='desert'||t.style==='royal'||t.style==='siege'||t.style==='ruins'){const s=R(.055,.135)*S;add('rock',r()<.45?t.stone[0]:t.stone[1],px,y+s*.30,pz,s,s*.55,s*.78,R(0,6.28),0,i,false,false);if(t.style==='desert'&&r()<.35)add('blade',t.plants[1],px+.13*S,y,pz,.14*S,.10*S,.14*S,R(0,6.28),0,i,false,false)}
    else add('blade',t.plants[Math.floor(r()*t.plants.length)],px,y,pz,R(.15,.27)*S,R(.12,.24)*S,R(.14,.25)*S,R(0,6.28),0,i,false,false);
+  }
+  if(id==='bastions'){
+   const nearBank=Math.max(0,1-(Math.abs(u)-6.0)/7.0),nearEdge=Math.max(0,1-(C/2-Math.max(Math.abs(u),Math.abs(v)))/7.0);
+   const scrub=.5+.5*Math.sin(u*.23+Math.cos(v*.31)*2.8)*Math.cos(v*.28-u*.18);
+   if(r()<.035+.18*nearBank+.14*nearEdge+.045*scrub){
+    const px=x+R(-.19,.19)*S,pz=z+R(-.19,.19)*S;
+    if(r()<.55){const h=R(.17,.35)*S;for(let k=0;k<3;k++)add('rock',t.stone[k%2],px+R(-.18,.18)*S,y+h*.20,pz+R(-.18,.18)*S,R(.24,.38)*S,h,R(.18,.35)*S,R(0,6),0,i,false,false);}
+    else{const h=R(.17,.37)*S;for(let k=0;k<3;k++)add('blade',t.plants[k],px+R(-.12,.12)*S,y,pz+R(-.12,.12)*S,.28*S,h*R(.8,1.1),.28*S,R(0,6),0,i,false,false);}
+   }
   }
   if(id==='crossroads'||(id==='triad'||id==='citadel'||id==='labyrinth')&&r()<density){
    const cluster=.5+.5*Math.sin(u*.39+Math.cos(v*.28)*2.1)*Math.cos(v*.37-Math.sin(u*.27)*1.8);
