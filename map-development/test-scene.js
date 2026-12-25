@@ -560,7 +560,7 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
  const fallZ=-half-8.25,lip=rowWidth(fallZ),spill=group('Twin Bastions · Canyon spring and waterfall');
  box(spill,0x8c9d68,lip+2.1,.032,fallZ,4.2,.18,3.8);
  box(spill,0x54b7bf,lip+2.1,.22,fallZ,3.65,.09,3.1);
- box(spill,0x54b7bf,lip+.43,.23,fallZ,1.4,.08,1.65);
+ box(spill,0x54b7bf,lip+.43,.246,fallZ,1.4,.08,1.65);
  const bands=[[-.05,-1.25,.91],[-1.25,-2.75,.75],[-2.75,-3.35,.59],[-3.35,-4.65,.50],[-4.65,-5.1,.35],[-5.1,-6.4,.25],[-6.4,-7.25,.10]];
  const base=riverW(fallZ)+Math.abs(riverX(fallZ))+.3;
  let last=lip+.04;
@@ -636,7 +636,7 @@ function buildBastionTestScene(T,{parent,C,S,layout}){
  for(const x of [-16,0,16])tower(x,back,4.5,1.12,true);
  // Paved avenues connect both gatehouses to the communal plaza.
  for(const x of exits){box(city,0xdcc69e,x,.006,(front+back)/2,3.5,.055,back-front-1.5);for(let j=1;j<13;j++)box(city,0xcbb28b,x,.066,front+j*.93,3.25,.018,.07)}
- box(city,0xdcc69e,0,.006,front+7.8,W-3.0,.055,3.2);
+ box(city,0xdcc69e,0,.021,front+7.8,W-3.0,.055,3.2);
  // Town houses, stepped parapets, turquoise roof pavilions and market awnings.
  for(let z=front+4;z<back-2;z+=3.6)for(let x=-W/2+3.4;x<W/2-2.8;x+=3.8){
   if(exits.some(g=>Math.abs(x-g)<2.8)||Math.abs(z-(front+8))<1.6||Math.abs(x)<3.8)continue;
