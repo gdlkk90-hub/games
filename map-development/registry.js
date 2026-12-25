@@ -57,15 +57,22 @@ function triadLayout(n,baseDirection){
 function baseDirectionName(d){return {N:'north',E:'east',S:'south',W:'west'}[d]}
 registerMap('triad',71,n=>triadLayout(n,battleDirection('N')));
 
-registerMap('labyrinth',31,n=>{const m=Math.floor(n/2),c=m*n+m,ruins=new Set(),reserved=centralTiles(n);
-// Fixed fragmented ancient walls; gaps leave room to design new routes.
-for(const [x,y,w,h] of [[4,6,6,1],[6,9,1,4],[11,3,1,5],[20,4,1,5],[23,10,5,1],[9,20,5,1],[4,24,5,1],[24,19,1,5],[18,25,5,1],[12,11,3,1],[17,19,3,1]])for(let a=x;a<x+w;a++)for(let b=y;b<y+h;b++){const i=b*n+a;ruins.add(i);reserved.add(i)}
+const labyrinthSize=[41,61,71].includes(Number(mapParams.get('size')))?Number(mapParams.get('size')):41;
+registerMap('labyrinth',labyrinthSize,n=>{const m=Math.floor(n/2),c=m*n+m,ruins=new Set(),reserved=centralTiles(n);
+// Scale the eleven original fragmented walls with the board, keeping
+// their one-tile thickness and the same relative maze arrangement.
+const fragments=[[4,6,6,1],[6,9,1,4],[11,3,1,5],[20,4,1,5],[23,10,5,1],[9,20,5,1],[4,24,5,1],[24,19,1,5],[18,25,5,1],[12,11,3,1],[17,19,3,1]];
+const scale=(n-1)/30;
+for(const [x,y,w,h] of fragments){
+ const x0=Math.round(x*scale),y0=Math.round(y*scale),x1=Math.round((x+w-1)*scale),y1=Math.round((y+h-1)*scale);
+ for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const i=b*n+a;if(!reserved.has(i)){ruins.add(i);reserved.add(i)}}
+}
 return {name:'The Labyrinth',size:n,central:true,objective:'THE SANCTUARY',shortObjective:'SANCTUARY',lanes:[
 mapLane(0,c-n,'#edb765','NORTHWEST SPAWN','NORTH GATE','NW SPAWN','N GATE','NW',-3*Math.PI/4),
 mapLane(n-1,c+1,'#8ed5f4','NORTHEAST SPAWN','EAST GATE','NE SPAWN','E GATE','NE',3*Math.PI/4),
 mapLane(n*n-1,c+n,'#ec9b92','SOUTHEAST SPAWN','SOUTH GATE','SE SPAWN','S GATE','SE',Math.PI/4),
 mapLane((n-1)*n,c-1,'#a7d89e','SOUTHWEST SPAWN','WEST GATE','SW SPAWN','W GATE','SW',-Math.PI/4)
-],reserved,ruins,description:'31 × 31 ancient maze. Enchanted tiles are newly scattered in every campaign.',routeHeading:'NW / NE / SE / SW routes',hint:'Use the random enchanted tiles to strengthen your towers. Ancient ruins cannot be built on.'}});
+],reserved,ruins,description:n+' × '+n+' ancient maze. Enchanted tiles are newly scattered in every campaign.',routeHeading:'NW / NE / SE / SW routes',hint:'Use the random enchanted tiles to strengthen your towers. Ancient ruins cannot be built on.'}});
 
 registerMap('siege',31,n=>{const m=Math.floor(n/2),c=(n-2)*n+m,footprint=new Set(Array.from({length:9},(_,i)=>(n-3+Math.floor(i/3))*n+m-1+i%3));return {name:'The Siege',size:n,central:true,objectiveTile:c,objective:'IRONHOLD',shortObjective:'IRONHOLD',lanes:[
 mapLane(m,c-n,'#edb765','NORTH SPAWN','NORTH GATE','N SPAWN','N GATE','N',Math.PI),
