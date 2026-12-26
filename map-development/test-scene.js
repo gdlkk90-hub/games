@@ -1057,15 +1057,83 @@ const abyssThemeFor=d=>abyssThemes[Math.max(0,Math.min(9,Math.floor(+d||1)-1))];
 // Substantial landmarks for each biome. They are anchored to sampled terrain
 // on the exterior ledges; all instances stay well beyond the 41x41 build grid.
 // Each floor uses the same efficient instanced primitive/material vocabulary.
+// Procedural animated lava / abyssal energy. Coordinates are local terrain
+// units rather than tile UVs, so the pattern flows across the square tiles
+// and down waterfall faces without visible texture seams or extra assets.
+function createAbyssLiquidMaterial(T,accent,molten=true){
+ const tint=new T.Color(accent);
+ return new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{tint:{value:tint},time:{value:0},molten:{value:molten?1:0}},
+ vertexShader:`
+ varying vec3 vP; varying vec3 vN;
+ void main(){
+  vec4 p=vec4(position,1.);vec3 n=normal;
+  #ifdef USE_INSTANCING
+  p=instanceMatrix*p;n=mat3(instanceMatrix)*n;
+  #endif
+  vP=p.xyz;vN=normalize(n);
+  gl_Position=projectionMatrix*modelViewMatrix*p;
+ }`,
+ fragmentShader:`
+ uniform vec3 tint;uniform float time;uniform float molten;
+ varying vec3 vP;varying vec3 vN;
+ vec2 hash2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);}
+ // The first and second closest moving cells give a naturally broken,
+ // dark crust with branching bright molten seams.
+ vec2 cells(vec2 p){
+  vec2 ip=floor(p),fp=fract(p);float d1=9.,d2=9.,seed=0.;
+  for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+   vec2 g=vec2(float(i),float(j)),h=hash2(ip+g),o=.5+.42*sin(6.283*h+time*.33);
+   vec2 v=g+o-fp;float d=dot(v,v);
+   if(d<d1){d2=d1;d1=d;seed=h.x;}else if(d<d2){d2=d;}
+  }
+  return vec2(sqrt(d2)-sqrt(d1),seed);
+ }
+ void main(){
+  bool wall=abs(vN.y)<.5;
+  vec2 p=wall?vec2(abs(vN.x)>.5?vP.z:vP.x,vP.y):vP.xz;
+  // On a fall the pattern travels downward. Tops use a slower drifting flow.
+  vec2 drift=wall?vec2(.04*time,.95*time):vec2(.16*time,-.105*time);
+  vec2 q=p*(wall?vec2(.92,.33):vec2(.69,.69))+drift;
+  float n=noise(q*1.8+vec2(time*.09,-time*.06));
+  vec3 c;
+  if(molten>.5){
+   q+=vec2(noise(q*.83),noise(q*.83+5.7))*.58;
+   vec2 v=cells(q);float edge=1.-smoothstep(.025,.20,v.x),core=1.-smoothstep(.018,.065,v.x);
+   float fluid=smoothstep(.29,.76,n);float crust=smoothstep(.14,.34,v.x)*(.35+.36*v.y);
+   // Relative brightness is HDR; hot yellow and orange are distinct from
+   // the cooling dark red skin and near-black basalt rafts.
+   vec3 cool=vec3(.055,.013,.007),red=vec3(.64,.065,.009),orange=vec3(2.0,.31,.018),yellow=vec3(3.4,1.36,.105);
+   c=mix(red,orange,fluid*.88);
+   c=mix(c,cool,crust);
+   c=mix(c,orange,edge*.72);c=mix(c,yellow,core*.98);
+   if(wall){float streak=pow(.5+.5*sin(p.x*9.+noise(q*2.)*5.+sin(p.y*.6+time*1.6)),5.);c+=vec3(.60,.12,.018)*streak*(.5+.5*fluid);}
+   // A sparse moving fleck/bubble highlights the liquid, not the rock.
+   float bubble=pow(max(0.,1.-length(fract(q*2.3)-.5)*2.8),6.)*step(.83,hash(floor(q*2.3)));
+   c+=vec3(1.8,.63,.07)*bubble*(.5+.5*sin(time*1.7+v.y*6.283));
+  }else{
+   // Non-volcanic floors retain spectral pools, with ribbons of flowing light.
+   float ripple=pow(.5+.5*sin(q.x*3.+q.y*2.+noise(q*1.8)*5.-time*.35),5.);
+   float w=pow(.5+.5*sin(q.x*4.1-q.y*2.8+noise(q)*6.+time*.38),7.);
+   c=tint*(.36+.82*n+.64*ripple)+mix(tint,vec3(1.),.28)*w*.46;
+  }
+  gl_FragColor=vec4(c,1.);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+ }`});
+}
+
 function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
  const g=new T.Group();g.name='Abyss B'+depth+' · '+theme.name+' · exterior landmarks';parent.add(g);
  let seed=92731+depth*1927;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*random(),pick=a=>a[Math.floor(random()*a.length)];
  const accent=new T.Color(theme.accent),stone=new T.Color(theme.slate),dark=new T.Color(theme.dark),pale=stone.clone().lerp(new T.Color(0xc5b9aa),.60),muted=stone.clone().multiplyScalar(.76),white=accent.clone().lerp(new T.Color(0xffe9c4),.62),basalt=new T.Color(0x28242e);
  const geometries={box:new T.BoxGeometry(1,1,1),rock:new T.DodecahedronGeometry(1,0),hex:new T.CylinderGeometry(.84,1,1,6),pyramid:new T.ConeGeometry(1,1,4),spire:new T.ConeGeometry(1,1,6),gem:new T.OctahedronGeometry(1,0),ring:new T.TorusGeometry(1,.105,5,28),sphere:new T.IcosahedronGeometry(1,1)};
  const batches=new Map(),dummy=new T.Object3D(),solid=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,flatShading:true}),lit=new T.MeshStandardMaterial({color:0xffffff,emissive:accent,emissiveIntensity:.64,roughness:.58,flatShading:true});
+ const lavaMat=depth===4?createAbyssLiquidMaterial(T,theme.accent,true):null;
  let cx=0,cz=0,cy=0,yaw=0;
  function put(kind,c,x,y,z,w,h,d,ry=0,rz=0,rx=0,em=false){
-  const geo=geometries[kind],key=kind+'_'+Number(em),b=batches.get(key)||{geo,em,rows:[]};batches.set(key,b);
+  const geo=geometries[kind],key=kind+'_'+String(em),b=batches.get(key)||{geo,em,rows:[]};batches.set(key,b);
   const wx=cx+Math.cos(yaw)*x+Math.sin(yaw)*z,wz=cz-Math.sin(yaw)*x+Math.cos(yaw)*z;
   dummy.position.set(wx,cy+y,wz);dummy.rotation.set(rx,ry,rz);dummy.rotateOnWorldAxis(new T.Vector3(0,1,0),yaw);dummy.scale.set(w,h,d);dummy.updateMatrix();
   // Even the largest setpieces are bounded by the playable square.
@@ -1092,10 +1160,9 @@ function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
  function brazier(x,y,z){column(x,z,y,.65,.36,muted);put('hex',dark,x,y+1.25,z,.57,.32,.57);put('gem',accent,x,y+1.65,z,.35,.60,.35,0,.11,0,true);}
  function lavaPool(y,r=3.5){
   put('hex',basalt,0,y+.05,0,r+.75,.50,r+.75,Math.PI/6);
-  put('hex',accent,0,y+.35,0,r,.16,r,Math.PI/6,0,0,true);
-  put('hex',white,0,y+.43,0,r*.34,.09,r*.34,Math.PI/6,0,0,true);
+  put('hex',accent,0,y+.35,0,r,.16,r,Math.PI/6,0,0,'lava');
   for(let j=0;j<9;j++){const a=j*Math.PI*2/9;rock(Math.cos(a)*(r+.2),y+.28,Math.sin(a)*(r+.2),R(.58,1.05),R(.46,.95),R(.52,.93),pick([basalt,dark,muted]),a)}
-  for(let j=0;j<12;j++){const a=R(0,6.28),rr=R(.5,r*.73);rune(Math.cos(a)*rr,y+.45,Math.sin(a)*rr,R(.32,.87),.045,.12,R(0,6.28))}
+  for(let j=0;j<9;j++){const a=R(0,6.28),rr=R(r*.70,r*.89);rock(Math.cos(a)*rr,y+.42,Math.sin(a)*rr,R(.19,.45),R(.18,.38),R(.22,.49),basalt,a)}
  }
  // Four corner setpieces and two side landmarks. Even on the shortest
  // rim, their radius never overlaps the level playable area or objectives.
@@ -1177,9 +1244,9 @@ function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
   }
  }
  for(const {geo,em,rows} of batches.values()){
-  const mesh=new T.InstancedMesh(geo,em?lit:solid,rows.length);mesh.castShadow=!em;mesh.receiveShadow=true;rows.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,p.color)});mesh.computeBoundingBox();g.add(mesh);
+  const mesh=new T.InstancedMesh(geo,em==='lava'?lavaMat:em?lit:solid,rows.length);mesh.castShadow=!em;mesh.receiveShadow=true;rows.forEach((p,i)=>{mesh.setMatrixAt(i,p.matrix);mesh.setColorAt(i,p.color)});mesh.computeBoundingBox();g.add(mesh);
  }
- return g;
+ g.userData.lavaMaterial=lavaMat;return g;
 }
 // Squared, stratified terrain in the same exposed-face / block-top vocabulary
 // as the Aetheris overworld. The original 41×41 battlefield is exactly flat.
@@ -1190,7 +1257,8 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
  const root=new T.Group();root.name='Abyss · flat obsidian fault network';parent.add(root);
  let seed=90173+depth*15361;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand();
  const accent=new T.Color(theme.accent),dark=new T.Color(theme.dark),slate=new T.Color(theme.slate),black=dark.clone().lerp(new T.Color(0x090810),.76),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const layers={fracture:{p:[],c:[]},seam:{p:[],c:[]},hot:{p:[],c:[]},core:{p:[],c:[]},facets:{p:[],c:[]}};
+ const layers={fracture:{p:[],c:[]},seam:{p:[],c:[]},hot:{p:[],c:[]},core:{p:[],c:[]},facets:{p:[],c:[]},halo:{p:[],c:[]},innerHalo:{p:[],c:[]}};
+ const uvRibbon={core:[],halo:[],innerHalo:[]};
  const settings=[
   {count:3,width:.64,glow:.55,branch:1},{count:4,width:.75,glow:.68,branch:1},
   {count:5,width:.95,glow:.92,branch:2},{count:5,width:1.12,glow:1.10,branch:2},
@@ -1237,6 +1305,7 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
    for(let i=0;i<pts.length-1;i++){
     const a=offset(pts,i,widths[i]*mul,-1),b=offset(pts,i,widths[i]*mul,1),c=offset(pts,i+1,widths[i+1]*mul,1),d=offset(pts,i+1,widths[i+1]*mul,-1);
     quad(layers[name],a,b,c,d,y,col.clone().multiplyScalar(name==='core'&&i%5===3?.66:R(.84,1.11)));
+    if(name==='core')uvRibbon.core.push(0,i,1,i,1,i+1,0,i,1,i+1,0,i+1);
    }
   }
   // A few angular obsidian splinters remain flush with the floor alongside
@@ -1247,6 +1316,13 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
     if(rand()<.34)continue;
     const a=offset(pts,i,widths[i]*.85,sign),b=offset(pts,i+1,widths[i+1]*.80,sign),tip=offset(pts,i,widths[i]*R(1.5,2.7),sign);
     if(bounded(...tip))triangle(layers.facets,a,b,tip,.036,slate.clone().lerp(black,R(.38,.73)));
+   }
+  }
+  for(const [key,mul,y] of [['halo',2.75,.054],['innerHalo',.97,.055]]){
+   for(let i=0;i<pts.length-1;i++){
+    const a=offset(pts,i,widths[i]*mul,-1),b=offset(pts,i,widths[i]*mul,1),c=offset(pts,i+1,widths[i+1]*mul,1),d=offset(pts,i+1,widths[i+1]*mul,-1);
+    quad(layers[key],a,b,c,d,y,accent);
+    uvRibbon[key].push(0,i,1,i,1,i+1,0,i,1,i+1,0,i+1);
    }
   }
   networks.push({points:pts,width,branch});
@@ -1273,13 +1349,20 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
   fracture:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
   seam:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.99}),
   hot:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.50,emissive:accent,emissiveIntensity:settings.glow*.46}),
-  core:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.42,emissive:accent,emissiveIntensity:settings.glow})
+  core:new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tint:{value:accent},time:{value:0},strength:{value:settings.glow}},vertexShader:`varying vec2 v;varying vec3 p;void main(){v=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 v;varying vec3 p;uniform vec3 tint;uniform float time;uniform float strength;void main(){float d=abs(v.x-.5)*2.;float hot=pow(1.-d,2.);float shimmer=.91+.09*sin(time*1.25+p.x*.42+p.z*.31);vec3 c=mix(tint*1.65,mix(tint,vec3(1.),.77)*2.6,hot)*shimmer*(.75+.35*strength);gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`})
  };
- for(const key of ['facets','fracture','seam','hot','core']){
-  const g=layers[key],geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geometry.computeVertexNormals();
-  const o=new T.Mesh(geometry,materials[key]);o.name='Obsidian fissures · '+key;o.castShadow=false;o.receiveShadow=true;root.add(o);
+ const makeHalo=(power)=>new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,uniforms:{tint:{value:accent},strength:{value:power},time:{value:0}},vertexShader:`varying vec2 v;varying vec3 p;void main(){v=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 v;varying vec3 p;uniform vec3 tint;uniform float strength;uniform float time;void main(){float d=abs(v.x-.5)*2.;float a=exp(-d*d*5.5)*(1.-smoothstep(.57,1.,d));float sh=.88+.12*sin(time*.8+p.x*.23+p.z*.11);gl_FragColor=vec4(tint,a*strength*sh);
+ #include <colorspace_fragment>
+ }`});
+ materials.halo=makeHalo(.48+settings.glow*.19);materials.innerHalo=makeHalo(.39+settings.glow*.14);
+ for(const key of ['facets','fracture','seam','hot','core','halo','innerHalo']){
+  const g=layers[key],geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geometry.computeVertexNormals();if(uvRibbon[key])geometry.setAttribute('uv',new T.Float32BufferAttribute(uvRibbon[key],2));
+  const o=new T.Mesh(geometry,materials[key]);o.name='Obsidian fissures · '+key;o.castShadow=false;o.receiveShadow=!materials[key].isShaderMaterial;if(key==='halo'||key==='innerHalo')o.renderOrder=1;root.add(o);
  }
- return {root,networks,tick(t){const pulse=.93+.07*Math.sin(t*.00135+depth*.32);materials.hot.emissiveIntensity=settings.glow*.46*pulse;materials.core.emissiveIntensity=settings.glow*pulse}};
+ return {root,networks,tick(t){const pulse=.93+.07*Math.sin(t*.00135+depth*.32);materials.hot.emissiveIntensity=settings.glow*.46*pulse;materials.core.uniforms.time.value=t*.001;materials.core.uniforms.strength.value=settings.glow*pulse;materials.halo.uniforms.time.value=t*.001;materials.innerHalo.uniforms.time.value=t*.001;materials.halo.uniforms.strength.value=(.48+settings.glow*.19)*pulse;materials.innerHalo.uniforms.strength.value=(.39+settings.glow*.14)*pulse}};
 }
 
 function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
@@ -1333,16 +1416,16 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
   cells.set(key(i,j),{i,j,x,z,y,field:false,pool});
  }
  const height=(x,z)=>lookup(x,z)?.y??0,land=(x,z)=>!lookup(x,z)?.pool;
- const geo={p:[],c:[]},liquid={p:[],c:[]},edges={p:[],c:[]};
+ const geo={p:[],c:[]},liquid={p:[],c:[]},edges={p:[],c:[]},shore={p:[],c:[]};
  function quad(g,a,b,c,d,col){for(const v of [a,b,c,a,c,d]){g.p.push(...v);g.c.push(col.r,col.g,col.b)}}
  function surface(g,name,material,shadow=true){
   const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geometry.computeVertexNormals();
   const mesh=new T.Mesh(geometry,material);mesh.name=name;mesh.castShadow=shadow;mesh.receiveShadow=true;root.add(mesh);return mesh;
  }
  const colored=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.92});
- const wet=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.35,metalness:.20,emissive:accent,emissiveIntensity:depth===1||depth===6?.22:.53});
+ const molten=depth===4||depth===8||depth===10;const wet=createAbyssLiquidMaterial(T,accent,molten);
  const veinMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,emissive:accent,emissiveIntensity:.43,roughness:.68});
- const glowLevel=depth===4||depth===8||depth===10?.8:.46;
+ 
  for(const c of cells.values()){
   const {i,j,x,z,y,field,pool}=c,l=x-step/2,r=x+step/2,n=z-step/2,f=z+step/2,tone=.87+.19*rand(),patch=.5+.5*Math.sin(x*.29+z*.31+depth)*Math.cos(z*.17-x*.21);
   const cap=stone.clone().lerp(ash,patch*.50).multiplyScalar(tone);
@@ -1350,7 +1433,14 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
   if(pool){
    const wy=-1.0,col=accent.clone().lerp(new T.Color(0x15101c),.10+.31*rand());
    quad(liquid,[l,wy,n],[l,wy,f],[r,wy,f],[r,wy,n],col);
-   if(rand()<.48){const b=.15+.28*rand(),u=x-.5+rand(),v=z-.5+rand(),pale=accent.clone().lerp(new T.Color(0xffe6be),.55);quad(edges,[u,wy+.035,v],[u,wy+.035,v+b],[u+.45,wy+.035,v+b],[u+.45,wy+.035,v],pale);}
+   if(rand()<.48){rand();rand();rand();}
+   // A narrow rough cooled-rock lip. Only between land/pool cells;
+   // exterior openings remain available for the falling lava.
+   for(const [di,dj,A,B] of [[-1,0,[l,f],[l,n]],[1,0,[r,n],[r,f]],[0,-1,[l,n],[r,n]],[0,1,[r,f],[l,f]]]){
+    const other=at(i+di,j+dj);if(!other||other.pool)continue;
+    const y=wy+.045,w1=.14+.14*Math.abs(Math.sin(x*2.1+z*.9)),w2=.12+.18*Math.abs(Math.cos(x*.8+z*1.3)),innerA=[A[0]-di*w1,y,A[1]-dj*w1],innerB=[B[0]-di*w2,y,B[1]-dj*w2];
+    quad(shore,[A[0],y,A[1]],[B[0],y,B[1]],innerB,innerA,dark.clone().lerp(new T.Color(0x0b090a),.68));
+   }
   }
   for(const [di,dj,A,B] of [[-1,0,[l,f],[l,n]],[1,0,[r,n],[r,f]],[0,-1,[l,n],[r,n]],[0,1,[r,f],[l,f]]]){
    const other=at(i+di,j+dj),bottom=other?.y??base;if(y<=bottom+.01)continue;
@@ -1374,7 +1464,8 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
  // The whole square slab has a closed flat bottom; no hanging spikes.
  quad(geo,[-edge,base,-edge],[edge,base,-edge],[edge,base,edge],[-edge,base,edge],dark.clone().multiplyScalar(.5));
  const ground=surface(geo,'Square layered stone cliffs and stepped hills',colored);
- const flow=surface(liquid,'Recessed block-cut abyssal pools',wet,false);
+ const flow=surface(liquid,'Animated flowing abyssal pools and falls',wet,false);flow.receiveShadow=false;
+ const cooledLip=surface(shore,'Cooled stone shore',colored,false);
  const fissures=surface(edges,'Glowing stone inlays',veinMat,false);
  // Small square chips on dry terraces provide the readable tiled texture of
  // the normal maps; they are cheap instanced geometry and never cover a lane.
@@ -1385,7 +1476,7 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
  }
  const chips=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:.92}),rows.length),o=new T.Object3D();
  rows.forEach(([x,y,z,w,h,d,col],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.updateMatrix();chips.setMatrixAt(i,o.matrix);chips.setColorAt(i,col)});chips.castShadow=true;chips.receiveShadow=true;root.add(chips);
- return {root,height,land,ground,flow,fissures,cells,tick(t){wet.emissiveIntensity=glowLevel+.09*Math.sin(t*.0015);veinMat.emissiveIntensity=.43+.10*Math.sin(t*.0011)}};
+ return {root,height,land,ground,flow,fissures,cells,tick(t){wet.uniforms.time.value=t*.001;veinMat.emissiveIntensity=.43+.10*Math.sin(t*.0011)}};
 }
 
 function buildAbyssTestScene(T,{parent,halfField:gameHalf,depth=1,layout,C:gameC,S:gameS,kitModule,camera}){
@@ -1496,7 +1587,7 @@ for(let k=0;k<12;k++){let a=k*Math.PI/6,x=Math.cos(a)*69,z=Math.sin(a)*69,q=Math
 const floating=new T.Group();scene.add(floating);const fragments=[];
 if(depth===9)for(let k=0;k<15;k++){const a=k*2.39996,r=63+R(1,8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<59)continue;const o=new T.Group();o.position.set(x,R(-15,-4),z);const w=R(.9,3.8);for(let j=0;j<3;j++){const o2=new T.Mesh(new T.BoxGeometry(w*(1-j*.20),w*.31,w*(1-j*.20)),masonry);o2.position.y=-j*w*.3;o.add(o2)}floating.add(o);fragments.push({g:o,y:o.position.y,phase:R(0,6.28),speed:.21,amp:.45,yaw:0})}
 global.AetherisBiomeKit.props(T,{parent:scene,id:'abyss',C,S,half,extent:worldHalf,height:ridgeHeight,clear:clearOfEndpoints,land:blockTerrain.land,accent,limit:36,seed:491+depth*117});
-return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,blockTerrain,groundFissures,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;blockTerrain.tick(t);groundFissures.tick(t);for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
+return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,blockTerrain,groundFissures,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;blockTerrain.tick(t);groundFissures.tick(t);if(depthLandmarks.userData.lavaMaterial)depthLandmarks.userData.lavaMaterial.uniforms.time.value=s;for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
 }
 // Original preview scene geometry, copied verbatim from test-map.html, without showcase towers or UI.
 // Frontier's landscape is deliberately independent of the gameplay grid.
