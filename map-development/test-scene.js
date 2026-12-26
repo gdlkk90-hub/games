@@ -1326,7 +1326,7 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
   // The strongest saturated band hugs the seam; its transparent gradient
   // extends onto nearby stone. Draw above the fracture/grid but below the
   // route guides (native y=.125) and scene objects.
-  const profile=[[.76,0],[.91,.94],[1.06,1],[1.30,.58],[1.73,.28],[2.30,.10],[3.05,0]];
+  const profile=[[.79,0],[.94,.86],[1.06,1],[1.23,.46],[1.49,.18],[1.80,.05],[2.12,0]];
   const light=layers.edgeGlow,vertex=(v,alpha)=>{light.p.push(v[0],.106,v[1]);light.c.push(glowTint.r,glowTint.g,glowTint.b,alpha)};
   for(const sign of [-1,1])for(let i=0;i<pts.length-1;i++){
     // Small, deterministic variation in the lip brightness, without gaps.
@@ -1362,13 +1362,13 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
   facets:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
   fracture:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
   seam:new T.MeshBasicMaterial({color:black,side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),
-  edgeGlow:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,opacity:.92,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3})
+  edgeGlow:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,opacity:.52,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3})
  };
  for(const key of ['facets','fracture','seam','edgeGlow']){
   const g=layers[key],geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,key==='edgeGlow'?4:3));geometry.computeVertexNormals();
   const o=new T.Mesh(geometry,materials[key]);o.name='Obsidian fissures · '+key;o.castShadow=false;o.receiveShadow=key==='facets'||key==='fracture';if(key==='seam')o.renderOrder=1;if(key==='edgeGlow')o.renderOrder=1;root.add(o);
  }
- return {root,networks,tick(t){materials.edgeGlow.opacity=(.88+.08*Math.sin(t*.00135+depth*.32))*(.92+.08*Math.min(1,settings.glow))}};
+ return {root,networks,tick(t){materials.edgeGlow.opacity=(.52+.045*Math.sin(t*.00135+depth*.32))*(.92+.08*Math.min(1,settings.glow))}};
 
 }
 
