@@ -1183,6 +1183,105 @@ function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
 }
 // Squared, stratified terrain in the same exposed-face / block-top vocabulary
 // as the Aetheris overworld. The original 41×41 battlefield is exactly flat.
+// Paint deep fractured obsidian into the flat play surface with shaped,
+ // tapered, branching ribbons. These are render-only: never alter the grid,
+ // pathfinder, costs, raycast plane, terrace heights or tower placement.
+function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
+ const root=new T.Group();root.name='Abyss · flat obsidian fault network';parent.add(root);
+ let seed=90173+depth*15361;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand();
+ const accent=new T.Color(theme.accent),dark=new T.Color(theme.dark),slate=new T.Color(theme.slate),black=dark.clone().lerp(new T.Color(0x090810),.76),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const layers={fracture:{p:[],c:[]},seam:{p:[],c:[]},hot:{p:[],c:[]},core:{p:[],c:[]},facets:{p:[],c:[]}};
+ const settings=[
+  {count:3,width:.64,glow:.55,branch:1},{count:4,width:.75,glow:.68,branch:1},
+  {count:5,width:.95,glow:.92,branch:2},{count:5,width:1.12,glow:1.10,branch:2},
+  {count:5,width:1.10,glow:1.12,branch:2},{count:4,width:.72,glow:.56,branch:1},
+  {count:6,width:1.30,glow:1.0,branch:2},{count:6,width:1.22,glow:1.18,branch:2},
+  {count:6,width:1.36,glow:1.02,branch:2},{count:7,width:1.46,glow:1.28,branch:2}
+ ][depth-1];
+ // A bounded interior margin keeps the fault network from protruding
+ // past the exact square battlefield. Entrances and keep approaches stay clean.
+ const extent=half-S*.65;
+ const bounded=(x,z)=>Math.abs(x)<extent&&Math.abs(z)<extent&&!(Math.abs(z)>half-5*S&&Math.abs(x)<4*S);
+ function triangle(g,a,b,c,y,col){for(const p of [a,b,c]){g.p.push(p[0],y,p[1]);g.c.push(col.r,col.g,col.b)}}
+ function quad(g,a,b,c,d,y,col){triangle(g,a,b,c,y,col);triangle(g,a,c,d,y,col)}
+ // Mitered offset at each vertex means there are no visible gaps or round
+ // rope-like joins, with varying thickness to resemble broken stone.
+ function offset(points,i,w,sign){
+  const a=points[Math.max(0,i-1)],p=points[i],b=points[Math.min(i+1,points.length-1)];
+  const d1=new T.Vector2(p[0]-a[0],p[1]-a[1]),d2=new T.Vector2(b[0]-p[0],b[1]-p[1]);
+  if(d1.lengthSq()<1e-8)d1.copy(d2);if(d2.lengthSq()<1e-8)d2.copy(d1);d1.normalize();d2.normalize();
+  const n1=new T.Vector2(-d1.y,d1.x),n2=new T.Vector2(-d2.y,d2.x),m=n1.clone().add(n2).normalize();
+  const k=Math.min(1.65,1/Math.max(.4,Math.abs(m.dot(n2))));return [clamp(p[0]+m.x*w*k*sign,-half+.04,half-.04),clamp(p[1]+m.y*w*k*sign,-half+.04,half-.04)];
+ }
+ const networks=[];
+ function fault(start,angle,length,width,branch=false){
+  let pts=[start],heading=angle;
+  const n=Math.max(4,Math.floor(length/R(2.3,3.25))),step=length/n;
+  for(let i=1;i<=n;i++){
+   // Short angular doglegs, biased toward the fissure's original heading.
+   heading=angle+Math.sin(i*1.89+depth)*R(.18,.53)+R(-.42,.42);
+   const p=pts[pts.length-1],q=[p[0]+Math.cos(heading)*step*R(.74,1.18),p[1]+Math.sin(heading)*step*R(.76,1.20)];
+   if(!bounded(...q))break;pts.push(q);
+  }
+  if(pts.length<3)return;
+  const widths=pts.map((p,i)=>width*R(.69,1.30)*Math.max(.06,Math.sin(Math.PI*(i+.38)/(pts.length-.2))**.62));
+  // Branches begin at the body of the first crack; they narrow toward fine tips.
+  widths[0]=width*(branch?.65:.84);
+  const cols=[
+   ['fracture',.037,1.35,black.clone().lerp(slate,.28)],
+   ['seam',.042,.91,black],
+   ['hot',.047,.30,accent.clone().lerp(black,.43)],
+   ['core',.052,.105,accent.clone().lerp(new T.Color(0xfff4d5),.10)]
+  ];
+  for(const [name,y,mul,col] of cols){
+   for(let i=0;i<pts.length-1;i++){
+    const a=offset(pts,i,widths[i]*mul,-1),b=offset(pts,i,widths[i]*mul,1),c=offset(pts,i+1,widths[i+1]*mul,1),d=offset(pts,i+1,widths[i+1]*mul,-1);
+    quad(layers[name],a,b,c,d,y,col.clone().multiplyScalar(name==='core'&&i%5===3?.66:R(.84,1.11)));
+   }
+  }
+  // A few angular obsidian splinters remain flush with the floor alongside
+  // the fault; small asymmetric triangles make the fracture look natural.
+  for(let i=1;i<pts.length-1;i++){
+   if(rand()<.22)continue;
+   for(const sign of [-1,1]){
+    if(rand()<.34)continue;
+    const a=offset(pts,i,widths[i]*.85,sign),b=offset(pts,i+1,widths[i+1]*.80,sign),tip=offset(pts,i,widths[i]*R(1.5,2.7),sign);
+    if(bounded(...tip))triangle(layers.facets,a,b,tip,.036,slate.clone().lerp(black,R(.38,.73)));
+   }
+  }
+  networks.push({points:pts,width,branch});
+  if(!branch){
+   for(let k=0;k<settings.branch;k++){
+    const i=Math.min(pts.length-2,Math.max(1,Math.floor(pts.length*(k===0?R(.26,.46):R(.57,.75)))));
+    const p=pts[i],q=pts[i+1],a=Math.atan2(q[1]-p[1],q[0]-p[0]),side=k===0?(rand()<.5?-1:1):1;
+    fault(p,a+side*R(.65,1.30),length*R(.30,.48),width*R(.35,.57),true);
+   }
+  }
+ }
+ // Distributed, independent asymmetric faults. The denser lower floors get
+ // more branching fractures, but they never become mandatory routes.
+ const sites=[[-.91,-.50,.06], [.91,.51,Math.PI+.10],[-.86,.48,-.24],[.87,-.50,Math.PI+.28],[-.48,-.89,1.14],[.49,.89,-1.98],[.23,-.88,1.73]];
+ // Rotate which banks are active per depth, maintaining varied silhouettes.
+ for(let i=0;i<settings.count;i++){
+  const [x,z,a]=sites[(i+(depth%2?0:2))%sites.length];
+  const start=Math.abs(x)>Math.abs(z)?[Math.sign(x)*(half-.23),z*extent+R(-1.0,1.0)]:[x*extent+R(-1.0,1.0),Math.sign(z)*(half-.23)];
+  fault(start,a+R(-.20,.20),R(24,37)+(depth>=7?R(4,7):0),settings.width*R(.78,1.10));
+ }
+ // Five cheap batches (not per-segment mesh objects or postprocessing).
+ const materials={
+  facets:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
+  fracture:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
+  seam:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.99}),
+  hot:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.50,emissive:accent,emissiveIntensity:settings.glow*.46}),
+  core:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.42,emissive:accent,emissiveIntensity:settings.glow})
+ };
+ for(const key of ['facets','fracture','seam','hot','core']){
+  const g=layers[key],geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geometry.computeVertexNormals();
+  const o=new T.Mesh(geometry,materials[key]);o.name='Obsidian fissures · '+key;o.castShadow=false;o.receiveShadow=true;root.add(o);
+ }
+ return {root,networks,tick(t){const pulse=.93+.07*Math.sin(t*.00135+depth*.32);materials.hot.emissiveIntensity=settings.glow*.46*pulse;materials.core.emissiveIntensity=settings.glow*pulse}};
+}
+
 function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
  const root=new T.Group();root.name='Abyss · square terraced stone terrain';parent.add(root);
  const step=2,N=57,edge=57,base=-10,rise=1.25;
@@ -1312,6 +1411,7 @@ const blockTerrain=buildAbyssBlockTerrain(T,{parent:scene,theme,depth,half,world
 const ridgeHeight=blockTerrain.height,u=S/2.6;
 const floorGeo=new T.BoxGeometry(S*.9925,.18,S*.9925),floorMat=mat('#ffffff'),floor=new T.InstancedMesh(floorGeo,floorMat,C*C),tileColor=new T.Color(),dummyTile=new T.Object3D();
 for(let i=0;i<C*C;i++){let x=(i%C)*S-half+S/2,z=Math.floor(i/C)*S-half+S/2;dummyTile.position.set(x,-.055,z);dummyTile.updateMatrix();floor.setMatrixAt(i,dummyTile.matrix);tileColor.copy(global.AetherisBiomeKit.tileColor(T,'abyss',x,z,S,C,accent)).lerp(new T.Color(slate),.18);floor.setColorAt(i,tileColor)}floor.receiveShadow=true;scene.add(floor);
+const groundFissures=buildAbyssGroundFissures(T,{parent:scene,theme,depth,half,S});
 const gridPts=[];for(let i=0;i<=C;i++){let x=-half+i*S;gridPts.push(x,.045,-half,x,.045,half,-half,.045,x,half,.045,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.09}));scene.add(grid);
 const kit=createAbyssEnvironmentKit(T,{slate,dark,accent,seed:491+depth*117}),modules=new T.Group();
 function safe(x,z,p=0){return Math.max(Math.abs(x),Math.abs(z))>half+p&&Math.max(Math.abs(x),Math.abs(z))<worldHalf-p&&clearOfEndpoints(x,z,p)&&blockTerrain.land(x,z)}
@@ -1321,7 +1421,7 @@ for(let side=0;side<4;side++){const pos=(t,d)=>side===0?[t,-d]:side===1?[d,t]:si
 for(let t=-half;t<half;t+=R(11,16)*u){const [x,z]=pos(t,half+(worldHalf-half)*R(.28,.58));if(!safe(x,z,2.2))continue;const s=R(1.2,1.8);place('crystal',Math.floor(R(0,3)),x,z,s,s,s,R(0,6.28),.2)}}
 for(const [i,x,z,s] of (depth===1||depth===2||depth===6?[[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]]:[]))if(Math.max(Math.abs(x),Math.abs(z))<worldHalf-1)place('tree',i,x,z,s,s,s,R(0,6.28),0);
 scene.add(kit.merge(modules));
-const fissureGroup=blockTerrain.fissures;
+const fissureGroup=new T.Group();fissureGroup.name='Abyssal fault lines';scene.add(fissureGroup);fissureGroup.attach(blockTerrain.fissures);fissureGroup.add(groundFissures.root);
 // Ruined precincts: offset wall fragments, broken archways, sarcophagi and rubble.
 const ruins=new T.Group();scene.add(ruins);function localBox(g,x,y,z,w,h,d,m=masonry){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z,g)}
 function ruin(x,z,angle,kind){let g=new T.Group();g.position.set(x,ridgeHeight(x,z),z);g.rotation.y=angle;ruins.add(g);localBox(g,0,.15,0,8,.3,5,black);for(let i=0;i<10;i++){let xx=R(-3.5,3.5),zz=R(-2.1,2.1);localBox(g,xx,.28,zz,R(.4,1.1),R(.2,.4),R(.4,1.1))}
@@ -1396,7 +1496,7 @@ for(let k=0;k<12;k++){let a=k*Math.PI/6,x=Math.cos(a)*69,z=Math.sin(a)*69,q=Math
 const floating=new T.Group();scene.add(floating);const fragments=[];
 if(depth===9)for(let k=0;k<15;k++){const a=k*2.39996,r=63+R(1,8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<59)continue;const o=new T.Group();o.position.set(x,R(-15,-4),z);const w=R(.9,3.8);for(let j=0;j<3;j++){const o2=new T.Mesh(new T.BoxGeometry(w*(1-j*.20),w*.31,w*(1-j*.20)),masonry);o2.position.y=-j*w*.3;o.add(o2)}floating.add(o);fragments.push({g:o,y:o.position.y,phase:R(0,6.28),speed:.21,amp:.45,yaw:0})}
 global.AetherisBiomeKit.props(T,{parent:scene,id:'abyss',C,S,half,extent:worldHalf,height:ridgeHeight,clear:clearOfEndpoints,land:blockTerrain.land,accent,limit:36,seed:491+depth*117});
-return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,blockTerrain,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;blockTerrain.tick(t);for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
+return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,blockTerrain,groundFissures,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;blockTerrain.tick(t);groundFissures.tick(t);for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
 }
 // Original preview scene geometry, copied verbatim from test-map.html, without showcase towers or UI.
 // Frontier's landscape is deliberately independent of the gameplay grid.
