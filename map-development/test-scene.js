@@ -1053,6 +1053,41 @@ const abyssThemes=[
  {name:'Eternal Damnation',accent:'#ff632e',slate:'#524346',dark:'#211a23',sky:0x241315,style:'inferno'}
 ];
 const abyssThemeFor=d=>abyssThemes[Math.max(0,Math.min(9,Math.floor(+d||1)-1))];
+// The descent is authored as ten separate landforms, not ten palette swaps.
+// All dimensions are native scene units. Each ridge band uses [along, width,
+// peakHeight]; the perpendicular width/exponent determine its silhouette.
+const abyssLandscapeStyles=[
+ {floor:[0x514650,0x786c70,0x352a3b],cap:0x837874,cliff:0x403640,sky:0x24202e,ambient:0xe2d6ea,ground:0x574358,sun:0xf0dfe0,base:-9,style:'crypt',band:[[-36,15,7],[-8,20,5.8],[25,16,6.4]],width:9,exp:3.8,slope:1.65,pads:[1,1,2,1,1,2],pools:[[55,-12,3.4,7],[-56,13,3.4,7],[26,55,7,3.4]],motif:'tombs',amount:25},
+ {floor:[0x394e4a,0x5a6960,0x233b39],cap:0x68796a,cliff:0x253a38,sky:0x122522,ambient:0xcbe9d7,ground:0x285448,sun:0xe3efc4,base:-12,style:'catacombs',band:[[-34,13,11],[-12,8,8],[12,11,10],[38,10,12]],width:7,exp:5.5,slope:2.5,pads:[2,2,1,2,2,1],pools:[[55,-10,3.9,10],[-54,13,4.8,12],[-24,54,12,5],[28,-55,12,4]],motif:'shale',amount:24},
+ {floor:[0x483357,0x725c83,0x332343],cap:0x766285,cliff:0x372747,sky:0x201329,ambient:0xe4d4f8,ground:0x563779,sun:0xf2d1f8,base:-10,style:'crystal',band:[[-36,9,12],[-19,5.5,8],[-4,6,12],[14,6,9],[31,10,14]],width:7.5,exp:3.2,slope:1.95,pads:[2,3,2,2,1,2],pools:[[55,-5,3.2,9],[-55,8,3.8,9],[30,54,7,4]],motif:'crystal',amount:27},
+ {floor:[0x564448,0x74554a,0x382326],cap:0x916847,cliff:0x40282c,sky:0x301713,ambient:0xf4d0aa,ground:0x6e2c18,sun:0xffdfaa,base:-12,style:'lava',band:[[-36,16,12],[-6,14,14],[25,15,11]],width:10,exp:4.4,slope:2.4,pads:[2,1,2,3,2,1],pools:[[55,-11,6,9],[52,-2,3.7,10],[-55,7,5.2,13],[25,-54,12,5],[-27,55,11,4.4]],motif:'volcano',amount:28},
+ {floor:[0x553042,0x774956,0x352235],cap:0x78434f,cliff:0x341e2c,sky:0x2a111c,ambient:0xf5d3dc,ground:0x6a2844,sun:0xffc5b3,base:-11,style:'heart',band:[[-33,9,11],[-19,8,13],[18,8,12],[33,10,13]],width:8,exp:4.8,slope:2.5,pads:[3,2,2,3,2,3],pools:[[27,-54,13,5],[-27,54,12,5],[55,-9,4.6,8],[-56,14,4.5,7]],motif:'fang',amount:24},
+ {floor:[0x57565a,0x817b78,0x39353b],cap:0x827c78,cliff:0x423d40,sky:0x302d30,ambient:0xe4dfe0,ground:0x584344,sun:0xf4ddc0,base:-9,style:'ash',band:[[-39,18,6],[-9,17,9],[19,20,5.5]],width:11,exp:3.0,slope:1.5,pads:[1,2,1,1,1,2],pools:[[55,-12,3.8,5.5],[-55,14,3.8,6],[-22,-55,5,3.1]],motif:'cinders',amount:26},
+ {floor:[0x414052,0x5a5969,0x262431],cap:0x484653,cliff:0x201e29,sky:0x15121e,ambient:0xdedaf8,ground:0x422653,sun:0xeee0f8,base:-13,style:'obsidian',band:[[-37,7,13],[-20,8,16],[-4,5,11],[9,6,14],[27,9,16]],width:7,exp:7.0,slope:3.4,pads:[3,2,3,2,3,2],pools:[[55,-12,4.7,9],[-55,14,4.7,10],[-25,-55,12,4],[26,55,12,4]],motif:'glass',amount:32},
+ {floor:[0x5a393d,0x86534b,0x391e26],cap:0x87564a,cliff:0x43262b,sky:0x30151a,ambient:0xffd2c6,ground:0x66262c,sun:0xffd3b0,base:-12,style:'prison',band:[[-30,16,12],[-7,10,11],[16,10,12],[37,13,14]],width:8,exp:7,slope:2.7,pads:[2,3,2,3,3,2],pools:[[29,-54,13,5.3],[-29,54,13,5.3],[55,-13,4.8,9],[-55,13,4.8,8]],motif:'iron',amount:25},
+ {floor:[0x443d63,0x645a82,0x292241],cap:0x655782,cliff:0x28213d,sky:0x100d20,ambient:0xcfd4ff,ground:0x362864,sun:0xe4d9ff,base:-15,style:'void',band:[[-36,8,13],[-17,7,8],[1,7,13],[21,9,10],[40,7,14]],width:7,exp:5.5,slope:3.3,pads:[3,2,3,2,2,3],pools:[[56,-13,5,10],[-55,13,5,11],[28,-55,12,5.5],[-28,55,12,5.5],[55,38,4,6],[-55,-38,4,6]],motif:'rift',amount:23},
+ {floor:[0x534044,0x815447,0x311c22],cap:0x925741,cliff:0x3c1f24,sky:0x2b100e,ambient:0xffd4b2,ground:0x822b13,sun:0xffd5a0,base:-14,style:'inferno',band:[[-36,14,16],[-14,11,14],[14,11,15],[34,15,17]],width:10,exp:6.4,slope:3.0,pads:[3,3,3,3,2,3],pools:[[55,-12,5.6,11],[54,0,4,8],[-55,13,5.8,13],[-27,54,14,5.6],[27,-54,14,5.6],[28,55,10,4],[-28,-55,10,4]],motif:'infernal',amount:34}
+];
+const abyssLandscapeFor=d=>abyssLandscapeStyles[Math.max(0,Math.min(9,Math.floor(+d||1)-1))];
+function abyssBattlefieldColor(T,depth,x,z,S=2){
+ const art=abyssLandscapeFor(depth),u=x/S,v=z/S;
+ const clamp=x=>Math.max(0,Math.min(1,x)),a=.5+.5*Math.sin(u*.31+Math.cos(v*.35+depth)*1.45)*Math.cos(v*.29+u*.16);
+ const grain=.5+.5*Math.sin(u*2.59+v*3.12+depth*7.19),m=.5+.5*Math.sin(u*.16+v*.21+Math.sin(v*.27+depth)*1.6);
+ let c=new T.Color(art.floor[0]).lerp(new T.Color(art.floor[1]),clamp(.20+.58*a+.13*grain)),stain=new T.Color(art.floor[2]);
+ let patch=0;
+ if(depth===1)patch=.16+.33*(.5+.5*Math.cos(u*.54)*Math.sin(v*.42));
+ if(depth===2)patch=.14+.39*Math.pow(.5+.5*Math.sin(v*.58+Math.sin(u*.42)),3);
+ if(depth===3)patch=.19+.39*Math.pow(.5+.5*Math.sin(u*.43+v*.38+Math.cos(u*.21)),3);
+ if(depth===4)patch=.14+.48*Math.pow(m,2.4);
+ if(depth===5)patch=.20+.47*Math.pow(.5+.5*Math.sin(v*.24-u*.37+Math.cos(v*.3)),2.5);
+ if(depth===6)patch=.10+.44*Math.pow(.5+.5*Math.sin(u*.23+v*.31+Math.sin(v*.30)),4);
+ if(depth===7)patch=.12+.41*Math.pow(.5+.5*Math.sin(u*.51-v*.23+Math.cos(v*.61)),3);
+ if(depth===8)patch=.12+.42*Math.pow(.5+.5*Math.cos(v*.32)*Math.sin(u*.22+v*.13),2);
+ if(depth===9)patch=.18+.50*Math.pow(.5+.5*Math.sin(Math.hypot(u*.86,v)*.60+Math.atan2(v,u)*2),3);
+ if(depth===10)patch=.14+.48*Math.pow(m,2.1);
+ return c.lerp(stain,patch).multiplyScalar(.92+.14*grain);
+}
+
 
 // Substantial landmarks for each biome. They are anchored to sampled terrain
 // on the exterior ledges; all instances stay well beyond the 41x41 build grid.
@@ -1060,9 +1095,9 @@ const abyssThemeFor=d=>abyssThemes[Math.max(0,Math.min(9,Math.floor(+d||1)-1))];
 // Procedural animated lava / abyssal energy. Coordinates are local terrain
 // units rather than tile UVs, so the pattern flows across the square tiles
 // and down waterfall faces without visible texture seams or extra assets.
-function createAbyssLiquidMaterial(T,accent,molten=true){
+function createAbyssLiquidMaterial(T,accent,molten=true,depth=0){
  const tint=new T.Color(accent);
- return new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{tint:{value:tint},time:{value:0},molten:{value:molten?1:0}},
+ return new T.ShaderMaterial({side:T.DoubleSide,vertexColors:true,uniforms:{tint:{value:tint},time:{value:0},molten:{value:molten?1:0},depth:{value:depth}},
  vertexShader:`
  varying vec3 vP; varying vec3 vN;
  void main(){
@@ -1074,7 +1109,7 @@ function createAbyssLiquidMaterial(T,accent,molten=true){
   gl_Position=projectionMatrix*modelViewMatrix*p;
  }`,
  fragmentShader:`
- uniform vec3 tint;uniform float time;uniform float molten;
+ uniform vec3 tint;uniform float time;uniform float molten;uniform float depth;
  varying vec3 vP;varying vec3 vN;
  vec2 hash2(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -1116,7 +1151,17 @@ function createAbyssLiquidMaterial(T,accent,molten=true){
    // Non-volcanic floors retain spectral pools, with ribbons of flowing light.
    float ripple=pow(.5+.5*sin(q.x*3.+q.y*2.+noise(q*1.8)*5.-time*.35),5.);
    float w=pow(.5+.5*sin(q.x*4.1-q.y*2.8+noise(q)*6.+time*.38),7.);
-   c=tint*(.36+.82*n+.64*ripple)+mix(tint,vec3(1.),.28)*w*.46;
+   if(depth>8.5&&depth<9.5){
+    // Deep rift: black-violet space, soft spectral wisps rather than a
+    // bright solid purple waterfall. Accent highlights only the currents.
+    c=mix(vec3(.013,.008,.035),tint*.44,pow(n,2.0)) + tint*(.28*ripple+.18*w);
+   }else if(depth>1.5&&depth<2.5){
+    c=tint*(.08+.48*n+.36*ripple)+mix(tint,vec3(.44,.85,.2),.35)*w*.32;
+   }else if(depth>0.5&&depth<1.5){
+    c=tint*(.14+.38*n+.24*ripple)+tint*w*.22;
+   }else{
+    c=tint*(.20+.56*n+.38*ripple)+mix(tint,vec3(1.),.16)*w*.32;
+   }
   }
   gl_FragColor=vec4(c,1.);
   #include <tonemapping_fragment>
@@ -1131,11 +1176,11 @@ function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
  const geometries={box:new T.BoxGeometry(1,1,1),rock:new T.DodecahedronGeometry(1,0),hex:new T.CylinderGeometry(.84,1,1,6),pyramid:new T.ConeGeometry(1,1,4),spire:new T.ConeGeometry(1,1,6),gem:new T.OctahedronGeometry(1,0),ring:new T.TorusGeometry(1,.105,5,28),sphere:new T.IcosahedronGeometry(1,1)};
  const batches=new Map(),dummy=new T.Object3D(),solid=new T.MeshStandardMaterial({color:0xffffff,roughness:.92,flatShading:true}),lit=new T.MeshStandardMaterial({color:0xffffff,emissive:accent,emissiveIntensity:.64,roughness:.58,flatShading:true});
  const lavaMat=depth===4?createAbyssLiquidMaterial(T,theme.accent,true):null;
- let cx=0,cz=0,cy=0,yaw=0;
+ let cx=0,cz=0,cy=0,yaw=0,variant=1;
  function put(kind,c,x,y,z,w,h,d,ry=0,rz=0,rx=0,em=false){
   const geo=geometries[kind],key=kind+'_'+String(em),b=batches.get(key)||{geo,em,rows:[]};batches.set(key,b);
-  const wx=cx+Math.cos(yaw)*x+Math.sin(yaw)*z,wz=cz-Math.sin(yaw)*x+Math.cos(yaw)*z;
-  dummy.position.set(wx,cy+y,wz);dummy.rotation.set(rx,ry,rz);dummy.rotateOnWorldAxis(new T.Vector3(0,1,0),yaw);dummy.scale.set(w,h,d);dummy.updateMatrix();
+  const wx=cx+(Math.cos(yaw)*x+Math.sin(yaw)*z)*variant,wz=cz+(-Math.sin(yaw)*x+Math.cos(yaw)*z)*variant;
+  dummy.position.set(wx,cy+y*variant,wz);dummy.rotation.set(rx,ry,rz);dummy.rotateOnWorldAxis(new T.Vector3(0,1,0),yaw);dummy.scale.set(w*variant,h*variant,d*variant);dummy.updateMatrix();
   // Even the largest setpieces are bounded by the playable square.
   b.rows.push({matrix:dummy.matrix.clone(),color:new T.Color(c)});
  }
@@ -1168,7 +1213,7 @@ function abyssDepthLandmarks(T,{parent,theme,depth,ground,half,worldHalf}){
  // rim, their radius never overlaps the level playable area or objectives.
  const sites=[[-50,-50],[50,-50],[-50,50],[50,50],[-50,-26],[50,26]];
  for(let i=0;i<sites.length;i++){
-  [cx,cz]=sites[i];yaw=Math.atan2(-cx,-cz);const ySamples=[ground(cx,cz),ground(cx-3,cz),ground(cx+3,cz),ground(cx,cz-3),ground(cx,cz+3)];cy=Math.max(...ySamples)-.22;
+  [cx,cz]=sites[i];variant=i<4?[1.12,.71,.94,.65][(i+depth)%4]:[.85,.72][(i+depth)%2];yaw=Math.atan2(-cx,-cz)+.12*Math.sin(i*2.1+depth);const ySamples=[ground(cx,cz),ground(cx-3,cz),ground(cx+3,cz),ground(cx,cz-3),ground(cx,cz+3)];cy=Math.max(...ySamples)-.22;
   const corner=i<4,style=theme.style;
   // varied dark rock skirts connect masonry to the existing low-poly cliff.
   for(let k=0;k<8;k++){const a=k*Math.PI/4+R(-.2,.2),r=R(3.5,4.5);box(pick([stone,dark,muted]),Math.cos(a)*r,-1.25,Math.sin(a)*r,R(.9,1.65),R(1.3,2.5),R(.9,1.65),0);}
@@ -1374,27 +1419,23 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
 
 function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
  const root=new T.Group();root.name='Abyss · square terraced stone terrain';parent.add(root);
- const step=2,N=57,edge=57,base=-10,rise=1.25;
- const stone=new T.Color(theme.slate),dark=new T.Color(theme.dark),accent=new T.Color(theme.accent),ash=stone.clone().lerp(new T.Color(0xb6afa7),.26);
+ const art=abyssLandscapeFor(depth),step=2,N=57,edge=57,base=art.base,rise=1.25;
+ const stone=new T.Color(art.cap),dark=new T.Color(art.cliff),accent=new T.Color(theme.accent),ash=stone.clone().lerp(new T.Color(0xb6afa7),depth===6?.48:.19);
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),cells=new Map(),key=(i,j)=>j*N+i;
  let seed=10531+depth*113;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const padSites=[[-50,-50],[50,-50],[-50,50],[50,50],[-50,-26],[50,26]].map(([x,z],i)=>({x,z,h:rise*(1+(i+depth)%3)}));
- // Long stepped ridges and irregular connected mesas, differing by depth.
- const hills=[];
- for(const sign of [-1,1]){
-  for(let k=0;k<4;k++){const z=-38+k*25+Math.round((rand()-.5)*7);hills.push({x:sign*54,z,w:9+rand()*3,d:10+rand()*9,h:(4+rand()*5+depth*.35)*1.15});}
-  for(const x of [-32,-19,19,32])hills.push({x:x+Math.round((rand()-.5)*5),z:sign*54,w:8+rand()*4,d:9+rand()*3,h:4.5+rand()*5+depth*.32});
+ const padSites=[[-50,-50],[50,-50],[-50,50],[50,50],[-50,-26],[50,26]].map(([x,z],i)=>({x,z,h:rise*art.pads[i]}));
+ // Four differently phased authored bands. Flat tops, tall basalt towers,
+ // gentle ash hills, and cliff shelves have different shapes and heights.
+ const hills=[],sideHeights=[[.91,.77,1.04,.72],[1.16,.92,.67,1.04],[1.17,.75,.95,.91],[1.20,.75,.84,1.02],[1.14,.80,1.0,.76],[.82,1.06,.72,.85],[1.13,.92,1.02,.71],[1.17,1.04,.72,.86],[1.12,.76,1.01,.82],[1.15,1.06,.70,.93]][depth-1];
+ for(let side=0;side<4;side++){
+  const sign=side<2?-1:1,alongX=side%2===0,flip=(side+depth)%2?-1:1;
+  for(let k=0;k<art.band.length;k++){
+   let [along,w,h]=art.band[k];along=along*flip+Math.round((rand()-.5)*4);
+   const center=sign*(52.5+rand()*2.5),width=art.width*(.86+rand()*.26),peak=h*(.86+rand()*.18)*sideHeights[side];
+   hills.push(alongX?{x:along,z:center,w,d:width,h:peak}:{x:center,z:along,w:width,d:w,h:peak});
+  }
  }
- // Each floor has unique shapes, with larger lava/void channels on deep floors.
- const pools=depth===1||depth===6?[[53,-34,2.5,5],[-53,24,2.5,5]]:
- depth===2?[[51,-22,4.2,12],[-51,22,4.1,10]]:
- depth===3?[[51,-20,4.1,9],[-51,24,4.2,9]]:
- depth===4?[[51,-25,4.5,14],[-51,25,4.5,13]]:
- depth===5?[[26,-51,9,4.5],[-27,51,9,4.5]]:
- depth===7?[[53,-24,3.7,11],[-53,23,3.7,11]]:
- depth===8?[[26,-51,12,4.4],[-27,51,12,4.4]]:
- depth===9?[[51,-22,4.2,12],[-51,22,4.2,12]]:
- [[53,-24,3.9,15],[-53,24,3.9,15],[26,-53,8,3.4],[-26,53,8,3.4]];
+ const pools=art.pools;
  const inside=(i,j)=>i>=0&&j>=0&&i<N&&j<N;
  function at(i,j){return inside(i,j)?cells.get(key(i,j)):null}
  const lookup=(x,z)=>at(Math.floor((x+edge)/step),Math.floor((z+edge)/step));
@@ -1406,9 +1447,9 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
   const pad=padSites.find(p=>Math.max(Math.abs(x-p.x),Math.abs(z-p.z))<=6);
   let y=0;
   for(const p of hills){
-   const dx=(x-p.x)/p.w,dz=(z-p.z)/p.d,r=Math.pow(Math.abs(dx)**3+Math.abs(dz)**3,1/3);
-   const uneven=1+.10*Math.sin(x*.49+z*.32+depth)+.06*Math.cos(z*.71-x*.31);
-   if(r<uneven)y=Math.max(y,p.h*clamp((1-r/uneven)*1.95));
+   const dx=(x-p.x)/p.w,dz=(z-p.z)/p.d,r=Math.pow(Math.abs(dx)**art.exp+Math.abs(dz)**art.exp,1/art.exp);
+   const uneven=1+.095*Math.sin(x*.49+z*.32+depth)+.055*Math.cos(z*.71-x*.31);
+   if(r<uneven)y=Math.max(y,p.h*clamp((1-r/uneven)*art.slope));
   }
   y*=clamp((dist-.7)/4.9);
   // Portal/keep and historical props are on level terraces; landmark foundations
@@ -1419,7 +1460,7 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
    const dx=Math.abs(x-a),dz=Math.abs(z-b);
    return dx<=w&&dz<=h&&dx/w+dz/h<1.8;
   });
-  if(pool)y=-2.5;else y=Math.round(y/rise)*rise;
+  if(pool)y=depth===9?-6.25:depth===7?-3.75:-2.5;else y=Math.round(y/rise)*rise;
   cells.set(key(i,j),{i,j,x,z,y,field:false,pool});
  }
  const height=(x,z)=>lookup(x,z)?.y??0,land=(x,z)=>!lookup(x,z)?.pool;
@@ -1430,15 +1471,15 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
   const mesh=new T.Mesh(geometry,material);mesh.name=name;mesh.castShadow=shadow;mesh.receiveShadow=true;root.add(mesh);return mesh;
  }
  const colored=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:.92});
- const molten=depth===4||depth===8||depth===10;const wet=createAbyssLiquidMaterial(T,accent,molten);
+ const molten=depth===4||depth===6||depth===8||depth===10;const wet=createAbyssLiquidMaterial(T,accent,molten,depth);
  const veinMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,emissive:accent,emissiveIntensity:.43,roughness:.68});
  
  for(const c of cells.values()){
   const {i,j,x,z,y,field,pool}=c,l=x-step/2,r=x+step/2,n=z-step/2,f=z+step/2,tone=.87+.19*rand(),patch=.5+.5*Math.sin(x*.29+z*.31+depth)*Math.cos(z*.17-x*.21);
-  const cap=stone.clone().lerp(ash,patch*.50).multiplyScalar(tone);
+  const cap=stone.clone().lerp(ash,patch*(depth===6?.76:.42)).lerp(dark,Math.max(0,(1-patch)*.18)).multiplyScalar(tone);
   if(!field)quad(geo,[l,y,n],[l,y,f],[r,y,f],[r,y,n],pool?dark:cap);
   if(pool){
-   const wy=-1.0,col=accent.clone().lerp(new T.Color(0x15101c),.10+.31*rand());
+   const wy=depth===9?-4.9:depth===7?-2.1:-1.0,col=accent.clone().lerp(new T.Color(0x15101c),.10+.31*rand());
    quad(liquid,[l,wy,n],[l,wy,f],[r,wy,f],[r,wy,n],col);
    if(rand()<.48){rand();rand();rand();}
    // A narrow rough cooled-rock lip. Only between land/pool cells;
@@ -1455,17 +1496,17 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
    let start=bottom;
    while(start<y-.001){
     const top=Math.min(y,start+(start<0?1.65:rise)),upper=top>=y-.01,layer=Math.floor(start/rise),light=.82+.19*rand();
-    const col=dark.clone().lerp(stone,upper?.78:.23+.15*((layer%3+3)%3)).multiplyScalar(light);
+    const band=(layer%4+4)%4;const col=dark.clone().lerp(stone,upper?.72:depth===7?.10+.12*band:.16+.16*band).multiplyScalar(light);if((depth===4||depth===10)&&band===1)col.lerp(new T.Color(0x6c3025),.20);if(depth===9&&band===2)col.lerp(new T.Color(0x5b4777),.19);
     quad(geo,[A[0],start,A[1]],[B[0],start,B[1]],[B[0],top,B[1]],[A[0],top,A[1]],col);
     // Inlaid shallow veins on selected exterior faces; never diagonal/floating strips.
-    if(!other&&start<-.5&&rand()<.095){
+    if(!other&&start<-.5&&rand()<(depth>=7?.065:.040)){
      const u=.16+rand()*.58,v=Math.min(.91,u+.10+rand()*.15),a=[A[0]+(B[0]-A[0])*u+di*.025,A[1]+(B[1]-A[1])*u+dj*.025],b=[A[0]+(B[0]-A[0])*v+di*.025,A[1]+(B[1]-A[1])*v+dj*.025];
      quad(edges,[a[0],start+.12,a[1]],[b[0],start+.12,b[1]],[b[0],top-.1,b[1]],[a[0],top-.1,a[1]],accent.clone().multiplyScalar(.74));
     }
     start=top;
    }
    // A glowing fall where a liquid-cut channel terminates at the outer wall.
-   if(pool&&!other){quad(liquid,[A[0]+di*.035,base+.3,A[1]+dj*.035],[B[0]+di*.035,base+.3,B[1]+dj*.035],[B[0]+di*.035,-1,B[1]+dj*.035],[A[0]+di*.035,-1,A[1]+dj*.035],accent.clone().multiplyScalar(.77))}
+   if(pool&&!other){const waterY=depth===9?-4.9:depth===7?-2.1:-1.0;quad(liquid,[A[0]+di*.035,base+.3,A[1]+dj*.035],[B[0]+di*.035,base+.3,B[1]+dj*.035],[B[0]+di*.035,waterY,B[1]+dj*.035],[A[0]+di*.035,waterY,A[1]+dj*.035],accent.clone().multiplyScalar(.77))}
   }
  }
  // The whole square slab has a closed flat bottom; no hanging spikes.
@@ -1483,7 +1524,59 @@ function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
  }
  const chips=new T.InstancedMesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0xffffff,roughness:.92}),rows.length),o=new T.Object3D();
  rows.forEach(([x,y,z,w,h,d,col],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.updateMatrix();chips.setMatrixAt(i,o.matrix);chips.setColorAt(i,col)});chips.castShadow=true;chips.receiveShadow=true;root.add(chips);
- return {root,height,land,ground,flow,fissures,cells,tick(t){wet.uniforms.time.value=t*.001;veinMat.emissiveIntensity=.43+.10*Math.sin(t*.0011)}};
+ return {root,height,land,ground,flow,fissures,cells,padSites,art,tick(t){wet.uniforms.time.value=t*.001;veinMat.emissiveIntensity=.43+.10*Math.sin(t*.0011)}};
+}
+
+// Terrain-attached regional formations, instanced by geometry and material.
+// They sit on solid stepped cells; no pillars or props on the build field.
+function addAbyssRimFormations(T,{parent,terrain,theme,depth,half,clear}){
+ const art=terrain.art,group=new T.Group();group.name='Abyss · '+art.motif+' formations';parent.add(group);
+ const geos={block:new T.BoxGeometry(1,1,1),shard:new T.ConeGeometry(1,1,4),hex:new T.CylinderGeometry(.78,1,1,6),stone:new T.DodecahedronGeometry(1,0),gem:new T.OctahedronGeometry(1,0)};
+ const mats={stone:new T.MeshStandardMaterial({color:0xffffff,flatShading:true,roughness:.9}),glow:new T.MeshStandardMaterial({color:0xffffff,emissive:new T.Color(theme.accent),emissiveIntensity:.40,roughness:.75})};
+ const dark=new T.Color(art.cliff),cap=new T.Color(art.cap),bright=new T.Color(theme.accent),black=dark.clone().lerp(new T.Color(0x101016),.55),ash=cap.clone().lerp(new T.Color(0xb7a291),.36);
+ const buckets=new Map(),obj=new T.Object3D(),bb=new T.Box3(),ground=terrain.height,sites=[];
+ let seed=79129+depth*3291;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand();
+ for(const g of Object.values(geos))g.computeBoundingBox();
+ function add(kind,col,x,y,z,w,h,d,ry=0,rz=0,glow=false){
+  obj.position.set(x,y,z);obj.rotation.set(0,ry,rz);obj.scale.set(w,h,d);obj.updateMatrix();bb.copy(geos[kind].boundingBox).applyMatrix4(obj.matrix);
+  // Full transformed bounds are checked, not just the instance center.
+  if(!(bb.min.x>=half+.20||bb.max.x<=-half-.20||bb.min.z>=half+.20||bb.max.z<=-half-.20))return;
+  if(Math.max(Math.abs(bb.min.x),Math.abs(bb.max.x),Math.abs(bb.min.z),Math.abs(bb.max.z))>57.15)return;
+  const key=kind+(glow?' glow':' stone'),b=buckets.get(key)||{geo:geos[kind],mat:glow?mats.glow:mats.stone,rows:[]};buckets.set(key,b);b.rows.push({matrix:obj.matrix.clone(),color:new T.Color(col)});
+ }
+ const available=[...terrain.cells.values()].filter(c=>!c.field&&!c.pool&&c.y>=0&&Math.max(Math.abs(c.x),Math.abs(c.z))>=46&&Math.max(Math.abs(c.x),Math.abs(c.z))<=54&&clear(c.x,c.z,1.6)&&!terrain.padSites.some(p=>Math.max(Math.abs(c.x-p.x),Math.abs(c.z-p.z))<=6.4));
+ // Prefer high ridges with small clusters, leaving empty spaces to read the
+ // lava channels and tiered cliffs. Density stays deliberately bounded.
+ available.forEach(c=>c.priority=rand()+(c.y/18)*.30+.14*Math.sin(c.x*.4+c.z*.23+depth));
+ available.sort((a,b)=>b.priority-a.priority);
+ for(const c of available){
+  if(sites.length>=art.amount)break;if(sites.some(p=>Math.hypot(c.x-p.x,c.z-p.z)<3.0))continue;
+  sites.push(c);const {x,z,y}=c,a=R(0,6.28),d=art.motif,r=R(.60,1.0);
+  const put=(kind,col,dx,dy,dz,w,h,dd,ry=a,rz=0,glow=false)=>add(kind,col,x+dx,y+dy,z+dz,w,h,dd,ry,rz,glow);
+  if(d==='tombs'){
+   const h=R(.9,2.6);put('block',dark,0,.17,0,1.48,.34,1.85);put('block',cap,0,h/2+.29,-.35,.72,h,.54,0,R(-.10,.10));put('block',ash,.2,.40,.46,.85,.20,1.02,0);if(rand()<.40)put('gem',bright,.5,.68,-.12,.20,.39,.20,0,0,true);
+  }else if(d==='shale'){
+   const h=R(1.8,4.5);put('block',dark,0,h/2,0,r,h,r*1.22,0);put('block',cap,0,h+.30,0,r*1.25,.6,r*1.52,0);put('block',black,-.58,.65,.43,.52,1.30,.57,0);if(rand()<.60)put('gem',bright,.67,.45,.56,.30,.68,.29,a,0,true);
+  }else if(d==='crystal'){
+   put('stone',black,0,.42,0,1.05,.66,1.15,a);for(let k=0;k<3;k++){const theta=a+k*2.09,rr=k?.64:0,hh=k?R(1.0,2.6):R(2.6,5.0),w=k?R(.30,.49):R(.62,.83);put('hex',bright,Math.cos(theta)*rr,hh*.35,Math.sin(theta)*rr,w,hh*.70,w,theta,R(-.19,.19),true);put('shard',bright,Math.cos(theta)*rr,hh*.83,Math.sin(theta)*rr,w*.91,hh*.40,w*.91,theta+Math.PI/4,0,true);}
+  }else if(d==='volcano'||d==='infernal'){
+   const tall=d==='infernal',h=R(tall?2.8:1.5,tall?6.8:4.3),rr=R(.54,1.0);
+   put('block',black,0,h*.39,0,rr,h*.78,rr,0);put('block',dark,.34,h*.17,.53,.66,.34*h,.68,0);put('block',cap,-.14,h*.82,0,rr*1.04,.16,rr*1.04,0);put('shard',dark,0,h*.86+.55,0,rr*.77,1.35,rr*.77,Math.PI/4,.07);put('block',bright,.08,h*.45,rr*.52,.12,h*.38,.07,0,0,true);
+   if(tall&&rand()<.55)put('gem',bright,0,h+.75,0,.28,.72,.28,a,0,true);
+  }else if(d==='fang'){
+   const h=R(2.3,4.6);put('block',dark,0,.32,0,1.55,.64,1.48,0);put('hex',black,0,h*.36,0,.57,h*.72,.63,a,-.22);put('shard',dark,-.70,h*.80,0,.61,h*.58,.67,a,-.24);put('gem',bright,.61,.62,.38,.22,.55,.22,a,0,true);
+  }else if(d==='cinders'){
+   const h=R(1.2,2.8);put('block',ash,0,.26,0,1.42,.52,1.36,0);put('block',black,0,h*.45,0,.25,h*.9,.33,a,-.18);put('block',dark,-.30,h*.62,0,.20,h*.53,.22,a,.67);put('block',cap,.61,.19,.35,.62,.38,.53,a);if(rand()<.7)put('gem',bright,.33,.45,.61,.19,.33,.20,a,0,true);
+  }else if(d==='glass'){
+   const h=R(3.5,7.4),w=R(.53,.88);put('hex',black,0,h*.40,0,w,h*.80,w,a,.04);put('shard',dark,0,h*.91,0,w,h*.37,w,a+.32,.07);put('hex',cap,.73,h*.25,.36,w*.77,h*.46,w*.7,a,-.08);put('block',bright,0,h*.39,w*.80,.075,h*.43,.075,0,0,true);
+  }else if(d==='iron'){
+   const h=R(2.3,4.0);put('block',dark,0,h*.5,0,.93,h,.94,0);put('block',cap,0,h-.15,0,1.16,.22,1.13,0);put('shard',black,0,h+.4,0,.77,.93,.77,Math.PI/4);put('block',black,.7,.9,.1,.14,1.8,.15,0);put('block',bright,-.47,h*.53,.21,.1,h*.24,.08,0,0,true);
+  }else{
+   const h=R(1.8,4.2);put('block',dark,0,.44,0,1.6,.88,1.6,0);put('block',cap,0,h*.54,0,.94,.52,.92,a,.12);put('block',black,.15,h*.70,.12,.58,.54,.51,a,.26);put('gem',bright,0,h,0,.28,.66,.28,a,.12,true);
+  }
+ }
+ for(const [key,b] of buckets){const mesh=new T.InstancedMesh(b.geo,b.mat,b.rows.length);mesh.name=group.name+' · '+key;mesh.castShadow=b.mat===mats.stone;mesh.receiveShadow=true;b.rows.forEach((r,i)=>{mesh.setMatrixAt(i,r.matrix);mesh.setColorAt(i,r.color)});mesh.computeBoundingBox();group.add(mesh)}
+ return group;
 }
 
 function buildAbyssTestScene(T,{parent,halfField:gameHalf,depth=1,layout,C:gameC,S:gameS,kitModule,camera}){
@@ -1494,7 +1587,7 @@ depth=Math.max(1,Math.min(10,Math.floor(+depth||1)));
 scene.name='Abyssal Ruins · B'+depth+' '+name;
 let seed=491+depth*117;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rnd();
 const color=new T.Color(accent),half=41,edge=58;
-const stoneColors=[slate,dark,'#393340','#514858','#292432'].map(c=>new T.Color(c));
+const stoneColors=[slate,dark,abyssLandscapeFor(depth).cap,abyssLandscapeFor(depth).cliff,'#292432'].map(c=>new T.Color(c));
 function texture(){const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const c=canvas.getContext('2d');c.fillStyle='#777';c.fillRect(0,0,512,512);const im=c.getImageData(0,0,512,512);for(let y=0;y<512;y++)for(let x=0;x<512;x++){let i=(y*512+x)*4,n=132+4*Math.sin(x*.12+y*.08)+9*Math.sin(x*.031-y*.067)+R(-9,9);im.data[i]=im.data[i+1]=im.data[i+2]=n;im.data[i+3]=255}c.putImageData(im,0,0);for(let i=0;i<170;i++){c.strokeStyle='rgba(20,20,20,.15)';c.lineWidth=R(.5,2);let x=R(0,512),y=R(0,512);c.beginPath();c.moveTo(x,y);for(let j=0;j<3;j++){x+=R(-10,20);y+=R(-15,15);c.lineTo(x,y)}c.stroke()}const t=new T.CanvasTexture(canvas);t.wrapS=t.wrapT=T.RepeatWrapping;t.colorSpace=T.SRGBColorSpace;return t}const tex=texture();
 const mat=(c,extra={})=>new T.MeshStandardMaterial({color:c,roughness:.92,...extra});
 const masonry=mat(new T.Color(slate).lerp(new T.Color(0xa6a1aa),.42),{map:tex,bumpMap:tex,bumpScale:.15}),rockMat=mat('#ffffff',{vertexColors:true,flatShading:true}),metal=mat('#5e626e',{metalness:.45,roughness:.65}),glow=mat(accent,{emissive:accent,emissiveIntensity:1.8,roughness:.35}),black=mat('#12131a');
@@ -1507,17 +1600,18 @@ const landmarks=[[0,-48,9,6],[0,48,9,7],[-47,-8,5,6],[46,10,5,6],[-17,-46,5,5],[
 function clearOfEndpoints(x,z,p=0){return !landmarks.some(([a,b,w,h])=>Math.abs(x-a)<w+p&&Math.abs(z-b)<h+p)}
 const blockTerrain=buildAbyssBlockTerrain(T,{parent:scene,theme,depth,half,worldHalf,clear:clearOfEndpoints});
 const ridgeHeight=blockTerrain.height,u=S/2.6;
+const rimFormations=addAbyssRimFormations(T,{parent:scene,terrain:blockTerrain,theme,depth,half,clear:clearOfEndpoints});
 const floorGeo=new T.BoxGeometry(S*.9925,.18,S*.9925),floorMat=mat('#ffffff'),floor=new T.InstancedMesh(floorGeo,floorMat,C*C),tileColor=new T.Color(),dummyTile=new T.Object3D();
-for(let i=0;i<C*C;i++){let x=(i%C)*S-half+S/2,z=Math.floor(i/C)*S-half+S/2;dummyTile.position.set(x,-.055,z);dummyTile.updateMatrix();floor.setMatrixAt(i,dummyTile.matrix);tileColor.copy(global.AetherisBiomeKit.tileColor(T,'abyss',x,z,S,C,accent)).lerp(new T.Color(slate),.18);floor.setColorAt(i,tileColor)}floor.receiveShadow=true;scene.add(floor);
+for(let i=0;i<C*C;i++){let x=(i%C)*S-half+S/2,z=Math.floor(i/C)*S-half+S/2;dummyTile.position.set(x,-.055,z);dummyTile.updateMatrix();floor.setMatrixAt(i,dummyTile.matrix);tileColor.copy(abyssBattlefieldColor(T,depth,x,z,S));floor.setColorAt(i,tileColor)}floor.receiveShadow=true;scene.add(floor);
 const groundFissures=buildAbyssGroundFissures(T,{parent:scene,theme,depth,half,S});
 const gridPts=[];for(let i=0;i<=C;i++){let x=-half+i*S;gridPts.push(x,.045,-half,x,.045,half,-half,.045,x,half,.045,x)}const grid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPts,3)),new T.LineBasicMaterial({color:'#8f9ab2',transparent:true,opacity:.09}));scene.add(grid);
 const kit=createAbyssEnvironmentKit(T,{slate,dark,accent,seed:491+depth*117}),modules=new T.Group();
-function safe(x,z,p=0){return Math.max(Math.abs(x),Math.abs(z))>half+p&&Math.max(Math.abs(x),Math.abs(z))<worldHalf-p&&clearOfEndpoints(x,z,p)&&blockTerrain.land(x,z)}
+function safe(x,z,p=0){return Math.max(Math.abs(x),Math.abs(z))>half+p&&Math.max(Math.abs(x),Math.abs(z))<worldHalf-p&&clearOfEndpoints(x,z,p)&&blockTerrain.land(x,z)&&!blockTerrain.padSites.some(q=>Math.max(Math.abs(x-q.x),Math.abs(z-q.z))<6.8)}
 function place(kind,index,x,z,sx,sy,sz,rotation,sink=.2){const o=kit.make(kind,index);o.position.set(x,ridgeHeight(x,z)-sink,z);o.scale.set(sx,sy,sz);o.rotation.y=rotation;modules.add(o)}
 // Match the main game's seeded perimeter rock distribution; add restrained crystal deposits.
 for(let side=0;side<4;side++){const pos=(t,d)=>side===0?[t,-d]:side===1?[d,t]:side===2?[-t,d]:[-d,-t];for(let t=-worldHalf+2*u;t<worldHalf-2*u;t+=R(3.4,6.5)*u){const [x,z]=pos(t,half+(worldHalf-half)*R(.68,.88));if(!safe(x,z,1.4*u))continue;const h=R(.65,2.5)*u,w=R(.8,2.5)*u;place('rock',Math.floor(R(0,5)),x,z,w*1.4,h,w*1.1,R(0,6.28),.1)}
 for(let t=-half;t<half;t+=R(11,16)*u){const [x,z]=pos(t,half+(worldHalf-half)*R(.28,.58));if(!safe(x,z,2.2))continue;const s=R(1.2,1.8);place('crystal',Math.floor(R(0,3)),x,z,s,s,s,R(0,6.28),.2)}}
-for(const [i,x,z,s] of (depth===1||depth===2||depth===6?[[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]]:[]))if(Math.max(Math.abs(x),Math.abs(z))<worldHalf-1)place('tree',i,x,z,s,s,s,R(0,6.28),0);
+for(const [i,x,z,s] of (depth===1||depth===6?[[0,18,46,2.6],[1,-17,-46,2.7],[2,-45,36,2.3],[0,45,-37,2.3],[1,-45,3,1.9],[2,45,-5,2.1]]:[]))if(Math.max(Math.abs(x),Math.abs(z))<worldHalf-1)place('tree',i,x,z,s,s,s,R(0,6.28),0);
 scene.add(kit.merge(modules));
 const fissureGroup=new T.Group();fissureGroup.name='Abyssal fault lines';scene.add(fissureGroup);fissureGroup.attach(blockTerrain.fissures);fissureGroup.add(groundFissures.root);
 // Ruined precincts: offset wall fragments, broken archways, sarcophagi and rubble.
@@ -1532,7 +1626,7 @@ const stepMats=[mat('#655c70'),mat('#595164'),mat('#706579'),mat('#514858')];
 function stairway(x,z,rot,width=3.6,count=6){const g=new T.Group();g.position.set(x,0,z);g.rotation.y=rot;stairGroup.add(g);const run=.64,rise=.29;const samples=[];for(let k=0;k<count;k++){const zz=k*run,wx=x+Math.sin(rot)*zz,wz=z+Math.cos(rot)*zz;samples.push(ridgeHeight(wx,wz))}const base=Math.max(...samples)+.06;
 for(let k=0;k<count;k++){const top=base+(k+1)*rise,zz=k*run;const h=top-Math.min(0,...samples)+.25;const tread=localBox(g,R(-.045,.045),top-h/2,zz,width+R(-.13,.13),h,run+.07,stepMats[k%4]);tread.rotation.y=R(-.025,.025);for(let p=0;p<3;p++){const xx=(p-1)*width/3;localBox(g,xx,top+.025,zz,width/3-.035,.055,run-.055,stepMats[(k+p+1)%4])}}
 const top=base+count*rise;localBox(g,0,top-1.2,count*run+.85,width+.65,2.4,2.3,stepMats[1]);for(const side of [-1,1]){localBox(g,side*(width/2+.28),top-.68,count*run+.5,.48,1.35,1.5,stepMats[3]);}return g}
-stairway(-47,-14,Math.PI/2,3.1,5);stairway(47,17,-Math.PI/2,3.2,5);stairway(-23,49,Math.PI/2,3.4,6);stairway(24,-49,-Math.PI/2,3.3,6);
+if([1,2,6,8,10].includes(depth)){for(const [x,z,rot,w,count] of [[-47,-14,Math.PI/2,3.1,5],[47,17,-Math.PI/2,3.2,5],[-23,49,Math.PI/2,3.4,6],[24,-49,-Math.PI/2,3.3,6]])if(blockTerrain.land(x,z)&&blockTerrain.land(x+Math.sin(rot)*3.5,z+Math.cos(rot)*3.5))stairway(x,z,rot,w,count);}
 // Grand portal: carved arch, individual voussoirs, animated dimensional surface.
 const portalUniforms={time:{value:0},tint:{value:color}};
 const portalMat=new T.ShaderMaterial({uniforms:portalUniforms,side:T.DoubleSide,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec2 v;uniform float time;uniform vec3 tint;void main(){vec2 p=(v-.5)*2.;float r=length(p),a=atan(p.y,p.x);float s=pow(.5+.5*sin(a*4.-r*13.+time*1.5+sin(r*9.-time)),5.);float edge=smoothstep(.65,1.,r);vec3 col=tint*(.12+s*.95+edge*.9)+vec3(.35)*s;gl_FragColor=vec4(col,1.);}`});
@@ -1594,7 +1688,7 @@ for(let k=0;k<12;k++){let a=k*Math.PI/6,x=Math.cos(a)*69,z=Math.sin(a)*69,q=Math
 const floating=new T.Group();scene.add(floating);const fragments=[];
 if(depth===9)for(let k=0;k<15;k++){const a=k*2.39996,r=63+R(1,8),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<59)continue;const o=new T.Group();o.position.set(x,R(-15,-4),z);const w=R(.9,3.8);for(let j=0;j<3;j++){const o2=new T.Mesh(new T.BoxGeometry(w*(1-j*.20),w*.31,w*(1-j*.20)),masonry);o2.position.y=-j*w*.3;o.add(o2)}floating.add(o);fragments.push({g:o,y:o.position.y,phase:R(0,6.28),speed:.21,amp:.45,yaw:0})}
 global.AetherisBiomeKit.props(T,{parent:scene,id:'abyss',C,S,half,extent:worldHalf,height:ridgeHeight,clear:clearOfEndpoints,land:blockTerrain.land,accent,limit:36,seed:491+depth*117});
-return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,blockTerrain,groundFissures,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;blockTerrain.tick(t);groundFissures.tick(t);if(depthLandmarks.userData.lavaMaterial)depthLandmarks.userData.lavaMaterial.uniforms.time.value=s;for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
+return {group:scene,grid,mist,debris:floating,fissures:fissureGroup,stairs:stairGroup,depthLandmarks,rimFormations,blockTerrain,groundFissures,depthName:name,tick(t){const s=t*.001;portalUniforms.time.value=s;blockTerrain.tick(t);groundFissures.tick(t);if(depthLandmarks.userData.lavaMaterial)depthLandmarks.userData.lavaMaterial.uniforms.time.value=s;for(const f of fragments){f.g.position.y=f.y+Math.sin(s*f.speed+f.phase)*f.amp;f.g.rotation.y=f.yaw+Math.sin(s*.08+f.phase)*.12;f.g.rotation.z=Math.sin(s*.12+f.phase)*.035}for(const p of mistClouds){p.o.position.x=p.x+Math.sin(s*.06+p.phase)*3;p.o.position.z=p.z+Math.cos(s*.05+p.phase)*2;if(camera)p.o.quaternion.copy(camera.quaternion)}}};
 }
 // Original preview scene geometry, copied verbatim from test-map.html, without showcase towers or UI.
 // Frontier's landscape is deliberately independent of the gameplay grid.
@@ -2183,7 +2277,7 @@ function profile(id,C,unit=48,depth=1){
  const native=exact?2.6:abyss?2:40,scale=unit/native,half=C*native/2,edge=half+Math.max(8*native,half*.24);
  const pos=exact?[105,105,125]:abyss?[116,105,132]:bastion?[7000,7800,8400]:[edge*2,edge*2.1,edge*2.3];
  const h=exact?65:abyss?76:bastion?(half+25*native)*1.15:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+16*native)*1.18:id==='citadel'?(half+12*native)*1.20:id==='labyrinth'?(half+12*native)*1.19:edge*1.15;
- return {native,scale,h:h*scale,zoom:exact?.9:abyss?.98:1,yaw:bastion?Math.PI*.87:Math.atan2(pos[0],pos[2]),pitch:abyss?Math.PI*48/180:id==='bastions'?Math.PI*49/180:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,background:id==='abyss'?abyssThemeFor(depth).sky:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
+ return {native,scale,h:h*scale,zoom:exact?.9:abyss?.94:1,yaw:bastion?Math.PI*.87:Math.atan2(pos[0],pos[2]),pitch:abyss?Math.PI*48/180:id==='bastions'?Math.PI*49/180:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,ambient:id==='abyss'?abyssLandscapeFor(depth).ambient:null,groundLight:id==='abyss'?abyssLandscapeFor(depth).ground:null,sunLight:id==='abyss'?abyssLandscapeFor(depth).sun:null,background:id==='abyss'?abyssLandscapeFor(depth).sky:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
 }
 function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera,active=()=>true}){
  const p=profile(id,C,unit,depth);let built;
@@ -2200,6 +2294,16 @@ function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera
  else built=buildTacticalTestScene(T,{parent:root,mapId:id,C,S:40,layout,active});
  const accent=id==='abyss'?abyssThemeFor(depth).accent:undefined;
  built.fieldDressing=global.AetherisBiomeKit.fieldDressing(T,{parent:built.group,id,C,S:p.native,layout,height:i=>id==='convergence'?(layout.heights?.get(i)||0):0,accent});
+ if(id==='abyss'){
+  for(const batch of built.fieldDressing.batches){
+   const isCrystal=batch.mesh.name.includes('crystal');
+   batch.rows.forEach((row,i)=>{
+    const x=(row.tile%C+.5)*p.native-C*p.native/2,z=(Math.floor(row.tile/C)+.5)*p.native-C*p.native/2;
+    const col=abyssBattlefieldColor(T,depth,x,z,p.native).multiplyScalar(isCrystal?.72:.91).lerp(row.color,isCrystal?.23:.13);
+    batch.mesh.setColorAt(i,col);
+   });batch.mesh.instanceColor.needsUpdate=true;
+  }
+ }
  global.AetherisBiomeKit.batchMasonry(T,built.group);
  return built;
 }
