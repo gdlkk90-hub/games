@@ -1257,8 +1257,10 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
  const root=new T.Group();root.name='Abyss · flat obsidian fault network';parent.add(root);
  let seed=90173+depth*15361;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296},R=(a,b)=>a+(b-a)*rand();
  const accent=new T.Color(theme.accent),dark=new T.Color(theme.dark),slate=new T.Color(theme.slate),black=dark.clone().lerp(new T.Color(0x090810),.76),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
- const layers={fracture:{p:[],c:[]},seam:{p:[],c:[]},hot:{p:[],c:[]},core:{p:[],c:[]},facets:{p:[],c:[]},halo:{p:[],c:[]},innerHalo:{p:[],c:[]}};
- const uvRibbon={core:[],halo:[],innerHalo:[]};
+ const layers={fracture:{p:[],c:[]},seam:{p:[],c:[]},facets:{p:[],c:[]},edgeGlow:{p:[],c:[]}};
+ // Use a built-in unlit vertex-alpha material, not a fragile thin custom
+ // shader or full-screen bloom. Black crack interiors remain visible.
+ const glowTint=depth===7?new T.Color('#be42ff'):accent.clone().lerp(new T.Color(0xffffff),.06);
  const settings=[
   {count:3,width:.64,glow:.55,branch:1},{count:4,width:.75,glow:.68,branch:1},
   {count:5,width:.95,glow:.92,branch:2},{count:5,width:1.12,glow:1.10,branch:2},
@@ -1304,8 +1306,10 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
   for(const [name,y,mul,col] of cols){
    for(let i=0;i<pts.length-1;i++){
     const a=offset(pts,i,widths[i]*mul,-1),b=offset(pts,i,widths[i]*mul,1),c=offset(pts,i+1,widths[i+1]*mul,1),d=offset(pts,i+1,widths[i+1]*mul,-1);
-    quad(layers[name],a,b,c,d,y,col.clone().multiplyScalar(name==='core'&&i%5===3?.66:R(.84,1.11)));
-    if(name==='core')uvRibbon.core.push(0,i,1,i,1,i+1,0,i,1,i+1,0,i+1);
+    // Consume the original random sequence so fissure paths, widths and
+    // splinters stay exactly where they were in V37.
+    const tone=name==='core'&&i%5===3?.66:R(.84,1.11);
+    if(layers[name])quad(layers[name],a,b,c,d,y,col.clone().multiplyScalar(tone));
    }
   }
   // A few angular obsidian splinters remain flush with the floor alongside
@@ -1318,12 +1322,21 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
     if(bounded(...tip))triangle(layers.facets,a,b,tip,.036,slate.clone().lerp(black,R(.38,.73)));
    }
   }
-  for(const [key,mul,y] of [['halo',2.75,.054],['innerHalo',.97,.055]]){
-   for(let i=0;i<pts.length-1;i++){
-    const a=offset(pts,i,widths[i]*mul,-1),b=offset(pts,i,widths[i]*mul,1),c=offset(pts,i+1,widths[i+1]*mul,1),d=offset(pts,i+1,widths[i+1]*mul,-1);
-    quad(layers[key],a,b,c,d,y,accent);
-    uvRibbon[key].push(0,i,1,i,1,i+1,0,i,1,i+1,0,i+1);
-   }
+  // Glow emanates from the jagged lips, leaving the wide interior dark.
+  // The strongest saturated band hugs the seam; its transparent gradient
+  // extends onto nearby stone. Draw above the fracture/grid but below the
+  // route guides (native y=.125) and scene objects.
+  const profile=[[.76,0],[.91,.94],[1.06,1],[1.30,.58],[1.73,.28],[2.30,.10],[3.05,0]];
+  const light=layers.edgeGlow,vertex=(v,alpha)=>{light.p.push(v[0],.106,v[1]);light.c.push(glowTint.r,glowTint.g,glowTint.b,alpha)};
+  for(const sign of [-1,1])for(let i=0;i<pts.length-1;i++){
+    // Small, deterministic variation in the lip brightness, without gaps.
+    const aTone=.79+.21*(.5+.5*Math.sin(i*2.17+pts[i][0]*.24+depth));
+    const bTone=.79+.21*(.5+.5*Math.sin((i+1)*2.17+pts[i+1][0]*.24+depth));
+    for(let k=0;k<profile.length-1;k++){
+      const [r1,a1]=profile[k],[r2,a2]=profile[k+1];
+      const a=offset(pts,i,widths[i]*r1,sign),b=offset(pts,i,widths[i]*r2,sign),c=offset(pts,i+1,widths[i+1]*r2,sign),d=offset(pts,i+1,widths[i+1]*r1,sign);
+      vertex(a,a1*aTone);vertex(b,a2*aTone);vertex(c,a2*bTone);vertex(a,a1*aTone);vertex(c,a2*bTone);vertex(d,a1*bTone);
+    }
   }
   networks.push({points:pts,width,branch});
   if(!branch){
@@ -1343,26 +1356,20 @@ function buildAbyssGroundFissures(T,{parent,theme,depth,half,S}){
   const start=Math.abs(x)>Math.abs(z)?[Math.sign(x)*(half-.23),z*extent+R(-1.0,1.0)]:[x*extent+R(-1.0,1.0),Math.sign(z)*(half-.23)];
   fault(start,a+R(-.20,.20),R(24,37)+(depth>=7?R(4,7):0),settings.width*R(.78,1.10));
  }
- // Five cheap batches (not per-segment mesh objects or postprocessing).
+ // Four lightweight render batches. The luminous edge gradient is a
+ // standard Three.js material with explicit vertex alpha, not lit stone.
  const materials={
   facets:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
   fracture:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),
-  seam:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.99}),
-  hot:new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.50,emissive:accent,emissiveIntensity:settings.glow*.46}),
-  core:new T.ShaderMaterial({side:T.DoubleSide,uniforms:{tint:{value:accent},time:{value:0},strength:{value:settings.glow}},vertexShader:`varying vec2 v;varying vec3 p;void main(){v=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 v;varying vec3 p;uniform vec3 tint;uniform float time;uniform float strength;void main(){float d=abs(v.x-.5)*2.;float hot=pow(1.-d,2.);float shimmer=.91+.09*sin(time*1.25+p.x*.42+p.z*.31);vec3 c=mix(tint*1.65,mix(tint,vec3(1.),.77)*2.6,hot)*shimmer*(.75+.35*strength);gl_FragColor=vec4(c,1.);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`})
+  seam:new T.MeshBasicMaterial({color:black,side:T.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),
+  edgeGlow:new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,opacity:.92,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3})
  };
- const makeHalo=(power)=>new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,toneMapped:false,uniforms:{tint:{value:accent},strength:{value:power},time:{value:0}},vertexShader:`varying vec2 v;varying vec3 p;void main(){v=uv;p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 v;varying vec3 p;uniform vec3 tint;uniform float strength;uniform float time;void main(){float d=abs(v.x-.5)*2.;float a=exp(-d*d*5.5)*(1.-smoothstep(.57,1.,d));float sh=.88+.12*sin(time*.8+p.x*.23+p.z*.11);gl_FragColor=vec4(tint,a*strength*sh);
- #include <colorspace_fragment>
- }`});
- materials.halo=makeHalo(.48+settings.glow*.19);materials.innerHalo=makeHalo(.39+settings.glow*.14);
- for(const key of ['facets','fracture','seam','hot','core','halo','innerHalo']){
-  const g=layers[key],geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,3));geometry.computeVertexNormals();if(uvRibbon[key])geometry.setAttribute('uv',new T.Float32BufferAttribute(uvRibbon[key],2));
-  const o=new T.Mesh(geometry,materials[key]);o.name='Obsidian fissures · '+key;o.castShadow=false;o.receiveShadow=!materials[key].isShaderMaterial;if(key==='halo'||key==='innerHalo')o.renderOrder=1;root.add(o);
+ for(const key of ['facets','fracture','seam','edgeGlow']){
+  const g=layers[key],geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(g.p,3));geometry.setAttribute('color',new T.Float32BufferAttribute(g.c,key==='edgeGlow'?4:3));geometry.computeVertexNormals();
+  const o=new T.Mesh(geometry,materials[key]);o.name='Obsidian fissures · '+key;o.castShadow=false;o.receiveShadow=key==='facets'||key==='fracture';if(key==='seam')o.renderOrder=1;if(key==='edgeGlow')o.renderOrder=1;root.add(o);
  }
- return {root,networks,tick(t){const pulse=.93+.07*Math.sin(t*.00135+depth*.32);materials.hot.emissiveIntensity=settings.glow*.46*pulse;materials.core.uniforms.time.value=t*.001;materials.core.uniforms.strength.value=settings.glow*pulse;materials.halo.uniforms.time.value=t*.001;materials.innerHalo.uniforms.time.value=t*.001;materials.halo.uniforms.strength.value=(.48+settings.glow*.19)*pulse;materials.innerHalo.uniforms.strength.value=(.39+settings.glow*.14)*pulse}};
+ return {root,networks,tick(t){materials.edgeGlow.opacity=(.88+.08*Math.sin(t*.00135+depth*.32))*(.92+.08*Math.min(1,settings.glow))}};
+
 }
 
 function buildAbyssBlockTerrain(T,{parent,theme,depth,half,worldHalf,clear}){
