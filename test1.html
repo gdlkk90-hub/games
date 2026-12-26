@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111722">
 <title>Aetheris · Realm Menu Preview</title>
-<link rel="preload" href="menu-test-assets/realm-landscape.webp" as="image">
+<link rel="preload" href="menu-test-assets/block-valley-v2.webp" as="image">
 <style>
 :root{color-scheme:dark;--ink:#10151d;--ivory:#fff6e1;--muted:#b9c0c5;--accent:#e7c987;--glow:#b68c43;--line:rgba(230,205,151,.26);--panel:rgba(17,21,30,.78);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}body{margin:0;min-height:100svh;background:#151b24;color:var(--ivory);isolation:isolate}body[data-theme=abyss]{--accent:#d5b0ff;--glow:#a775df;--line:rgba(212,176,255,.28)}body[data-theme=aeternum]{--accent:#a8e4f5;--glow:#5da3c5;--line:rgba(168,228,245,.28)}
 button,a,input,select{font:inherit}button,a{touch-action:manipulation}button{cursor:pointer}a{color:inherit;text-decoration:none}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}button:disabled{opacity:.5;cursor:not-allowed}[hidden]{display:none!important}
-.backdrop{position:fixed;inset:0;z-index:-3;background:#1a2531 url("menu-test-assets/realm-landscape.webp") center 40%/cover no-repeat}
+.backdrop{position:fixed;inset:0;z-index:-3;background:#1a2531 url("menu-test-assets/block-valley-v2.webp") center 40%/cover no-repeat}
 .backdrop::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,17,.53) 0%,rgba(9,13,21,.16) 26%,rgba(7,12,19,.29) 48%,rgba(6,10,17,.67) 75%,rgba(6,9,15,.93) 100%),radial-gradient(ellipse at 50% 48%,rgba(12,17,25,.03) 28%,rgba(4,8,13,.44) 100%)}
 body[data-screen=hub] .backdrop::after,body[data-screen=setup] .backdrop::after{background:linear-gradient(180deg,rgba(6,9,16,.47),rgba(6,9,16,.68) 35%,rgba(6,9,16,.92) 100%),radial-gradient(ellipse at 25% 25%,transparent,rgba(5,8,12,.42))}
 .shell{width:min(100%,1250px);margin:auto;min-height:100svh;display:flex;flex-direction:column;padding-inline:clamp(14px,3.2vw,42px)}
@@ -54,6 +54,93 @@ details.advanced{margin-top:18px;border:1px solid #b0b3c03b;border-radius:6px;ba
 @media(max-width:360px){.shell{padding-inline:10px}.realm-list{gap:3px}.realm-name{font-size:16px}.realm-mode{font-size:10px}.seal{width:29vw}.home-heading h1{font-size:36px}.sliders{grid-template-columns:1fr}.setup-head .quiet{display:none}}
 @media(max-height:520px) and (orientation:landscape){.home{padding:18px 0}.home-heading{margin-bottom:16px}.home-heading h1{font-size:36px}.home-heading p{margin-top:4px}.seal{width:115px}.realm-name{margin-top:6px;font-size:19px}.realm-info{margin-top:12px;min-height:0;gap:8px}.realm-info p{min-height:0;font-size:12px}.topbar{height:48px}.footer{padding:7px 0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
+/* The game’s hand-built stone/wood library inspires this interface, with one shared scene. */
+:root{--ivory:#fff5dc;--panel:#161c20ed;--line:#b49a5c72;--accent:#e9c98a;--glow:#bb934b}
+body[data-theme=abyss]{--accent:#ddbdff;--line:#b38ade77}body[data-theme=aeternum]{--accent:#b5e6f4;--line:#78c0d477}
+.backdrop{background-image:url("menu-test-assets/block-valley-v2.webp");background-position:50% 45%}
+.backdrop::after{background:linear-gradient(180deg,#0a131c3a 0%,#0b141e18 19%,#0b121b20 36%,#0c151bd0 71%,#080c12f2 100%),radial-gradient(ellipse at 50% 45%,transparent 35%,#070d1466 100%)}
+body[data-screen=hub] .backdrop::after,body[data-screen=setup] .backdrop::after{background:linear-gradient(180deg,#10161d35,#0d141dc2 36%,#0c121bdf 80%,#0a1119f5 100%)}
+.topbar{height:64px;border-bottom-color:#eedbb13d}
+.shell{max-width:1160px}
+.brand{color:#ffe4a6}
+.home{justify-content:flex-end;padding-top:clamp(150px,29vh,360px);padding-bottom:clamp(30px,5vh,76px)}
+.home-heading{margin-bottom:clamp(16px,3vh,36px)}
+.home-heading h1{font-weight:600;font-size:clamp(38px,5.1vw,65px)}
+.home-heading p{font-size:14px;margin-top:9px}
+.realm-list{max-width:760px;gap:clamp(12px,3.6vw,37px)}
+.seal{width:clamp(102px,17.9vw,194px)}
+.realm-name{margin-top:10px;font-size:clamp(20px,2.6vw,29px)}
+.realm-info{margin-top:clamp(12px,2.5vh,26px);min-height:0}
+.realm-info p{min-height:0;max-width:430px}
+.quiet,.primary,.mode-card,.panel,.bottom-action,.slider-card,.seg button,select,.map-select-card{border-radius:4px}
+.primary{background:linear-gradient(#f6dca0,#c29b51);border:1px solid #ffe8b3;box-shadow:inset 0 1px 0 #fff7cb65,0 3px 0 #69512a,0 7px 15px #05080cb3;color:#221b13;font-weight:800}
+body[data-theme=abyss] .primary{background:linear-gradient(#e7caff,#b085d5);border-color:#e9d3ff;box-shadow:inset 0 1px 0 #fff8,0 3px 0 #655079,0 7px 15px #05080cb3;color:#2b1b3c}
+body[data-theme=aeternum] .primary{background:linear-gradient(#c1edf4,#72adbe);border-color:#dcf8ff;box-shadow:inset 0 1px 0 #fff8,0 3px 0 #365f6b,0 7px 15px #05080cb3;color:#17313c}
+.quiet{background:linear-gradient(#282d30e6,#171b20e6);box-shadow:inset 0 1px 0 #ffffff0b;border-color:var(--line)}
+.workspace{max-width:1070px;padding-top:15px}
+.hub-head{margin-bottom:15px;border-radius:4px;padding:19px 22px;background:linear-gradient(93deg,#171b21f5 0%,#171d22db 47%,#151b2080 100%);border-color:var(--line);box-shadow:inset 0 1px 0 #f9e5b31a,0 10px 24px #090d1559}
+.hub-head h1{font-weight:600}
+.realm-switch{display:flex;gap:6px;margin-bottom:14px;padding:5px;background:#11171cd4;border:1px solid #e0d7b731;border-radius:5px}
+.realm-switch a{flex:1;display:flex;justify-content:center;align-items:center;gap:7px;min-height:42px;padding:6px 8px;font-size:13px;font-weight:600;color:#deded6;border:1px solid transparent;border-radius:3px;text-shadow:0 1px 3px #000}
+.realm-switch img{width:26px;height:26px;object-fit:contain}
+.realm-switch a[aria-current="page"]{color:var(--accent);border-color:var(--line);background:linear-gradient(180deg,#e1bc7a22,#dbc38c06)}
+.mode-grid{gap:12px}
+.mode-card{min-height:112px;position:relative;overflow:hidden;gap:17px;padding:18px 19px;background:linear-gradient(135deg,#272b2cf7,#151a1fec 58%);border:1px solid var(--line);box-shadow:inset 0 1px 0 #d7c49f1e,0 5px 0 #0a1016,0 9px 20px #070a123b}
+.mode-card:before,.panel:before{content:"";position:absolute;top:0;left:0;width:15px;height:15px;border-left:2px solid var(--accent);border-top:2px solid var(--accent);opacity:.8;pointer-events:none}
+.mode-card img{width:58px;height:58px;padding:8px;background:linear-gradient(145deg,#32322a,#181b20);border:1px solid var(--line);border-radius:4px}
+.mode-card strong{font-size:24px}
+.mode-card small{font-size:13px;color:#d1d1ca;line-height:1.45}
+.mode-card .arrow{font-size:26px}
+.hub-footer{margin-top:22px}
+.hub-footer a{background:#191e24df;border-color:var(--line);border-radius:4px;padding:12px 16px}
+.setup-head{margin-bottom:16px}
+.setup-head h1{font-weight:600}
+.setup-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.04fr);gap:13px}
+.panel{position:relative;background:linear-gradient(130deg,#24292be9,#171b21f5 70%);border:1px solid var(--line);box-shadow:inset 0 1px 0 #fff2c014,0 5px 0 #0b1016,0 9px 25px #02050960;padding:18px}
+.panel h2{font-size:24px;padding-bottom:11px;border-bottom:1px solid #e6d2a031;margin-bottom:13px}
+.field-label{font-size:14px}
+.map-preview{border-color:#c6b69064;aspect-ratio:1.58;margin:10px 0;background:#21313a}
+.map-preview img{object-fit:contain}
+.map-preview.abyss{aspect-ratio:600/474}
+.map-meta{color:#e4e1d8;margin:8px 0 14px}
+.map-picker[hidden],#mapLabel[hidden],#map[hidden]{display:none!important}.map-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0 12px}
+.map-select-card{padding:0;background:#131a21;color:#dedbd0;border:1px solid #c3b58f45;overflow:hidden;text-align:left;min-width:0;box-shadow:0 2px 4px #05080b80}
+.map-select-card img{width:100%;aspect-ratio:1.7;object-fit:cover;display:block}
+.map-select-card span{display:block;padding:6px;font-size:11px;line-height:1.25;min-height:32px}
+.map-select-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);color:var(--accent)}
+.seg button{min-height:44px;background:linear-gradient(#242a2c,#171c21);font-weight:600}
+.seg button[aria-pressed=true]{color:var(--accent);background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 25%,#25292a),#1e2328)}
+.seg button small{font-size:11px;font-weight:400}
+.slider-card{background:#12191db5;border-color:#e2d2a62e}
+.slider-card label{font-size:13px}
+.advanced{background:#141a20!important;border-color:var(--line)!important}
+.advanced summary{min-height:46px}
+.bottom-action{border-color:var(--line);background:linear-gradient(120deg,#262a28f9,#141a21f9);box-shadow:0 5px 15px #060a119c}
+@media(max-width:760px){
+ .topbar{height:55px}
+ .home{justify-content:flex-end;padding-top:clamp(120px,25vh,240px);padding-bottom:24px}
+ .home-heading{margin-bottom:22px}
+ .home-heading h1{font-size:clamp(36px,8vw,56px)}
+ .home-heading p{font-size:12px}
+ .seal{width:min(27.5vw,158px)}
+ .realm-list{gap:7px}.realm-name{font-size:clamp(16px,4.65vw,23px)}
+ .realm-info{margin-top:17px;padding:0 5px}
+ .realm-info p{font-size:13px}
+ .workspace{padding-top:9px}
+ .realm-switch{gap:2px;margin-bottom:10px}
+ .realm-switch a{font-size:11px;gap:4px;padding:5px 2px}
+ .realm-switch img{width:20px;height:20px}
+ .hub-head{padding:13px;gap:10px;margin-bottom:13px}
+ .hub-head img{width:57px;height:57px}
+ .mode-grid{grid-template-columns:1fr;gap:11px}
+ .mode-card{min-height:80px;padding:12px 15px;gap:12px}.mode-card img{width:46px;height:46px;padding:6px}.mode-card strong{font-size:22px}.mode-card small{font-size:12px}
+ .setup-grid{grid-template-columns:1fr}
+ .panel{padding:13px}.panel h2{font-size:22px}
+ .map-picker{grid-auto-flow:column;grid-auto-columns:calc((100% - 15px)/3);grid-template-columns:none;overflow-x:auto;padding:3px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--accent) #161d23}.map-select-card{scroll-snap-align:start}
+ .bottom-action{position:sticky;bottom:max(6px,env(safe-area-inset-bottom));background:#181e23f7}
+}
+@media(max-height:520px) and (orientation:landscape){.home{padding:18px 0}.home-heading{margin-bottom:10px}.home-heading h1{font-size:32px}.seal{width:100px}.realm-info{margin-top:8px;gap:6px}.realm-info p{font-size:11px}.topbar{height:44px}}
+
 </style>
 </head>
 <body data-screen="home" data-theme="aetheris">
@@ -70,7 +157,7 @@ details.advanced{margin-top:18px;border:1px solid #b0b3c03b;border-radius:6px;ba
  <div class="realm-info"><p id="realmDescription" aria-live="polite">Defend the realm across handcrafted battlefields. Build towers, forge your strategy and conquer the enemy waves.</p><button class="primary" id="enterRealm" type="button">Enter Aetheris <span class="arrow" aria-hidden="true">›</span></button></div>
 </main>
 <section id="hub" class="workspace" hidden aria-labelledby="hubTitle">
- <a class="crumb" href="#home">‹ All realms</a><div class="hub-head"><img id="hubCrest" alt=""><div><h1 id="hubTitle"></h1><p id="hubDescription"></p></div><a class="quiet live-link" id="hubLive" href="maze-defence/">Open live realm ↗</a></div>
+ <a class="crumb" href="#home">‹ All realms</a><nav class="realm-switch" aria-label="Switch realm"><a href="#aetheris" data-switch="aetheris"><img src="maze-defence/assets/branding/aetheris-crest.webp" alt="">Aetheris</a><a href="#abyss" data-switch="abyss"><img src="maze-defence/assets/branding/abyss-purple-crest.webp" alt="">Abyssal</a><a href="#aeternum" data-switch="aeternum"><img src="maze-defence/assets/branding/aeternum-crest.svg" alt="">Aeternum</a></nav><div class="hub-head"><img id="hubCrest" alt=""><div><h1 id="hubTitle"></h1><p id="hubDescription"></p></div><a class="quiet live-link" id="hubLive" href="maze-defence/">Open live realm ↗</a></div>
  <div id="modeGrid" class="mode-grid"></div>
  <div class="hub-footer"><a href="maze-defence/unit-foundry.html">Enemy bestiary ↗</a><a href="maze-defence/card-foundry.html">Card foundry ↗</a></div>
 </section>
@@ -78,12 +165,12 @@ details.advanced{margin-top:18px;border:1px solid #b0b3c03b;border-radius:6px;ba
  <a class="crumb" id="setupBack" href="#home">‹ Back to realm</a>
  <header class="setup-head"><div><h1 id="setupTitle">Prepare for battle</h1><p id="setupNote">Choose your battlefield and settings.</p></div><button class="quiet" id="resetTop" type="button">Reset settings</button></header>
  <div class="setup-grid">
-  <section class="panel"><h2 id="battlefieldHeading">Battlefield</h2><label id="mapLabel" for="map" class="field-label">Map</label><select id="map"></select><div id="mapPreview" class="map-preview"><img id="mapImage" alt="Map terrain preview"><a id="viewMap" class="preview-live" href="test-map.html" target="_blank" rel="noopener">View in 3D ↗</a></div><p class="map-meta" id="mapMeta"></p><div id="keepField" class="field"><span class="field-label">Keep position</span><div id="keepOptions" class="seg" role="group" aria-label="Keep position"></div></div></section>
-  <section class="panel"><h2>Battle settings</h2><div class="field" id="modeField"><label class="field-label" for="waveLimit">Game mode</label><select id="waveLimit"><option value="50">Campaign · 50 waves</option><option value="25">Short battle · 25 waves</option><option value="100">Extended · 100 waves</option><option value="endless">Endless</option></select></div><div class="field"><span class="field-label">Difficulty</span><div class="seg" id="difficultyOptions" role="group" aria-label="Difficulty"></div></div><div class="field"><span class="field-label">Custom modifiers</span><div class="sliders"><div class="slider-card"><label for="quantity">Enemy count <output id="quantityOut">100%</output></label><input type="range" id="quantity" min="25" max="300" step="25" value="100"><div class="minmax"><span>25%</span><span>300%</span></div></div><div class="slider-card"><label for="enemyHP">Mob HP <output id="enemyHPOut">100%</output></label><input type="range" id="enemyHP" min="25" max="500" step="25" value="100"><div class="minmax"><span>25%</span><span>500%</span></div></div><div class="slider-card"><label for="resources">Starting gold <output id="resourcesOut">100%</output></label><input type="range" id="resources" min="25" max="500" step="25" value="100"><div class="minmax"><span>25%</span><span>500%</span></div></div></div></div><details class="advanced"><summary>Advanced settings</summary><div><label class="toggle">Unlimited gold <input type="checkbox" id="infinite" checked></label><label class="toggle">Unlimited lives <input type="checkbox" id="infiniteLives"></label><label class="toggle">Boss encounters <input type="checkbox" id="bosses" checked></label><label class="toggle">Flying enemies <input type="checkbox" id="flying" checked></label><label class="toggle">Auto-wave <input type="checkbox" id="auto"></label><label class="field-label" for="speed">Game speed<select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="5">×5</option></select></label></div></details></section>
+  <section class="panel"><h2 id="battlefieldHeading">Battlefield</h2><label id="mapLabel" for="map" class="field-label">Map</label><select id="map"></select><div id="mapPicker" class="map-picker" role="group" aria-label="Choose a battlefield"></div><div id="mapPreview" class="map-preview"><img id="mapImage" alt="Map terrain preview"><a id="viewMap" class="preview-live" href="test-map.html" target="_blank" rel="noopener">View in 3D ↗</a></div><p class="map-meta" id="mapMeta"></p><div id="keepField" class="field"><span class="field-label">Keep position</span><div id="keepOptions" class="seg" role="group" aria-label="Keep position"></div></div></section>
+  <section class="panel"><h2>Battle settings</h2><div class="field" id="modeField"><label class="field-label" for="waveLimit">Game mode</label><select id="waveLimit"><option value="50">Campaign · 50 waves</option><option value="25">Short battle · 25 waves</option><option value="100">Extended · 100 waves</option><option value="endless">Endless</option></select></div><div class="field"><span class="field-label">Difficulty</span><div class="seg" id="difficultyOptions" role="group" aria-label="Difficulty"></div></div><div class="field" id="customModifiers"><span class="field-label">Custom modifiers</span><div class="sliders"><div class="slider-card"><label for="quantity">Enemy count <output id="quantityOut">100%</output></label><input type="range" id="quantity" min="25" max="300" step="25" value="100"><div class="minmax"><span>25%</span><span>300%</span></div></div><div class="slider-card"><label for="enemyHP">Mob HP <output id="enemyHPOut">100%</output></label><input type="range" id="enemyHP" min="25" max="500" step="25" value="100"><div class="minmax"><span>25%</span><span>500%</span></div></div><div class="slider-card"><label for="resources">Starting gold <output id="resourcesOut">100%</output></label><input type="range" id="resources" min="25" max="500" step="25" value="100"><div class="minmax"><span>25%</span><span>500%</span></div></div></div></div><details class="advanced" id="advancedOptions"><summary>Advanced settings</summary><div><label class="toggle">Unlimited gold <input type="checkbox" id="infinite" checked></label><label class="toggle">Unlimited lives <input type="checkbox" id="infiniteLives"></label><label class="toggle">Boss encounters <input type="checkbox" id="bosses" checked></label><label class="toggle">Flying enemies <input type="checkbox" id="flying" checked></label><label class="toggle">Auto-wave <input type="checkbox" id="auto"></label><label class="field-label" for="speed">Game speed<select id="speed"><option value="1">×1</option><option value="2">×2</option><option value="3">×3</option><option value="5">×5</option></select></label></div></details></section>
  </div>
  <div class="bottom-action"><div><strong>Your battle</strong><span id="summary"></span></div><div class="actiongroup"><button class="quiet" id="reset" type="button">Reset</button><a id="launch" class="primary" href="test-play.html">Enter test battlefield <span class="arrow">›</span></a></div></div>
 </section>
-<footer class="footer"><span>AETHERIS · UI TEST 1</span><a href="maze-defence/">Return to live game</a></footer>
+<footer class="footer"><span>AETHERIS · MENU TEST V2</span><a href="maze-defence/">Return to live game</a></footer>
 </div>
 <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><g id="sigil" stroke="currentColor" fill="none"><circle cx="120" cy="120" r="112" stroke-width=".9"/><circle cx="120" cy="120" r="104" stroke-width="1.5"/><circle cx="120" cy="120" r="92" stroke-width=".7" stroke-dasharray="2 6"/><circle cx="120" cy="120" r="80" stroke-width=".7"/><path d="M120 16L224 120L120 224L16 120Z M120 40L200 120L120 200L40 120Z" opacity=".30"/><g id="sigilTick"><path d="M120 9l3 5-3 5-3-5Z M120 23v6" stroke-width="1.1"/></g><use href="#sigilTick" transform="rotate(30 120 120)"/><use href="#sigilTick" transform="rotate(60 120 120)"/><use href="#sigilTick" transform="rotate(90 120 120)"/><use href="#sigilTick" transform="rotate(120 120 120)"/><use href="#sigilTick" transform="rotate(150 120 120)"/><use href="#sigilTick" transform="rotate(180 120 120)"/><use href="#sigilTick" transform="rotate(210 120 120)"/><use href="#sigilTick" transform="rotate(240 120 120)"/><use href="#sigilTick" transform="rotate(270 120 120)"/><use href="#sigilTick" transform="rotate(300 120 120)"/><use href="#sigilTick" transform="rotate(330 120 120)"/></g></defs></svg>
 <script>
@@ -111,19 +198,20 @@ function selectRealm(key){if(!realms[key])return;selected=key;document.body.data
 document.querySelectorAll('.realm').forEach(b=>b.addEventListener('click',()=>selectRealm(b.dataset.realm)));
 $('enterRealm').addEventListener('click',()=>location.hash=selected);
 function showScreen(screen,realm){for(const id of ['home','hub','setup'])$(id).hidden=id!==screen;document.body.dataset.screen=screen;document.body.dataset.theme=realm||selected;window.scrollTo(0,0);}
-function showHub(key){currentRealm=key;selected=key;const d=realms[key];$('hubCrest').src=d.crest;$('hubTitle').textContent=d.name;$('hubDescription').textContent=d.hub;$('hubLive').href=live(key);const grid=$('modeGrid');grid.replaceChildren();for(const [name,desc,icon,kind] of d.items){const a=document.createElement('a');a.className='mode-card';a.href=kind==='live'?live(key):kind==='leaderboard'?live(key)+'&leaderboard=1':'#'+key+'/'+kind;const img=document.createElement('img');img.src=icons+icon;img.alt='';const copy=document.createElement('span');copy.className='mode-copy';const title=document.createElement('strong');title.textContent=name;const sub=document.createElement('small');sub.textContent=desc;copy.append(title,sub);const arrow=document.createElement('span');arrow.className='arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent=kind==='live'||kind==='leaderboard'?'↗':'›';a.append(img,copy,arrow);grid.append(a);}showScreen('hub',key);}
+function showHub(key){currentRealm=key;selected=key;for(const a of document.querySelectorAll("[data-switch]")){a.setAttribute("aria-current",a.dataset.switch===key?"page":"false")}const d=realms[key];$('hubCrest').src=d.crest;$('hubTitle').textContent=d.name;$('hubDescription').textContent=d.hub;$('hubLive').href=live(key);const grid=$('modeGrid');grid.replaceChildren();for(const [name,desc,icon,kind] of d.items){const a=document.createElement('a');a.className='mode-card';a.href=kind==='live'?live(key):kind==='leaderboard'?live(key)+'&leaderboard=1':'#'+key+'/'+kind;const img=document.createElement('img');img.src=icons+icon;img.alt='';const copy=document.createElement('span');copy.className='mode-copy';const title=document.createElement('strong');title.textContent=name;const sub=document.createElement('small');sub.textContent=desc;copy.append(title,sub);const arrow=document.createElement('span');arrow.className='arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent=kind==='live'||kind==='leaderboard'?'↗':'›';a.append(img,copy,arrow);grid.append(a);}showScreen('hub',key);}
 function makeSegment(id,entries,selected,onClick){const parent=$(id);parent.replaceChildren();for(const [value,label,sub] of entries){const b=document.createElement('button');b.type='button';b.dataset.value=value;b.setAttribute('aria-pressed',String(value===selected));b.textContent=label;if(sub){const sm=document.createElement('small');sm.textContent=sub;b.append(sm)}b.addEventListener('click',()=>onClick(value));parent.append(b)}}
 function currentMap(){return currentRealm==='abyss'?'abyss':$('map').value in maps?$('map').value:'crossroads'}
 function currentDepth(){return currentRealm==='abyss'?Math.max(1,Math.min(10,Number($('map').value)||1)):1}
 function renderDifficulty(){makeSegment('difficultyOptions',difficulties,difficulty,value=>{difficulty=value;renderDifficulty();updateSummary()})}
 function renderKeep(){const m=maps[currentMap()],directions=m?.directions||[];if(!directions.includes(base))base='random';$('keepField').hidden=!directions.length;if(directions.length)makeSegment('keepOptions',['random',...directions].map(key=>[key,directional[key]]),base,value=>{base=value;renderKeep();updateSummary()});}
 function resetValues(){base='random';difficulty='normal';for(const k of ['quantity','enemyHP','resources'])$(k).value='100';$('waveLimit').value=currentRealm==='abyss'?'endless':'50';$('speed').value='1';for(const k of ['infinite','bosses','flying'])$(k).checked=true;for(const k of ['infiniteLives','auto'])$(k).checked=false;renderDifficulty();renderKeep();updateSummary()}
-function populateMaps(){const s=$('map');s.replaceChildren();const data=currentRealm==='abyss'?depths.map((x,i)=>[String(i+1),'B'+(i+1)+' · '+x]):Object.entries(maps).map(([k,v])=>[k,v.name]);for(const [id,name] of data){const o=document.createElement('option');o.value=id;o.textContent=name;s.append(o)}s.value=currentRealm==='abyss'?'1':'crossroads'}
-function renderMap(){const id=currentMap(),depth=currentDepth(),abyss=id==='abyss',m=maps[id];$('mapPreview').classList.toggle('abyss',abyss);$('mapImage').hidden=abyss;if(abyss){$('mapPreview').style.setProperty('--px',depth%2===1?'0%':'100%');$('mapPreview').style.setProperty('--py',(Math.floor((depth-1)/2)*25)+'%');$('mapMeta').textContent='B'+depth+' · '+depths[depth-1]+' · 41 × 41 tiles';}else{$('mapImage').src='menu-test-assets/'+id+'.webp';$('mapImage').alt=m.name+' terrain preview';$('mapMeta').textContent=m.size+' × '+m.size+' tiles · '+m.info}
+function populateMaps(){const s=$('map');s.replaceChildren();const data=currentRealm==='abyss'?depths.map((x,i)=>[String(i+1),'B'+(i+1)+' · '+x]):Object.entries(maps).map(([k,v])=>[k,v.name]);for(const [id,name] of data){const o=document.createElement('option');o.value=id;o.textContent=name;s.append(o)}s.value=currentRealm==='abyss'?'1':currentMode==='quick'?'frontier':'crossroads';renderMapPicker()}
+function renderMapPicker(){const p=$('mapPicker'),abyss=currentRealm==='abyss';$('map').hidden=!abyss;$('mapLabel').hidden=!abyss;p.hidden=abyss;p.replaceChildren();if(abyss)return;for(const [id,m] of Object.entries(maps)){const button=document.createElement('button');button.type='button';button.className='map-select-card';button.dataset.map=id;button.setAttribute('aria-pressed',String($('map').value===id));const img=document.createElement('img');img.src='menu-test-assets/'+id+'.webp';img.alt='';const label=document.createElement('span');label.textContent=m.name.replace(/^The /,'');button.append(img,label);button.addEventListener('click',()=>{$('map').value=id;base='random';renderMap()});p.append(button)}}
+function renderMap(){const id=currentMap(),depth=currentDepth(),abyss=id==='abyss',m=maps[id];for(const b of $('mapPicker').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.map===id));$('mapPreview').classList.toggle('abyss',abyss);$('mapImage').hidden=abyss;if(abyss){$('mapPreview').style.setProperty('--px',depth%2===1?'0%':'100%');$('mapPreview').style.setProperty('--py',(Math.floor((depth-1)/2)*25)+'%');$('mapMeta').textContent='B'+depth+' · '+depths[depth-1]+' · 41 × 41 tiles';}else{$('mapImage').src='menu-test-assets/'+id+'.webp';$('mapImage').alt=m.name+' terrain preview';$('mapMeta').textContent=m.size+' × '+m.size+' tiles · '+m.info}
 const q=new URLSearchParams({map:id,depth:String(depth),base,v:'40'});$('viewMap').href='test-map.html?'+q;renderKeep();updateSummary();}
 function launchURL(){const q=new URLSearchParams({map:currentMap(),depth:String(currentDepth()),base,difficulty,limit:$('waveLimit').value,quantity:$('quantity').value,enemyHP:$('enemyHP').value,resources:$('resources').value,speed:$('speed').value,v:'40'});for(const id of ['infinite','infiniteLives','bosses','flying','auto'])q.set(id,$(id).checked?'1':'0');return 'test-play.html?'+q}
 function updateSummary(){for(const id of ['quantity','enemyHP','resources'])$(id+'Out').textContent=$(id).value+'%';const m=maps[currentMap()],name=currentRealm==='abyss'?'B'+currentDepth()+' · '+depths[currentDepth()-1]:m.name;$('summary').textContent=name+' · '+difficulties.find(d=>d[0]===difficulty)[1]+' · '+$('quantity').value+'% mobs';$('launch').href=launchURL();const q=new URLSearchParams({map:currentMap(),depth:String(currentDepth()),base,v:'40'});$('viewMap').href='test-map.html?'+q;}
-function showSetup(key,mode){currentRealm=key;currentMode=mode;selected=key;$('setupTitle').textContent=mode==='descent'?'Prepare your descent':mode==='quick'?'Quick Play':'Skirmish';$('setupNote').textContent='Test the new interface using the map-development sandbox.';$('setupBack').href='#'+key;$('battlefieldHeading').textContent=key==='abyss'?'Abyssal floor':'Battlefield';$('mapLabel').textContent=key==='abyss'?'Depth':'Map';if(setupKey!==key+'/'+mode){setupKey=key+'/'+mode;populateMaps();resetValues()}renderMap();showScreen('setup',key);}
+function showSetup(key,mode){currentRealm=key;currentMode=mode;selected=key;$('setupTitle').textContent=mode==='descent'?'Prepare your descent':mode==='quick'?'Quick Play':'Skirmish';$('setupNote').textContent=mode==='quick'?'Choose a battlefield and difficulty.':mode==='descent'?'Choose your depth and battle settings.':'Choose your battlefield and customize the battle.';$('modeField').hidden=mode==='quick';$('customModifiers').hidden=mode==='quick';$('advancedOptions').hidden=mode==='quick';$('setupBack').href='#'+key;$('battlefieldHeading').textContent=key==='abyss'?'Abyssal floor':'Battlefield';$('mapLabel').textContent=key==='abyss'?'Depth':'Map';if(setupKey!==key+'/'+mode){setupKey=key+'/'+mode;populateMaps();resetValues()}renderMap();showScreen('setup',key);}
 $('map').addEventListener('change',()=>{base='random';renderMap()});for(const id of ['quantity','enemyHP','resources','waveLimit','speed','infinite','infiniteLives','bosses','flying','auto'])$(id).addEventListener('input',updateSummary);for(const id of ['reset','resetTop'])$(id).addEventListener('click',()=>{populateMaps();resetValues();renderMap()});
 function route(){const [key,mode]=location.hash.slice(1).split('/');if(!realms[key]){selectRealm(selected);showScreen('home',selected);return}if((key==='aetheris'&&['quick','skirmish'].includes(mode))||(key==='abyss'&&mode==='descent'))showSetup(key,mode);else showHub(key)}
 window.addEventListener('hashchange',route);route();
