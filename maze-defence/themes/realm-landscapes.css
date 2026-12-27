@@ -1,0 +1,203 @@
+/* Aetheris · shared worldwide landscape from the approved menu art test.
+   Only lobby states use these backgrounds; never mount a 3D scene in the menu. */
+body.in-lobby {
+  position: relative;
+  isolation: isolate;
+  background: #111923;
+  min-height: 100vh;
+  min-height: 100dvh;
+  --landscape-shade-top: #0a131c29;
+  --landscape-shade-mid: #0b121b43;
+  --landscape-shade-deep: #0c151bb5;
+  --landscape-shade-bottom: #080c12ec;
+}
+body.in-lobby.in-realm-home {
+  background: #111923;
+}
+body.in-lobby:is(.in-abyss,.in-realm-home[data-realm-preview="abyss"]) {
+  --landscape-shade-top: #20112e24;
+  --landscape-shade-mid: #24132f32;
+  --landscape-shade-deep: #150d20ae;
+  --landscape-shade-bottom: #0d0919ed;
+}
+body.in-lobby:is(.in-aeternum,.in-realm-home[data-realm-preview="aeternum"]) {
+  --landscape-shade-top: #091d2b22;
+  --landscape-shade-mid: #10253a30;
+  --landscape-shade-deep: #091925bc;
+  --landscape-shade-bottom: #070f1bed;
+}
+/* The existing three hall nodes now share precisely the same full-screen
+   composition. Their original alignment variables are intentionally ignored. */
+body.in-lobby #realmHallBackdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #111923;
+}
+body.in-lobby #realmHallBackdrop .realm-hall-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background-size: cover;
+  background-position: 50% 43%;
+  background-repeat: no-repeat;
+  opacity: 0;
+  transition: opacity .55s ease;
+}
+body.in-lobby #realmHallBackdrop .realm-hall-panel::before,
+body.in-lobby #realmHallBackdrop .realm-hall-panel::after {
+  content: none;
+}
+body.in-lobby #realmHallBackdrop .realm-hall-gold {
+  background-image: url('../assets/ui/realm-landscapes/woodland.webp');
+  opacity: 1;
+}
+body.in-lobby #realmHallBackdrop .realm-hall-purple {
+  background-image: url('../assets/ui/realm-landscapes/abyssal.webp');
+}
+body.in-lobby #realmHallBackdrop .realm-hall-blue {
+  background-image: url('../assets/ui/realm-landscapes/aeternum.webp');
+}
+body.in-lobby.in-abyss #realmHallBackdrop .realm-hall-purple,
+body.in-lobby.in-realm-home[data-realm-preview="abyss"] #realmHallBackdrop .realm-hall-purple,
+body.in-lobby.in-aeternum #realmHallBackdrop .realm-hall-blue,
+body.in-lobby.in-realm-home[data-realm-preview="aeternum"] #realmHallBackdrop .realm-hall-blue {
+  opacity: 1;
+}
+body.in-lobby #realmHallBackdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: linear-gradient(180deg,var(--landscape-shade-top) 0%,var(--landscape-shade-mid) 38%,var(--landscape-shade-deep) 74%,var(--landscape-shade-bottom) 100%),radial-gradient(ellipse at 50% 40%,transparent 38%,#04070f50 100%);
+  pointer-events: none;
+}
+body.in-lobby:not(.in-realm-home) #realmHallBackdrop::after {
+  background: linear-gradient(180deg,var(--landscape-shade-top),var(--landscape-shade-deep) 54%,var(--landscape-shade-bottom) 100%),radial-gradient(ellipse at 50% 30%,#090e1645,transparent 75%);
+}
+/* Retain the exact original buttons and seals; shift their composition down
+   to keep the castle, mountains and waterfall visible in the hero area. */
+body.in-lobby.in-realm-home #realmMainMenu:not([hidden]) {
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(120px,27vh,345px) clamp(12px,4vw,40px) 25px;
+}
+body.in-lobby.in-realm-home .realm-main-heading {
+  margin: 0 auto clamp(17px,3.2vh,34px);
+}
+body.in-lobby.in-realm-home .realm-main-heading h1 {
+  font-size: clamp(34px,5vw,61px);
+  color: #fff1d5;
+  text-shadow: 0 2px 5px #10151d,0 5px 22px #060910;
+}
+body.in-lobby.in-realm-home .realm-main-kicker {
+  color: #f6e4ba;
+  text-shadow: 0 2px 5px #121415;
+}
+body.in-lobby.in-realm-home .realm-entry-grid {
+  max-width: 760px;
+  margin: 0 auto;
+  gap: clamp(9px,3vw,34px);
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry {
+  color: var(--realm);
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry-art {
+  max-width: 195px;
+  background: radial-gradient(circle,#0b101747 16%,#10121a94 76%,#0a0f1648 100%);
+  box-shadow: 0 3px 15px #05091062;
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-sigil {
+  opacity: .78;
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry-art img {
+  filter: grayscale(.12) brightness(.94) drop-shadow(0 3px 6px #080b0f);
+  opacity: .98;
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry-name {
+  text-shadow: 0 2px 5px #080b13,0 1px 14px #03060d;
+  margin-top: 12px;
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry-mode,
+body.in-lobby.in-realm-home .realm-preview p,
+body.in-lobby.in-realm-home .realm-main-footer {
+  color: #f0ece4;
+  text-shadow: 0 2px 6px #070b11;
+}
+body.in-lobby.in-realm-home .realm-preview {
+  margin-top: clamp(14px,2.5vh,28px);
+  min-height: 92px;
+}
+body.in-lobby.in-realm-home .realm-main-footer {
+  margin-top: 12px;
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry:is(:hover,:focus-visible,.realm-preview-active) .realm-entry-art {
+  background: radial-gradient(circle,color-mix(in srgb,var(--glow) 25%,#10121a70),#0b101887 76%);
+  box-shadow: 0 0 0 1px var(--realm),0 0 24px color-mix(in srgb,var(--glow) 55%,transparent);
+}
+body.in-lobby.in-realm-home #realmMainMenu .realm-entry:is(:hover,:focus-visible,.realm-preview-active) .realm-entry-art img {
+  filter: grayscale(0) brightness(1.12) drop-shadow(0 0 9px var(--glow));
+}
+/* Menu panels retain their existing colours, focus states and click targets.
+   Use translucent glass only for top-level banner surfaces, not form inputs. */
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub) > :is(.lobby-brand,.abyss-header) {
+  background: linear-gradient(105deg,#141922e8,#17202c91 62%,#0d141da1);
+  border-color: #c1b69d73;
+}
+body.in-lobby.in-abyss #abyssHub > :is(.lobby-brand,.abyss-header) {
+  background: linear-gradient(105deg,#21182be7,#3424498f 62%,#140e209f);
+  border-color: #ae85d878;
+}
+body.in-lobby.in-aeternum #aeternumHub > :is(.lobby-brand,.abyss-header) {
+  background: linear-gradient(105deg,#10202ce7,#18384b83 62%,#0e1d2ba2);
+  border-color: #7cc1d278;
+}
+@media(max-width:760px) {
+  body.in-lobby #realmHallBackdrop .realm-hall-panel {
+    background-position: 51% 38%;
+  }
+  body.in-lobby.in-realm-home #realmMainMenu:not([hidden]) {
+    padding-top: clamp(115px,25vh,230px);
+    padding-inline: 10px;
+  }
+  body.in-lobby.in-realm-home .realm-main-heading h1 {
+    font-size: clamp(30px,8vw,45px);
+  }
+  body.in-lobby.in-realm-home .realm-entry-grid {
+    gap: 8px;
+  }
+  body.in-lobby.in-realm-home #realmMainMenu .realm-entry-art {
+    max-width: min(29vw,155px);
+  }
+  body.in-lobby.in-realm-home #realmMainMenu .realm-entry-name {
+    font-size: clamp(15px,4.5vw,23px);
+  }
+}
+@media(max-height:560px) and (orientation:landscape) {
+  body.in-lobby.in-realm-home #realmMainMenu:not([hidden]) {
+    padding-top: 18px;
+    padding-bottom: 14px;
+  }
+  body.in-lobby.in-realm-home .realm-main-heading {
+    margin-bottom: 10px;
+  }
+  body.in-lobby.in-realm-home .realm-main-heading h1 {
+    font-size: 32px;
+  }
+  body.in-lobby.in-realm-home #realmMainMenu .realm-entry-art {
+    max-width: 100px;
+  }
+  body.in-lobby.in-realm-home .realm-preview {
+    margin-top: 8px;
+    min-height: 0;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.in-lobby #realmHallBackdrop .realm-hall-panel { transition: none; }
+}
