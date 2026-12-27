@@ -1965,7 +1965,16 @@ function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 const crossingLanes=crossing?[-23.4,0,23.4]:[0];
 const caveClear=(x,z,p=0)=>z<-40&&crossingLanes.some(v=>Math.abs(x-v)<8.5+p)&&z>-55-p;
 const sharedPreview=variant==='forest'?buildEmeraldWilderness(T):null;
-const rimKit=sharedPreview?null:global.AetherisBiomeKit.rim(T,{parent:scene,id:desert?'desert':'crossing',C:31,S:2.6,river:crossing,clear:(x,z,p=0)=>!caveClear(x,z,p)&&!(Math.abs(x)<9+p&&z>39-p)&&(!crossing||Math.abs(z)>5.0+p)});
+// Leave the actual tunnel and castle forecourt open; the rear of the
+// rocky caverns is embedded in a much taller continuous wooded hillside.
+const scenicClear=(x,z,p=0)=>!caveClear(x,z,p)&&!(Math.abs(x)<9+p&&z>39-p&&(!crossing||z<54+p))&&(!crossing||Math.abs(z)>5.0+p);
+const crossingTerrainClear=(x,z,p=0)=>{
+ if(Math.abs(z)<3.9+p)return false;
+ if(Math.abs(x)<7.0+p&&z>39-p&&z<53.0+p)return false;
+ if(z<-40&&z>-50.3&&crossingLanes.some(cx=>Math.abs(x-cx)<(z>-45?5.5:4.2)+p))return false;
+ return true;
+};
+const rimKit=sharedPreview?null:global.AetherisBiomeKit.rim(T,{parent:scene,id:desert?'desert':'crossing',C:31,S:2.6,river:crossing,clear:scenicClear,...(crossing?{bandTiles:9,terrainClear:crossingTerrainClear}:{})});
 let groundY,rim,shades;
 if(sharedPreview){if(terrainFlip)sharedPreview.group.rotation.y=Math.PI;scene.add(sharedPreview.group);groundY=terrainFlip?(x,z)=>sharedPreview.height(-x,-z):sharedPreview.height;}else if(rimKit){groundY=rimKit.height;rim=[];shades=[];}else{
 // The normal Frontier preview consumes the same world library as the campaign.
@@ -1999,9 +2008,9 @@ const verts=[],cols=[],fieldColor=(x,z)=>{
  return new T.Color(0x83b64c).lerp(new T.Color(0xa5cb59),Math.max(0,Math.min(1,patch))).multiplyScalar(.95+.085*Math.sin(x*1.49+z*1.81));
 };
 if(sharedPreview||rimKit){
- const n=62,step=80.6/n;
+ const n=crossing?124:62,step=80.6/n;
  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
-  const a=i*step-40.3,b=j*step-40.3;if(crossing&&j>=28&&j<=33)continue;const c=sharedPreview?fieldColor(a+step/2,b+step/2):global.AetherisBiomeKit.tileColor(T,desert?'desert':'crossing',a+step/2,b+step/2,2.6,31);
+  const a=i*step-40.3,b=j*step-40.3;if(crossing&&j>=n*14/31&&j<n*17/31)continue;const c=sharedPreview?fieldColor(a+step/2,b+step/2):global.AetherisBiomeKit.tileColor(T,desert?'desert':'crossing',a+step/2,b+step/2,2.6,31);
   verts.push(a,.025,b,a,.025,b+step,a+step,.025,b,a+step,.025,b,a,.025,b+step,a+step,.025,b+step);
   for(let k=0;k<6;k++)cols.push(c.r,c.g,c.b);
  }
@@ -2054,20 +2063,27 @@ function makeDressing(){
 const fieldDressing=sharedPreview?makeDressing():null;
 const grid=new T.Group();const linePoints=[];for(let i=0;i<=31;i++){let p=-40.3+i*2.6;if(crossing){if(i<=14||i>=17)linePoints.push(-40.3,0,p,40.3,0,p);linePoints.push(p,0,-40.3,p,0,-3.9,p,0,3.9,p,0,40.3)}else linePoints.push(-40.3,0,p,40.3,0,p,p,0,-40.3,p,0,40.3)}const gridLines=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(linePoints,3)),new T.LineBasicMaterial({color:abyss?0x9a80ba:desert?0x9a7749:variant==='forest'?0x416d2c:0x7f9a61,transparent:true,opacity:variant==='forest'?.22:.20}));grid.add(gridLines);grid.position.y=.06;scene.add(grid);
 // Stylised flowing river: shallow turquoise banks, deep blue centre, soft animated caustics and ripples.
-const riverZ=x=>crossing?0:-57.1+1.3*Math.sin(x*.13)+.55*Math.sin(x*.29);
-const riverW=x=>crossing?7.8:4.8+.45*Math.sin(x*.19)+.22*Math.cos(x*.41);
+const riverZ=x=>crossing?.43*Math.sin(x*.15)+.18*Math.sin(x*.37):-57.1+1.3*Math.sin(x*.13)+.55*Math.sin(x*.29);
+const riverW=x=>crossing?Math.min(2*(3.67-Math.abs(riverZ(x))),6.23+.68*Math.sin(x*.22)+.27*Math.sin(x*.68)):4.8+.45*Math.sin(x*.19)+.22*Math.cos(x*.41);
+const waterY=crossing?-.34:.085;
+const waterExtent=rimKit?.extent||49;
 function ribbon(fn,start,end,width,y,m){const p=[],uv=[],idx=[];for(let i=0;i<=192;i++){let x=start+(end-start)*i/192,z=fn(x),w=typeof width==='function'?width(x):width;p.push(x,y,z-w/2,x,y,z+w/2);uv.push(i/192,0,i/192,1);if(i<192){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,m,0,0,0)}
-if(!desert&&!sharedPreview)ribbon(riverZ,crossing?-(rimKit?.extent||49):-48,crossing?(rimKit?.extent||49):48,x=>riverW(x)+1.5,.045,mat(abyss?0x625368:0x93866a)).castShadow=false;
-if(!desert&&!sharedPreview)ribbon(riverZ,crossing?-(rimKit?.extent||49):-48,crossing?(rimKit?.extent||49):48,x=>riverW(x)+.55,.065,mat(abyss?0x62467e:0x497f70)).castShadow=false;
+if(crossing)global.AetherisBiomeKit.crossingBanks(T,{parent:scene,extent:waterExtent,S:2.6,riverZ,riverW,waterY,bridges:crossingLanes});
+else if(!desert&&!sharedPreview){
+ ribbon(riverZ,-48,48,x=>riverW(x)+1.5,.045,mat(abyss?0x625368:0x93866a)).castShadow=false;
+ ribbon(riverZ,-48,48,x=>riverW(x)+.55,.065,mat(abyss?0x62467e:0x497f70)).castShadow=false;
+}
 const waterMat=new T.ShaderMaterial({
- uniforms:{uTime:{value:0},uAbyss:{value:abyss?1:0}},
+ uniforms:{uTime:{value:0},uAbyss:{value:abyss?1:0},uCrossing:{value:crossing?1:0}},
  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
- fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uAbyss;
+ fragmentShader:`varying vec2 vUv;uniform float uTime;uniform float uAbyss;uniform float uCrossing;
  void main(){
  vec2 p=vec2(vUv.x*96.,vUv.y*5.);
  float edge=abs(vUv.y-.5)*2.;
  float shallow=smoothstep(.43,.99,edge);
  vec3 col=mix(vec3(.025,.19,.32),vec3(.065,.59,.58),shallow);
+ float pools=.5+.5*sin(vUv.x*30.+sin(vUv.y*6.)*1.8);
+ col=mix(col,mix(vec3(.025,.24,.39),vec3(.075,.55,.56),shallow*.86+.13*pools),uCrossing);
  float x=p.x-uTime*.85;
  float w=sin(x*2.1+p.y*3.7+sin(p.y*2.+x*.25)*1.4);
  float w2=sin(x*.92-p.y*5.2+sin(x*.42)*1.7);
@@ -2077,13 +2093,15 @@ const waterMat=new T.ShaderMaterial({
  col+=vec3(.12,.35,.29)*caustic*shallow;
  float foam=smoothstep(.91,.99,edge+.018*sin(x*2.8)+.009*sin(x*6.));
  col=mix(col,vec3(.58,.85,.83),foam*.63);
+ float flecks=pow(max(0.,sin(x*1.63+p.y*4.2+sin(x*.35))),10.)*smoothstep(.54,.96,edge);
+ col+=vec3(.19,.28,.25)*flecks*uCrossing*.65;
  float glint=pow(max(0.,sin(x*1.25+p.y*1.9)),18.)*pow(max(0.,cos(x*.36-p.y*2.7)),9.);
  col+=vec3(.35,.44,.46)*glint;
  col=mix(col,vec3(col.b*.65+col.r*.35,col.g*.22,col.b*.92+col.g*.28),uAbyss);gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>
  }`
 });
-if(!desert&&!sharedPreview){const water=ribbon(riverZ,crossing?-(rimKit?.extent||49):-48,crossing?(rimKit?.extent||49):48,riverW,.085,waterMat);water.castShadow=false;}
+if(!desert&&!sharedPreview){const water=ribbon(riverZ,crossing?-waterExtent:-48,crossing?waterExtent:48,riverW,waterY,waterMat);water.name=crossing?'crossing · Flowing water surface':'River';water.castShadow=false;}
 // Maze defence: uninterrupted buildable grass; no prebuilt road.
 const trees=[],dummy=new T.Object3D(),rockGeo=new T.DodecahedronGeometry(1,0);
 if(!sharedPreview&&!rimKit){// Multi-layer polygonal pines, instanced for performance.
@@ -2129,7 +2147,7 @@ const caveStone=colorsRock.map(mat),caveDark=new T.MeshBasicMaterial({color:0x09
 const cv=[],cc=[];function caveTri(a,b,d,color){cv.push(...a,...b,...d);const k=new T.Color(color);for(let j=0;j<3;j++)cc.push(k.r,k.g,k.b)}
 // The lower ends are vertical jambs; the upper arc is rounded, with a slightly asymmetric profile.
 const inner=[[-2.15,0],[-2.22,1.15],[-2.08,2.18],[-1.68,3.02],[-.93,3.53],[-.12,3.69],[.78,3.56],[1.55,3.07],[2.01,2.30],[2.18,1.18],[2.12,0]];
-const outer=[[-6.4,-.18],[-6.15,1.25],[-5.35,2.8],[-4.25,4.05],[-2.65,5.0],[-.25,5.48],[2.18,5.14],[3.8,4.42],[4.95,3.18],[5.85,1.55],[6.2,-.18]];
+const outer=[[-6.4,-.18],[-6.15,1.25],[-5.35,2.8],[-4.25,4.05],[-2.65,5.0],[-.25,5.48],[2.18,5.14],[3.8,4.42],[4.95,3.18],[5.85,1.55],[6.2,-.18]].map(([x,y],i)=>crossing?[x*(1+.045*Math.sin(i*.9+caveX*.12)),y*(1+.095*Math.cos(i*.82+caveX*.11))]:[x,y]);
 const front=inner.map(([x,y],i)=>[x,y,caveFront-.12+.16*Math.sin(i*1.8)]),lip=inner.map(([x,y],i)=>[x*1.22,y===0?0:y*1.13,caveFront-.30-.25*Math.sin(i*2.2)]),middle=outer.map(([x,y],i)=>[x*.88,y*.91,caveFront-1.4-.28*Math.cos(i*1.3)]),rimRock=outer.map(([x,y],i)=>[x,y,caveFront-2.8-.35*Math.sin(i*2)]),rear=outer.map(([x,y],i)=>[x*.92,y*.70,-51.9+.25*Math.sin(i*2)]),back=outer.map(([x,y],i)=>[x*.76,Math.max(-.2,y*.25),-54.0+.15*Math.sin(i)]),tunnel1=inner.map(([x,y])=>[x*.95,y*.92,-45.2]),tunnel2=inner.map(([x,y])=>[x*.69,y*.75,-49.7]);
 function connect(A,B,palette){for(let i=0;i<A.length-1;i++){const j=i+1;caveTri(A[i],B[i],B[j],palette[i%palette.length]);caveTri(A[i],B[j],A[j],palette[(i+1)%palette.length])}}
 connect(front,lip,colorsRock);connect(lip,middle,colorsRock.map(c=>new T.Color(c).multiplyScalar(.89)));connect(middle,rimRock,colorsRock);connect(rimRock,rear,colorsRock.map(c=>new T.Color(c).multiplyScalar(.94)));connect(rear,back,colorsRock);for(let i=0;i<back.length-1;i++)caveTri(back[i],[0,-.25,-54.2],back[i+1],colorsRock[3]);
@@ -2232,8 +2250,11 @@ if(crossing){
       for(const sign of [-1,1])for(let j=0;j<2;j++){const x=sign*(half+3+j*5);for(let k=0;k<5;k++)box(g,x,(k-2)*(bridgeWidth+4+j*2)/5,-1,4.7,(bridgeWidth+4+j*2)/5-.4,1,stone[(j+k)%4]);}
     }
 
- for(let x=-(rimKit?.extent||48);x<(rimKit?.extent||48);x+=1.25){if(crossingLanes.some(b=>Math.abs(b-x)<2.2))continue;for(const z of [-4.25,4.25]){const o=new T.Mesh(new T.BoxGeometry(1.20,.43,.72),mat('#989a91'));o.position.set(x,.12,z);o.receiveShadow=true;scene.add(o)}}
- for(const x of [-(rimKit?.extent||49.6),(rimKit?.extent||49.6)]){const g=new T.PlaneGeometry(7.8,7.2);const o=mesh(g,new T.MeshStandardMaterial({color:abyss?0x7851b8:0x419ec2,transparent:true,opacity:.88,side:T.DoubleSide,roughness:.35}),x,-3.5,0);o.rotation.y=Math.PI/2;o.castShadow=false}
+ // Shoreline geometry and attached cut faces are provided by crossingBanks.
+ // Stone fragments still frame each bridge without narrowing the lane.
+ for(const bx of crossingLanes)for(const side of [-1,1])for(const flank of [-1,1]){
+  const x=bx+flank*2.11,z=side*3.73,q=mesh(new T.DodecahedronGeometry(.38,0),mat(0x9da69b),x,-.03,z);q.scale.set(1.30,.80,1.10);q.rotation.y=range(0,6.28);
+ }
 
 }
 
@@ -2276,8 +2297,8 @@ function profile(id,C,unit=48,depth=1){
  const exact=['frontier','crossing','desert'].includes(id),abyss=id==='abyss',bastion=id==='bastions';
  const native=exact?2.6:abyss?2:40,scale=unit/native,half=C*native/2,edge=half+Math.max(8*native,half*.24);
  const pos=exact?[105,105,125]:abyss?[116,105,132]:bastion?[7000,7800,8400]:[edge*2,edge*2.1,edge*2.3];
- const h=exact?65:abyss?76:bastion?(half+25*native)*1.15:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+16*native)*1.18:id==='citadel'?(half+12*native)*1.20:id==='labyrinth'?(half+12*native)*1.19:edge*1.15;
- return {native,scale,h:h*scale,zoom:exact?.9:abyss?.94:1,yaw:bastion?Math.PI*.87:Math.atan2(pos[0],pos[2]),pitch:abyss?Math.PI*48/180:id==='bastions'?Math.PI*49/180:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,ambient:id==='abyss'?abyssLandscapeFor(depth).ambient:null,groundLight:id==='abyss'?abyssLandscapeFor(depth).ground:null,sunLight:id==='abyss'?abyssLandscapeFor(depth).sun:null,background:id==='abyss'?abyssLandscapeFor(depth).sky:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
+ const h=id==='crossing'?76:exact?65:abyss?76:bastion?(half+25*native)*1.15:id==='crossroads'?(half+10*native)*1.18:id==='triad'?(half+16*native)*1.18:id==='citadel'?(half+12*native)*1.20:id==='labyrinth'?(half+12*native)*1.19:edge*1.15;
+ return {native,scale,h:h*scale,zoom:exact?.9:abyss?.94:1,yaw:bastion?Math.PI*.87:Math.atan2(pos[0],pos[2]),pitch:id==='crossing'?Math.PI*47/180:abyss?Math.PI*48/180:id==='bastions'?Math.PI*49/180:id==='triad'?Math.PI*42/180:id==='crossroads'?Math.PI*50/180:id==='citadel'?Math.PI*58/180:id==='labyrinth'?Math.PI*57/180:Math.atan2(pos[1],Math.hypot(pos[0],pos[2])),distance:Math.hypot(...pos)*scale,ambient:id==='abyss'?abyssLandscapeFor(depth).ambient:null,groundLight:id==='abyss'?abyssLandscapeFor(depth).ground:null,sunLight:id==='abyss'?abyssLandscapeFor(depth).sun:null,background:id==='abyss'?abyssLandscapeFor(depth).sky:id==='frontier'?0x83b9c4:global.AetherisBiomeKit.theme(id).sky,exposure:abyss?.99:bastion||!exact||id==='desert'||id==='frontier'?1:.92};
 }
 function buildSharedScene(T,{parent,id,C,unit=48,layout,depth=1,kitModule,camera,active=()=>true}){
  const p=profile(id,C,unit,depth);let built;

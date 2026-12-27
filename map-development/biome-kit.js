@@ -8,7 +8,7 @@ const themes={
  labyrinth:{style:'ruins',ground:[0x548446,0x9bb368],rim:[0x487c43,0x8bad5b],stone:[0xaea995,0x78877d],accent:0x75af79,soil:0x79674c,plants:[0x3e7443,0x5d9346,0x9bb158],sky:0x97b4b5},
  siege:{style:'siege',ground:[0x887b50,0xa59b5d],rim:[0x77784b,0xa09259],stone:[0x918d82,0x655e56],accent:0xa55232,soil:0x75543e,plants:[0x666f3b,0x7b8346,0x897a44],sky:0xb3a89a},
  bastions:{style:'desert',ground:[0xb77845,0xe2b778],rim:[0xb27848,0xd8a569],stone:[0xbb8f62,0x935d44],accent:0x55b3b7,soil:0x986444,plants:[0x587845,0x92a164,0x6b884c],sky:0x9dbfca},
- crossing:{style:'river',ground:[0x79a74b,0xa6c56b],rim:[0x76a245,0xaecb61],stone:[0xa0a9a4,0x788c99],accent:0x45b9cf,soil:0x82745a,plants:[0x2c683f,0x4c854b,0x76ac58],sky:0x8fbfc7},
+ crossing:{style:'river',ground:[0x55833f,0xa5bf68],rim:[0x427743,0x96b760],stone:[0xa6ad9f,0x6d8583],accent:0x45b9cf,soil:0x887450,plants:[0x2c683f,0x4c854b,0x76ac58,0x8fa94b],sky:0x94b9c2},
  convergence:{style:'arcane',ground:[0x555374,0x77769d],rim:[0x48495e,0x74738d],stone:[0x8387aa,0x4b506e],accent:0x83cbee,soil:0x454363,plants:[0x8061aa,0x5f98ba,0xa07bd6],sky:0x34364f},
  desert:{style:'desert',ground:[0xc19a63,0xe4bd7c],rim:[0xc1985e,0xdfb77a],stone:[0xc39468,0x98704e],accent:0x589e83,soil:0xa47549,plants:[0x658047,0x8b9f51,0x507440],sky:0xe0c5a1},
  abyss:{style:'abyss',ground:[0x453d56,0x655871],rim:[0x494052,0x685875],stone:[0x6f637b,0x393344],accent:0xb68afa,soil:0x383042,plants:[0x8263a6,0x5e4b7f,0xa17ac5],sky:0x18171f}
@@ -39,6 +39,12 @@ function labyrinthPaving(u,v,C){
  }
  return {strength:Math.max(central,ruins),edge:Math.max(edge*.8,innerRing*.78)*court,secondary:sum,weather};
 }
+// Weathered crossing landings are visual only; the route remains completely free.
+function crossingWear(u,v){
+ const bank=Math.max(0,1-(Math.abs(v)-1.5)/2.4),nearBridge=Math.min(...[-9,0,9].map(a=>Math.abs(u-a))),apron=clamp(1-Math.hypot(nearBridge*.88,(Math.abs(v)-2.55)*.91)/2.0);
+ const weather=.48+.25*Math.sin(u*1.72+v*.91)+.22*Math.cos(v*1.4-u*.75);
+ return {bank:clamp(bank),apron:clamp(apron*(.64+.36*weather)),weather:clamp(weather)};
+}
 function tileColor(T,id,x,z,S,C,accent){
  const t=theme(id,accent),u=x/S,v=z/S,p=clamp(.49+.20*Math.sin(u*.26+v*.18)+.18*Math.cos(v*.42-u*.17)+.095*Math.sin(u*1.3+v*1.1));
  const c=new T.Color(t.ground[0]).lerp(new T.Color(t.ground[1]),p);
@@ -48,6 +54,11 @@ function tileColor(T,id,x,z,S,C,accent){
   const rockPatch=Math.max(0,(scree-.48)*1.42),sandPatch=Math.max(0,(dune-.20)*.7);
   c.lerp(new T.Color(0xe5c08a),sandPatch);c.lerp(new T.Color(0xae744a),rockPatch*.70);
   const edge=Math.max(0,1-(Math.abs(u)-7)/5);c.lerp(new T.Color(0xbe9566),edge*.35);
+ }
+ if(id==='crossing'){
+  const q=crossingWear(u,v),moss=.5+.5*Math.sin(u*.32+Math.cos(v*.26)*2.4)*Math.cos(v*.44-u*.19),meadow=.5+.5*Math.sin(u*.85+v*.64)*Math.cos(v*.78-u*.14);
+  c.lerp(new T.Color(0x407849),.38*moss);c.lerp(new T.Color(0xb4c07b),.21*meadow);
+  c.lerp(new T.Color(0x5d8a49),q.bank*.20);c.lerp(new T.Color(0xb8ad8b).lerp(new T.Color(0x929f8b),q.weather),q.apron*.68);
  }
  if(id==='crossroads'){const patch=.5+.5*Math.sin(u*.78+Math.cos(v*.47)*1.9)*Math.cos(v*.63+Math.sin(u*.42));c.lerp(new T.Color(0xbdad68),clamp((patch-.65)*.75));}
  if(id==='triad'){
@@ -136,6 +147,27 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
    else if(t.style==='desert'||t.style==='royal'||t.style==='siege'||t.style==='ruins'){const s=R(.055,.135)*S;add('rock',r()<.45?t.stone[0]:t.stone[1],px,y+s*.30,pz,s,s*.55,s*.78,R(0,6.28),0,i,false,false);if(t.style==='desert'&&r()<.35)add('blade',t.plants[1],px+.13*S,y,pz,.14*S,.10*S,.14*S,R(0,6.28),0,i,false,false)}
    else add('blade',t.plants[Math.floor(r()*t.plants.length)],px,y,pz,R(.15,.27)*S,R(.12,.24)*S,R(.14,.25)*S,R(0,6.28),0,i,false,false);
   }
+  if(id==='crossing'){
+   const q=crossingWear(u,v),cluster=.5+.5*Math.sin(u*.46+Math.cos(v*.35)*2.2)*Math.cos(v*.52-u*.25);
+   if(q.apron>.15&&r()<q.apron*.90){
+    const a=R(.24,.53)*S,px=x+R(-.16,.16)*S,pz=z+R(-.17,.17)*S;
+    add('cube',new T.Color([0xb4af99,0xa4ab99,0x929e92,0xbeb49b][Math.floor(r()*4)]).lerp(new T.Color(0x6f9553),q.weather*.28),px,y+.018*S,pz,a,.033*S,R(.24,.52)*S,R(-.12,.12),0,i,false,false);
+    if(r()<.45)add('rock',0x859685,px+.13*S,y+.027*S,pz-.15*S,.095*S,.047*S,.08*S,.4,0,i,false,false);
+   }
+   // Fine-scaled clusters match Labyrinth, not the original coarse grass chips.
+   if(r()<.36+.32*cluster+.16*q.bank){
+    const px=x+R(-.23,.23)*S,pz=z+R(-.23,.23)*S;
+    for(let k=0;k<3;k++)add('blade',t.plants[k+1],px+R(-.095,.095)*S,y,pz+R(-.095,.095)*S,R(.12,.23)*S,R(.09,.23)*S,.15*S,R(0,6.28),0,i,false,false);
+    if(r()<.28){const col=r()<.6?0xe3cf7c:0xe5dfc5;for(let k=0;k<3;k++)add('rock',col,px+R(-.10,.10)*S,y+R(.07,.13)*S,pz+R(-.10,.10)*S,.035*S,.036*S,.035*S,0,0,i,false,false)}
+   }
+   if(r()<.18+.22*cluster+.18*q.bank){
+    const px=x+R(-.24,.24)*S,pz=z+R(-.24,.24)*S,h=R(.07,.17)*S;
+    for(let k=0;k<2;k++)add('rock',t.stone[k],px+R(-.08,.08)*S,y+h*.28,pz+R(-.09,.09)*S,h*R(.8,1.3),h*.56,h*.75,R(0,6.28),0,i,false,false);
+    if(r()<.22)add('cube',0x688d45,px,y+h*.60,pz,.075*S,.025*S,.10*S,0,0,i,false,false);
+   }
+   if(r()<.055+.045*cluster){const px=x+R(-.15,.15)*S,pz=z+R(-.15,.15)*S,h=R(.13,.23)*S;
+    for(let k=0;k<3;k++)add('rock',new T.Color(k===0?0x49763c:0x6c9649),px+(k-1)*.075*S,y+h*.43,pz+(k%2-.5)*.07*S,h*.72,h*.56,h*.73,R(0,6.28),0,i,false,false);}
+  }
   if(id==='bastions'){
    const nearBank=Math.max(0,1-(Math.abs(u)-6.0)/7.0),nearEdge=Math.max(0,1-(C/2-Math.max(Math.abs(u),Math.abs(v)))/7.0);
    const scrub=.5+.5*Math.sin(u*.23+Math.cos(v*.31)*2.8)*Math.cos(v*.28-u*.18);
@@ -169,14 +201,14 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
 }
 function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,accent,limit,seed=71209}){
  const t=theme(id,accent),B=makeBatches(T,parent,id+' · Biome perimeter props'),add=B.add,r=rng(seed+C*131+id.charCodeAt(0)),R=(a,b)=>mix(a,b,r()),pick=a=>a[Math.floor(r()*a.length)],placed=[];
- const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossroads'?258:id==='triad'?555:id==='citadel'?425:id==='labyrinth'?Math.round(225+4.1*C):Math.min(220,Math.round(115*scale)));
- const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(!['crossroads','triad','citadel','labyrinth'].includes(id)||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
+ const band=extent-half,scale=Math.max(1,Math.sqrt(C/31)),target=limit??(id==='crossing'?310:id==='crossroads'?258:id==='triad'?555:id==='citadel'?425:id==='labyrinth'?Math.round(225+4.1*C):Math.min(220,Math.round(115*scale)));
+ const ok=(x,z,p=0)=>Math.max(Math.abs(x),Math.abs(z))>half+S*.65+p&&Math.max(Math.abs(x),Math.abs(z))<extent-S*.35&&clear(x,z,p)&&land(x,z)&&(!['crossroads','triad','citadel','labyrinth','crossing'].includes(id)||[[p,0],[-p,0],[0,p],[0,-p]].every(([a,b])=>land(x+a,z+b)));
  function tree(x,z,y,q){const h=S*q,ry=R(0,6.28);
-  if(['crossroads','triad','citadel','labyrinth'].includes(id)){
+  if(['crossroads','triad','citadel','labyrinth','crossing'].includes(id)){
    const tone=R(.89,1.12),slim=r()<.32,f=h/4.85;
    add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
    const widths=slim?[1.12,.88,.62]:[1.71,1.35,.91],hs=slim?[2.55,2.06,1.84]:[2.12,1.98,1.90],ys=slim?[1.90,3.04,4.15]:[1.67,2.79,3.82];
-   const palette=id==='triad'||id==='citadel'||id==='labyrinth'?pick([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):pick([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x7e3a28,0xa9512c,0xd9783b],[0x365b30,0x567b3b,0x809a45]]);
+   const palette=id==='triad'||id==='citadel'||id==='labyrinth'||id==='crossing'?pick([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):pick([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x7e3a28,0xa9512c,0xd9783b],[0x365b30,0x567b3b,0x809a45]]);
    for(let k=0;k<3;k++)add('bough',new T.Color(palette[k]).multiplyScalar(tone),x,y+ys[k]*f,z,widths[k]*f,hs[k]*f,widths[k]*f,ry+k*.36);
   }else{
    add('pillar',0x795438,x,y+h*.29,z,h*.11,h*.60,h*.11,ry);
@@ -194,7 +226,7 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  function tent(x,z,y,q){const h=S*q,rot=R(0,6.28);add('cube',0x746044,x,y+h*.25,z,h*.76,h*.50,h*.74,rot);add('roof',t.accent,x,y+h*.70,z,h*.63,h*.54,h*.63,rot+Math.PI/4);add('cube',0x9a744a,x+h*.72,y+h*.14,z,h*.32,h*.28,h*.33,rot)}
  for(let attempts=0;attempts<target*29&&placed.length<target;attempts++){
-  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.58,3.10):id==='citadel'?R(1.18,2.25):id==='labyrinth'?R(1.42,3.04):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad','citadel','labyrinth'].includes(id)?.38:.32);
+  const x=R(-extent,extent),z=R(-extent,extent),q=(id==='crossroads'?R(1.35,2.75):id==='triad'?R(1.58,3.10):id==='citadel'?R(1.18,2.25):id==='labyrinth'?R(1.42,3.04):id==='crossing'?R(.95,2.12):R(.65,1.55))*scale,rad=S*q*(['crossroads','triad','citadel','labyrinth','crossing'].includes(id)?.38:.32);
   if(!ok(x,z,rad)||placed.some(p=>Math.hypot(x-p.x,z-p.z)<rad+p.rad))continue;
   const y=height(x,z);if(!Number.isFinite(y)||Math.abs(height(x+rad*.55,z)-y)>S*.70||Math.abs(height(x,z+rad*.55)-y)>S*.70)continue;
   const p=.5+.30*Math.sin(x/(S*4)+z/(S*5))+.18*Math.cos(z/(S*3)-x/(S*4));if(r()>clamp(id==='triad'||id==='citadel'?.36+.74*p:.68+.40*p))continue;
@@ -203,6 +235,7 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
   else if(t.style==='desert'){if(f<.23)cactus(x,z,y,q);else if(f<.35)palm(x,z,y,q);else if(f<.45)ruin(x,z,y,q*.75);else rubble(x,z,y,q)}
   else if(t.style==='ruins'){if(f<.19)ruin(x,z,y,q*.85);else if(f<.83)tree(x,z,y,q);else rubble(x,z,y,q)}
   else if(t.style==='siege'){if(f<.16)tent(x,z,y,q);else if(f<.41)ruin(x,z,y,q*.75);else if(f<.60)tree(x,z,y,q*.76);else rubble(x,z,y,q)}
+  else if(id==='crossing'&&f<.075){rubble(x,z,y,q*.86);const h=q*S*.42;add('cube',0x9b9f90,x,y+h*.50,z,h*.70,h,h*.74,R(-.12,.12));add('cube',0x668744,x,y+h,z,h*.80,h*.13,h*.83,0);}
   else if(id==='citadel'&&f<.085)ruin(x,z,y,q*.55);
   else if(f<(id==='triad'?.86:id==='crossroads'?.84:t.style==='royal'?.80:.77))tree(x,z,y,q);else rubble(x,z,y,q);
  }
@@ -219,13 +252,15 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
  }
  // Fine square sod/sandstone chips and ground cover, bounded independently
  // of battlefield size; every instance remains off the playable surface.
- const tinyTarget=Math.min(1050,Math.round(640*scale));
+ const tinyTarget=id==='crossing'?1650:Math.min(1050,Math.round(640*scale));
  for(let k=0,done=0;k<tinyTarget*12&&done<tinyTarget;k++){
   const x=R(-extent,extent),z=R(-extent,extent);if(!ok(x,z,S*.12))continue;const y=height(x,z),w=R(.12,.42)*S,h=R(.035,.11)*S;
   if(Math.abs(height(x+w*.47,z)-y)>S*.22||Math.abs(height(x,z+w*.47)-y)>S*.22)continue;done++;
   if(r()<.65)add('cube',new T.Color(pick(t.rim)).multiplyScalar(R(.85,1.12)),x,y+h*.47,z,w,h,R(.15,.45)*S,R(-.07,.07),0,-1,false,false);
   else if(['arcane','abyss','desert','siege'].includes(t.style))add('rock',pick(t.stone),x,y+h*.5,z,w*.44,h,w*.50,R(0,6.28),0,-1,false,false);
-  else add('blade',pick(t.plants),x,y,z,w*.72,R(.11,.23)*S,w*.72,R(0,6.28),0,-1,false,false);
+  else {add('blade',pick(t.plants),x,y,z,w*.72,R(.11,.23)*S,w*.72,R(0,6.28),0,-1,false,false);
+   if(id==='crossing'&&r()<.23)add('rock',r()<.7?0xe2ca70:0xc8d5b3,x,y+.12*S,z,.038*S,.036*S,.038*S,0,0,-1,false,false);}
+
  }
  return {group:B.group,batches:B.finish()};
 }
@@ -433,6 +468,24 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    height=Math.max(height,S*h);
   }return height;
  }
+ function crossingRelief(x,z,h){
+  const u=x/S,v=z/S,edge=half/S,d=Math.max(Math.abs(u),Math.abs(v))-edge;
+  // Overlapping squared knolls: north ridge, two river valley banks and
+  // irregular corner hills. No relief is ever added inside the playable grid.
+  const hill=(a,b,w,l,amp)=>{const dx=Math.abs((u-a)/w),dz=Math.abs((v-b)/l),q=Math.pow(dx,3.5)+Math.pow(dz,3.5);return amp*clamp(1-q*.79);};
+  let raw=h/S;
+  for(const [a,b,w,l,amp] of [
+    [-9.6,-22.5,5.7,5.0,4.1],[-1.9,-23.5,5.6,4.8,4.7],[8.4,-22.4,5.6,5.1,3.9],
+    [-17.9,-19.8,4.5,4.8,3.25],[18.9,-18.5,5.0,5.0,3.65],
+    [-20.5,-7.2,4.5,5.2,3.0],[19.8,8.0,4.8,5.5,3.4],
+    [-20.1,9.1,4.4,5.2,2.7],[17.9,-7.3,4.1,4.4,2.15],
+    [-19.4,19.8,5.1,5.1,3.95],[-8.9,23.0,4.1,4.1,2.65],[10.6,22.0,5.2,4.3,3.15],[19.5,19.5,4.8,5.0,3.75]
+  ])raw=Math.max(raw,hill(a,b,w,l,amp)*smooth(.2,2.3,d));
+  // Taper at the river mouth and around the side cliffs for a natural valley.
+  raw*=.34+.66*smooth(1.6,5.7,Math.abs(v));
+  const levels=[0,.22,.48,.80,1.16,1.58,2.03,2.55,3.12,3.72,4.35,4.9];
+  return levels.reduce((a,b)=>Math.abs(b-raw)<Math.abs(a-raw)?b:a,0)*S;
+ }
  function allowed(x,z){if(!arc)return true;return (Math.abs(x)>half&&Math.abs(z)<(11*S+band*.43))||(Math.abs(z)>half&&Math.abs(x)<(11*S+band*.43))}
  function pondAt(x,z){return pond&&x>half+band*.45&&Math.abs(z+half+band*.46)<S*1.25}
  function waterAt(x,z){return river&&Math.abs(z)<1.5*S}
@@ -488,6 +541,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    if(q&&q.out>=1.5&&q.out<6.5&&Math.abs(q.lat)<1.5)h=Math.max(h,4.15*S);
   }
   if(lab)h=labRelief(x,z,h);
+  if(id==='crossing')h=crossingRelief(x,z,h);
   if(!terrainClear(x,z,S*(hillCaves?.15:.35)))h=0;
   const cave=hillCaves?caveLocal(x,z):null;
   const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=(highland?4.5:royal?4.1:3)*S);
@@ -501,7 +555,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  const color=(c,f=1)=>new T.Color(c).multiplyScalar(f);
  function wall(c,x0,z0,x1,z1,bottom){
   const top=c.h,drop=top-bottom;if(drop<=.002)return;
-  const hillStep=(hillCaves||lab)&&bottom>=-.95*S;
+  const hillStep=(hillCaves||lab||id==='crossing')&&bottom>=-.95*S;
   if(hillStep){
    // Grass-and-earth risers plus individually coloured square stone courses.
    const cap=Math.max(bottom,top-S*.15),earth=Math.max(bottom,top-S*.50);
@@ -808,6 +862,50 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  props(T,{parent:group,id,C,S,half,extent,height,clear:scenicClear,land,accent});
  return {group,height,extent,land,tick(t){group.userData.waterTick?.(t)}};
 }
+// Shattered Crossing's river is a scenic channel in the three protected rows.
+ // Build the banks down to the stream below the meadow rather than floating
+ // a blue plane above the land. All large details avoid the three bridges.
+function crossingBanks(T,{parent,extent,S,riverZ,riverW,waterY,bridges}){
+ const B=makeBatches(T,parent,'crossing · Rocky river banks and reeds'),r=rng(95431),R=(a,b)=>mix(a,b,r()),p=[],co=[];
+ const tri=(a,b,c,color)=>{p.push(...a,...b,...c);for(let j=0;j<3;j++)co.push(color.r,color.g,color.b)};
+ const quad=(a,b,c,d,col)=>{tri(a,b,c,col);tri(a,c,d,col)};
+ const at=(x,side,level)=>{const inner=riverZ(x)+side*riverW(x)/2;return level===0?[x,.025,side*1.5*S]:level===1?[x,waterY+.09,inner+side*.13]:[x,-.68*S,inner-side*.18*S]};
+ const N=Math.ceil(extent*2/(S*.28));
+ for(let i=0;i<N;i++){const a=-extent+i*2*extent/N,b=-extent+(i+1)*2*extent/N;
+  for(const side of [-1,1]){
+   const moss=new T.Color([0x788953,0x7d8e62,0x8d9473,0x78935b,0x90977e][Math.floor(r()*5)]).multiplyScalar(R(.89,1.08));
+   quad(at(a,side,0),at(b,side,0),at(b,side,1),at(a,side,1),moss);
+   quad(at(a,side,1),at(b,side,1),at(b,side,2),at(a,side,2),new T.Color(0x627b79).multiplyScalar(R(.90,1.13)));
+  }
+  // Solid riverbed under the shader; the edge is attached to the actual terrain.
+  quad(at(a,-1,2),at(a,1,2),at(b,1,2),at(b,-1,2),new T.Color(0x436f73));
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(co,3));geo.computeVertexNormals();
+ const bank=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,flatShading:true,side:T.DoubleSide}));bank.name='crossing · Sculpted shorelines';bank.receiveShadow=true;parent.add(bank);
+ const safe=x=>bridges.every(b=>Math.abs(x-b)>2.45);
+ for(let x=-extent+.32;x<extent-.32;x+=R(.38,.82)){
+  if(!safe(x))continue;
+  for(const side of [-1,1]){
+   const edge=riverZ(x)+side*riverW(x)/2,z=edge+side*R(-.035,.16),q=R(.18,.47);
+   if(r()<.68)for(let k=0;k<2;k++){const w=q*R(.7,1.15);B.add('rock',[0x98a59a,0x829087,0xa1aa99,0x657b78][Math.floor(r()*4)],x+R(-.12,.12),waterY+.11+w*.28,z+R(-.08,.08),w,w*.65,w*.84,R(0,6.28),0,-1,false,false);}
+   if(r()<.12){
+    const w=R(.46,.68),rockZ=side*Math.min(1.5*S-w*.44-.025,Math.abs(edge)+.03);
+    B.add('rock',0x899b8f,x,waterY+.10+w*.34,rockZ,w*1.17,w*.74,w*.90,R(0,6.28),0,-1,false,true);
+    B.add('rock',0x6c8952,x+.04,waterY+.10+w*.67,rockZ,w*.56,w*.19,w*.52,0,0,-1,false,false);
+   }
+   if(r()<.52){
+    const h=R(.40,.76),reedZ=side*Math.min(1.5*S-.12,Math.abs(edge)+.15);
+    for(let k=0;k<4;k++){const px=x+R(-.17,.17),pz=reedZ+R(-.095,.095);B.add('blade',k%2?0x6e944c:0x8caa5a,px,waterY+.13,pz,.25,h*R(.75,1.2),.21,R(0,6.28),0,-1,false,false);if(k===0)B.add('pillar',0x796342,px,waterY+.13+h*.66,pz,.035,h*.25,.035,0,0,-1,false,false);}
+   }
+  }
+ }
+ // End sections stay inside the solid block, never hanging separately in space.
+ for(const x of [-extent+.012,extent-.012]){
+  const a=riverZ(x)-riverW(x)/2,b=riverZ(x)+riverW(x)/2,positions=[x,-.68*S,a,x,waterY,a,x,waterY,b,x,-.68*S,a,x,waterY,b,x,-.68*S,b];
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));geo.computeVertexNormals();const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:0x347e88,roughness:.72,side:T.DoubleSide}));m.name='crossing · Attached river cut face';parent.add(m);
+ }
+ return B.finish();
+}
 function ruinDressing(T,{parent,id,C,S,layout,height=()=>0,accent}){
  if(!layout?.ruins?.size)return;
  const B=makeBatches(T,parent,id+' · Existing ruin decoration'),r=rng(543+C),t=theme(id,accent),half=C*S/2;
@@ -892,5 +990,5 @@ function ruinDressing(T,{parent,id,C,S,layout,height=()=>0,accent}){
    mesh.instanceMatrix.needsUpdate=true;parent.add(mesh);for(const o of list)o.removeFromParent();removed+=list.length-1;
   }return removed;
  }
-global.AetherisBiomeKit=Object.freeze({theme,tileColor,fieldDressing,rim,props,ruinDressing,batchMasonry});
+global.AetherisBiomeKit=Object.freeze({theme,tileColor,fieldDressing,rim,props,crossingBanks,ruinDressing,batchMasonry});
 })(globalThis);
