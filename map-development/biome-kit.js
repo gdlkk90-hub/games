@@ -478,6 +478,15 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    height=Math.max(height,S*h);
   }return height;
  }
+ // Three actual excavated caverns in one shared northern escarpment.
+ // Half-tile terrain columns form the solid roof, floor and rear walls.
+ function crossingCave(x,z){
+  const out=(-z-half)/S,u=x/S;
+  if(out<0||out>=9)return null;
+  const centers=[-9,0,9],i=centers.reduce((a,b,k)=>Math.abs(b-u)<Math.abs(centers[a]-u)?k:a,0),lat=u-centers[i];
+  if(Math.abs(lat)>4.2)return null;
+  return {out,lat,i,apron:out<1.5&&Math.abs(lat)<1.01,tunnel:out>=1.5&&out<5.5&&Math.abs(lat)<1.01};
+ }
  function crossingRelief(x,z,h){
   const u=x/S,v=z/S,edge=half/S,d=Math.max(Math.abs(u),Math.abs(v))-edge;
   // Overlapping squared knolls: north ridge, two river valley banks and
@@ -485,7 +494,6 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   const hill=(a,b,w,l,amp)=>{const dx=Math.abs((u-a)/w),dz=Math.abs((v-b)/l),q=Math.pow(dx,3.5)+Math.pow(dz,3.5);return amp*clamp(1-q*.79);};
   let raw=h/S;
   for(const [a,b,w,l,amp] of [
-    [-9.6,-22.5,5.7,5.0,4.1],[-1.9,-23.5,5.6,4.8,4.7],[8.4,-22.4,5.6,5.1,3.9],
     [-17.9,-19.8,4.5,4.8,3.25],[18.9,-18.5,5.0,5.0,3.65],
     [-20.5,-7.2,4.5,5.2,3.0],[19.8,8.0,4.8,5.5,3.4],
     [-20.1,9.1,4.4,5.2,2.7],[17.9,-7.3,4.1,4.4,2.15],
@@ -493,12 +501,28 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   ])raw=Math.max(raw,hill(a,b,w,l,amp)*smooth(.2,2.3,d));
   // Taper at the river mouth and around the side cliffs for a natural valley.
   raw*=.34+.66*smooth(1.6,5.7,Math.abs(v));
-  // A gently rising irregular saddle wraps each existing rocky tunnel.
-  const out=-v-edge,near=Math.min(...[-9,0,9].map(a=>Math.abs(u-a)));
-  if(out>0&&near<3.3){
-   const shoulder=1-smooth(1.8,3.3,near);
-   const cap=.10+1.95*smooth(.75,4.35,out)+2.7*smooth(4.35,7.9,out);
-   raw=mix(raw,Math.min(raw,cap),shoulder);
+  // Long continuous asymmetric ridge. Three mouths are cut INTO its
+  // shallow front face; there is no detached rock shell or squared notch.
+  const out=-v-edge,q=crossingCave(x,z);
+  if(out>0&&Math.abs(u)<18.5){
+   const crest=2.78+.39*Math.sin(u*.39+.6)+.36*Math.cos(u*.72-1.7)+.24*Math.sin(u*1.21+out*.68);
+   const wave=.34*Math.sin(u*.65)+.19*Math.cos(u*1.31);
+   const rise=smooth(.12,2.8+wave,out);
+   const crown=crest*rise*(1-.16*smooth(6.5,9,out));
+   raw=Math.max(raw,crown*(1-.60*smooth(15.5,19,Math.abs(u))));
+   // Shallow grassy fingers rising between the entrances.
+   raw=Math.max(raw,hill(-5.0,-21.0,3.8,4.8,3.25)*smooth(.1,2.4,out),hill(5.3,-22.0,4.1,4.0,3.78)*smooth(.2,2.7,out));
+  }
+  if(q){
+   const a=Math.abs(q.lat),blend=1-smooth(1.1,3.2,a);
+   if(q.out<1.5)raw=mix(raw,.10*smooth(.35,1.5,q.out),blend);
+   else if(q.out<6.0){
+    // The actual roof needs >4.2 units of clearance. Its crown rolls
+    // continuously into the hillside, not into a tall squared cliff.
+    const vault=[2.40,2.72,2.28][q.i]+.32*smooth(1.5,4.6,q.out)+.12*Math.sin(q.out*.9+q.i);
+    raw=Math.max(raw,vault*blend+raw*(1-blend));
+    if(q.tunnel)raw=Math.max(raw,2.22);
+   }
   }
   // Contain the high spring and intermediate pool with grass terraces.
   const e=u-edge,up=-v,a=Math.abs(e-crossingSpringLine(up));
@@ -567,12 +591,14 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   if(lab)h=labRelief(x,z,h);
   if(id==='crossing')h=crossingRelief(x,z,h);
   if(!terrainClear(x,z,S*(hillCaves?.15:.35)))h=0;
-  const cave=hillCaves?caveLocal(x,z):null;
-  const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=(highland?4.5:royal?4.1:3)*S);
-  const apron=!!(cave&&cave.out<1.5&&Math.abs(cave.lat)<1.5);
-  const portal=!!(cave&&cave.out>=1.5&&cave.out<3.0&&Math.abs(cave.lat)<3.4);
+  const cave=hillCaves?caveLocal(x,z):null,carved=id==='crossing'?crossingCave(x,z):null;
+  const tunnel=!!(carved?.tunnel||cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=(highland?4.5:royal?4.1:3)*S);
+  const apron=!!(carved?.apron||cave&&cave.out<1.5&&Math.abs(cave.lat)<1.5);
+  const portal=!!(carved&&carved.out>=.5&&carved.out<4.75&&Math.abs(carved.lat)<3.5||cave&&cave.out>=1.5&&cave.out<3.0&&Math.abs(cave.lat)<3.4);
+  if(carved?.apron)h=0;
+  if(carved?.tunnel)h=Math.max(h,2.22*S);
   const flow=cross?autumnWater(x,z):highland?highlandWater(x,z):royal?citadelWater(x,z):lab?labWater(x,z):id==='crossing'?crossingSpring(x,z,S,half):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
-  data.set(key(i,j),{i,j,x,z,h,water,tunnel,apron,portal,flow});
+  data.set(key(i,j),{i,j,x,z,h,water,tunnel,apron,portal,flow,carved});
  }
  function tri(a,b,c,color){p.push(...a,...b,...c);for(let k=0;k<3;k++)co.push(color.r,color.g,color.b)}
  function quad(a,b,c,d,color){tri(a,b,c,color);tri(a,c,d,color)}
@@ -582,16 +608,16 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   const hillStep=(hillCaves||lab||id==='crossing')&&bottom>=-.95*S;
   if(hillStep){
    // Grass-and-earth risers plus individually coloured square stone courses.
-   const cap=Math.max(bottom,top-S*.15),earth=Math.max(bottom,top-S*.50);
+   const rockFace=id==='crossing'&&c.portal,cap=Math.max(bottom,top-S*(rockFace?.11:.15)),earth=Math.max(bottom,top-S*(rockFace?.23:.50));
    if(top>cap)quad([x0,top,z0],[x1,top,z1],[x1,cap,z1],[x0,cap,z0],color(highland?0x72954d:royal?0x78a44a:0x71963f,R(.93,1.07)));
-   if(cap>earth)quad([x0,cap,z0],[x1,cap,z1],[x1,earth,z1],[x0,earth,z0],color(c.portal?0x8b795d:0x8d7950,R(.90,1.08)));
-   for(let y=earth;y>bottom+.001;y-=S*(highland?.92:royal?.77:.5)){const b=Math.max(bottom,y-S*(highland?.92:royal?.77:.5)),col=c.portal?[0x8c9591,0x78817d,0x969b90][Math.floor(R(0,3))]:bottom<-.1*S?[0x899b98,0x738988,0x85928e][Math.floor(R(0,3))]:highland||royal?[0x697d77,0x87958d,0x788980][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(.92,1.08)))}
+   if(cap>earth)quad([x0,cap,z0],[x1,cap,z1],[x1,earth,z1],[x0,earth,z0],color(rockFace?0x777c66:c.portal?0x8b795d:0x8d7950,R(.90,1.08)));
+   for(let y=earth;y>bottom+.001;y-=S*(highland?.92:royal?.77:.5)){const b=Math.max(bottom,y-S*(highland?.92:royal?.77:.5)),col=c.portal?(rockFace?[0x78857b,0x748179,0x829087]:[0x8c9591,0x78817d,0x969b90])[Math.floor(R(0,3))]:bottom<-.1*S?[0x899b98,0x738988,0x85928e][Math.floor(R(0,3))]:highland||royal?[0x697d77,0x87958d,0x788980][Math.floor(R(0,3))]:[0x6e7859,0x817b60,0x89836b][Math.floor(R(0,3))];quad([x0,y,z0],[x1,y,z1],[x1,b,z1],[x0,b,z0],color(col,R(rockFace?.97:.92,rockFace?1.03:1.08)))}
    return;
   }
   const layers=[[top,t.rim[0]],[Math.max(bottom,top-.16*S),t.soil],[Math.max(bottom,top-.45*S),t.stone[0]],[Math.max(bottom,top-1.2*S),t.stone[1]],[bottom,t.stone[1]]];
   for(let k=0;k<layers.length-1;k++){const a=layers[k],b=layers[k+1];if(a[0]-b[0]<.001)continue;quad([x0,a[0],z0],[x1,a[0],z1],[x1,b[0],z1],[x0,b[0],z0],color(c.water?t.stone[1]:a[1],R(.92,1.08)))}
  }
- const poolP=[],poolC=[],fallP=[],fallC=[],falls=[],ripples=[],shore=[],ceiling=(2.5*caveScale)*S;
+ const poolP=[],poolC=[],fallP=[],fallC=[],falls=[],ripples=[],shore=[],ceiling=id==='crossing'?1.58*S:(2.5*caveScale)*S;
  function waterQuad(pos,colors,a,b,c,d,col){pos.push(...a,...b,...c,...a,...c,...d);for(let k=0;k<6;k++)colors.push(col.r,col.g,col.b)}
  function waterfall(c,q,x0,z0,x1,z1,di,dj){
   const hi=c.flow.level,lo=q?.flow?.level??low+.05*S;if(hi-lo<.2*S)return;
@@ -605,7 +631,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
 
  for(const c of data.values()){
   const {i,j,x,z,h}=c,l=x-step/2,u=x+step/2,b=z-step/2,e=z+step/2,c0=new T.Color(t.rim[0]).lerp(new T.Color(t.rim[1]),clamp(.50+.22*Math.sin(x/S*.34+z/S*.23)+.17*Math.cos(z/S*.43-x/S*.22))).multiplyScalar(R(.94,1.04));
-  if(id==='crossing'){const moss=clamp(.24+.22*Math.sin(x/S*.45+z/S*.67)+.18*Math.cos(z/S*.51-x/S*.40)+h/S*.042);c0.lerp(new T.Color(0x668f45),moss);}
+  if(id==='crossing'){const moss=clamp(.24+.22*Math.sin(x/S*.45+z/S*.67)+.18*Math.cos(z/S*.51-x/S*.40)+h/S*.042);c0.lerp(new T.Color(0x668f45),moss);if(c.apron)c0.lerp(new T.Color(0x9e9b75),.28+.12*Math.sin(x*.78+z*.67));}
   if(cross){const lush=clamp(.26+.15*Math.sin(x/S*.64+z/S*.83)+.13*Math.cos(z/S*.52-x/S*.43)+h/S*.035);c0.lerp(new T.Color(0x91aa52),lush);}
   quad([l,h,b],[l,h,e],[u,h,e],[u,h,b],c.water?color(t.stone[1]):c0);
   if(c.flow){
@@ -619,7 +645,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    const dim=R(.76,1.0);
    quad([l,.025*S,b],[l,.025*S,e],[u,.025*S,e],[u,.025*S,b],color(0x454c43,dim));
    quad([l,ceiling,b],[u,ceiling,b],[u,ceiling,e],[l,ceiling,e],color(0x3d4942,dim));
-  }else if(c.apron){
+  }else if(c.apron&&id!=='crossing'){
    quad([l,.025*S,b],[l,.025*S,e],[u,.025*S,e],[u,.025*S,b],color(0x9d926e,R(.91,1.06)));
   }
   if(c.water&&pond&&!river){const wy=-S*.10,cw=new T.Color(0x48aec5).multiplyScalar(R(.91,1.08));poolP.push(l,wy,b,l,wy,e,u,wy,e,l,wy,b,u,wy,e,u,wy,b);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b);if(!at(i+1,j)&&x>half){poolP.push(u,wy,b,u,low,e,u,wy,e,u,wy,b,u,low,b,u,low,e);for(let k=0;k<6;k++)poolC.push(cw.r,cw.g,cw.b)}}
@@ -629,7 +655,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    if(faceBottom<h)wall(c,x0,z0,x1,z1,faceBottom);
    // An ordinary hillside column beside a tunnel exposes an interior stone
    // wall below the hollow roof, including the dark rear face of the tunnel.
-   if(!c.tunnel&&q?.tunnel&&h>.02*S){const back=!c.portal&&!!caveLocal(x,z)&&caveLocal(x,z).out>=6.5;tunnelWall(x0,z0,x1,z1,Math.min(h,ceiling),back)}
+   if(!c.tunnel&&q?.tunnel&&h>.02*S){const back=id==='crossing'?!!c.carved&&c.carved.out>=5.5:!c.portal&&!!caveLocal(x,z)&&caveLocal(x,z).out>=6.5;tunnelWall(x0,z0,x1,z1,Math.min(h,ceiling),back)}
    if(c.flow&&q?.flow&&c.flow.level>q.flow.level+.2*S)waterfall(c,q,x0,z0,x1,z1,di,dj);
    if(c.flow&&!q&&!inside&&c.flow.kind==='river')waterfall(c,null,x0,z0,x1,z1,di,dj);
    if(c.flow&&!q?.flow&&q&&c.flow.kind!=='spring'&&q.h<1.1*S&&r()<.18)shore.push({x:(x0+x1)/2+di*.18*S,z:(z0+z1)/2+dj*.18*S,y:q.h});
@@ -693,16 +719,44 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   const B=makeBatches(T,group,'Crossing · Woodland cave shoulders'),rr=rng(595413),Q=(a,b)=>mix(a,b,rr()),pick=a=>a[Math.floor(rr()*a.length)],planted=[];
   for(const c of data.values()){
    const out=(-c.z-half)/S,near=Math.min(...[-9,0,9].map(a=>Math.abs(c.x/S-a)));
-   if(c.water||out<2.5||out>6.1||near>3.05||c.h<2.38*S||rr()>.53)continue;
+   if(c.water||out<1.65||out>7.1||near>3.05||c.h<1.55*S||rr()>.37)continue;
    const x=c.x,z=c.z,y=c.h,w=Q(.15,.37)*S;
-   B.add('rock',pick([0x8b9b8b,0x9aa394,0x677f7c]),x,y+w*.28,z,w,w*.65,w*.78,Q(0,6.28));
-   B.add('rock',0x76934d,x-.06*S,y+w*.63,z,w*.60,w*.14,w*.57,Q(0,6.28));
+   if(rr()<.48){B.add('rock',pick([0x8b9b8b,0x9aa394,0x677f7c]),x,y+w*.28,z,w,w*.65,w*.78,Q(0,6.28));
+   B.add('rock',0x76934d,x-.06*S,y+w*.63,z,w*.60,w*.14,w*.57,Q(0,6.28));}
+   else if(rr()<.45){for(let k=0;k<3;k++)B.add('rock',pick([0x4e773b,0x698f49,0x80a75a]),x+Q(-.14,.14)*S,y+w*.25,z+Q(-.14,.14)*S,w*.72,w*.67,w*.76,Q(0,6.28));}
    for(let k=0;k<3;k++)B.add('blade',pick([0x7b9e51,0x538344,0x91b15a]),x+Q(-.15,.15)*S,y,z+Q(-.15,.15)*S,.15*S,Q(.16,.34)*S,.15*S,Q(0,6.28),0,-1,false,false);
-   if((out>4.7||near>2.1)&&rr()<.20&&planted.every(p=>Math.hypot(p[0]-x,p[1]-z)>1.8*S)&&[[.18,0],[-.18,0],[0,.18],[0,-.18]].every(([a,b])=>Math.abs(height(x+a*S,z+b*S)-y)<.72*S)){
+   if((out>3.2||near>2.1)&&rr()<.30&&planted.every(p=>Math.hypot(p[0]-x,p[1]-z)>1.8*S)&&[[.18,0],[-.18,0],[0,.18],[0,-.18]].every(([a,b])=>Math.abs(height(x+a*S,z+b*S)-y)<.72*S)){
     planted.push([x,z]);const f=Q(.68,.96),pal=pick([[0x29553b,0x3f7850,0x80a65e],[0x345c4c,0x51816a,0x78a386]]),ry=Q(0,6.28);
     B.add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
     for(let k=0;k<3;k++)B.add('bough',pal[k],x,y+[1.67,2.79,3.82][k]*f,z,[1.71,1.35,.91][k]*f,[2.12,1.98,1.90][k]*f,[1.71,1.35,.91][k]*f,ry+k*.36);
    }
+  }
+  // Shallow fractured bedrock fins protrude from genuine terrace walls.
+  // They break up the squared risers without hiding the openings.
+  const fins=[];
+  for(const c of data.values()){
+   const q=c.carved,n=at(c.i,c.j+1);if(!q||!n||c.water||c.tunnel||n.tunnel||q.out<1.35||q.out>4.5||Math.abs(q.lat)<1.32||Math.abs(q.lat)>3.95||c.h-n.h<.48*S||rr()>.53)continue;
+   const x=c.x,z=c.z+step*.52,drop=c.h-n.h;
+   if(fins.some(v=>Math.hypot(v[0]-x,v[1]-z)<.65*S))continue;fins.push([x,z]);
+   const w=Q(.35,.63)*S,hh=Math.min(drop*.94,Q(.51,.96)*S);
+   B.add('rock',pick([0x7a8780,0x8a958a,0x9ba397,0x6b7971]),x,n.h+hh*.48,z,w,hh,Q(.32,.50)*S,Q(-.33,.33),Q(-.13,.13));
+   if(rr()<.72)B.add('rock',pick([0x66884a,0x78994e,0x87a257]),x-.04*S,n.h+hh*.90,z-.06*S,w*.63,hh*.15,.32*S,Q(-.3,.3));
+  }
+  // Small trailing moss tongues hang directly from the real turf edge.
+  // The entrance gap remains completely open below its roof.
+  for(const c of data.values()){
+   const q=c.carved,n=at(c.i,c.j+1);if(!q||!n||c.water||q.out<1.35||q.out>4.7||Math.abs(q.lat)>3.7||c.h-n.h<.52*S||rr()>.33)continue;
+   const cap=c.tunnel?ceiling:n.h,drop=c.h-cap;if(drop<.4*S)continue;
+   const x=c.x+Q(-.15,.15)*S,z=c.z+step/2+.025*S;
+   for(let k=0;k<3;k++){const w=Q(.075,.15)*S,h=Math.min(Q(.14,.52)*S,drop*.77);B.add('cube',pick([0x577644,0x6b8d4b,0x79984c]),x+(k-1)*.095*S,c.h-.10*S-h*.5,z,w,h,.045*S,Q(-.07,.07),0,-1,false,false);}
+  }
+  // More natural clusters of ferns, mossy gravel and weathered rock
+  // outcrops where the turf meets the three carved mouths.
+  for(const c of data.values()){
+   const q=c.carved;if(!q||q.tunnel||q.apron||c.water||q.out>4.1||q.out<.25||Math.abs(q.lat)<1.35||Math.abs(q.lat)>3.8||rr()>.54)continue;
+   const x=c.x,z=c.z,y=c.h,w=Q(.16,.34)*S;
+   if(rr()<.40){B.add('rock',pick([0x87918b,0x939c91,0x65786f]),x,y+w*.26,z,w,w*.57,w*.84,Q(0,6.28));B.add('rock',0x70954a,x,y+w*.56,z,w*.55,w*.18,w*.62,.3);}
+   for(let k=0;k<3;k++){const px=x+Q(-.14,.14)*S,pz=z+Q(-.14,.14)*S,h=Q(.16,.35)*S;B.add('blade',pick([0x527f42,0x82a857,0x6d9949]),px,y,pz,.20*S,h,.20*S,Q(0,6.28),0,-1,false,false);if(rr()<.12)B.add('rock',pick([0xd9bd75,0xe5d9b5,0xc3b5dc]),px,y+h*.43,pz,.042*S,.052*S,.042*S,0,0,-1,false,false);}
   }
   B.finish();
  }

@@ -1964,7 +1964,7 @@ const grass=mat(0x55783c),earth=mat(0x89603d),stone=mat(abyss?(desert?0x63505c:0
 function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
 function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 const crossingLanes=crossing?[-23.4,0,23.4]:[0];
-const caveClear=(x,z,p=0)=>z<-40&&crossingLanes.some(v=>Math.abs(x-v)<8.5+p)&&z>-55-p;
+const caveClear=(x,z,p=0)=>z<-40&&crossingLanes.some(v=>Math.abs(x-v)<(crossing?4.6:8.5)+p)&&z>(crossing?-48.2:-55)-p;
 const sharedPreview=variant==='forest'?buildEmeraldWilderness(T):null;
 // Leave the actual tunnel and castle forecourt open; the rear of the
 // rocky caverns is embedded in a much taller continuous wooded hillside.
@@ -1972,7 +1972,6 @@ const scenicClear=(x,z,p=0)=>!caveClear(x,z,p)&&!(Math.abs(x)<9+p&&z>39-p&&(!cro
 const crossingTerrainClear=(x,z,p=0)=>{
  if(Math.abs(z)<3.9+p)return false;
  if(Math.abs(x)<7.0+p&&z>39-p&&z<53.0+p)return false;
- if(z<-40&&z>-50.3&&crossingLanes.some(cx=>Math.abs(x-cx)<(z>-44.6?3.1:2.1)+p))return false;
  return true;
 };
 const rimKit=sharedPreview?null:global.AetherisBiomeKit.rim(T,{parent:scene,id:desert?'desert':'crossing',C:31,S:2.6,river:crossing,clear:scenicClear,...(crossing?{bandTiles:9,terrainClear:crossingTerrainClear}:{})});
@@ -2138,6 +2137,54 @@ banner(-1.0,6.9,kz-.65,roof);
 const flames=[];
 for(const caveX of crossingLanes){
 const caveGroup=new T.Group();scene.add(caveGroup);caveGroup.position.x=caveX;
+if(crossing){
+ // Carved entrance at z=-44.2, matching the rim's half-tile tunnel void.
+ // The mossy rock surround is shallow. The solid cave roof belongs to
+ // the terrain itself, rather than a second boulder sitting in a notch.
+ caveGroup.name='Crossing · Carved cavern '+(crossingLanes.indexOf(caveX)+1);
+ const p=[],col=[],phase=caveX*.093,front=-44.2,noise=(i,k)=>Math.sin(i*2.47+k*1.81+phase),palette=[0x7f8981,0x90978a,0x6d7973,0x848d81,0x9c9f90];
+ function tri(a,b,c,color,tone=1){p.push(...a,...b,...c);const q=new T.Color(color).multiplyScalar(tone);for(let k=0;k<3;k++)col.push(q.r,q.g,q.b)}
+ function strip(a,b,colors,tone=1){for(let i=0;i<a.length-1;i++){const j=i+1;tri(a[i],b[i],b[j],colors[i%colors.length],tone*(.94+.07*noise(i,1)));tri(a[i],b[j],a[j],colors[(i+1)%colors.length],tone*(.97+.05*noise(i,2)));}}
+ const opening=[[-2.13,0],[-2.18,1.1],[-2.13,2.06],[-1.74,2.99],[-.96,3.55],[-.12,3.71],[.82,3.57],[1.69,3.03],[2.12,2.12],[2.18,1.10],[2.13,0]];
+ const rockOutline=[[-3.15,0],[-3.19,1.25],[-3.05,2.55],[-2.98,4.41],[-1.57,4.68],[-.05,4.87],[1.40,4.66],[2.98,4.43],[3.15,2.62],[3.16,1.21],[3.12,0]];
+ const lip=opening.map(([x,y],i)=>[x*(1+.022*noise(i,1)),y===0?0:y*(1+.024*noise(i,2)),front+.26+.09*noise(i,3)]);
+ const trim=opening.map(([x,y],i)=>[x*1.18,y===0?0:y*1.11+.04,front+.06+.10*noise(i,4)]);
+ const edge=rockOutline.map(([x,y],i)=>[x*(1+.025*noise(i,5)),y===0?0:y*(1+.018*noise(i,6)),front+.02+.04*noise(i,7)]);
+ const inner=opening.map(([x,y],i)=>[x*.96,y*.96,front-.58-.11*noise(i,8)]);
+ const deeper=opening.map(([x,y],i)=>[x*.79,y*.82,front-2.65-.13*noise(i,9)]);
+ strip(lip,trim,[0x969b8d,0xa1a599,0x878f84,0x93998d],1.04);strip(trim,edge,palette,.95);
+ strip(lip,inner,[0x58645b,0x46524c,0x657168],.89);strip(inner,deeper,[0x303d35,0x37443a,0x242e28],.84);
+ // Subtle seams keep the entrance like worn stone rather than an ornate
+ // man-made building; moss on the upper stone joins the turf.
+ for(let i=2;i<8;i++){const a=trim[i],b=trim[i+1],c=edge[i],d=edge[i+1],lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);if(i%3===1)continue;
+  const m1=lerp(a,c,.52),m2=lerp(b,d,.47),m3=lerp(a,c,.90),m4=lerp(b,d,.88);for(const v of [m1,m2,m3,m4])v[2]+=.028;
+  tri(m1,m3,m2,0x667e46,.96);tri(m2,m3,m4,0x7b8e50,.96);
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();
+ const surround=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1}));surround.name='Mossy natural stone opening';surround.castShadow=true;surround.receiveShadow=true;caveGroup.add(surround);
+ const door=new T.Shape();door.moveTo(deeper[0][0],deeper[0][1]);for(let i=1;i<deeper.length;i++)door.lineTo(deeper[i][0],deeper[i][1]);door.closePath();const shadow=new T.Mesh(new T.ShapeGeometry(door),new T.MeshBasicMaterial({color:0x111811,side:T.DoubleSide}));shadow.position.z=front-2.82;caveGroup.add(shadow);
+ function add(geo,material,x,y,z){const o=new T.Mesh(geo,material);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;caveGroup.add(o);return o}
+ const threshold=add(new T.CircleGeometry(1,18),mat(0x887e5f),0,.053,front+1.75);threshold.rotation.x=-Math.PI/2;threshold.scale.set(2.61,1.46,1);threshold.castShadow=false;
+ // Distinct worn voussoir stones follow the irregular rock-cut arch
+ // instead of the previous giant angular shell. Small relief catches light.
+ const archMat=[0x9b9e90,0xa7aa9b,0x8c9589,0x969f91].map(mat);
+ for(let i=0;i<lip.length-1;i++){
+  const pts=[lip[i],lip[i+1],trim[i+1],trim[i]],cx=pts.reduce((n,v)=>n+v[0],0)/4,cy=pts.reduce((n,v)=>n+v[1],0)/4;
+  const sh=new T.Shape();pts.forEach((v,k)=>{const x=cx+(v[0]-cx)*.91,y=cy+(v[1]-cy)*.91;k?sh.lineTo(x,y):sh.moveTo(x,y)});sh.closePath();
+  const geo=new T.ExtrudeGeometry(sh,{depth:.24+.034*noise(i,3),bevelEnabled:true,bevelThickness:.035,bevelSize:.036,bevelSegments:1,steps:1});
+  const stone=add(geo,archMat[(i+crossingLanes.indexOf(caveX))%4],0,0,front+.23+.05*noise(i,4));stone.name='Weathered arch stone';
+ }
+ const rockMaterials=[0x8c9688,0x737d73,0x9c9f90,0x78876c].map(mat);
+ for(let k=0;k<7;k++){const x=(k%3-1)*1.19+.18*noise(k,0),z=front+.72+(Math.floor(k/3))*.55,w=.36+.13*(.5+.5*noise(k,4));const a=add(new T.CylinderGeometry(w,w*1.05,.07,6),rockMaterials[k%4],x,.093,z);a.scale.set(1.28,1,.75);a.rotation.y=.4*noise(k,3);}
+ for(const side of [-1,1]){
+  for(let k=0;k<4;k++){const x=side*(2.71+.29*k),z=front+.42+.25*noise(k,side+2),ground=groundY(caveX+x,z),w=.30+.25*(.5+.5*noise(k,side+5));const o=add(rockGeo,rockMaterials[k%4],x,ground+w*.28,z);o.scale.set(w*1.42,w*.65,w);o.rotation.y=noise(k,side+4);}
+  const x=side*2.73,z=front+.91,y=groundY(caveX+x,z),metal=iron;
+  add(new T.CylinderGeometry(.15,.20,.78,7),metal,x,y+.39,z);add(new T.CylinderGeometry(.25,.16,.17,8),metal,x,y+.83,z);
+  const f=add(new T.ConeGeometry(.14,.42,6),new T.MeshStandardMaterial({color:0xffc774,emissive:0xf69b37,emissiveIntensity:.88}),x,y+1.08,z);flames.push(f);
+  const light=new T.PointLight(0xffb45b,5,4.2,2);light.position.set(x,y+1.21,z+.15);caveGroup.add(light);
+ }
+ continue;
+}
 function mesh(g,m,x,y,z){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;caveGroup.add(o);return o}
 function box(w,h,d,m,x,y,z){return mesh(new T.BoxGeometry(w,h,d),m,x,y,z)}
 function cylinder(rt,rb,h,n,m,x,y,z){return mesh(new T.CylinderGeometry(rt,rb,h,n),m,x,y,z)}
