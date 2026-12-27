@@ -27,9 +27,9 @@ async function initWebGL(){
   const scene=new THREE.Scene();scene.background=new THREE.Color(sceneProfile.background);scene.fog=null;
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,Math.max(6000,sceneProfile.distance*4));
   // Match the trial map lighting and scale its shadow volume to the actual board.
-  const ambient=new THREE.HemisphereLight(abyssActive()?0xd0cbe1:0xf1f4e7,abyssActive()?0x31263f:mapId==='bastions'?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42,abyssActive()?1.28:1.45);scene.add(ambient);
+  const ambient=new THREE.HemisphereLight(sceneProfile.ambient??(modernScene&&sceneId==='frontier'?0xfff4df:abyssActive()?0xd0cbe1:0xf1f4e7),sceneProfile.groundLight??(modernScene&&sceneId==='frontier'?0x66785a:abyssActive()?0x31263f:mapId==='bastions'&&!modernScene?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42),sceneId==='abyss'&&modernScene?1.48:sceneId==='frontier'&&modernScene?1.65:sceneId==='crossroads'&&modernScene?1.22:abyssActive()?1.28:1.45);scene.add(ambient);
   const lightScale=Math.max(C*S/80.6,1);
-  const sun=new THREE.DirectionalLight(abyssActive()?0xe7e1f3:0xfff3df,abyssActive()?2.15:2.05);sun.position.set(-55*lightScale,95*lightScale,40*lightScale);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
+  const sun=new THREE.DirectionalLight(sceneProfile.sunLight??(modernScene&&sceneId==='frontier'?0xffe5ba:abyssActive()?0xe7e1f3:0xfff3df),abyssActive()?2.15:modernScene&&sceneId==='frontier'?1.85:modernScene&&sceneId==='crossroads'?2.50:2.05);sun.position.set(-55*lightScale,95*lightScale,40*lightScale);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
   Object.assign(sun.shadow.camera,{left:-65*lightScale,right:65*lightScale,top:65*lightScale,bottom:-65*lightScale,near:1,far:220*lightScale});sun.shadow.normalBias=.08*S/2.6;sun.shadow.bias=0;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
   const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
   const tileWidth=C*S,tileDepth=R*S;

@@ -1,5 +1,5 @@
 // Pure protocol helpers: room codes encode the map and difficulty so a guest loads the right board.
-const MP_PROTOCOL=22,MP_MAPS=['crossroads','citadel','labyrinth','siege','frontier','triad','bastions','crossing','convergence'],MP_DIFFICULTIES=['easy','normal','hard','nightmare'];
+const MP_PROTOCOL=23,MP_MAPS=['crossroads','citadel','labyrinth','siege','frontier','triad','bastions','crossing','convergence'],MP_DIFFICULTIES=['easy','normal','hard','nightmare'];
 const MP_ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function mpRoomCode(map,diff,rng=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296,mode='coop',opts={enemyPercent:100,resourcePercent:100,baseDirection:'N'}){
  const suffix=MP_ALPHABET[enemyOptionPercent(opts.enemyPercent)%20===0?enemyOptionPercent(opts.enemyPercent)/20-1:15+(enemyOptionPercent(opts.enemyPercent)-30)/20]+MP_ALPHABET[optionPercent(opts.resourcePercent)/20-1]+String(Math.max(0,optionDirections.indexOf(opts.baseDirection)))+(opts.randomTrials===false?'0':'');

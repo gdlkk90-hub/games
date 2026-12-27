@@ -5,6 +5,18 @@ function registerMap(id,size,factory){mapFactories[id]={size,factory}}
 function mapLane(entry,exit,color,spawn,keep,shortSpawn,shortKeep,direction,rotation){return {entry,exit,color,spawn,keep,shortSpawn,shortKeep,direction,rotation}}
 function centralTiles(n){const m=Math.floor(n/2);return new Set(Array.from({length:9},(_,i)=>(m-1+Math.floor(i/3))*n+m-1+i%3))}
 const mapParams=new URLSearchParams(location.search);
+// Version the four maps whose route/footprint/dimensions changed. Old checkpoints retain
+// their exact original layout and scenery; new games always use the approved maps.
+const revisedMaps=new Set(['crossroads','triad','citadel','labyrinth']);
+const legacyMapId=(()=>{
+ const id=mapParams.get('map');if(!revisedMaps.has(id)||mapParams.get('mode')==='abyss')return null;
+ try{
+  if(mapParams.has('resume')){const save=JSON.parse(localStorage.getItem('aetheris-endless-saves-v1')||'{}')[mapParams.get('resume')];if(save&&save.id===mapParams.get('saveId')&&save.map===id&&(save.layoutRevision||1)===1)return id;}
+  if(mapParams.get('mp')==='host'){const save=JSON.parse(localStorage.getItem('aetheris-coop-checkpoint-v1')||'null');if(save&&save.room===mapParams.get('room')&&save.config?.map===id&&(save.config.layoutRevision||1)===1)return id;}
+  if(mapParams.get('mp')==='join'&&mapParams.get('legacyLayout')==='1')return id;
+ }catch(_){}return null;
+})();
+const mapLayoutRevision=legacyMapId?1:2;
 
 const optionDirections=['N','E','S','W'];
 function optionPercent(v){const n=Number(v);return Number.isInteger(n)&&n>=20&&n<=300&&n%20===0?n:100}
@@ -30,13 +42,30 @@ function directionalLane(n,d,color){const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1
   return {name:['','The Frontier','The Crossroads','The Triad'][count],size:n,central:false,baseDirection,edgeKeep:true,caves,keepTile:keep,keepRotation:rot[baseDirection],keepLabel:names[baseDirection]+' KEEP',lanes,reserved:new Set(lanes.map(l=>l.entry)),ruins:new Set(),description:n+' × '+n+' battlefield. Defend the '+names[baseDirection].toLowerCase()+' keep against '+count+' invading '+(count===1?'army.':'armies.'),routeHeading:lanes.map(l=>l.direction).join(' / ')+' → '+baseDirection+' keep',hint:'Defend the '+names[baseDirection].toLowerCase()+' keep. '+count+' active '+(count===1?'cave':'caves')+'; other caves remain dormant.'};
  }
 
+if(legacyMapId==='citadel'){
 registerMap('citadel',71,n=>{const m=Math.floor(n/2),c=m*n+m;return {name:'The Citadel',size:n,central:true,objective:'THE CITADEL',shortObjective:'CITADEL',lanes:[
 mapLane(m,c-n,'#edb765','NORTH SPAWN','NORTH GATE','N SPAWN','N GATE','N',Math.PI),
 mapLane(m*n+n-1,c+1,'#8ed5f4','EAST SPAWN','EAST GATE','E SPAWN','E GATE','E',Math.PI/2),
 mapLane((n-1)*n+m,c+n,'#ec9b92','SOUTH SPAWN','SOUTH GATE','S SPAWN','S GATE','S',0),
 mapLane(m*n,c-1,'#a7d89e','WEST SPAWN','WEST GATE','W SPAWN','W GATE','W',-Math.PI/2)
 ],reserved:centralTiles(n),ruins:new Set(),description:n+' × '+n+' battlefield. Defend one central castle from four invading armies.',routeHeading:'N / E / S / W routes',hint:'Protect the central castle from North, East, South and West. All four ground routes must stay open.'}});
+}else{
+registerMap('citadel',71,n=>{const m=Math.floor(n/2),c=m*n+m;return {name:'The Citadel',size:n,central:true,objective:'THE CITADEL',shortObjective:'CITADEL',lanes:[
+mapLane(m,c-3*n,'#edb765','NORTH SPAWN','NORTH GATE','N SPAWN','N GATE','N',Math.PI),
+mapLane(m*n+n-1,c+3,'#8ed5f4','EAST SPAWN','EAST GATE','E SPAWN','E GATE','E',Math.PI/2),
+mapLane((n-1)*n+m,c+3*n,'#ec9b92','SOUTH SPAWN','SOUTH GATE','S SPAWN','S GATE','S',0),
+mapLane(m*n,c-3,'#a7d89e','WEST SPAWN','WEST GATE','W SPAWN','W GATE','W',-Math.PI/2)
+],reserved:new Set(Array.from({length:49},(_,i)=>(m-3+Math.floor(i/7))*n+m-3+i%7)),ruins:new Set(),description:n+' × '+n+' battlefield. Defend one central castle from four invading armies.',routeHeading:'N / E / S / W routes',hint:'Protect the central castle from North, East, South and West. All four ground routes must stay open.'}});
+}
 
+function crossroadsLayout(n,primary='N'){
+ const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1,S:(n-1)*n+m,W:m*n},rot={N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2},names={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST'};
+ const start=optionDirections.indexOf(primary),base=start<0?'N':primary,turn=optionDirections.indexOf(base),directions=[base,optionDirections[(turn+1)%4]];
+ const keeps=directions.map(d=>({tile:tiles[d],direction:d,rotation:rot[d],label:names[d]+' KEEP'}));
+ const lanes=keeps.map((k,i)=>{const d=optionDirections[(optionDirections.indexOf(k.direction)+2)%4];return {...mapLane(tiles[d],k.tile,['#edb765','#8ed5f4'][i],names[d]+' CAVE',k.label,d+' CAVE',k.direction+' KEEP',d,rot[d]),active:true,keepDirection:k.direction}});
+ const reserved=new Set(lanes.flatMap(l=>[l.entry,l.exit])),cameraYaw=Math.atan2(keeps.reduce((s,k)=>s+Math.sin(k.rotation),0),keeps.reduce((s,k)=>s+Math.cos(k.rotation),0));
+ return {name:'The Crossroads',size:n,central:false,edgeKeep:true,multiKeep:true,baseDirection:base,keepTile:keeps[0].tile,keepRotation:keeps[0].rotation,keepLabel:directions.join(' / ')+' KEEPS',keeps,lanes,caves:lanes,cameraYaw,reserved,blocked:new Set(),ruins:new Set(),buildable:new Set(Array.from({length:n*n},(_,i)=>i).filter(i=>!reserved.has(i))),description:n+' × '+n+' · Two caves, two castles',routeHeading:lanes.map(l=>l.direction+' → '+l.keepDirection).join(' / '),hint:'Protect both castles. Each cave leads across the battlefield to the opposite castle. Both routes must stay open.'};
+}
 registerMap('crossroads',41,n=>selectableLayout('crossroads',n,mapParams.get('base')||'random'));
 
 registerMap('frontier',31,n=>selectableLayout('frontier',n,mapParams.get('base')||'random'));
@@ -48,15 +77,22 @@ function triadLayout(n,baseDirection){
 function baseDirectionName(d){return {N:'north',E:'east',S:'south',W:'west'}[d]}
 registerMap('triad',71,n=>selectableLayout('triad',n,mapParams.get('base')||'random'));
 
-registerMap('labyrinth',31,n=>{const m=Math.floor(n/2),c=m*n+m,ruins=new Set(),reserved=centralTiles(n);
-// Fixed fragmented ancient walls; gaps leave room to design new routes.
-for(const [x,y,w,h] of [[4,6,6,1],[6,9,1,4],[11,3,1,5],[20,4,1,5],[23,10,5,1],[9,20,5,1],[4,24,5,1],[24,19,1,5],[18,25,5,1],[12,11,3,1],[17,19,3,1]])for(let a=x;a<x+w;a++)for(let b=y;b<y+h;b++){const i=b*n+a;ruins.add(i);reserved.add(i)}
+const labyrinthSize=legacyMapId==='labyrinth'?31:61;
+registerMap('labyrinth',labyrinthSize,n=>{const m=Math.floor(n/2),c=m*n+m,ruins=new Set(),reserved=centralTiles(n);
+// Scale the eleven original fragmented walls with the board, keeping
+// their one-tile thickness and the same relative maze arrangement.
+const fragments=[[4,6,6,1],[6,9,1,4],[11,3,1,5],[20,4,1,5],[23,10,5,1],[9,20,5,1],[4,24,5,1],[24,19,1,5],[18,25,5,1],[12,11,3,1],[17,19,3,1]];
+const scale=(n-1)/30;
+for(const [x,y,w,h] of fragments){
+ const x0=Math.round(x*scale),y0=Math.round(y*scale),x1=Math.round((x+w-1)*scale),y1=Math.round((y+h-1)*scale);
+ for(let a=x0;a<=x1;a++)for(let b=y0;b<=y1;b++){const i=b*n+a;if(!reserved.has(i)){ruins.add(i);reserved.add(i)}}
+}
 return {name:'The Labyrinth',size:n,central:true,objective:'THE SANCTUARY',shortObjective:'SANCTUARY',lanes:[
 mapLane(0,c-n,'#edb765','NORTHWEST SPAWN','NORTH GATE','NW SPAWN','N GATE','NW',-3*Math.PI/4),
 mapLane(n-1,c+1,'#8ed5f4','NORTHEAST SPAWN','EAST GATE','NE SPAWN','E GATE','NE',3*Math.PI/4),
 mapLane(n*n-1,c+n,'#ec9b92','SOUTHEAST SPAWN','SOUTH GATE','SE SPAWN','S GATE','SE',Math.PI/4),
 mapLane((n-1)*n,c-1,'#a7d89e','SOUTHWEST SPAWN','WEST GATE','SW SPAWN','W GATE','SW',-Math.PI/4)
-],reserved,ruins,description:'31 × 31 ancient maze. Enchanted tiles are newly scattered in every campaign.',routeHeading:'NW / NE / SE / SW routes',hint:'Use the random enchanted tiles to strengthen your towers. Ancient ruins cannot be built on.'}});
+],reserved,ruins,description:n+' × '+n+' ancient maze. Enchanted tiles are newly scattered in every campaign.',routeHeading:'NW / NE / SE / SW routes',hint:'Use the random enchanted tiles to strengthen your towers. Ancient ruins cannot be built on.'}});
 
 registerMap('siege',31,n=>{const m=Math.floor(n/2),c=(n-2)*n+m,footprint=new Set(Array.from({length:9},(_,i)=>(n-3+Math.floor(i/3))*n+m-1+i%3));return {name:'The Siege',size:n,central:true,objectiveTile:c,objective:'IRONHOLD',shortObjective:'IRONHOLD',lanes:[
 mapLane(m,c-n,'#edb765','NORTH SPAWN','NORTH GATE','N SPAWN','N GATE','N',Math.PI),
@@ -107,14 +143,16 @@ function battlefieldLayout(id,size){const layout=mapFactories[id].factory(size);
 function authoredMapSize(id){return mapFactories[id].size}
 function abyssReferenceLayout(){return selectableLayout('frontier',41,'S')}
 // Fixed candidate locations, shared by the setup preview and deployed battle.
-const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','S','W'],triad:['N','E','S']};
-function defenderChoices(id){return defenderSpots[id]||[]}
+const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','E','S','W'],triad:['N','E','S']};
+function defenderChoices(id){return id==='crossroads'&&legacyMapId===id?['N','S','W']:defenderSpots[id]||[]}
 function selectableLayout(id,n,preference){
  const spots=defenderChoices(id);if(!spots.length)return id==='abyss'?abyssReferenceLayout():battlefieldLayout(id,n);
  const base=spots.includes(preference)?preference:spots[Math.floor(Math.random()*spots.length)];
+ if(id==='crossroads'&&legacyMapId!==id)return crossroadsLayout(n,base);
  const m=Math.floor(n/2),tiles={N:m,E:m*n+n-1,S:(n-1)*n+m,W:m*n},rot={N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2},names={N:'NORTH',E:'EAST',S:'SOUTH',W:'WEST'},colors=['#edb765','#8ed5f4','#ec9b92'];
- const keep=tiles[base],lanes=spots.filter(d=>d!==base).map((d,i)=>({...mapLane(tiles[d],keep,colors[i],names[d]+' SPAWN',names[base]+' KEEP',d+' SPAWN',base+' KEEP',d,rot[d]),active:true})),reserved=new Set([keep,...lanes.map(l=>l.entry)]);
- return {name:{frontier:'The Frontier',desert:'Dune Frontier',crossroads:'The Crossroads',triad:'The Triad'}[id],size:n,central:false,edgeKeep:true,baseDirection:base,keepTile:keep,keepRotation:rot[base],keepLabel:names[base]+' KEEP',lanes,caves:lanes,reserved,blocked:new Set(),ruins:new Set(),buildable:new Set(Array.from({length:n*n},(_,i)=>i).filter(i=>!reserved.has(i))),description:n+' × '+n+' · '+lanes.length+' enemy entrances',routeHeading:lanes.map(l=>l.direction).join(' / ')+' → '+base+' keep'};
+ const spawnSides=id==='triad'&&legacyMapId!==id?optionDirections:spots;
+ const keep=tiles[base],lanes=spawnSides.filter(d=>d!==base).map((d,i)=>({...mapLane(tiles[d],keep,colors[i],names[d]+' SPAWN',names[base]+' KEEP',d+' SPAWN',base+' KEEP',d,rot[d]),active:true})),reserved=new Set([keep,...lanes.map(l=>l.entry)]);
+ return {name:{frontier:'The Frontier',desert:'Dune Frontier',crossroads:'The Crossroads',triad:'The Triad'}[id],size:n,central:false,edgeKeep:true,baseDirection:base,...(id==='triad'&&legacyMapId!==id?{cameraYaw:{N:Math.PI/4,E:-3*Math.PI/4,S:3*Math.PI/4}[base]}:{}),keepTile:keep,keepRotation:rot[base],keepLabel:names[base]+' KEEP',lanes,caves:lanes,reserved,blocked:new Set(),ruins:new Set(),buildable:new Set(Array.from({length:n*n},(_,i)=>i).filter(i=>!reserved.has(i))),description:n+' × '+n+' · '+lanes.length+' enemy entrances',routeHeading:lanes.map(l=>l.direction).join(' / ')+' → '+base+' keep'};
 }
 
 function chooseDefender(id,value,rng=Math.random){const a=defenderChoices(id);return a.includes(value)?value:a.length?a[Math.min(a.length-1,Math.floor(rng()*a.length))]:'N'}

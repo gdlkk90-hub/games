@@ -7,6 +7,7 @@ const runeTypes={
  precision:{name:'Rune of Precision',desc:'+15 percentage points critical chance',icon:'P',color:'#f1df83'},
  fortune:{name:'Rune of Fortune',desc:'+30% income from market buildings',icon:'F',color:'#e8b86c'}
 };
+const labyrinthRuneTypes=runeTypes; // shared palette for the promoted 3D rune meshes
 let mapRunes=new Map();
 function rollMapRunes(rng=Math.random){mapRunes=new Map();if(mapId!=='labyrinth')return;
  const m=Math.floor(C/2);for(let q=0;q<4;q++){const pool=[];
@@ -23,7 +24,7 @@ function applyRune(d,t){const k=mapRunes.get(t.tileIndex);if(!k||d.trap)return d
  if(k==='precision'&&a.damage)a.criticalRate=Math.min(1,a.criticalRate+.15);
  a.damage=a.physicalDamage+a.magicDamage;return a;
 }
-function drawRunes(flat){for(const [i,key] of mapRunes){const r=runeTypes[key],[x,y]=center(i),occupied=!!grid[i],radius=occupied?7:17;let xx=x+(occupied?16:0),yy=y+(occupied?16:0);
+function drawRunes(flat,occupiedOnly=false){for(const [i,key] of mapRunes){if(occupiedOnly&&!grid[i])continue;const r=runeTypes[key],[x,y]=center(i),occupied=!!grid[i],radius=occupied?7:17;let xx=x+(occupied?16:0),yy=y+(occupied?16:0);
  if(flat){ctx.strokeStyle=r.color;ctx.lineWidth=2;ctx.strokeRect(xx-radius,yy-radius,radius*2,radius*2);ctx.fillStyle=r.color+'33';ctx.fillRect(xx-radius,yy-radius,radius*2,radius*2);text(r.icon,xx,yy+4,r.color,'bold 13px system-ui')}
  else{poly(square(xx,yy,radius*2,radius*2,2),r.color+'33',r.color,1.3);let [a,b]=P(xx,yy,3);text(r.icon,a,b+4,r.color,'bold 10px system-ui')}
  }}

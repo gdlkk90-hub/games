@@ -57,7 +57,7 @@ drawGuideTiles(false);
 
 function webGLOverlay(){
  drawGuideTiles(false);
- drawRunes(false);
+ drawRunes(false,modernScene&&sceneId==='labyrinth');
  for(const o of mapStructures()){if(o.k===3)continue;let [x,y]=center(o.i);const m=mapLayouts[mapId];if(o.k===2&&m.bastion){x+=Math.sin(m.keepRotation)*74;y+=Math.cos(m.keepRotation)*74}let [a,b]=P(x,y,o.k===2?(mapId==='labyrinth'?100:122):o.k===1?140:108);void 0}if(mapLayouts[mapId].central)for(const l of lanes){const [x,y]=center(l.exit),[a,b]=P(x,y,3);void 0}
  for(let i=0;i<grid.length;i++){let t=grid[i];if(!t)continue;let d=stats(t),[x,y]=center(i);if(d.trap){let [a,b]=P(x,y,5);text(d.icon,a,b+4,d.color,'bold 15px system-ui')}if(d.auraSlow||d.auraDps)ring(x,y,d.range,1,d.color+'15',d.color+'77');}
  for(let i of new Set([hover,selected])){if(i<0||i>=grid.length||(i===hover&&(active||over)))continue;let[x,y]=center(i),d=grid[i]?stats(grid[i]):defs[choice];if(d?.range)ring(x,y,d.range,1,d.buff?d.color+'19':'#e7dab110',d.buff?d.color+'bb':'#efda8777');poly(square(x,y,S-3,S-3,2),'#f3d48d16','#f3d48d',2)}
