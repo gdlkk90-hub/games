@@ -1971,7 +1971,7 @@ const scenicClear=(x,z,p=0)=>!caveClear(x,z,p)&&!(Math.abs(x)<9+p&&z>39-p&&(!cro
 const crossingTerrainClear=(x,z,p=0)=>{
  if(Math.abs(z)<3.9+p)return false;
  if(Math.abs(x)<7.0+p&&z>39-p&&z<53.0+p)return false;
- if(z<-40&&z>-50.3&&crossingLanes.some(cx=>Math.abs(x-cx)<(z>-45?5.5:4.2)+p))return false;
+ if(z<-40&&z>-50.3&&crossingLanes.some(cx=>Math.abs(x-cx)<(z>-44.6?3.1:2.1)+p))return false;
  return true;
 };
 const rimKit=sharedPreview?null:global.AetherisBiomeKit.rim(T,{parent:scene,id:desert?'desert':'crossing',C:31,S:2.6,river:crossing,clear:scenicClear,...(crossing?{bandTiles:9,terrainClear:crossingTerrainClear}:{})});
@@ -2068,7 +2068,7 @@ const riverW=x=>crossing?Math.min(2*(3.67-Math.abs(riverZ(x))),6.23+.68*Math.sin
 const waterY=crossing?-.34:.085;
 const waterExtent=rimKit?.extent||49;
 function ribbon(fn,start,end,width,y,m){const p=[],uv=[],idx=[];for(let i=0;i<=192;i++){let x=start+(end-start)*i/192,z=fn(x),w=typeof width==='function'?width(x):width;p.push(x,y,z-w/2,x,y,z+w/2);uv.push(i/192,0,i/192,1);if(i<192){let k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return mesh(g,m,0,0,0)}
-if(crossing)global.AetherisBiomeKit.crossingBanks(T,{parent:scene,extent:waterExtent,S:2.6,riverZ,riverW,waterY,bridges:crossingLanes});
+if(crossing)global.AetherisBiomeKit.crossingBanks(T,{parent:scene,extent:waterExtent,half:40.3,S:2.6,riverZ,riverW,waterY,bridges:crossingLanes});
 else if(!desert&&!sharedPreview){
  ribbon(riverZ,-48,48,x=>riverW(x)+1.5,.045,mat(abyss?0x625368:0x93866a)).castShadow=false;
  ribbon(riverZ,-48,48,x=>riverW(x)+.55,.065,mat(abyss?0x62467e:0x497f70)).castShadow=false;
@@ -2290,7 +2290,7 @@ if(variant==='forest'){
   scene.add(m);
  }
 }
-return {group:scene,grid,fieldDressing,debris:sharedPreview?.debris||outerScenery,mist:sharedPreview?.mist||normalMist,tick(t){sharedPreview?.tick(t);mistClock.value=t*.001;for(const f of outerFragments){f.g.position.y=f.y+.28*Math.sin(t*.001*f.speed+f.phase);f.g.rotation.y=.045*Math.sin(t*.0001+f.phase)}waterMat.uniforms.uTime.value=t*.001;flames.forEach((o,i)=>{o.scale.y=.8+.2*Math.sin(t*.006+i*2.1);o.rotation.z=.12*Math.sin(t*.004+i)})}};
+return {group:scene,grid,fieldDressing,debris:sharedPreview?.debris||outerScenery,mist:sharedPreview?.mist||normalMist,tick(t){sharedPreview?.tick(t);rimKit?.tick(t);mistClock.value=t*.001;for(const f of outerFragments){f.g.position.y=f.y+.28*Math.sin(t*.001*f.speed+f.phase);f.g.rotation.y=.045*Math.sin(t*.0001+f.phase)}waterMat.uniforms.uTime.value=t*.001;flames.forEach((o,i)=>{o.scale.y=.8+.2*Math.sin(t*.006+i*2.1);o.rotation.z=.12*Math.sin(t*.004+i)})}};
 }
 
 function profile(id,C,unit=48,depth=1){

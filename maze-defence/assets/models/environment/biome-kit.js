@@ -40,8 +40,18 @@ function labyrinthPaving(u,v,C){
  return {strength:Math.max(central,ruins),edge:Math.max(edge*.8,innerRing*.78)*court,secondary:sum,weather};
 }
 // Weathered crossing landings are visual only; the route remains completely free.
+function crossingSpringLine(v){return 5.85+.38*Math.sin((v-1.5)*.65)}
+// The east-rim spring steps down into the main river, never entering the field.
+function crossingSpring(x,z,S,half){
+ const d=(x-half)/S,v=-z/S,delta=Math.abs(d-crossingSpringLine(v));
+ if(d<1.0||d>8.6||v<1.5||v>11.1)return null;
+ const width=v>8?1.0+.38*Math.exp(-((v-9.6)**2)/1.4):v>5.8?1.02:v>3.25?1.55+.32*Math.exp(-((v-4.5)**2)/.8):.84;
+ if(delta>width)return null;
+ const h=v>8?3.42:v>5.8?1.69:-.34/2.6;
+ return {kind:v>5.8?'spring':v>3.25?'lake':'river',level:h*S,bed:(h-.36)*S,flowX:0,flowZ:1};
+}
 function crossingWear(u,v){
- const bank=Math.max(0,1-(Math.abs(v)-1.5)/2.4),nearBridge=Math.min(...[-9,0,9].map(a=>Math.abs(u-a))),apron=clamp(1-Math.hypot(nearBridge*.88,(Math.abs(v)-2.55)*.91)/2.0);
+ const bank=Math.max(0,1-(Math.abs(v)-1.5)/2.4),nearBridge=Math.min(...[-9,0,9].map(a=>Math.abs(u-a))),apron=clamp(1-Math.hypot(nearBridge*.85,(Math.abs(v)-2.85)*.86)/2.65);
  const weather=.48+.25*Math.sin(u*1.72+v*.91)+.22*Math.cos(v*1.4-u*.75);
  return {bank:clamp(bank),apron:clamp(apron*(.64+.36*weather)),weather:clamp(weather)};
 }
@@ -57,8 +67,8 @@ function tileColor(T,id,x,z,S,C,accent){
  }
  if(id==='crossing'){
   const q=crossingWear(u,v),moss=.5+.5*Math.sin(u*.32+Math.cos(v*.26)*2.4)*Math.cos(v*.44-u*.19),meadow=.5+.5*Math.sin(u*.85+v*.64)*Math.cos(v*.78-u*.14);
-  c.lerp(new T.Color(0x407849),.38*moss);c.lerp(new T.Color(0xb4c07b),.21*meadow);
-  c.lerp(new T.Color(0x5d8a49),q.bank*.20);c.lerp(new T.Color(0xb8ad8b).lerp(new T.Color(0x929f8b),q.weather),q.apron*.68);
+  c.lerp(new T.Color(0x367646),.55*moss);c.lerp(new T.Color(0xb6c981),.30*meadow);
+  c.lerp(new T.Color(0x5d8a49),q.bank*.20);c.lerp(new T.Color(0xb8ad8b).lerp(new T.Color(0x929f8b),q.weather),q.apron*.86);
  }
  if(id==='crossroads'){const patch=.5+.5*Math.sin(u*.78+Math.cos(v*.47)*1.9)*Math.cos(v*.63+Math.sin(u*.42));c.lerp(new T.Color(0xbdad68),clamp((patch-.65)*.75));}
  if(id==='triad'){
@@ -155,10 +165,10 @@ function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent
     if(r()<.45)add('rock',0x859685,px+.13*S,y+.027*S,pz-.15*S,.095*S,.047*S,.08*S,.4,0,i,false,false);
    }
    // Fine-scaled clusters match Labyrinth, not the original coarse grass chips.
-   if(r()<.36+.32*cluster+.16*q.bank){
+   if(r()<.18+.63*cluster*cluster+.19*q.bank){
     const px=x+R(-.23,.23)*S,pz=z+R(-.23,.23)*S;
     for(let k=0;k<3;k++)add('blade',t.plants[k+1],px+R(-.095,.095)*S,y,pz+R(-.095,.095)*S,R(.12,.23)*S,R(.09,.23)*S,.15*S,R(0,6.28),0,i,false,false);
-    if(r()<.28){const col=r()<.6?0xe3cf7c:0xe5dfc5;for(let k=0;k<3;k++)add('rock',col,px+R(-.10,.10)*S,y+R(.07,.13)*S,pz+R(-.10,.10)*S,.035*S,.036*S,.035*S,0,0,i,false,false)}
+    if(r()<.28){const col=r()<.45?0xe3cf7c:r()<.63?0xdcd9ee:0xe5dfc5;for(let k=0;k<3;k++)add('rock',col,px+R(-.10,.10)*S,y+R(.07,.13)*S,pz+R(-.10,.10)*S,.035*S,.036*S,.035*S,0,0,i,false,false)}
    }
    if(r()<.18+.22*cluster+.18*q.bank){
     const px=x+R(-.24,.24)*S,pz=z+R(-.24,.24)*S,h=R(.07,.17)*S;
@@ -483,6 +493,20 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   ])raw=Math.max(raw,hill(a,b,w,l,amp)*smooth(.2,2.3,d));
   // Taper at the river mouth and around the side cliffs for a natural valley.
   raw*=.34+.66*smooth(1.6,5.7,Math.abs(v));
+  // A gently rising irregular saddle wraps each existing rocky tunnel.
+  const out=-v-edge,near=Math.min(...[-9,0,9].map(a=>Math.abs(u-a)));
+  if(out>0&&near<3.3){
+   const shoulder=1-smooth(1.8,3.3,near);
+   const cap=.10+1.95*smooth(.75,4.35,out)+2.7*smooth(4.35,7.9,out);
+   raw=mix(raw,Math.min(raw,cap),shoulder);
+  }
+  // Contain the high spring and intermediate pool with grass terraces.
+  const e=u-edge,up=-v,a=Math.abs(e-crossingSpringLine(up));
+  if(e>0&&e<9&&up>=1.5&&up<12.9&&a<3.15){
+   let bank=up>8?3.72:up>5.8?2.03:up>3.25?.48:.22;
+   if(up>11.1)bank=3.72+(.63*smooth(11.1,12.1,up));
+   raw=mix(raw,bank+.42*smooth(1.6,2.25,a),1-smooth(2.15,3.15,a));
+  }
   const levels=[0,.22,.48,.80,1.16,1.58,2.03,2.55,3.12,3.72,4.35,4.9];
   return levels.reduce((a,b)=>Math.abs(b-raw)<Math.abs(a-raw)?b:a,0)*S;
  }
@@ -547,7 +571,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   const tunnel=!!(cave&&cave.out>=1.5&&cave.out<6.5&&Math.abs(cave.lat)<1.5&&h>=(highland?4.5:royal?4.1:3)*S);
   const apron=!!(cave&&cave.out<1.5&&Math.abs(cave.lat)<1.5);
   const portal=!!(cave&&cave.out>=1.5&&cave.out<3.0&&Math.abs(cave.lat)<3.4);
-  const flow=cross?autumnWater(x,z):highland?highlandWater(x,z):royal?citadelWater(x,z):lab?labWater(x,z):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
+  const flow=cross?autumnWater(x,z):highland?highlandWater(x,z):royal?citadelWater(x,z):lab?labWater(x,z):id==='crossing'?crossingSpring(x,z,S,half):null,water=!!flow||waterAt(x,z)||pondAt(x,z);if(water)h=flow?flow.bed:-S*.68;
   data.set(key(i,j),{i,j,x,z,h,water,tunnel,apron,portal,flow});
  }
  function tri(a,b,c,color){p.push(...a,...b,...c);for(let k=0;k<3;k++)co.push(color.r,color.g,color.b)}
@@ -571,7 +595,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  function waterQuad(pos,colors,a,b,c,d,col){pos.push(...a,...b,...c,...a,...c,...d);for(let k=0;k<6;k++)colors.push(col.r,col.g,col.b)}
  function waterfall(c,q,x0,z0,x1,z1,di,dj){
   const hi=c.flow.level,lo=q?.flow?.level??low+.05*S;if(hi-lo<.2*S)return;
-  const ox=di*S*.035,oz=dj*S*.035,col=color(0x35b8df,R(.92,1.08));
+  const ox=di*S*.035,oz=dj*S*.035,col=color(id==='crossing'?0x5bcfe5:0x35b8df,R(.92,1.08));
   waterQuad(fallP,fallC,[x0+ox,hi,z0+oz],[x1+ox,hi,z1+oz],[x1+ox,lo,z1+oz],[x0+ox,lo,z0+oz],col);
   falls.push({x0:x0+ox,z0:z0+oz,x1:x1+ox,z1:z1+oz,hi,lo,di,dj});
  }
@@ -581,6 +605,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
 
  for(const c of data.values()){
   const {i,j,x,z,h}=c,l=x-step/2,u=x+step/2,b=z-step/2,e=z+step/2,c0=new T.Color(t.rim[0]).lerp(new T.Color(t.rim[1]),clamp(.50+.22*Math.sin(x/S*.34+z/S*.23)+.17*Math.cos(z/S*.43-x/S*.22))).multiplyScalar(R(.94,1.04));
+  if(id==='crossing'){const moss=clamp(.24+.22*Math.sin(x/S*.45+z/S*.67)+.18*Math.cos(z/S*.51-x/S*.40)+h/S*.042);c0.lerp(new T.Color(0x668f45),moss);}
   if(cross){const lush=clamp(.26+.15*Math.sin(x/S*.64+z/S*.83)+.13*Math.cos(z/S*.52-x/S*.43)+h/S*.035);c0.lerp(new T.Color(0x91aa52),lush);}
   quad([l,h,b],[l,h,e],[u,h,e],[u,h,b],c.water?color(t.stone[1]):c0);
   if(c.flow){
@@ -611,8 +636,8 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
  }
  function surface(pos,colors,name,water=false){if(!pos.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:water?.36:.94,flatShading:true,side:T.DoubleSide,...(water?{metalness:.08,emissive:0x1c6572,emissiveIntensity:.12}:{})}));m.name=name;m.castShadow=!water;m.receiveShadow=true;group.add(m)}
- surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':royal?'Citadel royal highland springs and pools':'Highland spring, lake and winding creek',true);
- surface(fallP,fallC,cross?'Crossroads cascading waterfall curtains':royal?'Citadel cascading waterfall curtains':'Highland cascading waterfall curtains',true);
+ surface(p,co,id+' · Layered block relief');surface(poolP,poolC,cross?'Crossroads spring, lake and meandering creek':royal?'Citadel royal highland springs and pools':id==='crossing'?'Crossing · Hillside spring and plunge pool':'Highland spring, lake and winding creek',true);
+ surface(fallP,fallC,cross?'Crossroads cascading waterfall curtains':royal?'Citadel cascading waterfall curtains':id==='crossing'?'Crossing · Cascading falls':'Highland cascading waterfall curtains',true);
  const cell=(x,z)=>at(Math.floor((x+half)/step),Math.floor((z+half)/step)),height=(x,z)=>cell(x,z)?.h??0,land=(x,z)=>!!cell(x,z)&&!cell(x,z).water;
  if(hillCaves){
   // Roof and shoulders have their own terrain-aware decoration, because
@@ -662,13 +687,32 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   }
   B.finish();
  }
+ if(id==='crossing'){
+  // Mossy stone ribs and saplings connect the three actual rock arches
+  // to the wooded hill behind them, on terrain safely above the cave shell.
+  const B=makeBatches(T,group,'Crossing · Woodland cave shoulders'),rr=rng(595413),Q=(a,b)=>mix(a,b,rr()),pick=a=>a[Math.floor(rr()*a.length)],planted=[];
+  for(const c of data.values()){
+   const out=(-c.z-half)/S,near=Math.min(...[-9,0,9].map(a=>Math.abs(c.x/S-a)));
+   if(c.water||out<2.5||out>6.1||near>3.05||c.h<2.38*S||rr()>.53)continue;
+   const x=c.x,z=c.z,y=c.h,w=Q(.15,.37)*S;
+   B.add('rock',pick([0x8b9b8b,0x9aa394,0x677f7c]),x,y+w*.28,z,w,w*.65,w*.78,Q(0,6.28));
+   B.add('rock',0x76934d,x-.06*S,y+w*.63,z,w*.60,w*.14,w*.57,Q(0,6.28));
+   for(let k=0;k<3;k++)B.add('blade',pick([0x7b9e51,0x538344,0x91b15a]),x+Q(-.15,.15)*S,y,z+Q(-.15,.15)*S,.15*S,Q(.16,.34)*S,.15*S,Q(0,6.28),0,-1,false,false);
+   if((out>4.7||near>2.1)&&rr()<.20&&planted.every(p=>Math.hypot(p[0]-x,p[1]-z)>1.8*S)&&[[.18,0],[-.18,0],[0,.18],[0,-.18]].every(([a,b])=>Math.abs(height(x+a*S,z+b*S)-y)<.72*S)){
+    planted.push([x,z]);const f=Q(.68,.96),pal=pick([[0x29553b,0x3f7850,0x80a65e],[0x345c4c,0x51816a,0x78a386]]),ry=Q(0,6.28);
+    B.add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
+    for(let k=0;k<3;k++)B.add('bough',pal[k],x,y+[1.67,2.79,3.82][k]*f,z,[1.71,1.35,.91][k]*f,[2.12,1.98,1.90][k]*f,[1.71,1.35,.91][k]*f,ry+k*.36);
+   }
+  }
+  B.finish();
+ }
  const motion=[];
- if((cross&&waterAxis)||highland||royal||lab){
+ if((cross&&waterAxis)||highland||royal||lab||id==='crossing'){
   // Moving surface glints, tall narrow waterfall ribbons and whitewater foam,
   // in a single cheap instanced batch. No extra per-frame mesh creation.
   for(const f of falls){
    for(let k=0;k<3;k++){const t=(k+.5)/3,phase=R(0,1),x=f.x0+(f.x1-f.x0)*t+f.di*.04*S,z=f.z0+(f.z1-f.z0)*t+f.dj*.04*S;motion.push({kind:'fall',x,z,hi:f.hi,lo:f.lo,phase,w:R(.045,.11)*S,len:R(.42,1.12)*S,yaw:Math.atan2(-(f.z1-f.z0),f.x1-f.x0),speed:R(.65,1.20)})}
-   if(f.lo>low+.3*S)for(let k=0;k<(highland?5:2);k++)motion.push({kind:'foam',x:(f.x0+f.x1)/2+f.di*R(.14,highland?.80:.50)*S,z:(f.z0+f.z1)/2+f.dj*R(.14,highland?.80:.50)*S,y:f.lo+R(.033,.049)*S,phase:R(0,6.28),w:R(.15,.32)*S,len:R(.08,.15)*S,yaw:R(0,6.28)});
+   if(f.lo>low+.3*S)for(let k=0;k<(highland||id==='crossing'?5:2);k++)motion.push({kind:'foam',x:(f.x0+f.x1)/2+f.di*R(.14,highland?.80:.50)*S,z:(f.z0+f.z1)/2+f.dj*R(.14,highland?.80:.50)*S,y:f.lo+R(.033,.049)*S,phase:R(0,6.28),w:R(.15,.32)*S,len:R(.08,.15)*S,yaw:R(0,6.28)});
   }
   for(const f of ripples)motion.push({...f,kind:'ripple',yaw:Math.atan2(f.flowX,f.flowZ)});
   const mat=new T.MeshBasicMaterial({color:0xb8f3f4,transparent:true,opacity:.76,depthWrite:false});
@@ -707,11 +751,11 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    }
    bridge.finish();
   }
-  const bank=makeBatches(T,group,cross?'Autumn streambank rocks and reeds':royal?'Citadel pond rocks and reeds':'Highland granite streambank and reeds');
+  const bank=makeBatches(T,group,cross?'Autumn streambank rocks and reeds':royal?'Citadel pond rocks and reeds':id==='crossing'?'Crossing · Mossy spring stones and reeds':'Highland granite streambank and reeds');
   for(const s of shore){if(r()<.50){const w=R(.15,.36)*S;bank.add('rock',0x929b94,s.x,s.y+w*.37,s.z,w,w*.7,w*.83,R(0,6.28))}
    else for(let j=0;j<3;j++)bank.add('blade',j%2?0x87974a:0x577a38,s.x+R(-.12,.12)*S,s.y,s.z+R(-.12,.12)*S,.12*S,R(.22,.42)*S,.12*S,R(0,6.28),0,-1,false,false);
   }
-  if(lab){
+  if(lab||id==='crossing'){
    for(const c of data.values()){
     if(c.water||!clear(c.x,c.z,.22*S)||r()>.48)continue;
     const near=[at(c.i-1,c.j),at(c.i+1,c.j),at(c.i,c.j-1),at(c.i,c.j+1)].some(q=>q?.flow);
@@ -865,14 +909,19 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
 // Shattered Crossing's river is a scenic channel in the three protected rows.
  // Build the banks down to the stream below the meadow rather than floating
  // a blue plane above the land. All large details avoid the three bridges.
-function crossingBanks(T,{parent,extent,S,riverZ,riverW,waterY,bridges}){
+function crossingBanks(T,{parent,extent,half,S,riverZ,riverW,waterY,bridges}){
  const B=makeBatches(T,parent,'crossing · Rocky river banks and reeds'),r=rng(95431),R=(a,b)=>mix(a,b,r()),p=[],co=[];
  const tri=(a,b,c,color)=>{p.push(...a,...b,...c);for(let j=0;j<3;j++)co.push(color.r,color.g,color.b)};
  const quad=(a,b,c,d,col)=>{tri(a,b,c,col);tri(a,c,d,col)};
  const at=(x,side,level)=>{const inner=riverZ(x)+side*riverW(x)/2;return level===0?[x,.025,side*1.5*S]:level===1?[x,waterY+.09,inner+side*.13]:[x,-.68*S,inner-side*.18*S]};
- const N=Math.ceil(extent*2/(S*.28));
+ const N=Math.ceil(extent*2/(S*.28)),mouth=x=>!!crossingSpring(half+(Math.floor((x-half)/(S*.5))+.5)*S*.5,-1.75*S,S,half),join=[];
  for(let i=0;i<N;i++){const a=-extent+i*2*extent/N,b=-extent+(i+1)*2*extent/N;
   for(const side of [-1,1]){
+   if(side===-1&&mouth((a+b)/2)){
+    const za=riverZ(a)-riverW(a)/2+.14,zb=riverZ(b)-riverW(b)/2+.14,y=waterY+.005;
+    join.push(a,y,-1.5*S,a,y,za,b,y,zb,a,y,-1.5*S,b,y,zb,b,y,-1.5*S);
+    continue;
+   }
    const moss=new T.Color([0x788953,0x7d8e62,0x8d9473,0x78935b,0x90977e][Math.floor(r()*5)]).multiplyScalar(R(.89,1.08));
    quad(at(a,side,0),at(b,side,0),at(b,side,1),at(a,side,1),moss);
    quad(at(a,side,1),at(b,side,1),at(b,side,2),at(a,side,2),new T.Color(0x627b79).multiplyScalar(R(.90,1.13)));
@@ -882,10 +931,15 @@ function crossingBanks(T,{parent,extent,S,riverZ,riverW,waterY,bridges}){
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(co,3));geo.computeVertexNormals();
  const bank=new T.Mesh(geo,new T.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.94,flatShading:true,side:T.DoubleSide}));bank.name='crossing · Sculpted shorelines';bank.receiveShadow=true;parent.add(bank);
+ if(join.length){
+  const g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(join,3));g.computeVertexNormals();
+  const m=new T.Mesh(g,new T.MeshStandardMaterial({color:0x36b2ca,side:T.DoubleSide,roughness:.36,metalness:.08}));m.name='Crossing · Spring joins main river';parent.add(m);
+ }
  const safe=x=>bridges.every(b=>Math.abs(x-b)>2.45);
  for(let x=-extent+.32;x<extent-.32;x+=R(.38,.82)){
   if(!safe(x))continue;
   for(const side of [-1,1]){
+   if(side===-1&&mouth(x))continue;
    const edge=riverZ(x)+side*riverW(x)/2,z=edge+side*R(-.035,.16),q=R(.18,.47);
    if(r()<.68)for(let k=0;k<2;k++){const w=q*R(.7,1.15);B.add('rock',[0x98a59a,0x829087,0xa1aa99,0x657b78][Math.floor(r()*4)],x+R(-.12,.12),waterY+.11+w*.28,z+R(-.08,.08),w,w*.65,w*.84,R(0,6.28),0,-1,false,false);}
    if(r()<.12){
