@@ -248,6 +248,15 @@ body.in-lobby #realmHallBackdrop .realm-ambient-canvas:not([hidden]) {
   height: 100%;
   z-index: 2;
   pointer-events: none;
+  /* The game styles all canvases like a battlefield. This decorative
+     surface must keep its alpha channel visible over the artwork. */
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none;
+  padding: 0;
+  margin: 0;
 }
 /* The CSS winter flakes are a fallback if the decorative canvas cannot run. */
 body.in-lobby.realm-ambient-ready:is(.in-aeternum,.in-realm-home[data-realm-preview="aeternum"]) #realmHallBackdrop .realm-hall-blue::before {
