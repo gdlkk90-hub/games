@@ -460,3 +460,24 @@ html.cinematic-menu body.in-lobby.cinematic-view { overflow: hidden; }
   html.cinematic-menu body.in-lobby :is(#gameLobby,#abyssHub,#aeternumHub) .main-menu-grid > details,
   html.cinematic-menu body.in-lobby #realmMainMenu .realm-entry-art { transition: none; }
 }
+
+/* Keep the crest inside the reserved flex slot, including the Abyssal
+   image's explicit intrinsic dimensions and older large-logo rules. */
+html.cinematic-menu body.in-lobby :is(#gameLobby,#abyssHub,#aeternumHub) > header.lobby-brand > .lobby-emblem {
+  display: grid !important;
+  place-items: center;
+  flex-shrink: 0 !important;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+html.cinematic-menu body.in-lobby :is(#gameLobby,#abyssHub,#aeternumHub) > header.lobby-brand > .lobby-emblem > img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain !important;
+  position: static !important;
+  margin: 0 !important;
+  transform: none !important;
+}
