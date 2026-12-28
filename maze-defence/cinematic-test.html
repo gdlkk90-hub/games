@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aetheris · Cinematic menu preview</title>
+<script>
+(() => {
+  const url=new URL('./index.html',location.href);
+  for(const [k,v] of new URLSearchParams(location.search))url.searchParams.set(k,v);
+  url.searchParams.set('menuPreview','cinematic');
+  location.replace(url.href);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=index.html?menuPreview=cinematic"></noscript>
+</head>
+<body><a href="index.html?menuPreview=cinematic">Open the cinematic menu preview</a></body>
+</html>
