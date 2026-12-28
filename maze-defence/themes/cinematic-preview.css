@@ -1,4 +1,4 @@
-/* Aetheris cinematic menu experiment. Opt-in only, via ?menuPreview=cinematic.
+/* Aetheris cinematic realm menus. Default; ?menuPreview=classic restores the previous menu.
    The existing realm routing, drawers, dialogs and gameplay remain unchanged. */
 html.cinematic-menu body.in-lobby {
   --cine-accent: #f2d49a;
@@ -1813,4 +1813,61 @@ html.cinematic-menu body.in-lobby #aeternumHub.realm-workspace > #aeternumSchedu
 }
 @media(min-width:1000px) {
   html.cinematic-menu body.in-lobby #abyssHub .abyss-wide-content .abyss-floors {grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+
+/* Production realm menus: preserve item rarity artwork, but use the realm's
+   own accent for the shared rune navigation and utility controls. */
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dashboard {
+  --rd-border:var(--menu-line);
+  --rd-bg:var(--menu-surface);
+  --rd-accent:var(--cine-accent);
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-tabs {
+  gap:5px;
+  margin:4px 0 9px;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-tab {
+  min-height:42px;
+  padding:7px 6px;
+  background:var(--menu-field);
+  border:1px solid var(--menu-line);
+  border-radius:5px;
+  box-shadow:none;
+  color:var(--menu-muted);
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-tab[aria-pressed=true] {
+  background:var(--menu-selected);
+  border-color:var(--cine-accent);
+  color:var(--cine-ink);
+  box-shadow:inset 0 -2px var(--cine-accent);
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace :is(.rune-dash-main,.rune-dash-summary,.rune-dash-active,.rune-dash-bonuses) {
+  border-color:var(--menu-line);
+  background:var(--menu-surface);
+  box-shadow:none;
+  border-radius:7px;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace :is(.rune-dash-main,.rune-dash-summary,.rune-dash-active,.rune-dash-bonuses)::before {
+  display:none;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-tab-icon {
+  color:var(--cine-accent);
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-progress span {
+  background:linear-gradient(90deg,#5198af,var(--cine-accent));
+}
+@media (max-width:650px) {
+  html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-tabs {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-grid {
+    grid-template-columns:minmax(0,1fr);
+  }
+  html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-dash-aside {
+    position:static;
+  }
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub .abyss-wide-header .rune-dash-crest,
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub .rune-dash-header .rune-dash-crest {
+    width:36px;height:36px;
+  }
 }
