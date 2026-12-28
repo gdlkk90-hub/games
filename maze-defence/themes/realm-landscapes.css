@@ -1,4 +1,4 @@
-/* Aetheris · shared worldwide landscape from the approved menu art test.
+/* Aetheris · shared alpine landscape with three realm lighting treatments.
    Only lobby states use these backgrounds; never mount a 3D scene in the menu. */
 body.in-lobby {
   position: relative;
@@ -54,14 +54,16 @@ body.in-lobby #realmHallBackdrop .realm-hall-panel::after {
   content: none;
 }
 body.in-lobby #realmHallBackdrop .realm-hall-gold {
-  background-image: url('../assets/ui/realm-landscapes/woodland.webp');
+  background-image: url('../assets/ui/realm-landscapes/alpine-woodland.webp');
   opacity: 1;
 }
 body.in-lobby #realmHallBackdrop .realm-hall-purple {
-  background-image: url('../assets/ui/realm-landscapes/abyssal.webp');
+  background-image: url('../assets/ui/realm-landscapes/alpine-woodland.webp');
+  filter: grayscale(1) sepia(.75) hue-rotate(224deg) saturate(1.85) brightness(.73);
 }
 body.in-lobby #realmHallBackdrop .realm-hall-blue {
-  background-image: url('../assets/ui/realm-landscapes/aeternum.webp');
+  background-image: url('../assets/ui/realm-landscapes/alpine-woodland.webp');
+  filter: grayscale(.96) sepia(.65) hue-rotate(163deg) saturate(1.6) brightness(.82);
 }
 body.in-lobby.in-abyss #realmHallBackdrop .realm-hall-purple,
 body.in-lobby.in-realm-home[data-realm-preview="abyss"] #realmHallBackdrop .realm-hall-purple,
