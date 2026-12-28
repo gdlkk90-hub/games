@@ -223,3 +223,225 @@ html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-a
 @media(min-width:801px){
  html body.in-lobby.in-aeternum #aeternumHub.realm-workspace .realm-workspace-tab{flex:1 1 110px}
 }
+/* Aeternum waiting room — a separate, compact command workspace.
+   No selectors affect the battle HUD after a room starts. */
+#coopPanel.coop-room-v3 .coop-room-party{display:contents}
+#gameShell:not(.coop-waiting) #coopPanel.coop-room-v3 .coop-room-config{display:none}
+#gameShell.coop-waiting{
+ --room-ink:#e7f4fb;--room-soft:#b5cbd7;--room-muted:#97b0be;--room-accent:#a9e3f8;
+ --room-line:#39586a;--room-card:#101f2b;--room-surface:#0b1721;--room-gold:#eacb91;
+ max-width:1080px!important;width:100%!important;min-width:0;box-sizing:border-box;
+ margin:0 auto!important;padding:12px 12px 20px!important;
+ color:var(--room-ink);
+}
+#gameShell.coop-waiting > .battle-top{
+ margin:0 0 9px!important;min-height:0;padding:4px 2px;gap:8px;
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;
+}
+#gameShell.coop-waiting > .battle-top h1{font:700 clamp(20px,3.5vw,27px)/1.1 Georgia,serif;color:var(--room-accent);text-shadow:none;margin:0}
+#gameShell.coop-waiting > .battle-top .eyebrow{font-size:10px;color:var(--room-muted);letter-spacing:.12em}
+#gameShell.coop-waiting > .battle-top #reset{display:none!important}
+#gameShell.coop-waiting > .battle-top .battle-header-actions{flex:none;gap:6px}
+#gameShell.coop-waiting #battleOnlinePanel:not([hidden]){
+ display:grid!important;grid-template-columns:minmax(0,1fr);gap:6px;
+ margin:0 0 8px!important;padding:8px 10px!important;min-width:0;max-width:100%;
+ border:1px solid var(--room-line);border-radius:9px;background:var(--room-surface);box-shadow:none;
+}
+#gameShell.coop-waiting #battleOnlinePanel>.mp-title{display:none}
+#gameShell.coop-waiting #mpRoomPanel:not([hidden]){
+ display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;min-width:0;
+}
+#gameShell.coop-waiting #mpCode{
+ flex:1 1 auto;min-width:0;overflow-wrap:break-word;
+ color:var(--room-accent);font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.08em;
+}
+#gameShell.coop-waiting #mpCode:before{
+ content:"ROOM ";display:inline-block;font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--room-muted);margin-right:3px;
+}
+#gameShell.coop-waiting #mpLink{flex:1 1 100%;width:100%;min-width:0}
+#gameShell.coop-waiting #mpStatus{color:var(--room-muted);font:400 12px/1.35 system-ui,sans-serif;margin:0}
+#gameShell.coop-waiting #coopPanel.coop-room-v3{
+ width:100%!important;max-width:none!important;min-width:0!important;
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:10px;
+ box-sizing:border-box;margin:0!important;padding:12px!important;
+ background:var(--room-surface);border:1px solid var(--room-line);border-radius:10px;box-shadow:0 10px 36px #0004;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3>*{
+ grid-column:1/-1!important;grid-row:auto!important;min-width:0;max-width:100%;box-sizing:border-box;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3>.mp-title{
+ display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;
+ padding:0 0 8px;border-bottom:1px solid var(--room-line);margin:0;
+}
+#gameShell.coop-waiting #coopTitle{font:700 20px/1.25 Georgia,serif;color:var(--room-accent)}
+#gameShell.coop-waiting #coopStatus{font:400 12px/1.25 system-ui,sans-serif;color:var(--room-muted)}
+#gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-party{
+ grid-column:1!important;display:flex;flex-direction:column;gap:8px;min-width:0;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-config{
+ grid-column:2!important;display:flex;flex-direction:column;gap:8px;min-width:0;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3 .coop-ready-overview{
+ display:flex;align-items:center;justify-content:space-between;gap:7px;
+ padding:8px 10px;margin:0;min-height:0;border:1px solid var(--room-line);
+ border-radius:7px;background:var(--room-card);box-shadow:none;flex-wrap:nowrap;
+}
+#gameShell.coop-waiting .coop-ready-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+#gameShell.coop-waiting #coopPanel .coop-ready-overview b{color:var(--room-accent);font:700 15px/1.15 system-ui,sans-serif}
+#gameShell.coop-waiting #coopPanel .coop-ready-overview small{color:var(--room-muted);font:400 11px/1.25 system-ui,sans-serif}
+#gameShell.coop-waiting #coopPanel .coop-ready-meter{
+ display:grid;grid-template-columns:repeat(4,12px);gap:4px;flex:none;align-items:center;margin:0;
+}
+#gameShell.coop-waiting #coopPanel .coop-ready-meter span{
+ display:block;width:12px;height:12px;border-radius:3px;border:1px solid #426174;background:#253847;margin:0;
+}
+#gameShell.coop-waiting #coopPanel .coop-ready-meter .is-connected{background:#6eacc8;border-color:#8bcced}
+#gameShell.coop-waiting #coopPanel .coop-ready-meter .is-ready{background:#7ddab2;border-color:#a8efce}
+#gameShell.coop-waiting #coopPanel.coop-room-v3 #coopRoster{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px;align-items:stretch;min-width:0;margin:0;
+}
+#gameShell.coop-waiting #coopRoster .coop-room-player{
+ display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:88px;
+ min-width:0;padding:8px 9px!important;border:1px solid var(--room-line);
+ border-left:3px solid var(--player,var(--room-line));border-radius:7px;background:var(--room-card);
+ box-shadow:none;overflow:hidden;color:var(--room-ink);line-height:1.2;
+}
+#gameShell.coop-waiting #coopRoster .coop-room-player[data-state=open]{
+ border:1px dashed #395261;background:#0c1822;color:var(--room-muted);border-left:1px dashed #395261;
+}
+#gameShell.coop-waiting #coopRoster .coop-slot-label{
+ font:600 10px/1.2 system-ui,sans-serif;color:var(--room-muted);
+ word-break:normal;overflow-wrap:break-word;
+}
+#gameShell.coop-waiting #coopRoster .coop-player-name{
+ font:700 15px/1.2 system-ui,sans-serif;color:var(--room-ink);
+ white-space:normal;overflow-wrap:break-word;word-break:normal;
+}
+#gameShell.coop-waiting #coopRoster .coop-room-player[data-state=open] .coop-player-name{
+ color:var(--room-soft);font-weight:600;font-size:13px;
+}
+#gameShell.coop-waiting #coopRoster .coop-player-state{
+ display:flex;align-items:center;gap:5px;color:var(--room-soft);
+ font:500 11px/1.2 system-ui,sans-serif;
+}
+#gameShell.coop-waiting #coopRoster .coop-player-dot{
+ flex:none;display:block;width:7px;height:7px;border-radius:50%;background:#8aa5b8;
+}
+#gameShell.coop-waiting #coopRoster .coop-room-player[data-state=ready] .coop-player-state{color:#a8efce}
+#gameShell.coop-waiting #coopRoster .coop-room-player[data-state=ready] .coop-player-dot{background:#7ddab2}
+#gameShell.coop-waiting #coopRoster .coop-room-player[data-state=disconnected] .coop-player-dot{background:#cf867b}
+#gameShell.coop-waiting #coopRoster .coop-player-meta{
+ font:400 10px/1.25 system-ui,sans-serif;color:var(--room-muted);
+ white-space:normal;overflow-wrap:break-word;
+}
+#gameShell.coop-waiting #coopMapPreview.coop-room-map{
+ display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:10px;
+ min-width:0;margin:0;padding:9px;border:1px solid var(--room-line);border-radius:7px;background:var(--room-card);
+}
+#gameShell.coop-waiting #coopMapPreview canvas{
+ display:block;width:100%;max-width:92px;height:auto;aspect-ratio:1;
+ border:1px solid #45677a;border-radius:5px;background:#08141a;
+}
+#gameShell.coop-waiting .coop-map-copy{display:grid;gap:4px;min-width:0;align-content:center}
+#gameShell.coop-waiting .coop-map-copy>small{color:var(--room-muted);font:600 10px/1.1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+#gameShell.coop-waiting #coopMapName{color:var(--room-ink);font:700 17px/1.2 Georgia,serif;overflow-wrap:break-word}
+#gameShell.coop-waiting #coopMapMeta{font:400 11px/1.25 system-ui,sans-serif;color:var(--room-soft);overflow-wrap:break-word}
+#gameShell.coop-waiting #coopChangeMap{justify-self:stretch;width:100%;margin-top:2px;min-height:36px}
+#gameShell.coop-waiting #coopLobbyTools,#gameShell.coop-waiting #coopRoomSelection{
+ min-width:0;max-width:100%;padding:8px;margin:0;border:1px solid var(--room-line);
+ border-radius:7px;background:var(--room-card);box-sizing:border-box;
+}
+#gameShell.coop-waiting #coopLobbyTools>.actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;min-width:0;margin:0;
+}
+#gameShell.coop-waiting #coopBattleSummary,#gameShell.coop-waiting #coopRoomLimit{
+ color:var(--room-muted);font:400 11px/1.4 system-ui,sans-serif;overflow-wrap:break-word;
+}
+#gameShell.coop-waiting #coopDungeonSettings{min-width:0;border-top:1px solid var(--room-line);margin-top:4px;padding-top:5px}
+#gameShell.coop-waiting #coopDungeonSettings>summary{
+ color:var(--room-accent);font:600 13px/1.25 system-ui,sans-serif;padding:6px 0;cursor:pointer;
+}
+#gameShell.coop-waiting .coop-dungeon-fields{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-top:5px;min-width:0;
+}
+#gameShell.coop-waiting .coop-dungeon-fields label:not([hidden]){display:grid;gap:4px;align-items:start;color:var(--room-soft);font-size:12px;min-width:0}
+#gameShell.coop-waiting .coop-dungeon-fields :is(input,select){
+ display:block;width:100%;max-width:100%;min-width:0;min-height:36px;
+ color:var(--room-ink);background:#0b1822;border:1px solid var(--room-line);border-radius:5px;padding:6px;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3 #coopTreasury,
+#gameShell.coop-waiting #coopPanel.coop-room-v3 #coopTrialStatus,
+#gameShell.coop-waiting #coopPanel.coop-room-v3 #coopLootStatus{display:none}
+#gameShell.coop-waiting #coopPanel.coop-room-v3 #coopNotice{
+ margin:0;color:var(--room-gold);font:500 12px/1.4 system-ui,sans-serif;overflow-wrap:break-word;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3 #coopNotice:empty{display:none}
+#gameShell.coop-waiting :is(#battleOnlinePanel,#coopPanel.coop-room-v3) .action,
+#gameShell.coop-waiting > .battle-top .action{
+ box-sizing:border-box;min-height:38px;min-width:0;max-width:100%;width:auto;
+ font:600 12px/1.25 system-ui,sans-serif;white-space:normal;word-break:normal;overflow-wrap:normal;
+ border:1px solid #456a80;border-radius:6px;padding:8px;color:var(--room-ink);
+ background:linear-gradient(135deg,#223a4b,#162734);box-shadow:none;cursor:pointer;
+}
+#gameShell.coop-waiting :is(#battleOnlinePanel,#coopPanel.coop-room-v3) .action:disabled{opacity:.5;cursor:default}
+#gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-launch{
+ display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;
+ margin:0;padding:9px 0 0;border-top:1px solid var(--room-line);justify-content:stretch;
+}
+#gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-launch .action{
+ width:100%;min-height:44px;font-size:14px;
+}
+#gameShell.coop-waiting #coopReady[aria-pressed=true]{
+ background:#1a4b3c;color:#c4f6dc;border-color:#65b591;
+}
+#gameShell.coop-waiting #coopLaunch.primary:not(:disabled){
+ background:#8bd2ec;color:#092331;border-color:#b6e9fb;
+}
+#gameShell.coop-waiting #coopLaunch.primary:disabled{
+ background:#1a3443;color:#9ebbc9;border-color:#365c70;opacity:.68;
+}
+#coopLobbyDialog.coop-room-dialog{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(540px,calc(100vw - 16px));
+ max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);padding:12px;overflow-y:auto;overflow-x:hidden;
+ color:#e7f4fb;background:#101f2b;border:1px solid #527d91;border-radius:10px;
+ box-shadow:0 15px 56px #0009;overscroll-behavior:contain;
+}
+#coopLobbyDialog .coop-room-dialog-head{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ position:sticky;top:-12px;z-index:2;padding:8px 0;background:#101f2b;border-bottom:1px solid #39586a;
+}
+#coopLobbyDialog .coop-room-dialog-head h2{font:700 20px/1.2 Georgia,serif;min-width:0;color:#a9e3f8;margin:0}
+#coopLobbyDialog :is(input,select){max-width:100%;min-width:0}
+#coopLobbyDialog .action{min-height:40px;white-space:normal;overflow-wrap:break-word}
+@media(max-width:680px){
+ #gameShell.coop-waiting{padding:8px 7px 80px!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3{grid-template-columns:minmax(0,1fr);gap:8px;padding:9px!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-party,
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-config{grid-column:1!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.mp-title{padding-bottom:6px}
+ #gameShell.coop-waiting #coopTitle{font-size:18px}
+ #gameShell.coop-waiting #coopRoster .coop-room-player{min-height:78px;padding:7px!important}
+ #gameShell.coop-waiting #coopMapPreview.coop-room-map{grid-template-columns:78px minmax(0,1fr);gap:8px;padding:8px}
+ #gameShell.coop-waiting #coopMapPreview canvas{max-width:78px}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-launch{
+  position:fixed;bottom:0;left:0;right:0;z-index:28;
+  padding:7px 8px max(7px,env(safe-area-inset-bottom));background:#0b1721f5;
+  border-top:1px solid #527d91;border-radius:0;box-sizing:border-box;
+ }
+}
+@media(orientation:landscape) and (max-height:520px) and (pointer:coarse){
+ #gameShell.coop-waiting{max-width:100%!important;padding:6px 9px 60px!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:8px!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-party{grid-column:1!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-config{grid-column:2!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-launch{
+  position:fixed;bottom:0;left:0;right:0;z-index:28;padding:5px 9px max(5px,env(safe-area-inset-bottom));
+  background:#0b1721f5;border-top:1px solid #527d91;box-sizing:border-box;
+ }
+ #gameShell.coop-waiting #coopRoster .coop-room-player{min-height:72px;padding:5px 7px!important}
+ #gameShell.coop-waiting #coopPanel.coop-room-v3>.coop-room-launch .action{min-height:38px}
+}
+@media(max-width:360px){
+ #gameShell.coop-waiting #mpCode{flex:1 1 100%}
+ #gameShell.coop-waiting #coopMapPreview.coop-room-map{grid-template-columns:66px minmax(0,1fr)}
+}

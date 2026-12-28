@@ -128,8 +128,14 @@ const mode=by('coopMode');if(mode){
 }
 const graphics=by('graphicsOptions');if(graphics&&typeof impactDetailEnabled!=='undefined'){const label=el('label','damage-number-option',null,graphics);const input=el('input',null,null,label);input.type='checkbox';input.checked=impactDetailEnabled;label.append(' Enhanced impacts & boss effects');input.addEventListener('change',()=>{impactDetailEnabled=input.checked;try{localStorage.setItem('aetheris-impact-detail',input.checked?'on':'off')}catch(_){}})}
 const ready=by('coopRoster');if(ready&&by('coopPanel')){
- const bar=el('div','coop-ready-overview',null);ready.before(bar);
- const draw=()=>{if(typeof coop==='undefined'||!coop.players||coop.started){bar.hidden=true;return}bar.hidden=false;const online=coop.players.filter(p=>p.connected),n=online.filter(p=>p.ready).length;bar.replaceChildren();el('b',null,n+' / '+online.length+' ready',bar);el('small',null,online.length<2?'Waiting for another commander':n===online.length?'Party ready for launch':'Waiting for all commanders',bar);const meter=el('div','coop-ready-meter',null,bar);for(let i=0;i<4;i++){const p=coop.players.find(q=>q.slot===i),s=el('span',p?.connected?(p.ready?'is-ready':'is-connected'):'',null,meter);s.title=p?.name||'Open slot'}}
+ const bar=el('div','coop-ready-overview',null);bar.setAttribute('role','status');bar.setAttribute('aria-live','polite');ready.before(bar);
+ let lastReadySignature='';
+ const draw=()=>{if(typeof coop==='undefined'||!coop.players||coop.started){bar.hidden=true;lastReadySignature='';return}bar.hidden=false;
+ const online=coop.players.filter(p=>p.connected),n=online.filter(p=>p.ready).length;
+ const signature=JSON.stringify(coop.players.map(p=>[p.slot,p.connected,p.ready,p.name]));if(signature===lastReadySignature)return;lastReadySignature=signature;
+ bar.replaceChildren();const status=el('div','coop-ready-copy',null,bar);el('b',null,n+' / '+online.length+' ready',status);el('small',null,online.length<2?'Waiting for players':n===online.length?'Party ready':'Waiting for ready players',status);
+ const meter=el('div','coop-ready-meter',null,bar);meter.setAttribute('aria-hidden','true');for(let i=0;i<4;i++){const p=coop.players.find(q=>q.slot===i),s=el('span',p?.connected?(p.ready?'is-ready':'is-connected'):'',null,meter);s.title=p?.name||'Open slot'}}
+
  new MutationObserver(draw).observe(ready,{childList:true,subtree:true,characterData:true});draw()
 }
 })();
