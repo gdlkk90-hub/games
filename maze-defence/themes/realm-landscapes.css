@@ -1,4 +1,4 @@
-/* Aetheris · shared alpine landscape with three realm lighting treatments.
+/* Aetheris · Three seasonal and corrupted versions of the same Alpine valley.
    Only lobby states use these backgrounds; never mount a 3D scene in the menu. */
 body.in-lobby {
   position: relative;
@@ -58,12 +58,12 @@ body.in-lobby #realmHallBackdrop .realm-hall-gold {
   opacity: 1;
 }
 body.in-lobby #realmHallBackdrop .realm-hall-purple {
-  background-image: url('../assets/ui/realm-landscapes/alpine-woodland.webp');
-  filter: grayscale(1) sepia(.75) hue-rotate(224deg) saturate(1.85) brightness(.73);
+  background-image: url('../assets/ui/realm-landscapes/alpine-abyssal.webp');
+  filter: none;
 }
 body.in-lobby #realmHallBackdrop .realm-hall-blue {
-  background-image: url('../assets/ui/realm-landscapes/alpine-woodland.webp');
-  filter: grayscale(.96) sepia(.65) hue-rotate(163deg) saturate(1.6) brightness(.82);
+  background-image: url('../assets/ui/realm-landscapes/alpine-aeternum.webp');
+  filter: none;
 }
 body.in-lobby.in-abyss #realmHallBackdrop .realm-hall-purple,
 body.in-lobby.in-realm-home[data-realm-preview="abyss"] #realmHallBackdrop .realm-hall-purple,
@@ -202,4 +202,33 @@ body.in-lobby.in-aeternum #aeternumHub > :is(.lobby-brand,.abyss-header) {
 }
 @media(prefers-reduced-motion:reduce) {
   body.in-lobby #realmHallBackdrop .realm-hall-panel { transition: none; }
+}
+
+/* A few drifting snowflakes over the winter illustration. Scoped to the
+   active Aeternum lobby/preview, and never added to the battlefield. */
+body.in-lobby.in-aeternum #realmHallBackdrop .realm-hall-blue::before,
+body.in-lobby.in-realm-home[data-realm-preview="aeternum"] #realmHallBackdrop .realm-hall-blue::before {
+  content: "";
+  position: absolute;
+  inset: -180px 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle at 19px 32px, #ffffffc9 0, #ffffffc9 1px, transparent 2px),
+    radial-gradient(circle at 108px 77px, #e8f5ff9e 0, #e8f5ff9e 1.5px, transparent 2.5px),
+    radial-gradient(circle at 61px 119px, #ffffff99 0, #ffffff99 .8px, transparent 1.8px),
+    radial-gradient(circle at 151px 160px, #f3f9ffba 0, #f3f9ffba 1px, transparent 2px);
+  background-size: 180px 180px;
+  opacity: .52;
+  animation: aeternum-snowfall 13s linear infinite;
+}
+@keyframes aeternum-snowfall {
+  from { transform: translate3d(0,-180px,0); }
+  to { transform: translate3d(0,0,0); }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.in-lobby.in-aeternum #realmHallBackdrop .realm-hall-blue::before,
+  body.in-lobby.in-realm-home[data-realm-preview="aeternum"] #realmHallBackdrop .realm-hall-blue::before {
+    display: none;
+    animation: none;
+  }
 }
