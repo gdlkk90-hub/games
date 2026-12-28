@@ -1,42 +1,42 @@
 /* Gallery and shared realm controls. Scoped to new menu components. */
 .battlefield-gallery,.rune-compare-popup{
  --gallery-accent:#e4c58c;--gallery-line:#796848;--gallery-surface:#171a20;--gallery-ink:#f5e9d4;
- box-sizing:border-box;width:min(1030px,calc(100vw - 32px));max-width:none;max-height:90dvh;
+ box-sizing:border-box;width:min(1030px,calc(100vw - 32px));max-width:none;max-height:90vh;max-height:90dvh;
  padding:0;color:var(--gallery-ink);background:#14171dec;border:1px solid var(--gallery-line);
- border-radius:13px;box-shadow:0 24px 100px #000b;overflow:auto;font-size:14px;
+ border-radius:13px;box-shadow:0 24px 100px #000b;overflow:hidden;font-size:14px;
 }
 .battlefield-gallery::backdrop,.rune-compare-popup::backdrop{background:#03050bc9;backdrop-filter:blur(3px)}
-.battlefield-gallery.gallery-corrupt,.rune-compare-popup:not(.gallery-coop){--gallery-accent:#d9b4f7;--gallery-line:#6b527a;--gallery-surface:#231c2b;--gallery-ink:#f0e7fa;background:#17121ef5}
-.battlefield-gallery.gallery-coop,.rune-compare-popup.gallery-coop{--gallery-accent:#aadef2;--gallery-line:#426a80;--gallery-surface:#12222e;--gallery-ink:#e6f4fa;background:#101c26f5}
+.battlefield-gallery.bf-picker-corrupt,.rune-compare-popup:not(.bf-picker-coop){--gallery-accent:#d9b4f7;--gallery-line:#6b527a;--gallery-surface:#231c2b;--gallery-ink:#f0e7fa;background:#17121ef5}
+.battlefield-gallery.bf-picker-coop,.rune-compare-popup.bf-picker-coop{--gallery-accent:#aadef2;--gallery-line:#426a80;--gallery-surface:#12222e;--gallery-ink:#e6f4fa;background:#101c26f5}
 .battlefield-gallery *, .rune-compare-popup *{box-sizing:border-box;min-width:0}
-.gallery-head{padding:16px 20px;border-bottom:1px solid var(--gallery-line);display:flex;align-items:center;justify-content:space-between;gap:12px}
-.gallery-head h2{font:700 clamp(20px,3vw,28px)/1.1 Georgia,serif;margin:0;color:var(--gallery-accent)}
-.gallery-close{background:#ffffff0b;color:inherit;border:1px solid var(--gallery-line);border-radius:7px;font-size:24px;width:42px;height:42px;flex:0 0 auto;cursor:pointer}
-.gallery-body{display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,1.3fr);gap:16px;padding:16px}
-.gallery-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start}
-.gallery-card{padding:8px;text-align:left;display:grid;grid-template-columns:1fr;gap:6px;border-radius:9px;color:var(--gallery-ink);border:1px solid var(--gallery-line);background:var(--gallery-surface);cursor:pointer}
-.gallery-card canvas{width:100%;max-height:105px;object-fit:contain;background:#10191d;border-radius:5px;display:block}
-.gallery-card strong{display:block;font:700 15px/1.18 Georgia,serif;overflow-wrap:anywhere}
-.gallery-card small{display:block;color:#c8c4cd;font-size:11px;margin-top:4px}
-.gallery-card[aria-pressed=true]{border-color:var(--gallery-accent);box-shadow:inset 0 0 0 1px var(--gallery-accent);background:color-mix(in srgb,var(--gallery-accent) 15%,var(--gallery-surface))}
-.gallery-card:hover,.gallery-close:hover{border-color:var(--gallery-accent)}
-.gallery-detail{padding:13px;background:var(--gallery-surface);border:1px solid var(--gallery-line);border-radius:10px;align-self:start;position:sticky;top:4px}
-.gallery-visual{width:100%;aspect-ratio:1.7;background:#10191d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
-.gallery-map,.gallery-photo{display:block;max-width:100%;height:100%;max-height:100%;object-fit:contain}
-.gallery-map[hidden],.gallery-photo[hidden]{display:none!important}
-.gallery-photo{width:100%;object-fit:contain}
-.gallery-render-status{display:block;margin:8px 0;color:#c7c4cd;line-height:1.35;font-size:12px}
-.gallery-render{width:100%;min-height:38px;margin:0 0 12px}
-.gallery-detail h3{font:700 24px/1.2 Georgia,serif;color:var(--gallery-accent);margin:8px 0 10px}
-.gallery-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.gallery-stats>div{border:1px solid var(--gallery-line);border-radius:6px;padding:9px 5px;text-align:center;background:#ffffff05}
-.gallery-stats b,.gallery-stats small{display:block;line-height:1.3}.gallery-stats b{font-size:18px;color:var(--gallery-accent)}.gallery-stats small{color:#c6c2ce;font-size:11px}
-.gallery-desc{margin:12px 0;line-height:1.45}.gallery-legend{color:#bfc6cc;font-size:11px}
-.gallery-positions{display:grid;gap:6px;margin-top:12px}.gallery-positions>div{display:flex;gap:5px;flex-wrap:wrap}
-.gallery-positions button{flex:1 1 auto;min-height:36px}.gallery-positions button[aria-pressed=true]{border-color:var(--gallery-accent);color:var(--gallery-accent);background:#ffffff15}
-.gallery-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:13px 16px;background:#14151beb;border-top:1px solid var(--gallery-line);position:sticky;bottom:0;z-index:2}.gallery-footer>span{margin-right:auto;font-weight:650;color:var(--gallery-accent)}.gallery-footer button{min-height:42px}
-.gallery-footer .primary{background:var(--gallery-accent)!important;color:#16141b!important;border-color:var(--gallery-accent)!important}
-.gallery-launch{display:block!important;margin:7px 0 0;min-height:36px;width:100%;border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.bf-picker-head{flex:none;padding:16px 20px;border-bottom:1px solid var(--gallery-line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.bf-picker-head h2{font:700 clamp(20px,3vw,28px)/1.1 Georgia,serif;margin:0;color:var(--gallery-accent)}
+.bf-picker-close{background:#ffffff0b;color:inherit;border:1px solid var(--gallery-line);border-radius:7px;font-size:24px;width:42px;height:42px;flex:0 0 auto;cursor:pointer}
+.bf-picker-body{flex:1 1 auto;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,1.3fr);gap:16px;padding:16px}
+.bf-picker-cards{min-width:0;max-width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start}
+.bf-picker-card{padding:8px;text-align:left;display:grid;grid-template-columns:1fr;gap:6px;border-radius:9px;color:var(--gallery-ink);border:1px solid var(--gallery-line);background:var(--gallery-surface);cursor:pointer}
+.bf-picker-card canvas{width:100%;max-height:105px;object-fit:contain;background:#10191d;border-radius:5px;display:block}
+.bf-picker-card strong{display:block;font:700 15px/1.18 Georgia,serif;overflow-wrap:normal;white-space:normal}
+.bf-picker-card small{display:block;color:#c8c4cd;font-size:11px;margin-top:4px}
+.bf-picker-card[aria-pressed=true]{border-color:var(--gallery-accent);box-shadow:inset 0 0 0 1px var(--gallery-accent);background:color-mix(in srgb,var(--gallery-accent) 15%,var(--gallery-surface))}
+.bf-picker-card:hover,.bf-picker-close:hover{border-color:var(--gallery-accent)}
+.bf-picker-detail{display:flex;flex-direction:column;gap:0;min-width:0;width:100%;padding:13px;background:var(--gallery-surface);border:1px solid var(--gallery-line);border-radius:10px;align-self:start;position:sticky;top:4px}
+.bf-picker-visual{flex:none;width:100%;aspect-ratio:1.7;background:#10191d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
+.bf-picker-map,.bf-picker-photo{display:block;width:auto;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+.bf-picker-map[hidden],.bf-picker-photo[hidden]{display:none!important}
+.bf-picker-photo{width:100%;object-fit:contain}
+.bf-picker-render-status{display:block;margin:8px 0;color:#c7c4cd;line-height:1.35;font-size:12px}
+.bf-picker-render{width:100%;min-height:38px;margin:0 0 12px}
+.bf-picker-detail h3{font:700 24px/1.2 Georgia,serif;color:var(--gallery-accent);margin:8px 0 10px}
+.bf-picker-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bf-picker-stats>div{border:1px solid var(--gallery-line);border-radius:6px;padding:9px 5px;text-align:center;background:#ffffff05}
+.bf-picker-stats b,.bf-picker-stats small{display:block;line-height:1.3}.bf-picker-stats b{font-size:18px;color:var(--gallery-accent)}.bf-picker-stats small{color:#c6c2ce;font-size:11px}
+.bf-picker-desc{margin:12px 0;line-height:1.45}.bf-picker-legend{color:#bfc6cc;font-size:11px}
+.bf-picker-positions{display:grid;gap:6px;margin-top:12px}.bf-picker-positions>div{display:flex;gap:5px;flex-wrap:wrap}
+.bf-picker-positions button{flex:1 1 72px;white-space:normal;min-height:36px}.bf-picker-positions button[aria-pressed=true]{border-color:var(--gallery-accent);color:var(--gallery-accent);background:#ffffff15}
+.bf-picker-footer{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:13px 16px;background:#14151beb;border-top:1px solid var(--gallery-line);position:sticky;bottom:0;z-index:2}.bf-picker-footer>span{margin-right:auto;font-weight:650;color:var(--gallery-accent)}.bf-picker-footer button{min-height:42px}
+.bf-picker-footer .primary{background:var(--gallery-accent)!important;color:#16141b!important;border-color:var(--gallery-accent)!important}
+.bf-picker-launch{display:block!important;margin:7px 0 0;min-height:36px;width:100%;border-color:color-mix(in srgb,currentColor 35%,transparent)}
 .rune-filter-tools{flex-wrap:wrap!important;min-width:0}
 .rune-extra-tools,.rune-quick-actions{display:flex;flex:1 1 100%;width:100%;flex-wrap:wrap;gap:7px;align-items:center}
 .rune-extra-tools input{flex:2 1 170px;min-width:130px}.rune-extra-tools select{flex:1 1 125px;min-width:110px}.rune-extra-tools button{flex:0 0 auto}
@@ -65,13 +65,161 @@ body.in-aeternum #aeternumRuneMenu[open] .menu-content>button{min-height:42px;ma
 .coop-waiting #coopPanel .actions button{min-height:42px}
 @media(max-width:700px){
  .battlefield-gallery,.rune-compare-popup{width:calc(100vw - 16px);max-height:94dvh;border-radius:9px}
- .gallery-head{padding:10px 12px}.gallery-body{display:flex;flex-direction:column;padding:9px;gap:10px}
- .gallery-cards{display:flex;overflow-x:auto;gap:7px;padding-bottom:6px;scroll-snap-type:x proximity}
- .gallery-card{flex:0 0 137px;scroll-snap-align:start}.gallery-card canvas{height:76px}.gallery-card strong{font-size:13px}
- .gallery-detail{position:relative;top:auto;padding:10px}.gallery-visual{aspect-ratio:1.65}.gallery-footer{padding:9px;flex-wrap:wrap}.gallery-footer>span{flex:1 1 100%}
- .gallery-footer button{flex:1}.gallery-detail h3{font-size:20px}
+ .bf-picker-head{flex:none;padding:10px 12px}.bf-picker-body{display:flex;flex-direction:column;padding:9px;gap:10px}
+ .bf-picker-cards{display:flex;flex:0 0 auto;overflow-x:auto;overflow-y:hidden;gap:7px;padding:0 1px 7px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .bf-picker-card{width:132px;flex:0 0 132px;scroll-snap-align:start}.bf-picker-card canvas{height:76px}.bf-picker-card strong{font-size:13px}
+ .bf-picker-detail{flex:0 0 auto;position:relative;top:auto;padding:10px;align-self:stretch}.bf-picker-visual{aspect-ratio:1.65}.bf-picker-footer{padding:9px;flex-wrap:wrap}.bf-picker-footer>span{flex:1 1 100%}
+ .bf-picker-footer button{flex:1 1 110px}.bf-picker-detail h3{font-size:20px}
  .coop-mode-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
  .rune-compare-popup .qol-actions{grid-template-columns:1fr}
  .coop-waiting #coopRoster{grid-template-columns:1fr}
 }
 .rune-extra-tools,.rune-quick-actions{grid-column:1/-1}
+
+/* Isolated dialogs: no legacy foundry dimensions, offsets, or flex rows. */
+dialog.battlefield-gallery[open],dialog.rune-compare-popup[open]{
+ position:fixed;inset:0;margin:auto;display:flex;flex-direction:column;align-items:stretch;
+ max-width:calc(100vw - 16px);max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);
+ padding:0;overflow:hidden;overscroll-behavior:contain;scrollbar-color:var(--gallery-line) transparent;
+ text-align:left;word-break:normal;overflow-wrap:break-word;
+}
+dialog.battlefield-gallery:not([open]),dialog.rune-compare-popup:not([open]){display:none}
+dialog.battlefield-gallery .bf-picker-head,dialog.rune-compare-popup .bf-picker-head{
+ position:relative;top:auto;min-width:0;max-width:100%;background:var(--gallery-surface);z-index:1;
+}
+dialog.battlefield-gallery .bf-picker-head h2,dialog.rune-compare-popup .bf-picker-head h2{flex:1;min-width:0;white-space:normal;word-break:normal}
+dialog.battlefield-gallery .bf-picker-body{width:100%;max-width:100%;overflow-x:hidden}
+dialog.battlefield-gallery .bf-picker-detail{word-break:normal;overflow-wrap:break-word}
+dialog.battlefield-gallery .bf-picker-detail>*,dialog.battlefield-gallery .bf-picker-stats>div{min-width:0;max-width:100%}
+dialog.battlefield-gallery .bf-picker-detail h3{white-space:normal;word-break:normal}
+dialog.battlefield-gallery .bf-picker-stats b,dialog.battlefield-gallery .bf-picker-stats small{word-break:normal;white-space:normal}
+dialog.battlefield-gallery .bf-picker-positions button,
+dialog.battlefield-gallery .bf-picker-render,
+dialog.battlefield-gallery .bf-picker-footer button{
+ white-space:normal;word-break:normal;overflow-wrap:normal;min-width:0;max-width:100%;
+ font:600 13px/1.25 system-ui,sans-serif;border:1px solid var(--gallery-line);border-radius:7px;
+ background:var(--gallery-surface);color:var(--gallery-ink);box-shadow:none;padding:10px;
+}
+dialog.battlefield-gallery .bf-picker-positions button[aria-pressed=true]{border-color:var(--gallery-accent);background:color-mix(in srgb,var(--gallery-accent) 18%,var(--gallery-surface));color:var(--gallery-accent)}
+dialog.battlefield-gallery .bf-picker-footer{position:relative;bottom:auto;background:var(--gallery-surface)}
+dialog.rune-compare-popup #runeCompareContent{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+dialog.rune-compare-popup .rune-compare{min-width:0;max-width:100%;word-break:normal;overflow-wrap:break-word}
+@media(max-width:800px){
+ dialog.battlefield-gallery[open],dialog.rune-compare-popup[open]{width:calc(100% - 16px);max-width:calc(100% - 16px);max-height:calc(100dvh - 16px)}
+ dialog.battlefield-gallery .bf-picker-head{padding:10px 12px}
+ dialog.battlefield-gallery .bf-picker-body{display:flex;flex-direction:column;align-items:stretch;padding:10px;gap:10px}
+ dialog.battlefield-gallery .bf-picker-cards{display:flex;flex:none;width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;padding-bottom:8px;gap:8px}
+ dialog.battlefield-gallery .bf-picker-card{flex:0 0 132px;width:132px;min-width:132px;max-width:132px;scroll-snap-align:start}
+ dialog.battlefield-gallery .bf-picker-detail{display:flex;flex-direction:column;align-items:stretch;position:static;width:100%;flex:none;padding:10px}
+ dialog.battlefield-gallery .bf-picker-visual{aspect-ratio:1.7;max-height:215px}
+ dialog.battlefield-gallery .bf-picker-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ dialog.battlefield-gallery .bf-picker-stats b{font-size:16px}
+ dialog.battlefield-gallery .bf-picker-stats small{font-size:10px}
+ dialog.battlefield-gallery .bf-picker-positions>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px}
+ dialog.battlefield-gallery .bf-picker-footer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);padding:9px;gap:7px}
+ dialog.battlefield-gallery .bf-picker-footer>span{grid-column:1/-1;line-height:1.2;margin:0;font-size:12px;overflow-wrap:break-word}
+ dialog.battlefield-gallery .bf-picker-footer button{width:100%;min-height:44px}
+ dialog.rune-compare-popup .rune-compare .qol-actions{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Aeternum mobile command workspaces follow Aetheris without crowding the viewport. */
+@media(max-width:800px){
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected:not([hidden]){
+  width:calc(100% - 16px)!important;max-width:100%!important;min-width:0!important;
+  padding:8px 0 18px!important;margin:0 auto!important;box-sizing:border-box;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected > header.lobby-brand{
+  gap:8px!important;min-height:0!important;flex-wrap:nowrap;min-width:0;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected > header.lobby-brand > .lobby-emblem{
+  flex:0 0 38px!important;width:38px!important;height:38px!important;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected > header.lobby-brand h1{
+  font-size:clamp(18px,5vw,25px)!important;overflow-wrap:normal;word-break:normal;letter-spacing:.03em;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected > header.lobby-brand .lobby-version{display:none}
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected > .realm-workspace-nav:not([hidden]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;min-width:0;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected .realm-workspace-tab{
+  min-width:0;min-height:44px;flex-direction:row;gap:5px;white-space:normal;text-align:left;justify-content:flex-start;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub.workspace-selected .realm-workspace-tab span:not(.menu-symbol){
+  min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub :is(#aeternumMenus,#battleSetupForm,.lobby-side,.lobby-content,#lobbySetup,.menu-content,.lobby-section,#aeternumRuneWorkspace,.rune-dashboard,.rune-dash-grid,.rune-dash-main,.rune-dash-aside){
+  box-sizing:border-box;min-width:0;max-width:100%;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub .workspace-current[open] > .menu-content{padding:10px!important;width:100%}
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] #lobbySetup:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr)!important;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] #lobbySetup > :is(.lobby-section-head,#coopModeSetup,.lobby-section,#lobbyAdvanced,.lobby-launch){
+  grid-column:1!important;grid-row:auto!important;min-width:0;max-width:100%;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] .setup-map-preview{
+  display:grid;grid-template-columns:minmax(0,1fr)!important;gap:8px;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] .setup-preview-open{
+  width:100%;max-width:100%;min-width:0;height:auto;aspect-ratio:2;min-height:100px;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] .setup-preview-open canvas{width:100%;height:100%;object-fit:contain}
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] .setup-map-details{width:100%;min-width:0}
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] .setup-map-details select{width:100%;max-width:100%;min-width:0}
+ html body.in-lobby.in-aeternum #aeternumHub #coopModeSetup label:not(.coop-native-mode):not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:5px;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub #coopModeSetup :is(input,select){max-width:100%;width:100%;min-width:0}
+ html body.in-lobby.in-aeternum #aeternumHub #coopModeSetup .coop-mode-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body.in-lobby.in-aeternum #aeternumHub #coopModeSetup .coop-mode-card{min-height:66px;width:100%;min-width:0;white-space:normal;overflow-wrap:break-word;word-break:normal}
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] :is(.lobby-sliders,.advanced-grid){grid-template-columns:minmax(0,1fr)!important}
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] :is(.defender-buttons,.advanced-tabs){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ html body.in-lobby.in-aeternum #aeternumHub #skirmishLobby[open] :is(button,select,input:not([type=range])){max-width:100%;min-width:0;white-space:normal}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumJoinRoom[open] .mp-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumJoinRoom[open] .mp-actions :is(input,button){width:100%;min-width:0;max-width:100%}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace .rune-dash-grid{grid-template-columns:minmax(0,1fr)!important}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace .rune-dash-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace .rune-dash-main{padding:9px;min-height:0}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace .rune-dash-aside{position:static}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace :is(.rune-extra-tools,.rune-filter-tools,.rune-quick-actions){
+  min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:6px;
+ }
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace .rune-extra-tools input{flex:1 1 100%;width:100%;min-width:0}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace .rune-extra-tools select{flex:1 1 120px;min-width:0;max-width:100%}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace :is(.rune-tile,.rune-dash-tab,.rune-quick-actions button){white-space:normal;overflow-wrap:break-word;word-break:normal}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumRuneWorkspace :is(.econ-table,.rune-balance-table){max-width:100%;overflow-x:auto}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumScheduledMenu{grid-template-columns:minmax(0,1fr);width:100%;min-width:0}
+ html body.in-lobby.in-aeternum #aeternumHub #aeternumScheduledMenu :is(.scheduled-descent-card,.scheduled-descent-drawer){min-width:0;max-width:100%;box-sizing:border-box}
+ html body.in-lobby.in-aeternum #aeternumHub #coopMedalCollection{min-width:0;max-width:100%;overflow-wrap:break-word}
+ .coop-waiting #coopPanel.coop-rts-lobby{width:calc(100% - 16px);grid-template-columns:minmax(0,1fr);min-width:0;box-sizing:border-box;padding:10px}
+ .coop-waiting #coopPanel.coop-rts-lobby>*{grid-column:1!important;grid-row:auto!important;min-width:0;max-width:100%}
+ .coop-waiting #coopPanel .coop-room-selection label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+ .coop-waiting #coopPanel .coop-room-selection :is(select,input){width:100%;max-width:100%;min-width:0}
+}
+
+/* Keep one Aeternum destination open at a time, including the scheduled descents. */
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace:not(.aeternum-scheduled-active) > #aeternumScheduledMenu{display:none!important}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active > #aeternumMenus{display:none!important}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active > #aeternumScheduledMenu{
+ display:block!important;width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;
+}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu > details:not(.workspace-current){display:none!important}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu > details.workspace-current{
+ width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow:visible;
+ border:1px solid var(--menu-line,#527d91);border-radius:9px;background:var(--menu-surface,#11212df2)!important;
+}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu > details.workspace-current > summary{
+ display:flex!important;min-height:48px!important;gap:9px!important;padding:9px 14px!important;align-items:center;
+ border-bottom:1px solid var(--menu-line,#527d91);
+}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu > details.workspace-current > summary .menu-symbol,
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu > details.workspace-current > summary::after{display:none!important}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu .scheduled-descent-card{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:100%;min-width:0;padding:16px;background:transparent!important;border:0!important;
+}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu .scheduled-descent-card h3{display:none}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu .scheduled-descent-card :is(p,small){margin:0;white-space:normal;overflow-wrap:break-word}
+html body.in-lobby.in-aeternum #aeternumHub.realm-workspace.aeternum-scheduled-active #aeternumScheduledMenu .scheduled-descent-card button{min-height:44px;justify-self:start;max-width:100%;white-space:normal}
+@media(min-width:801px){
+ html body.in-lobby.in-aeternum #aeternumHub.realm-workspace .realm-workspace-tab{flex:1 1 110px}
+}

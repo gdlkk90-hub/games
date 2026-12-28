@@ -57,13 +57,13 @@ async function renderMap(m){
 }
 function flushRender(){if(renderBusy||!queued)return;const job=queued;queued=null;renderBusy=true;setTimeout(async()=>{try{const url=await renderMap(job.m);if(job.token===lastRequest&&gallery.open){photo.src=url;photo.hidden=false;bigMap.hidden=true;renderStatus.textContent=job.m.abyss?'Live terrain model · B1 appearance':'Live terrain model · representative keep position'}}catch(err){if(job.token===lastRequest){renderStatus.textContent='3D preview unavailable — tactical map shown.';bigMap.hidden=false;photo.hidden=true}console.warn('Battlefield preview:',err.message)}finally{renderBusy=false;flushRender();if(!gallery.open&&!queued&&renderer){renderer.dispose();renderer=null}}},30)}
 const gallery=el('dialog','battlefield-gallery',null,document.body);gallery.setAttribute('aria-labelledby','battlefieldGalleryTitle');
-const header=el('header','gallery-head',null,gallery),title=el('h2',null,'Choose battlefield',header);title.id='battlefieldGalleryTitle';btn('×',header,()=>gallery.close(),'gallery-close').setAttribute('aria-label','Close battlefield gallery');
-const body=el('div','gallery-body',null,gallery),cards=el('div','gallery-cards',null,body),detail=el('div','gallery-detail',null,body);
-const visual=el('div','gallery-visual',null,detail),bigMap=el('canvas','gallery-map',null,visual);bigMap.width=bigMap.height=260;bigMap.setAttribute('aria-label','Tactical map');const photo=el('img','gallery-photo',null,visual);photo.alt='Rendered battlefield';photo.hidden=true;
-const renderStatus=el('small','gallery-render-status','',detail);const renderButton=btn('Render 3D preview',detail,()=>requestRender(),'action gallery-render');
-const detailTitle=el('h3',null,'',detail),stats=el('div','gallery-stats',null,detail),desc=el('p','gallery-desc','',detail);
-const legend=el('small','gallery-legend','● Enemy entrance   ● Keep / objective',detail);
-const positions=el('div','gallery-positions',null,detail),footer=el('footer','gallery-footer',null,gallery),selected=el('span',null,'',footer);
+const header=el('header','bf-picker-head',null,gallery),title=el('h2',null,'Choose battlefield',header);title.id='battlefieldGalleryTitle';btn('×',header,()=>gallery.close(),'bf-picker-close').setAttribute('aria-label','Close battlefield gallery');
+const body=el('div','bf-picker-body',null,gallery),cards=el('div','bf-picker-cards',null,body),detail=el('div','bf-picker-detail',null,body);
+const visual=el('div','bf-picker-visual',null,detail),bigMap=el('canvas','bf-picker-map',null,visual);bigMap.width=bigMap.height=260;bigMap.setAttribute('aria-label','Tactical map');const photo=el('img','bf-picker-photo',null,visual);photo.alt='Rendered battlefield';photo.hidden=true;
+const renderStatus=el('small','bf-picker-render-status','',detail);const renderButton=btn('Render 3D preview',detail,()=>requestRender(),'action bf-picker-render');
+const detailTitle=el('h3',null,'',detail),stats=el('div','bf-picker-stats',null,detail),desc=el('p','bf-picker-desc','',detail);
+const legend=el('small','bf-picker-legend','● Enemy entrance   ● Keep / objective',detail);
+const positions=el('div','bf-picker-positions',null,detail),footer=el('footer','bf-picker-footer',null,gallery),selected=el('span',null,'',footer);
 btn('Cancel',footer,()=>gallery.close());const apply=btn('Select battlefield',footer,()=>{if(!context)return;const c=context;gallery.close();c.apply(choice,position)},'action primary');
 let context=null,choice='',position='random',cardEls=[];
 function requestRender(){if(!context||!gallery.open)return;const m=mapData(choice,position,context.corrupt);const token=++lastRequest;renderStatus.textContent='Rendering terrain…';queued={m,token};flushRender()}
@@ -71,12 +71,12 @@ function update(auto=false){
  ++lastRequest;queued=null;const m=mini(bigMap,choice,position,context.corrupt);photo.hidden=true;bigMap.hidden=false;renderStatus.textContent='Tactical preview · choose 3D to see the terrain';
  detailTitle.textContent=m.name;stats.replaceChildren();for(const [v,k] of [[m.size+' × '+m.size,'Tiles'],[m.entrances,'Entrances'],[m.keeps,'Keeps']]){const a=el('div',null,null,stats);el('b',null,v,a);el('small',null,k,a)}
  desc.textContent=m.note;legend.hidden=false;positions.replaceChildren();if(m.choices.length&&!m.abyss&&context.positionEnabled){el('span',null,'Keep position',positions);const row=el('div',null,null,positions);for(const p of ['random',...m.choices]){const b=btn(names[p],row,()=>{position=p;update(true)});b.setAttribute('aria-pressed',String(p===position))}}
- for(const b of cardEls)b.setAttribute('aria-pressed',String(b.dataset.map===choice));selected.textContent=m.name;const cacheKey=[m.sceneId,m.position,m.size].join(':');if(cache.has(cacheKey)){photo.src=cache.get(cacheKey);photo.hidden=false;bigMap.hidden=true;renderStatus.textContent='Live terrain model'}else if(auto&&!matchMedia('(max-width:700px)').matches)requestRender();
+ for(const b of cardEls)b.setAttribute('aria-pressed',String(b.dataset.map===choice));selected.textContent=m.name;const cacheKey=[m.sceneId,m.position,m.size].join(':');if(cache.has(cacheKey)){photo.src=cache.get(cacheKey);photo.hidden=false;bigMap.hidden=true;renderStatus.textContent='Live terrain model'}else if(auto&&!matchMedia('(max-width:800px)').matches)requestRender();
 }
 function openGallery(c){
  context=c;choice=c.value;position=c.position||'random';if(!c.ids.includes(choice))choice=c.ids[0];cards.replaceChildren();cardEls=[];
- for(const id of c.ids){const b=btn('',cards,()=>{if(choice!==id){choice=id;position='random';update(true)}},'gallery-card');b.dataset.map=id;const canvas=el('canvas',null,null,b);canvas.width=canvas.height=124;canvas.setAttribute('aria-hidden','true');const m=mini(canvas,id,'random',c.corrupt);const copy=el('div',null,null,b);el('strong',null,c.labels?.[id]||m.layout.name,copy);el('small',null,m.size+' × '+m.size+' · '+m.entrances+' entrances',copy);cardEls.push(b)}
- apply.textContent=c.room?'Apply battlefield':'Select battlefield';gallery.classList.toggle('gallery-corrupt',!!c.corrupt);gallery.classList.toggle('gallery-coop',!!c.coop);gallery.showModal();update(true)
+ for(const id of c.ids){const b=btn('',cards,()=>{if(choice!==id){choice=id;position='random';update(true)}},'bf-picker-card');b.dataset.map=id;const canvas=el('canvas',null,null,b);canvas.width=canvas.height=124;canvas.setAttribute('aria-hidden','true');const m=mini(canvas,id,'random',c.corrupt);const copy=el('div',null,null,b);el('strong',null,c.labels?.[id]||m.layout.name,copy);el('small',null,m.size+' × '+m.size+' · '+m.entrances+' entrances',copy);cardEls.push(b)}
+ apply.textContent=c.room?'Apply battlefield':'Select battlefield';gallery.classList.toggle('bf-picker-corrupt',!!c.corrupt);gallery.classList.toggle('bf-picker-coop',!!c.coop);gallery.showModal();update(true);const activeCard=cardEls.find(b=>b.dataset.map===choice);if(activeCard&&matchMedia('(max-width:800px)').matches){cards.scrollLeft=Math.max(0,cards.scrollLeft+activeCard.getBoundingClientRect().left-cards.getBoundingClientRect().left)}
 }
 gallery.addEventListener('close',()=>{lastRequest++;queued=null;if(!renderBusy&&renderer){renderer.dispose();renderer=null}});
 function addPicker(id,positionId){
@@ -85,7 +85,7 @@ function addPicker(id,positionId){
  const options=[...select.options].filter(o=>!o.disabled&&!o.hidden&&o.value!=='siege'&&Object.hasOwn(mapFactories,o.value));if(!options.length)return;
  const corrupt=id==='abyssMap'||id==='ascensionMap';const coop=!!select.closest('#aeternumHub');
  openGallery({ids:options.map(o=>o.value),labels:Object.fromEntries(options.map(o=>[o.value,o.textContent])),value:select.value,position:pos?.value,positionEnabled:!corrupt&&!!pos,corrupt,coop,apply(map,p){select.value=map;select.dispatchEvent(new Event('change',{bubbles:true}));if(pos&&[...pos.options].some(o=>o.value===p)&&!corrupt){pos.value=p;pos.dispatchEvent(new Event('change',{bubbles:true}))}}})
- },'action gallery-launch');(select.closest('label')||select).after(b);
+ },'action bf-picker-launch');(select.closest('label')||select).after(b);
 }
 for(const [id,pos] of [['mainQuickMap','quickRandom'],['mainSetupMap','lobbyRandom'],['abyssMap','abyssBase'],['ascensionMap','ascensionBase']])addPicker(id,pos);
 // Reuse the host's already-authoritative change-map method; guests cannot open it.
@@ -101,7 +101,7 @@ if(inv&&filter){
  btn('Reset',tools,()=>{search.value='';status.value='all';sort.value='default';for(const id of ['abyssRuneFilter','abyssRuneTier']){const s=by(id);if(s){s.value='all';s.dispatchEvent(new Event('change',{bubbles:true}))}}refresh()});
  const quick=el('div','rune-quick-actions',null,filter);const count=el('small',null,'',quick);count.setAttribute('aria-live','polite');
  btn('Loadout presets',quick,()=>{const p=by('forgePresets')?.closest('details');const outer=p?.closest('.rune-dash-summary');if(outer)outer.open=true;if(p){p.open=true;p.scrollIntoView({block:'nearest'})}});
- btn('Compare builds',quick,()=>{let d=by('runeComparePopup');if(!d){d=el('dialog','rune-compare-popup',null,document.body);d.id='runeComparePopup';const h=el('header','gallery-head',null,d);el('h2',null,'Compare builds',h);btn('×',h,()=>d.close(),'gallery-close').setAttribute('aria-label','Close comparison');el('div','compare-content',null,d).id='runeCompareContent'}d.classList.toggle('gallery-coop',document.body.classList.contains('in-aeternum'));renderRuneCompare(by('runeCompareContent'));d.showModal()});
+ btn('Compare builds',quick,()=>{let d=by('runeComparePopup');if(!d){d=el('dialog','rune-compare-popup',null,document.body);d.id='runeComparePopup';const h=el('header','bf-picker-head',null,d);el('h2',null,'Compare builds',h);btn('×',h,()=>d.close(),'bf-picker-close').setAttribute('aria-label','Close comparison');el('div','compare-content',null,d).id='runeCompareContent'}d.classList.toggle('bf-picker-coop',document.body.classList.contains('in-aeternum'));renderRuneCompare(by('runeCompareContent'));d.showModal()});
  let originalIndex=new WeakMap(),seq=0;
  const observer=new MutationObserver(()=>refresh());
  function refresh(){observer.disconnect();const tiles=[...inv.querySelectorAll('.rune-tile')];
