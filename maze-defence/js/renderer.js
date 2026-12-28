@@ -1,16 +1,16 @@
 // Local visual preferences; never change combat or network simulation.
-const graphicsPresets={low:{ratio:.7,shadow:0,particles:.25,scenery:.35,fps:30},medium:{ratio:1,shadow:1024,particles:.55,scenery:.65,fps:60},high:{ratio:1.5,shadow:2048,particles:1,scenery:1,fps:60}};
-const graphicsMobile=document.documentElement.classList.contains('aetheris-mobile');let graphicsChoice=graphicsMobile?'low':'high';try{const v=localStorage.getItem('aetheris-graphics-quality');if(Object.hasOwn(graphicsPresets,v))graphicsChoice=v}catch(_){}
+const graphicsPresets={low:{ratio:1,shadow:0,particles:.25,scenery:.35,fps:30},medium:{ratio:1.5,shadow:1024,particles:.55,scenery:.65,fps:60},high:{ratio:2,shadow:2048,particles:1,scenery:1,fps:60}};
+const graphicsMobile=document.documentElement.classList.contains('aetheris-mobile');let graphicsChoice=graphicsMobile?'medium':'high';try{const v=localStorage.getItem('aetheris-graphics-quality');if(Object.hasOwn(graphicsPresets,v))graphicsChoice=v}catch(_){}
 let graphicsFPSOverride=0;try{const v=Number(localStorage.getItem('aetheris-render-fps'));if([30,60].includes(v))graphicsFPSOverride=v}catch(_){}
 function graphicsSettings(){return graphicsPresets[graphicsChoice]}
-// IW/IH are logical picking coordinates; cap only the GPU drawing buffer on phones.
+// Match the displayed canvas density while bounding GPU cost.
 function graphicsPixelRatio(){
- const max=Math.min(window.devicePixelRatio||1,graphicsSettings().ratio);
- if(!graphicsMobile||graphicsChoice==='high')return max;
- const rect=$('board')?.getBoundingClientRect();
- if(!rect||!rect.width||!rect.height)return max;
- const density=graphicsChoice==='low'?1:1.5;
- return Math.min(max,Math.max(.3,density*Math.min(rect.width/IW,rect.height/IH)));
+ const dpr=Math.min(window.devicePixelRatio||1,graphicsSettings().ratio);
+ const rect=$('world3d')?.getBoundingClientRect();
+ if(!graphicsMobile||!rect||!rect.width||!rect.height||!IW||!IH)return dpr;
+ const scale=Math.max(rect.width/IW,rect.height/IH);
+ const budget=graphicsChoice==='low'?1000000:graphicsChoice==='medium'?2200000:4000000;
+ return Math.min(Math.max(.3,dpr*scale),Math.sqrt(budget/(IW*IH)),2.5);
 }
 let graphicsLastDraw=-Infinity,graphicsLastHUD=-Infinity;
 function graphicsDrawDue(now){const fps=graphicsFPSOverride||graphicsSettings().fps,interval=1000/fps;if(now-graphicsLastDraw<interval-1)return false;graphicsLastDraw=now;return true}
@@ -21,7 +21,7 @@ async function initWebGL(){
  const target=$('world3d'), status=$('renderStatus');
  try {
   const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
-  const renderer=new THREE.WebGLRenderer({canvas:target,antialias:!graphicsMobile||graphicsChoice==='high',alpha:false,powerPreference:graphicsMobile&&graphicsChoice==='low'?'low-power':'high-performance'});
+  const renderer=new THREE.WebGLRenderer({canvas:target,antialias:true,alpha:false,powerPreference:graphicsMobile&&graphicsChoice==='low'?'low-power':'high-performance'});
   renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);
   renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=sceneProfile.exposure;
   const scene=new THREE.Scene();scene.background=new THREE.Color(sceneProfile.background);scene.fog=null;
