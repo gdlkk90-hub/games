@@ -1,6 +1,6 @@
 // Local visual preferences; never change combat or network simulation.
-const graphicsPresets={low:{ratio:1,shadow:0,particles:.25,scenery:.35,fps:30},medium:{ratio:1.5,shadow:1024,particles:.55,scenery:.65,fps:60},high:{ratio:2,shadow:2048,particles:1,scenery:1,fps:60}};
-const graphicsMobile=document.documentElement.classList.contains('aetheris-mobile');let graphicsChoice=graphicsMobile?'medium':'high';try{const v=localStorage.getItem('aetheris-graphics-quality');if(Object.hasOwn(graphicsPresets,v))graphicsChoice=v}catch(_){}
+const graphicsPresets={low:{ratio:1,shadow:0,particles:.25,scenery:.35,fps:30},medium:{ratio:2,shadow:1024,particles:.55,scenery:.65,fps:60},high:{ratio:3,shadow:2048,particles:1,scenery:1,fps:60}};
+const graphicsMobile=document.documentElement.classList.contains('aetheris-mobile');let graphicsChoice='high';try{const v=localStorage.getItem('aetheris-graphics-quality');if(Object.hasOwn(graphicsPresets,v))graphicsChoice=v}catch(_){}
 let graphicsFPSOverride=0;try{const v=Number(localStorage.getItem('aetheris-render-fps'));if([30,60].includes(v))graphicsFPSOverride=v}catch(_){}
 function graphicsSettings(){return graphicsPresets[graphicsChoice]}
 // Match the displayed canvas density while bounding GPU cost.
@@ -9,8 +9,8 @@ function graphicsPixelRatio(){
  const rect=$('world3d')?.getBoundingClientRect();
  if(!graphicsMobile||!rect||!rect.width||!rect.height||!IW||!IH)return dpr;
  const scale=Math.max(rect.width/IW,rect.height/IH);
- const budget=graphicsChoice==='low'?1000000:graphicsChoice==='medium'?2200000:4000000;
- return Math.min(Math.max(.3,dpr*scale),Math.sqrt(budget/(IW*IH)),2.5);
+ const budget=graphicsChoice==='low'?1000000:graphicsChoice==='medium'?3000000:6000000;
+ return Math.min(Math.max(.3,dpr*scale),Math.sqrt(budget/(IW*IH)),4);
 }
 let graphicsLastDraw=-Infinity,graphicsLastHUD=-Infinity;
 function graphicsDrawDue(now){const fps=graphicsFPSOverride||graphicsSettings().fps,interval=1000/fps;if(now-graphicsLastDraw<interval-1)return false;graphicsLastDraw=now;return true}
