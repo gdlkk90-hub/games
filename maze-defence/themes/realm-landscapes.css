@@ -232,3 +232,103 @@ body.in-lobby.in-realm-home[data-realm-preview="aeternum"] #realmHallBackdrop .r
     animation: none;
   }
 }
+
+/* Living realm backdrop. The canvas uses the exact same cover crop as the
+   three full-size illustrations. Keeping it below the existing scrim makes
+   the ambient motion visible but never competitive with the controls. */
+body.in-lobby #realmHallBackdrop .realm-hall-panel {
+  transition: opacity .8s cubic-bezier(.25,.1,.25,1);
+}
+.realm-ambient-canvas { display: none; }
+body.in-lobby #realmHallBackdrop .realm-ambient-canvas:not([hidden]) {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+/* The CSS winter flakes are a fallback if the decorative canvas cannot run. */
+body.in-lobby.realm-ambient-ready:is(.in-aeternum,.in-realm-home[data-realm-preview="aeternum"]) #realmHallBackdrop .realm-hall-blue::before {
+  content: none;
+  animation: none;
+}
+
+/* Keep more of the landscape visible around the opaque content controls. */
+body.in-lobby:not(.in-realm-home) #realmHallBackdrop::after {
+  background: linear-gradient(180deg,var(--landscape-shade-top),var(--landscape-shade-mid) 32%,var(--landscape-shade-deep) 74%,var(--landscape-shade-bottom) 100%);
+}
+
+/* Transparent command surfaces; keep controls, tables, dialogs and other
+   dense content opaque for contrast and accessibility. */
+body.in-lobby {
+  --lobby-glass: #16191ed9;
+  --lobby-glass-tint: #483b28bd;
+  --lobby-glass-deep: #11151bdc;
+  --lobby-glass-line: #b497677f;
+  --lobby-glass-active: #644c2edb;
+  --lobby-glass-highlight: #d8b67628;
+}
+body.in-lobby.in-abyss {
+  --lobby-glass: #1a1325d9;
+  --lobby-glass-tint: #382448bc;
+  --lobby-glass-deep: #16101fdc;
+  --lobby-glass-line: #ac85d078;
+  --lobby-glass-active: #513367d9;
+  --lobby-glass-highlight: #b186e329;
+}
+body.in-lobby.in-aeternum {
+  --lobby-glass: #10202bd9;
+  --lobby-glass-tint: #224455bb;
+  --lobby-glass-deep: #0c1824dc;
+  --lobby-glass-line: #7cbed78a;
+  --lobby-glass-active: #24536ad9;
+  --lobby-glass-highlight: #a2dce628;
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub) {
+  background: transparent;
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub) > header.lobby-brand {
+  background: linear-gradient(105deg,var(--lobby-glass-tint),var(--lobby-glass-deep) 85%);
+  border-color: var(--lobby-glass-line);
+  box-shadow: inset 0 1px var(--lobby-glass-highlight),0 4px 18px #0004;
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub)
+  :is(.main-menu-grid > details,#savedRunMenu,.scheduled-descent-menu > details,.lobby-utilities .lobby-link) {
+  background: linear-gradient(140deg,var(--lobby-glass-tint),var(--lobby-glass-deep) 68%);
+  border-color: var(--lobby-glass-line);
+  box-shadow: inset 0 1px var(--lobby-glass-highlight),0 4px 14px #0005;
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub)
+  :is(.main-menu-grid > details,#savedRunMenu,.scheduled-descent-menu > details) > summary {
+  background: transparent;
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub)
+  :is(.main-menu-grid > details,#savedRunMenu,.scheduled-descent-menu > details):not([open]) > summary:hover {
+  background: linear-gradient(110deg,var(--lobby-glass-highlight),transparent 80%);
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub)
+  :is(.main-menu-grid > details,#savedRunMenu,.scheduled-descent-menu > details)[open] > summary {
+  background: var(--lobby-glass-highlight);
+  border-bottom-color: var(--lobby-glass-line);
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub) .realm-workspace-nav .realm-workspace-tab {
+  background: linear-gradient(135deg,var(--lobby-glass-tint),var(--lobby-glass-deep));
+  border-color: var(--lobby-glass-line);
+}
+body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub) .realm-workspace-nav .realm-workspace-tab[aria-pressed=true] {
+  background: linear-gradient(135deg,var(--lobby-glass-active),var(--lobby-glass));
+  border-color: var(--ws-accent,var(--lobby-glass-line));
+}
+body.in-lobby #realmMainMenu .realm-entry-art {
+  background: radial-gradient(circle,#0b10173d 16%,#10121a78 76%,#0a0f1630 100%);
+}
+/* Keep the small text readable against bright Aeternum snow. */
+body.in-lobby :is(#gameLobby,#abyssHub,#aeternumHub) .menu-intro {
+  text-shadow: 0 1px 4px #070a10,0 1px 10px #070a10;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.in-lobby #realmHallBackdrop .realm-hall-panel { transition: none; }
+  body.in-lobby #realmHallBackdrop .realm-ambient-canvas { display: none !important; }
+}
