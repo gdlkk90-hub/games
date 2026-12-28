@@ -1,0 +1,77 @@
+/* Gallery and shared realm controls. Scoped to new menu components. */
+.battlefield-gallery,.rune-compare-popup{
+ --gallery-accent:#e4c58c;--gallery-line:#796848;--gallery-surface:#171a20;--gallery-ink:#f5e9d4;
+ box-sizing:border-box;width:min(1030px,calc(100vw - 32px));max-width:none;max-height:90dvh;
+ padding:0;color:var(--gallery-ink);background:#14171dec;border:1px solid var(--gallery-line);
+ border-radius:13px;box-shadow:0 24px 100px #000b;overflow:auto;font-size:14px;
+}
+.battlefield-gallery::backdrop,.rune-compare-popup::backdrop{background:#03050bc9;backdrop-filter:blur(3px)}
+.battlefield-gallery.gallery-corrupt,.rune-compare-popup:not(.gallery-coop){--gallery-accent:#d9b4f7;--gallery-line:#6b527a;--gallery-surface:#231c2b;--gallery-ink:#f0e7fa;background:#17121ef5}
+.battlefield-gallery.gallery-coop,.rune-compare-popup.gallery-coop{--gallery-accent:#aadef2;--gallery-line:#426a80;--gallery-surface:#12222e;--gallery-ink:#e6f4fa;background:#101c26f5}
+.battlefield-gallery *, .rune-compare-popup *{box-sizing:border-box;min-width:0}
+.gallery-head{padding:16px 20px;border-bottom:1px solid var(--gallery-line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.gallery-head h2{font:700 clamp(20px,3vw,28px)/1.1 Georgia,serif;margin:0;color:var(--gallery-accent)}
+.gallery-close{background:#ffffff0b;color:inherit;border:1px solid var(--gallery-line);border-radius:7px;font-size:24px;width:42px;height:42px;flex:0 0 auto;cursor:pointer}
+.gallery-body{display:grid;grid-template-columns:minmax(250px,.9fr) minmax(0,1.3fr);gap:16px;padding:16px}
+.gallery-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-content:start}
+.gallery-card{padding:8px;text-align:left;display:grid;grid-template-columns:1fr;gap:6px;border-radius:9px;color:var(--gallery-ink);border:1px solid var(--gallery-line);background:var(--gallery-surface);cursor:pointer}
+.gallery-card canvas{width:100%;max-height:105px;object-fit:contain;background:#10191d;border-radius:5px;display:block}
+.gallery-card strong{display:block;font:700 15px/1.18 Georgia,serif;overflow-wrap:anywhere}
+.gallery-card small{display:block;color:#c8c4cd;font-size:11px;margin-top:4px}
+.gallery-card[aria-pressed=true]{border-color:var(--gallery-accent);box-shadow:inset 0 0 0 1px var(--gallery-accent);background:color-mix(in srgb,var(--gallery-accent) 15%,var(--gallery-surface))}
+.gallery-card:hover,.gallery-close:hover{border-color:var(--gallery-accent)}
+.gallery-detail{padding:13px;background:var(--gallery-surface);border:1px solid var(--gallery-line);border-radius:10px;align-self:start;position:sticky;top:4px}
+.gallery-visual{width:100%;aspect-ratio:1.7;background:#10191d;border-radius:7px;display:grid;place-items:center;overflow:hidden}
+.gallery-map,.gallery-photo{display:block;max-width:100%;height:100%;max-height:100%;object-fit:contain}
+.gallery-map[hidden],.gallery-photo[hidden]{display:none!important}
+.gallery-photo{width:100%;object-fit:contain}
+.gallery-render-status{display:block;margin:8px 0;color:#c7c4cd;line-height:1.35;font-size:12px}
+.gallery-render{width:100%;min-height:38px;margin:0 0 12px}
+.gallery-detail h3{font:700 24px/1.2 Georgia,serif;color:var(--gallery-accent);margin:8px 0 10px}
+.gallery-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.gallery-stats>div{border:1px solid var(--gallery-line);border-radius:6px;padding:9px 5px;text-align:center;background:#ffffff05}
+.gallery-stats b,.gallery-stats small{display:block;line-height:1.3}.gallery-stats b{font-size:18px;color:var(--gallery-accent)}.gallery-stats small{color:#c6c2ce;font-size:11px}
+.gallery-desc{margin:12px 0;line-height:1.45}.gallery-legend{color:#bfc6cc;font-size:11px}
+.gallery-positions{display:grid;gap:6px;margin-top:12px}.gallery-positions>div{display:flex;gap:5px;flex-wrap:wrap}
+.gallery-positions button{flex:1 1 auto;min-height:36px}.gallery-positions button[aria-pressed=true]{border-color:var(--gallery-accent);color:var(--gallery-accent);background:#ffffff15}
+.gallery-footer{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:13px 16px;background:#14151beb;border-top:1px solid var(--gallery-line);position:sticky;bottom:0;z-index:2}.gallery-footer>span{margin-right:auto;font-weight:650;color:var(--gallery-accent)}.gallery-footer button{min-height:42px}
+.gallery-footer .primary{background:var(--gallery-accent)!important;color:#16141b!important;border-color:var(--gallery-accent)!important}
+.gallery-launch{display:block!important;margin:7px 0 0;min-height:36px;width:100%;border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.rune-filter-tools{flex-wrap:wrap!important;min-width:0}
+.rune-extra-tools,.rune-quick-actions{display:flex;flex:1 1 100%;width:100%;flex-wrap:wrap;gap:7px;align-items:center}
+.rune-extra-tools input{flex:2 1 170px;min-width:130px}.rune-extra-tools select{flex:1 1 125px;min-width:110px}.rune-extra-tools button{flex:0 0 auto}
+.rune-extra-tools :is(input,select,button),.rune-quick-actions button{min-height:38px;box-sizing:border-box}
+.rune-extra-tools input{background:#10131b;color:inherit;border:1px solid #756187;border-radius:6px;padding:8px}
+.rune-quick-actions{padding:9px 0;border-top:1px solid #b1a6cb32}
+.rune-quick-actions small{flex:1 1 100px;color:#cfc5dc}
+.rune-filter-hidden{display:none!important}
+.rune-compare-popup{width:min(850px,calc(100vw - 24px))}.rune-compare-popup .rune-compare{padding:18px}.rune-compare-popup .rune-compare h3{display:none}.rune-compare-popup .qol-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rune-compare-popup select{min-height:40px;width:100%}.rune-compare-popup .econ-table{overflow:auto}
+#coopModeSetup .coop-native-mode{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+.coop-mode-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:12px 0}
+.coop-mode-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;justify-content:center;gap:5px;min-height:66px;padding:10px 12px!important;border-radius:8px!important}
+.coop-mode-card[hidden]{display:none!important}.coop-mode-card b{font:700 15px Georgia,serif}.coop-mode-card small{font-size:11px;opacity:.85}
+#skirmishLobby .coop-mode-card[aria-pressed=true]{border-color:#94d3ef!important;background:linear-gradient(125deg,#284858,#172632)!important;color:#d6f3ff!important;box-shadow:inset 0 0 0 1px #94d3ef55}
+body.in-aeternum #skirmishLobby #lobbySetup{min-width:0}
+body.in-aeternum #skirmishLobby #coopModeSetup{padding:14px;border-radius:9px;border:1px solid #6ea1b64a;background:#101e2bad}
+body.in-aeternum #skirmishLobby #coopCategoryNav button{min-height:53px}
+body.in-aeternum #aeternumJoinRoom[open] .mp-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;max-width:650px}
+body.in-aeternum #aeternumJoinRoom[open] :is(input,button){min-height:44px}
+body.in-aeternum #aeternumRuneMenu[open] .menu-content>button{min-height:42px;margin:3px 4px 4px 0}
+.coop-waiting .coop-ready-overview{grid-column:1/-1;padding:11px 13px;border:1px solid #527d9177;border-radius:9px;background:#142631;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.coop-ready-overview[hidden]{display:none!important}.coop-ready-overview b{color:#b6e8fd;font-size:16px}.coop-ready-overview small{color:#b2c9d7}
+.coop-ready-meter{display:flex;gap:5px;margin-left:auto}.coop-ready-meter span{width:26px;height:8px;border-radius:5px;background:#38444d}.coop-ready-meter .is-connected{background:#69a1bd}.coop-ready-meter .is-ready{background:#73d5af}
+.coop-waiting #coopRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.coop-waiting #coopRoster .coop-player{min-width:0;border:1px solid #51758973;border-radius:7px;background:#101e28}
+.coop-waiting #coopPanel .actions button{min-height:42px}
+@media(max-width:700px){
+ .battlefield-gallery,.rune-compare-popup{width:calc(100vw - 16px);max-height:94dvh;border-radius:9px}
+ .gallery-head{padding:10px 12px}.gallery-body{display:flex;flex-direction:column;padding:9px;gap:10px}
+ .gallery-cards{display:flex;overflow-x:auto;gap:7px;padding-bottom:6px;scroll-snap-type:x proximity}
+ .gallery-card{flex:0 0 137px;scroll-snap-align:start}.gallery-card canvas{height:76px}.gallery-card strong{font-size:13px}
+ .gallery-detail{position:relative;top:auto;padding:10px}.gallery-visual{aspect-ratio:1.65}.gallery-footer{padding:9px;flex-wrap:wrap}.gallery-footer>span{flex:1 1 100%}
+ .gallery-footer button{flex:1}.gallery-detail h3{font-size:20px}
+ .coop-mode-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rune-compare-popup .qol-actions{grid-template-columns:1fr}
+ .coop-waiting #coopRoster{grid-template-columns:1fr}
+}
+.rune-extra-tools,.rune-quick-actions{grid-column:1/-1}

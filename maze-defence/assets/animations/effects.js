@@ -1,5 +1,6 @@
 /* Cosmetic battle choreography, in world coordinates, independent of damage calculations.
    emit(kind,x,y,z,sx,sy,sz,color,dx,dy,dz) uses the long local Y axis for directional meshes. */
+let impactDetailEnabled=true;try{impactDetailEnabled=localStorage.getItem('aetheris-impact-detail')!=='off'}catch(_){}
 function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  const mix=(a,b,t)=>a+(b-a)*t, PI=Math.PI, TAU=PI*2;
  function particle(k,x,y,z,r,c){emit(k,x,y,z,r,r,r,c,0,0,1)}
@@ -7,6 +8,28 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  function ringFX(x,y,z,r,w,c){emit('ring',x,y,z,r,w,r,c,0,0,1)}
  function sparks(x,y,z,p,seed,c,n=8,spread=20){for(let j=0;j<n;j++){let a=j*2.399+seed*.71,r=spread*p*(.55+(j%3)*.24);particle('glow',x+Math.cos(a)*r,y+Math.sin(a)*r,z+Math.sin(p*PI)*(6+j%4*3),Math.max(.22,(1-p)*(1.3+j%3*.5)),c)}}
  function puff(x,y,z,r,c){particle('smoke',x,y,z,r,c)}
+ // Extra accents use the existing instanced meshes; a global per-frame budget limits
+ // dense waves. Battery saver keeps the original effects only.
+ let detailBudget=impactDetailEnabled?(typeof graphicsChoice!=='undefined'&&graphicsChoice==='low'?0:typeof graphicsChoice!=='undefined'&&graphicsChoice==='medium'?36:84):0;
+ function accent(kind,x,y,z,sx,sy,sz,color,dx=0,dy=0,dz=1){
+  if(detailBudget<=0)return;detailBudget--;emit(kind,x,y,z,sx,sy,sz,color,dx,dy,dz);
+ }
+ function impactAccent(s,d,q,bx,by,bz,seed){
+  if(detailBudget<=0||!Number.isFinite(q)||q<0||q>.75)return;
+  const fade=1-q/.75, type=s.type,style={
+   arrow:['#f0d3a2','#b6b1a0',7],antiair:['#d9edff','#90b4ca',9],cannon:['#fff1c6','#d5a171',22],
+   ice:['#e1faff','#83ccee',14],flame:['#fff0b0','#ff9750',13],poison:['#d7ef8e','#8bb44f',11],
+   water:['#e0ffff','#61bde2',14],nature:['#e2f6aa','#80c45c',11]
+  }[type];if(!style)return;
+  const [core,color,r]=style;
+  for(let j=0;j<(type==='cannon'?6:3);j++){
+   const a=j*2.399+seed,radius=r*(.15+q)*(.75+(j%3)*.2);
+   const x=bx+Math.cos(a)*radius,y=by+Math.sin(a)*radius,z=Math.max(3,bz*.65+Math.sin(q*PI)*(5+j%3*3));
+   accent(type==='ice'?'shard':'glowRod',x,y,z,.22+fade*.42,1.4+fade*(type==='cannon'?6:3),.22+fade*.42,j===0?core:color,Math.cos(a),Math.sin(a),.8-q);
+  }
+  if(['cannon','water','ice'].includes(type)&&q<.55)accent('ring',bx,by,3.5,Math.max(1,r*(.2+q)),.4+fade*.7,Math.max(1,r*(.2+q)),core);
+ }
+
  for(const s of items){
    if(s.ttl<=0)continue;
    const d=s.profile||defs[s.type],age=Math.max(0,s.max-s.ttl),p=Math.min(1,age/s.max),seed=s.seed||1,theta=s.angle||0;
@@ -15,6 +38,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    const anim=towerAnimation(s.type,s.tier,s.branch),arc=anim.arc;
    const point=u=>[mix(ax,bx,u),mix(ay,by,u),mix(az,bz,u)+Math.sin(u*PI)*arc];
    if(d.solarRamp)continue;
+   if(s.travel&&t>=1)impactAccent(s,d,impact,bx,by,bz,seed);
    if(d.trap||d.areaPulse){
      let r=d.areaPulse?Math.max(2,d.range*p):10+24*p;ringFX(s.x,s.y,3,r,Math.max(.35,1.6*(1-p)),d.color);
      for(let j=0;j<(d.areaPulse?12:8);j++){let a=j*TAU/(d.areaPulse?12:8)+seed;let x=s.x+Math.cos(a)*r,y=s.y+Math.sin(a)*r;particle('glow',x,y,4+8*Math.sin(p*PI),Math.max(.4,2.1*(1-p)),d.color)}
@@ -100,7 +124,12 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    if(e.kind==='troll'&&e.hp<e.max&&Math.sin(time*2+seed)>.5)particle('glow',e.x,e.y,23*r,1.8*r,'#b1de83');
  }
  for(let e of fallen){let age=time-e.deadAt;if(age<0||age>1.45)continue;deathPieces(e,time,emit);let p=Math.min(1,age/.65),c=e.kind==='fire'?'#ff8e38':e.kind==='frost'?'#b3e5ff':e.kind==='storm'?'#d9c7ff':e.lastHit==='poison'?'#a6c86b':'#b9aa8b';
-   if(age<.65)sparks(e.x,e.y,5,p,e.progress*9,c,e.kind==='boss'?14:6,e.kind==='boss'?24:12);
+   const boss=!!(e.boss||species[e.kind]?.boss);
+   if(age<.65)sparks(e.x,e.y,5,p,e.progress*9,c,boss?14:6,boss?24:12);
+   if(boss&&age<.85&&detailBudget>0){
+    const q=age/.85,r=8+q*28;accent('ring',e.x,e.y,3,r,.6+1.5*(1-q),r,'#e9ca9a');
+    for(let j=0;j<6;j++){const a=j*TAU/6+e.progress;accent('glowRod',e.x+Math.cos(a)*r*.8,e.y+Math.sin(a)*r*.8,5+Math.sin(q*PI)*13,.4,4*(1-q)+1,.4,c,Math.cos(a),Math.sin(a),.9)}
+   }
    if(age<.9&&(e.kind==='fire'||e.kind==='storm'||e.kind==='frost'))for(let j=0;j<4;j++){let a=j*2.4;puff(e.x+Math.cos(a)*p*8,e.y+Math.sin(a)*p*8,5+age*10,2.4+age*3,c)}
  }
  // Continuous area effects: the original aura ranges remain unchanged.
