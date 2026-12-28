@@ -5,7 +5,8 @@ let graphicsFPSOverride=0;try{const v=Number(localStorage.getItem('aetheris-rend
 function graphicsSettings(){return graphicsPresets[graphicsChoice]}
 // Match the displayed canvas density while bounding GPU cost.
 function graphicsPixelRatio(){
- const dpr=Math.min(window.devicePixelRatio||1,graphicsSettings().ratio);
+ const ratioCap=graphicsMobile?graphicsSettings().ratio:({low:1,medium:1.5,high:2}[graphicsChoice]);
+ const dpr=Math.min(window.devicePixelRatio||1,ratioCap);
  const rect=$('world3d')?.getBoundingClientRect();
  if(!graphicsMobile||!rect||!rect.width||!rect.height||!IW||!IH)return dpr;
  const scale=Math.max(rect.width/IW,rect.height/IH);
