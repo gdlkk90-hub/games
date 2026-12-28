@@ -1871,3 +1871,160 @@ html.cinematic-menu body.in-lobby.in-aeternum #aeternumRuneWorkspace .rune-progr
     width:36px;height:36px;
   }
 }
+
+/* Shared workspace geometry — Aetheris is the reference for every realm.
+   Keep this final, high-specificity rule above legacy per-realm widths. */
+html.cinematic-menu body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub):not([hidden]):is(.workspace-selected,.abyss-wide-open,.rune-screen-open,:has(> .main-menu-grid > details[open],> .scheduled-descent-menu details[open],> details[open])) {
+  width:min(1100px,calc(100% - 40px)) !important;
+  max-width:1100px !important;
+  min-width:0;
+  box-sizing:border-box;
+  margin:0 auto !important;
+  padding:12px 0 22px !important;
+  background:transparent;
+}
+@media (min-width:1550px) {
+  html.cinematic-menu body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub):not([hidden]):is(.workspace-selected,.abyss-wide-open,.rune-screen-open,:has(> .main-menu-grid > details[open],> .scheduled-descent-menu details[open],> details[open])) {
+    margin:0 auto 0 clamp(44px,5vw,100px) !important;
+  }
+}
+@media (max-width:800px) {
+  html.cinematic-menu body.in-lobby:not(.in-realm-home) :is(#gameLobby,#abyssHub,#aeternumHub):not([hidden]):is(.workspace-selected,.abyss-wide-open,.rune-screen-open,:has(> .main-menu-grid > details[open],> .scheduled-descent-menu details[open],> details[open])) {
+    width:calc(100% - 16px) !important;
+    max-width:100% !important;
+    margin:0 auto !important;
+    padding:8px 0 18px !important;
+  }
+}
+
+/* Abyssal dedicated workspaces now use the same small crest, title
+   proportions, nav rail and content spacing as the Aetheris setup. */
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub:is(.abyss-wide-open,.rune-screen-open) > section[data-abyss-panel] {
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  margin:0;
+  padding:0 !important;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub:is(.abyss-wide-open,.rune-screen-open) :is(.abyss-wide-header,.rune-dash-header) {
+  min-height:64px !important;
+  box-sizing:border-box;
+  padding:7px 12px !important;
+  margin:0;
+  gap:10px;
+  border-radius:7px !important;
+  background:var(--menu-surface) !important;
+  border:1px solid var(--menu-line) !important;
+  box-shadow:none !important;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-header,.rune-dash-header) h2 {
+  font:700 clamp(23px,2.4vw,31px)/1.15 Georgia,serif !important;
+  letter-spacing:.035em;
+  margin:0 0 3px !important;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-header,.rune-dash-header) .rune-dash-crest {
+  width:44px;height:44px;flex:0 0 44px;object-fit:contain;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub.rune-screen-open .rune-dashboard {
+  margin:0;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:5px;
+  margin:0 0 9px;
+  margin-top:8px;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) .rune-dash-tab {
+  min-height:42px !important;
+  padding:6px 9px;
+  gap:7px;
+  font:600 14px/1.2 Georgia,serif !important;
+  background:var(--menu-field) !important;
+  border:1px solid var(--menu-line) !important;
+  border-radius:5px;
+  color:var(--menu-muted) !important;
+  box-shadow:none !important;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) .rune-dash-tab[aria-pressed=true] {
+  background:var(--menu-selected) !important;
+  color:var(--cine-ink) !important;
+  border-color:var(--cine-accent) !important;
+  box-shadow:inset 0 -2px var(--cine-accent) !important;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) .rune-dash-tab img {
+  width:25px;height:25px;flex:none;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub .abyss-wide-content {
+  padding:12px 14px;
+  border-radius:9px !important;
+  background:var(--menu-surface) !important;
+  border:1px solid var(--menu-line) !important;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub [data-abyss-panel="descent"] .abyss-wide-content > label:has(> #abyssMap),
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub [data-abyss-panel="descent"] #abyssBaseRow:not([hidden]) {
+  box-sizing:border-box;
+  padding:10px 12px;
+  background:var(--menu-card);
+  border:1px solid var(--menu-line);
+  border-radius:7px;
+  color:var(--cine-ink);
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub [data-abyss-panel="descent"] .abyss-wide-content > label:has(> #abyssMap) select,
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub [data-abyss-panel="descent"] #abyssBaseRow select {
+  border-radius:5px;
+  min-height:38px;
+}
+html.cinematic-menu body.in-lobby.in-abyss #abyssHub [data-abyss-panel="descent"] .abyss-floors {
+  gap:8px;
+}
+/* Aeternum mirrors Aetheris's header > destination tabs > active panel.
+   The real scheduled challenge cards follow the active workspace, not
+   between its navigation and content. No controls are removed. */
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumHub.workspace-selected:not([hidden]) {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:0;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumHub.workspace-selected > #aeternumScheduledMenu {
+  order:4;
+  margin:10px 0 0;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumHub.workspace-selected > #aeternumMenus {
+  order:3;
+  width:100%;
+  min-width:0;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumHub.workspace-selected > .realm-workspace-nav {
+  order:2;
+}
+html.cinematic-menu body.in-lobby.in-aeternum #aeternumHub.workspace-selected > header.lobby-brand {
+  order:1;
+}
+@media(max-width:800px) {
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) .rune-dash-tab {
+    flex-direction:column;
+    min-height:43px !important;
+    font-size:11px !important;
+    padding:5px 3px;
+    gap:3px;
+    overflow-wrap:anywhere;
+    text-align:center;
+  }
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) .rune-dash-tab img {
+    width:22px;height:22px;
+  }
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub .abyss-wide-content {padding:10px}
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-header,.rune-dash-header) .rune-dash-crest {
+    width:36px;height:36px;flex-basis:36px;
+  }
+}
+@media(max-width:480px) {
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-header,.rune-dash-header) {
+    flex-wrap:wrap;
+  }
+  html.cinematic-menu body.in-lobby.in-abyss #abyssHub :is(.abyss-wide-nav,.abyss-primary-nav) {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
