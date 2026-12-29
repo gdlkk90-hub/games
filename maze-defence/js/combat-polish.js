@@ -5,8 +5,12 @@ function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damag
  if(floatingNotices.length>=180)floatingNotices.shift();
  floatingNotices.push({x,y,z,label,color,kind,born:fxTime,ttl:kind==='promotion'?1.8:kind==='gold'?1.2:.85});
 }
+// Use a local wall-clock so construction feedback finishes while the game is paused.
+let constructionNotices=[];
+function constructionNotice(i,kind,t){if(typeof vsSilent==='function'&&vsSilent())return;if(constructionNotices.length>=24)constructionNotices.shift();constructionNotices.push({i,kind,t,board:grid,born:performance.now()})}
+function constructionEffects(emit){const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<850);if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const n of constructionNotices){const p=(now-n.born)/850,[x,y]=center(n.i),r=8+S*.38*p,fade=1-p,c=n.kind==='upgrade'?'#e8ca82':'#c3d9b3';emit('ring',x,y,2.7,r,Math.max(.2,fade*.85),r,c,0,0,1);for(let j=0;j<(n.kind==='upgrade'?5:3);j++){const a=j*2.399+n.i;emit('glow',x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,3+17*p,fade*.7+.1,fade*.7+.1,fade*.7+.1,c,0,0,1)}}}
 function noticeDamage(e,n){if(n<=0)return;e.floatDamage=(e.floatDamage||0)+n}
-function flushDamage(e,force=false){if(!e.floatDamage||(!force&&fxTime-(e.floatLast??-1)<.23))return;const n=Math.round(e.floatDamage);if(n>0){floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),String(n),'#f6e6d1');e.floatDamage=0;e.floatLast=fxTime}else if(force)e.floatDamage=0}
+function flushDamage(e,force=false){if(!e.floatDamage||(!force&&fxTime-(e.floatLast??-1)<.23))return;const n=Math.round(e.floatDamage);if(n>0){floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),(e.critAt!=null&&fxTime-e.critAt<.24?'✦ ':'')+String(n),e.critAt!=null&&fxTime-e.critAt<.24?'#ffda81':'#f6e6d1');e.floatDamage=0;e.floatLast=fxTime}else if(force)e.floatDamage=0}
 function rankPromotion(t,before){const after=towerRank(t);if(after===before)return;const i=grid.indexOf(t);if(i<0)return;const [x,y]=center(i);t.promotedAt=fxTime;floatNotice(x,y,Math.max(30,modelHeight(t))+8,after.name.toUpperCase(),after.name==='Elite'?'#ffe49c':'#e5bd79','promotion')}
 function deathStyle(e){
  const label=String(species[e.kind]?.name||e.kind).toLowerCase(),kind=String(e.kind).toLowerCase();

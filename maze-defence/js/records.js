@@ -46,6 +46,7 @@ function renderBattleSummary(root,r){
  root.replaceChildren();const total=reportMetrics(root,[['Waves cleared',reportValue(r.wave)],['Lives remaining',reportValue(r.lives)],['Enemies defeated',reportValue(r.kills)],['Total damage',reportValue(r.damage)]]);
  total.classList.add('report-key-metrics');
  const combat=reportDetails(root,'Combat performance',[['Time taken',Number.isFinite(r.seconds)?recordDuration(r.seconds):'—'],['Combat time',Number.isFinite(r.combat)?recordDuration(r.combat):'—'],['Bosses defeated',reportValue(r.bossKills)],['Enemies leaked',reportValue(r.leaks)],['Structures built',reportValue(r.built)],['Upgrades',reportValue(r.upgraded)]]);
+ const killed=Number(r.kills),leaked=Number(r.leaks);if(Number.isFinite(killed)&&Number.isFinite(leaked)&&killed+leaked>0){const metric=reportMetrics(combat,[['Defeated / resolved',Math.round(killed/(killed+leaked)*100)+'%']]);metric.title='Defeated divided by defeated plus leaked enemies.';}
  const parts=r.damageBreakdown;
  if(parts&&Object.values(parts).some(Number.isFinite)){
   const bars=document.createElement('div');bars.className='report-bars';const max=Math.max(0,...['physical','magic','dot'].map(k=>Number(parts[k])||0));for(const [label,k,c] of [['Physical','physical','#d4bc83'],['Magic','magic','#aa8de6'],['Damage over time','dot','#78bb93']])reportBar(bars,label,parts[k],max,c);combat.append(bars);

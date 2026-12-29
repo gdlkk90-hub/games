@@ -14,7 +14,7 @@ function graphicsPixelRatio(){
  return Math.min(Math.max(.3,dpr*scale),Math.sqrt(budget/(IW*IH)),4);
 }
 let graphicsLastDraw=-Infinity,graphicsLastHUD=-Infinity;
-function graphicsDrawDue(now){const fps=graphicsFPSOverride||graphicsSettings().fps,interval=1000/fps;if(now-graphicsLastDraw<interval-1)return false;graphicsLastDraw=now;return true}
+function graphicsDrawDue(now){const busy=typeof enemies!=='undefined'&&enemies.length;const fps=graphicsFPSOverride||Math.min(graphicsSettings().fps,graphicsMobile?(busy>=145?30:busy>=85?40:active?60:45):60),interval=1000/fps;if(now-graphicsLastDraw<interval-1)return false;graphicsLastDraw=now;return true}
 function graphicsCombatHUD(){const now=performance.now();if(over||!active||now-graphicsLastHUD>=(graphicsMobile?200:100)){graphicsLastHUD=now;hud()}}
 function initGraphicsSettings(){const q=$('graphicsQuality'),f=$('graphicsFPS');if(!q||!f)return;q.value=graphicsChoice;f.value=String(graphicsFPSOverride);q.onchange=()=>{if(!Object.hasOwn(graphicsPresets,q.value))return;graphicsChoice=q.value;try{localStorage.setItem('aetheris-graphics-quality',graphicsChoice)}catch(_){}web3D?.applyGraphics?.();graphicsLastDraw=-Infinity};f.onchange=()=>{graphicsFPSOverride=[30,60].includes(Number(f.value))?Number(f.value):0;try{localStorage.setItem('aetheris-render-fps',String(graphicsFPSOverride))}catch(_){}graphicsLastDraw=-Infinity}}
 /* WebGL rendering adapter. Gameplay, pathfinding and upgrade definitions remain independent. */
@@ -472,7 +472,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
       fxDummy.quaternion.setFromUnitVectors(fxUp,fxDirection.normalize());fxDummy.updateMatrix();
       pool.mesh.setMatrixAt(pool.n,fxDummy.matrix);pool.mesh.setColorAt(pool.n,fxColor.set(c));pool.n++;
     });
-    for(let pool of Object.values(fxPools)){pool.mesh.count=pool.n;pool.mesh.instanceMatrix.needsUpdate=true;if(pool.mesh.instanceColor)pool.mesh.instanceColor.needsUpdate=true}
+    for(let pool of Object.values(fxPools)){const prior=pool.mesh.count;pool.mesh.count=pool.n;if(!prior&&!pool.n)continue;pool.mesh.instanceMatrix.needsUpdate=true;if(pool.mesh.instanceColor)pool.mesh.instanceColor.needsUpdate=true}
   }
 
   function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}

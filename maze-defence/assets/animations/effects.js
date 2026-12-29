@@ -154,6 +154,8 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    }
    if(age<.9&&(e.kind==='fire'||e.kind==='storm'||e.kind==='frost'))for(let j=0;j<4;j++){let a=j*2.4;puff(e.x+Math.cos(a)*p*8,e.y+Math.sin(a)*p*8,5+age*10,2.4+age*3,c)}
  }
+ // Short local construction pulses, rendered only on the real battlefield.
+ if(auraGrid===grid&&items===shots&&typeof constructionEffects==='function')constructionEffects(emit);
  // Continuous area effects: the original aura ranges remain unchanged.
  if(auraGrid)for(let i=0;i<auraGrid.length;i++){let tower=auraGrid[i];if(!tower)continue;if(tower.promotedAt!==undefined&&time-tower.promotedAt<1.5){let [x,y]=center(i),p=Math.max(0,(time-tower.promotedAt)/1.5);ringFX(x,y,3,10+22*p,1.2*(1-p)+.3,'#ffdb84');for(let j=0;j<6;j++){let a=j*TAU/6+time*2;particle('glow',x+Math.cos(a)*16,y+Math.sin(a)*16,5+45*p,Math.max(.3,2.3*(1-p)),'#ffe2a0')}}if(tower.solarTarget&&active&&tower.solarTarget.hp>0&&enemies.includes(tower.solarTarget)&&time-(tower.solarLast||0)<stats(tower).rate*1.6&&!(tower.disabledUntil>time)){
  const d=stats(tower),e=tower.solarTarget,[x,y]=center(i),v=tower.tier===3?2+(tower.branch?1:0):(tower.tier||1)-1;

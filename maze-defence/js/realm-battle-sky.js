@@ -294,22 +294,26 @@ function createRealmBattleSky(T, realm, options={}) {
     const t=reducedMotion?0:Math.min(Math.max(0,(now-initialTime)*.001),1e7),detail=Math.max(.25,Math.min(1,quality));
     rocks.forEach((r,i)=>{
       r.obj.visible=i<Math.max(4,Math.ceil(rocks.length*detail));
+      if(!r.obj.visible)return;
       r.obj.position.set((r.x+Math.sin(t*.09+r.phase)*.006)*edge,(r.y+Math.sin(t*.13+r.phase)*.007)*edge,(r.z+Math.sin(t*.075+r.phase)*.005)*edge);
       r.obj.rotation.y=r.angle+Math.sin(t*.065+r.phase)*.012;
     });
     mist.forEach((m,i)=>{
       m.mesh.visible=i<Math.max(3,Math.ceil(mist.length*detail));
+      if(!m.mesh.visible)return;
+      m.mesh.material.opacity=(abyss?.39:winter?.54:.56)*(.91+.09*Math.sin(t*.09+m.phase));
       m.mesh.position.set((m.x+Math.sin(t*.055+m.phase)*.065)*edge,(m.y+Math.sin(t*.046+m.phase)*.016)*edge,(m.z+Math.sin(t*.039+m.phase)*.044)*edge);
     });
     if(snow){
       if(detail!==previousQuality)snow.geo.setDrawRange(0,Math.ceil(snow.flakes.length*detail));
       const wrap=v=>((v%1)+1)%1;
-      snow.flakes.forEach((f,i)=>{
+      for(let i=0,count=Math.ceil(snow.flakes.length*detail);i<count;i++){
+        const f=snow.flakes[i];
         const x=wrap(f.x+t*.010+Math.sin(t*.45+i)*f.sway),y=wrap(f.y-t*f.speed),z=wrap(f.z+t*.003+Math.cos(t*.28+i)*f.sway);
         snow.position[i*3]=(x*2-1)*edge*1.9;
         snow.position[i*3+1]=(y*1.60-.46)*edge;
         snow.position[i*3+2]=(z*2-1)*edge*1.9;
-      });
+      }
       snow.geo.attributes.position.needsUpdate=true;
     }
     previousQuality=detail;

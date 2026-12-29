@@ -16,7 +16,7 @@ function mpAttachHost(c){
  mp.connections.set(c.peer,c);c._joined=false;c._lastId=0;c._lastCommand=0;
  const timer=setTimeout(()=>{if(!c._joined)c.close()},10000);
  c.on('data',msg=>{
- if(!msg||typeof msg!=='object')return;
+ if(mp.connections.get(c.peer)!==c||mp.closing||!msg||typeof msg!=='object')return;
  if(!c._joined){if(msg.type!=='hello'||msg.protocol!==MP_PROTOCOL||msg.room!==mpRoom.code){mpSend(c,{type:'reject',reason:'Incompatible room or game version'});c.close();return}if(coopActive()&&!coopHello(c,msg)){clearTimeout(timer);return}c._joined=true;clearTimeout(timer);mpRoster();mpSend(c,versus?vsSnapshot():mpSnapshot());hud();return}
  if(msg.type==='ready'&&versus){vsStartReady(1);return}if(coopActive()&&coopMessage(c,msg))return;if(msg.type!=='command')return;
  const now=performance.now(),cmd=msg.command;
@@ -27,7 +27,7 @@ function mpAttachHost(c){
  if(ok){hud();mpBroadcast(true);}
  });
  const drop=()=>{clearTimeout(timer);if(mp.connections.get(c.peer)===c){mp.connections.delete(c.peer);if(coopActive())coopDrop(c);mpRoster();if(versus&&c._joined)vsDisconnected()}};
- c.on('close',drop);c.on('error',drop);
+ c.on('close',drop);c.on('error',()=>{drop();try{c.close()}catch{}});
 }
 function mpApply(c){
  if(mp.role!=='host'||!mpCanAct()||!mpCommandValid(c,grid.length,defs)||(active&&c.action!=='priority'&&(!['build','convert','upgrade','sell'].includes(c.action)||!liveConstructionAllowed()))||over||pendingBlessing||versus&&!vsPrep())return false;
