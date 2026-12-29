@@ -27,12 +27,17 @@ async function initWebGL(){
   renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=sceneProfile.exposure;
   const scene=new THREE.Scene();scene.background=new THREE.Color(sceneProfile.background);scene.fog=null;
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,Math.max(6000,sceneProfile.distance*4));
-  // Abyssal floors retain their void even in co-op; regular Aeternum battles
-  // use winter skies. Standard Aetheris is deliberately unchanged.
+  // All realms have world-anchored terrain fragments. Abyssal floors
+  // retain their void in co-op; other Aeternum battles use winter skies.
   let realmBattleSky=null;
   try{
-    const skyRealm=abyssActive()?'abyss':(mpSession()||mapParams.get('realm')==='aeternum')?'aeternum':null;
-    if(skyRealm&&typeof createRealmBattleSky==='function')realmBattleSky=createRealmBattleSky(THREE,skyRealm,{boardWidth:C*S,boardDepth:R*S,tile:S,mapId:sceneId,abyssTheme:skyRealm==='abyss'?sceneEngine.abyssThemeFor?.(abyssTier):undefined});
+    const skyRealm=abyssActive()?'abyss':(mpSession()||mapParams.get('realm')==='aeternum')?'aeternum':'aetheris';
+    if(typeof createRealmBattleSky==='function')realmBattleSky=createRealmBattleSky(THREE,skyRealm,{
+      boardWidth:C*S,boardDepth:R*S,tile:S,mapId:sceneId,
+      biome:globalThis.AetherisBiomeKit?.theme?.(sceneId),
+      abyssTheme:skyRealm==='abyss'?sceneEngine.abyssThemeFor?.(abyssTier):undefined,
+      lighting:{ambient:sceneProfile.ambient,ground:sceneProfile.groundLight,sun:sceneProfile.sunLight}
+    });
   }catch(error){console.warn('Decorative battle sky unavailable',error)}
   // Match the trial map lighting and scale its shadow volume to the actual board.
   const ambient=new THREE.HemisphereLight(sceneProfile.ambient??(modernScene&&sceneId==='frontier'?0xfff4df:abyssActive()?0xd0cbe1:0xf1f4e7),sceneProfile.groundLight??(modernScene&&sceneId==='frontier'?0x66785a:abyssActive()?0x31263f:mapId==='bastions'&&!modernScene?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42),sceneId==='abyss'&&modernScene?1.48:sceneId==='frontier'&&modernScene?1.65:sceneId==='crossroads'&&modernScene?1.22:abyssActive()?1.28:1.45);scene.add(ambient);
