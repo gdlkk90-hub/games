@@ -27,6 +27,13 @@ async function initWebGL(){
   renderer.shadowMap.enabled=!!graphicsSettings().shadow;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=sceneProfile.exposure;
   const scene=new THREE.Scene();scene.background=new THREE.Color(sceneProfile.background);scene.fog=null;
   const camera=new THREE.OrthographicCamera(-IW/2,IW/2,IH/2,-IH/2,1,Math.max(6000,sceneProfile.distance*4));
+  // Abyssal floors retain their void even in co-op; regular Aeternum battles
+  // use winter skies. Standard Aetheris is deliberately unchanged.
+  let realmBattleSky=null;
+  try{
+    const skyRealm=abyssActive()?'abyss':(mpSession()||mapParams.get('realm')==='aeternum')?'aeternum':null;
+    if(skyRealm&&typeof createRealmBattleSky==='function')realmBattleSky=createRealmBattleSky(THREE,skyRealm);
+  }catch(error){console.warn('Decorative battle sky unavailable',error)}
   // Match the trial map lighting and scale its shadow volume to the actual board.
   const ambient=new THREE.HemisphereLight(sceneProfile.ambient??(modernScene&&sceneId==='frontier'?0xfff4df:abyssActive()?0xd0cbe1:0xf1f4e7),sceneProfile.groundLight??(modernScene&&sceneId==='frontier'?0x66785a:abyssActive()?0x31263f:mapId==='bastions'&&!modernScene?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42),sceneId==='abyss'&&modernScene?1.48:sceneId==='frontier'&&modernScene?1.65:sceneId==='crossroads'&&modernScene?1.22:abyssActive()?1.28:1.45);scene.add(ambient);
   const lightScale=Math.max(C*S/80.6,1);
@@ -464,7 +471,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   }
 
   function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
-  function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();renderer.render(scene,camera)}
+  function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();if(realmBattleSky){try{realmBattleSky.render(renderer,scene,camera,IW,IH,performance.now(),graphicsSettings().scenery);return}catch(error){console.warn('Decorative battle sky disabled',error);realmBattleSky=null}}renderer.render(scene,camera)}
   web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics,resizeViewport(){const ratio=graphicsPixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(IW,IH,false);updateCamera()}};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';webGLFailed=false;syncBattleView();target.hidden=view!=='iso';status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
