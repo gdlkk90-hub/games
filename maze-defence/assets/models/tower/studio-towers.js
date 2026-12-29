@@ -8,6 +8,8 @@ const towerPalette={
  iron:mat(0x343b42),steel:mat(0x777e82),
  gold:mat(abyss?0x9b7ca9:0xb69a58),goldHi:mat(abyss?0xb99bc8:0xd4b776)
 };
+// Invisible firing sockets are exported with the geometry, so FX never depend on guessed tower heights.
+function socket(parent,x,y,z){const p=new T.Object3D();p.name='BattleMuzzle';p.position.set(x,y,z);parent.add(p);return p}
 const timber=mat(0x67452e),oak=mat(0xa47945),steel=mat(0x424b53),steelEdge=mat(0x78848b),brass=mat(0xb18b4f),blue=mat(0x355e90),stringMat=mat(0xe0c9a0);
 function buildPrototype(family,tier,x,z){
  const g=new T.Group();g.position.set(x,.035,z);
@@ -58,7 +60,7 @@ function buildPrototype(family,tier,x,z){
   // Cannon cradled by the rotating circular upper assembly.
   dest=head;cyl(.64,.73,.18,iron,0,top+.03,0,12);cyl(.64,.64,.10,gold,0,top+.14,0,12);
   const rad=[.23,.30,.37,.53][idx],len=[1.20,1.52,1.82,1.16][idx],angle=[.11,.16,.19,.55][idx];
-  const pivot=new T.Group();pivot.position.set(0,top+.43+rad*.45,.12);head.add(pivot);
+  const pivot=new T.Group();pivot.name='BattleCannonBarrel';pivot.position.set(0,top+.43+rad*.45,.12);head.add(pivot);
   for(const s of [-1,1]){const xx=s*(rad+.16);
    const sh=new T.Shape();sh.moveTo(-.46,0);sh.lineTo(.46,0);sh.lineTo(.38,.33+rad*.45);sh.lineTo(.04,.61+rad*.45);sh.lineTo(-.28,.36);sh.closePath();
    const cheek=mesh(new T.ExtrudeGeometry(sh,{depth:.20,bevelEnabled:false}),gunStone,xx-s*.10,top+.18,0);cheek.rotation.y=Math.PI/2;
@@ -77,7 +79,7 @@ function buildPrototype(family,tier,x,z){
   mesh(new T.CircleGeometry(rad*.74,16),new T.MeshBasicMaterial({color:0x111319,side:T.DoubleSide}),0,0,front+.01);
   if(tier>=3)tube(rad*1.16,rad*1.16,.12,front+.12,gold);
   const rearCap=mesh(new T.SphereGeometry(rad*.75,10,6),iron,0,0,rear+.03);rearCap.scale.z=.65;
-  pivot.rotation.x=angle;
+  socket(pivot,0,0,front-.12);pivot.rotation.x=angle;
  }else{
   // Reference guard family: octagonal flared masonry, gold shoes, blue tiled hip roofs.
   const r=[.86,.88,.91,.95][idx],h=[1.46,1.52,1.60,1.72][idx];top=h+.23;
@@ -117,7 +119,7 @@ function buildPrototype(family,tier,x,z){
   box(tier===3?.53:.31,.17,len,timber,0,y,-.30);box(tier===3?.48:.23,.06,len*.94,oak,0,y+.11,-.30);
   const bz=-.30-len*.34;
   for(const side of [-1,1]){const a=[0,y+.13,bz],b=[side*span*.45,y+.13,bz-.08],d=[side*span*.86,y+.13,bz+.10],q=[side*span,y+.13,bz+.23];rod(a,b,tier===4?.105:.07,oak);rod(b,d,.07,timber);rod(d,q,.05,gold);rod(q,[0,y+.13,-.10],.016,stringMat);}
-  for(const xx of tier===3?[-.17,0,.17]:[0]){rod([xx,y+.19,.10],[xx,y+.19,-.30-len*.58],tier===4?.04:.028,oak);rod([xx,y+.19,-.30-len*.58],[xx,y+.19,-.48-len*.58],.055,metal,.002);}
+  const rack=new T.Group();rack.name='BattleLoadedBolts';head.add(rack);dest=rack;for(const xx of tier===3?[-.17,0,.17]:[0]){rod([xx,y+.19,.10],[xx,y+.19,-.30-len*.58],tier===4?.04:.028,oak);rod([xx,y+.19,-.30-len*.58],[xx,y+.19,-.48-len*.58],.055,metal,.002);}dest=head;socket(head,0,y+.19,-.48-len*.58);
   if(tier===3){box(.53,.23,.34,iron,0,y+.23,.12);for(let k=0;k<3;k++)box(.10,.06,.28,oak,-.17+k*.17,y+.37,.12);}
   if(tier===4)for(const side of [-1,1]){const o=cyl(.17,.17,.28,gold,side*.30,y-.04,.03,10);o.rotation.z=Math.PI/2;}
  }
@@ -153,7 +155,7 @@ function buildIntegratedFlame(tier,x,z){
  function nozzle(xx,angle,heavy=false){const group=new T.Group();group.position.set(xx,y,-rr*.65);group.rotation.y=angle;head.add(group);dest=group;const r=heavy?.32:tier===1?.24:.22,len=heavy?.84:.49;
  function tube(rt,rb,h,z,ma,n=12){const o=cy(rt,rb,h,ma,0,0,z,n);o.rotation.x=Math.PI/2;return o}
  tube(r*1.38,r*1.38,.24,-.10,gold,8);tube(r,r,len,-.25-len/2,steel,heavy?8:12);
- const front=-.25-len;ring(r*1.06,r*.76,.09,heavy?gold:steel,0,0,front-.08,heavy?8:12);m(new T.CircleGeometry(r*.75,12),black,0,0,front+.01);
+ const front=-.25-len;socket(group,0,0,front-.10);ring(r*1.06,r*.76,.09,heavy?gold:steel,0,0,front-.08,heavy?8:12);m(new T.CircleGeometry(r*.75,12),black,0,0,front+.01);
  if(heavy){for(let j=-2;j<=2;j++)b(.038,r*1.38,.04,iron,j*.085,0,front-.015);for(const s of [-1,1])for(let j=0;j<3;j++)b(.018,.10,.10,black,s*r,.04,-.38-j*.16);}
  else{for(let k=0;k<6;k++){const a=k*Math.PI/3;const hole=m(new T.CircleGeometry(.045,8),black,Math.cos(a)*r*.42,Math.sin(a)*r*.42,front-.007);for(let j=0;j<2;j++){const o=m(new T.CircleGeometry(.042,8),black,Math.cos(a)*r*1.006,Math.sin(a)*r*1.006,-.39-j*.17);o.rotation.set(0,0,0);o.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(Math.cos(a),Math.sin(a),0));}}}
  dest=head;}
@@ -209,7 +211,7 @@ function buildMagicTower(family,tier,x,z){
  shield(0,r*.98,h*.59,.61,.80);shield(Math.PI,r*.98,h*.59,.61,.80);
  dest=head;cyl(.48,.53,.14,stoneBody,0,top+.18,0);cyl(.38,.47,.13,gold,0,top+.315,0);
  const centerY=top+[.78,.94,1.09,1.21][i],size=[.30,.36,.40,.44][i],height=[.76,.89,1.03,1.16][i];
- const crystal=gem(size,height,0,centerY,0);crystal.name='StudioFloatingGem';crystal.userData.studioFloatY=centerY;
+ const crystal=gem(size,height,0,centerY,0);crystal.name='StudioFloatingGem';crystal.userData.studioFloatY=centerY;socket(head,0,centerY,0);
  // Solar cup / binding prongs. Each tier has a distinct crown geometry.
  const count=sunFamily?(tier===1?4:tier===4?6:4):(tier===1?2:tier===4?4:4);
  const cageRadius=sunFamily?(tier===1?.44:.72):.74;
@@ -252,7 +254,7 @@ function buildElemental(family,tier,x,z){
  banner(0,r*.99,h*.59);banner(Math.PI,r*.99,h*.59);
  dest=head;cy(.55,.63,.15,dark,0,top+.16,0);cy(.51,.55,.10,gold,0,top+.28,0);
  if(ice){
-  const yy=top+.86;
+  const yy=top+.86;socket(head,0,tier===2?top+1.25:tier===4?top+1.55:yy,0);
   if(tier===1||tier===3){const orb=m(new T.IcosahedronGeometry(tier===1?.39:.45,1),crystalMat,0,yy,0);orb.name='StudioFloatingGem';orb.userData.studioFloatY=yy;}
   if(tier===1){for(const s of [-1,1]){const pts=[[s*.28,top+.32,0],[s*.56,top+.52,0],[s*.66,top+.85,0],[s*.52,top+1.16,0],[s*.35,top+1.33,0]];for(let j=0;j<4;j++)beam(pts[j],pts[j+1],.19,.21,j===3?goldHi:edge);}}
   if(tier===2||tier===4){shard(0,top+.78,0,tier===2?.34:.40,tier===2?1.05:1.30);for(let k=0;k<(tier===2?3:5);k++){const a=k*Math.PI*2/(tier===2?3:5);const o=shard(Math.sin(a)*.53,top+.59,Math.cos(a)*.53,.19,.66);o.rotation.set(Math.cos(a)*.27,0,-Math.sin(a)*.27)}}
@@ -260,7 +262,7 @@ function buildElemental(family,tier,x,z){
  }else{
   function tank(x,z,y,hh){cy(.22,.22,hh,glow,x,y,z,10);for(const s of [-1,1]){cy(.27,.27,.13,gold,x,y+s*hh/2,z,8);cy(.20,.25,.10,dark,x,y+s*(hh/2+.09),z,8)}}
   if(tier===1||tier===4){
-   const yy=top+.64,rr=tier===4?.82:.72;
+   const yy=top+.64,rr=tier===4?.82:.72;socket(head,0,yy+.33,0);
    cy(rr,.42,.55,dark,0,yy,0);ring(rr+.08,rr-.08,.17,yy+.27,edge);cy(rr-.095,rr-.095,.025,glow,0,yy+.29,0,16);
    for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;rad(.23,.22,.21,gold,a,rr,yy+.28);if(tier===4){const spike=cy(0,.17,.34,goldHi,Math.sin(a)*rr,yy+.48,Math.cos(a)*rr,4);spike.rotation.z=-Math.sin(a)*.20;}}
    for(const s of [-1,1]){if(tier===1){tank(s*.94,0,top+.12,.47);pipe([[s*.52,yy-.09,0],[s*.95,yy-.09,0],[s*.95,top+.39,0]],.13,dark);pipe([[s*.95,top-.15,0],[s*.83,top-.30,0],[s*.50,top-.27,0]],.12,dark);}else{pipe([[s*.62,yy+.03,0],[s*.99,yy-.08,0],[s*1.02,top+.03,0],[s*.71,top-.06,0]],.14,glow);cy(.20,.20,.14,gold,s*.99,yy-.08,0);}}
@@ -268,7 +270,7 @@ function buildElemental(family,tier,x,z){
    const yy=top+.61,rr=tier===2?.59:.64;
    if(tier===2){cy(rr,rr,.58,glow,0,yy,0,12);for(let k=0;k<6;k++)rad(.13,.62,.15,dark,k*Math.PI/3,rr,yy);cy(rr+.06,rr+.06,.13,edge,0,yy+.32,0);const dome=m(new T.SphereGeometry(rr,12,6,0,Math.PI*2,0,Math.PI/2),dark,0,yy+.38,0);cy(0,.25,.15,goldHi,0,yy+.99,0);}
    else{const chamber=cy(rr,rr,.82,dark,0,yy,.12,12);chamber.rotation.x=Math.PI/2;for(const s of [-1,1])tank(s*.82,.26,yy-.16,.48);}
-   const nr=tier===2?.25:.40,len=tier===2?.67:1.04,front=-.48-len;const barrel=cy(nr,nr*1.15,len,dark,0,yy,-.48-len/2,12);barrel.rotation.x=Math.PI/2;
+   const nr=tier===2?.25:.40,len=tier===2?.67:1.04,front=-.48-len;socket(head,0,yy,front-.10);const barrel=cy(nr,nr*1.15,len,dark,0,yy,-.48-len/2,12);barrel.rotation.x=Math.PI/2;
    for(const z of [-.52,front+.10]){const o=cy(nr*1.22,nr*1.22,.13,gold,0,yy,z,12);o.rotation.x=Math.PI/2}
    const s=new T.Shape();s.absarc(0,0,nr*1.21,0,Math.PI*2,false);const hole=new T.Path();hole.absarc(0,0,nr*.72,0,Math.PI*2,true);s.holes.push(hole);m(new T.ExtrudeGeometry(s,{depth:.10,bevelEnabled:false}),goldHi,0,yy,front-.08);m(new T.CircleGeometry(nr*.70,12),glow,0,yy,front+.02);
   }
@@ -287,11 +289,11 @@ function newStructure(kind,tier){
  const support=['banner','shrine','watch','clock','sacred','guild','market'].includes(kind),h=support?.80:1.05+.15*tier;
  cy(1.14,1.25,.18,stone,0,.09,0);cy(1.03,1.14,.13,edge,0,.245,0);cy(.70,1.0,h-.27,iron,0,.31+(h-.27)/2,0);for(let i=0;i<8;i++){const a=i*Math.PI/4,x=Math.sin(a),z=Math.cos(a);const rib=box(.23,h*.61,.20,stone,x*.86,.44+h*.2,z*.86);rib.rotation.y=a;const trim=box(.30,.11,.26,gold,x*.99,.40,z*.99);trim.rotation.y=a;for(let j=0;j<2;j++){const block=box(.47,.19,.055,P.blocks[(i+j)%3],x*.84,.65+j*.24,z*.84);block.rotation.y=a}}cy(1.04,.72,.20,edge,0,h+.06,0);cy(1.02,1.05,.12,gold,0,h+.22,0);
  const y=h+.30;const upper=new T.Group();upper.name='Weapon_Head';g.add(upper);dest=upper;
- if(kind==='shock'){cy(.35,.60,.24,iron,0,y+.12,0);for(let j=0;j<2+tier;j++)ring(.44+j*.035,.065,gold,0,y+.25+j*.20,0);orb(.24+.035*tier,glow,0,y+.58+tier*.20,0);if(tier>=3)for(let i=0;i<4;i++){const a=i*Math.PI/2;beam([Math.sin(a)*.80,y,Math.cos(a)*.80],[Math.sin(a)*.52,y+1.1,Math.cos(a)*.52],.12,edge)}}
- else if(kind==='antiair'){cy(.58,.72,.23,iron,0,y+.12,0);orb(.38+.045*tier,glow,0,y+.73,0);for(let i=0;i<2+tier;i++){const a=i*2*Math.PI/(2+tier),x=Math.sin(a),z=Math.cos(a);beam([x*.78,y+.05,z*.78],[x*.44,y+1.12,z*.44],.13,gold)}if(tier>=3)ring(.66,.055,hi,0,y+.75,0,.65,.4)}
+ if(kind==='shock'){cy(.35,.60,.24,iron,0,y+.12,0);for(let j=0;j<2+tier;j++)ring(.44+j*.035,.065,gold,0,y+.25+j*.20,0);const core=orb(.24+.035*tier,glow,0,y+.58+tier*.20,0);core.name='BattleEnergyCore';socket(upper,0,y+.58+tier*.20,0);if(tier>=3)for(let i=0;i<4;i++){const a=i*Math.PI/2;beam([Math.sin(a)*.80,y,Math.cos(a)*.80],[Math.sin(a)*.52,y+1.1,Math.cos(a)*.52],.12,edge)}}
+ else if(kind==='antiair'){cy(.58,.72,.23,iron,0,y+.12,0);const core=orb(.38+.045*tier,glow,0,y+.73,0);core.name='BattleEnergyCore';socket(upper,0,y+.73,0);for(let i=0;i<2+tier;i++){const a=i*2*Math.PI/(2+tier),x=Math.sin(a),z=Math.cos(a);beam([x*.78,y+.05,z*.78],[x*.44,y+1.12,z*.44],.13,gold)}if(tier>=3)ring(.66,.055,hi,0,y+.75,0,.65,.4)}
  else if(kind==='blade'){cy(.53,.66,.20,iron,0,y+.10,0);cy(.22,.29,.52,gold,0,y+.39,0);for(let i=0;i<1+tier;i++){const a=i*2*Math.PI/(1+tier),blade=box(.12,.22,.98,edge,Math.sin(a)*.52,y+.52,Math.cos(a)*.52);blade.rotation.y=a;const tip=mesh(new T.ConeGeometry(.18,.48,4),hi,Math.sin(a)*1.00,y+.52,Math.cos(a)*1.00);tip.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(Math.sin(a),0,Math.cos(a)))}}
- else if(kind==='water'){cy(.58,.62,.32,iron,0,y+.16,0);for(let i=0;i<Math.min(tier,3);i++){const z=(i-(Math.min(tier,3)-1)/2)*.48;const pipe=cy(.22+.025*tier,.26,.82,edge,0,y+.60,z);pipe.rotation.x=Math.PI/2;ring(.29,.065,gold,0,y+.60,z-.42,0);orb(.16,glow,0,y+.60,z-.43)}if(tier===4){ring(.72,.08,gold,0,y+.78,0);orb(.40,glow,0,y+1.10,0)}}
- else if(kind==='nature'){const bark=mat(0x705038),leaf=mat(0x52893b);cy(.17,.34,1.05+tier*.13,bark,0,y+.48+tier*.065,0);for(let i=0;i<3+tier;i++){const a=i*2*Math.PI/(3+tier),x=Math.sin(a),z=Math.cos(a);beam([0,y+.34,0],[x*.79,y+.83+tier*.10,z*.79],.17,bark);orb(.39,leaf,x*.70,y+1+tier*.10,z*.70)}orb(.43,glow,0,y+1.28+tier*.12,0)}
+ else if(kind==='water'){cy(.58,.62,.32,iron,0,y+.16,0);for(let i=0;i<Math.min(tier,3);i++){const z=(i-(Math.min(tier,3)-1)/2)*.48;const pipe=cy(.22+.025*tier,.26,.82,edge,0,y+.60,z);pipe.rotation.x=Math.PI/2;ring(.29,.065,gold,0,y+.60,z-.42,0);orb(.16,glow,0,y+.60,z-.43)}if(tier===4){ring(.72,.08,gold,0,y+.78,0);const core=orb(.40,glow,0,y+1.10,0);core.name='BattleEnergyCore';socket(upper,0,y+1.10,0)}else socket(upper,0,y+.60,-.43)}
+ else if(kind==='nature'){const bark=mat(0x705038),leaf=mat(0x52893b);cy(.17,.34,1.05+tier*.13,bark,0,y+.48+tier*.065,0);for(let i=0;i<3+tier;i++){const a=i*2*Math.PI/(3+tier),x=Math.sin(a),z=Math.cos(a);beam([0,y+.34,0],[x*.79,y+.83+tier*.10,z*.79],.17,bark);orb(.39,leaf,x*.70,y+1+tier*.10,z*.70)}const heart=orb(.43,glow,0,y+1.28+tier*.12,0);heart.name='BattleEnergyCore';socket(upper,0,y+1.28+tier*.12,0)}
  else if(kind==='banner'){cy(.10,.13,1.50,wood,0,y+.75,0);box(1.30,.10,.10,gold,0,y+1.40,0);box(1.06,.82,.045,accent,0,y+.93,0);box(.12,.55,.07,hi,0,y+.93,.04);box(.50,.12,.07,hi,0,y+.93,.04)}
  else if(kind==='shrine'||kind==='sacred'){for(let i=0;i<4;i++){const a=i*Math.PI/2;cy(.12,.18,.87,stone,Math.sin(a)*.70,y+.435,Math.cos(a)*.70)}cy(.85,.73,.13,gold,0,y+.92,0);orb(.34,glow,0,y+1.18,0);if(kind==='sacred'){box(.13,.63,.13,hi,0,y+1.40,0);box(.48,.12,.13,hi,0,y+1.45,0)}}
  else if(kind==='watch'){for(const x of [-.63,.63])for(const z of [-.63,.63])box(.16,1.05,.16,wood,x,y+.52,z);box(1.45,.13,1.45,wood,0,y+.10,0);cy(.15,1.03,.53,accent,0,y+1.24,0,4);box(.62,.28,.35,iron,0,y+.65,0);ring(.20,.07,gold,0,y+.65,-.27,0)}

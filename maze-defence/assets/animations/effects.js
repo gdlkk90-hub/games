@@ -2,7 +2,7 @@
    emit(kind,x,y,z,sx,sy,sz,color,dx,dy,dz) uses the long local Y axis for directional meshes. */
 let impactDetailEnabled=true;try{impactDetailEnabled=localStorage.getItem('aetheris-impact-detail')!=='off'}catch(_){}
 const impactMotionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
-function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
+function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=null){
  const mix=(a,b,t)=>a+(b-a)*t, PI=Math.PI, TAU=PI*2;
  function particle(k,x,y,z,r,c){emit(k,x,y,z,r,r,r,c,0,0,1)}
  function segment(k,a,b,r,c){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);if(len>.01)emit(k,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len,r,c,dx,dy,dz)}
@@ -33,17 +33,18 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
 
  for(const s of items){
    if(s.ttl<=0)continue;
-   const d=s.profile||defs[s.type],age=Math.max(0,s.max-s.ttl),p=Math.min(1,age/s.max),seed=s.seed||1,theta=s.angle||0;
+   const d=s.profile||defs[s.type],age=Math.max(0,s.max-s.ttl),p=Math.min(1,age/Math.max(.001,s.max)),seed=s.seed||1,theta=s.angle||0;if(!d)continue;
    let ax=s.x+Math.cos(theta)*(s.reach||0),ay=s.y+Math.sin(theta)*(s.reach||0),az=s.z||20,bx=s.bx,by=s.by,bz=s.targetZ||14;
-   const t=s.travel?Math.min(1,age/s.travel):p,impact=s.travel?Math.max(0,(age-s.travel)/(s.max-s.travel)):p;
-   const anim=towerAnimation(s.type,s.tier,s.branch),arc=anim.arc;
+   const sockets=!s.chain?muzzleLookup?.(s):null;if(sockets?.length){ax=sockets.reduce((n,m)=>n+m[0],0)/sockets.length;ay=sockets.reduce((n,m)=>n+m[1],0)/sockets.length;az=sockets.reduce((n,m)=>n+m[2],0)/sockets.length}
+   const t=s.travel?Math.min(1,age/s.travel):p,impact=s.travel?Math.max(0,Math.min(1,(age-s.travel)/Math.max(.001,s.max-s.travel))):p;
+   const anim=towerAnimation(s.type,s.tier,s.branch),v=s.tier===3?2+(s.branch?1:0):(s.tier||1)-1,arc=s.type==='cannon'?[14,18,22,105][v]:anim.arc||0;
    const point=u=>[mix(ax,bx,u),mix(ay,by,u),mix(az,bz,u)+Math.sin(u*PI)*arc];
-   if(d.solarRamp)continue;
+   if(d.solarRamp){if(typeof mpGuest==='function'&&mpGuest()){segment('glowRod',[ax,ay,az],[bx,by,bz],1.3,'#ffb52e');segment('electric',[ax,ay,az],[bx,by,bz],.6,'#fff5c4')}continue;}
    if(s.travel&&t>=1)impactAccent(s,d,impact,bx,by,bz,seed);
    // Short directional muzzle effects, never a full-screen flash.
    if(age<.10&&detailBudget>0&&['arrow','antiair','cannon','water','nature','flame','ice','flamejet'].includes(s.type)){
     const q=age/.10,fade=1-q,clr=s.type==='ice'||s.type==='water'?'#c6effc':s.type==='nature'?'#cce8a0':'#ffe3a9';
-    const length=(s.type==='cannon'?9:4)*fade;
+    const length=(s.type==='cannon'?7:s.type==='arrow'?2.1:4)*fade;
     accent('glowRod',ax+Math.cos(theta)*length*.5,ay+Math.sin(theta)*length*.5,az,.45+fade*.8,length+.4,.45+fade*.8,clr,Math.cos(theta),Math.sin(theta),0);
     if(s.type==='cannon')accent('smoke',ax-Math.cos(theta)*q*5,ay-Math.sin(theta)*q*5,az+q*6,2+q*3,2+q*3,2+q*3,'#b0a38d');
    }
@@ -56,18 +57,31 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
      continue;
    }
    if(s.type==='flamejet'){
-     const cone=d.cone||PI/3,streams=anim.streams;
-     for(let j=0;j<24;j++){let u=(j*.173+p*1.7)%1,fan=Math.sin(j*2.73+seed)*cone*.68,dist=(d.range-(s.reach||0))*u;
-       let angle=theta+fan*(.3+.7*u),offset=(j%streams-(streams-1)/2)*5,x=ax+Math.cos(angle)*dist-Math.sin(theta)*offset,y=ay+Math.sin(angle)*dist+Math.cos(theta)*offset,z=mix(az,9,u)+Math.sin(u*PI)*8;
-       let r=(1.6+u*5)*(1-.5*p);particle('glow',x,y,z,r,j%4===0?'#fff0a3':j%3===0?'#ffd057':'#ff7728');if(j%4===0)puff(x,y,z+3,3+u*5,'#7f6350');
+     const cone=d.cone||PI/3,streams=sockets?.length||anim.streams||1,quality=typeof graphicsChoice==='undefined'?'high':graphicsChoice;
+     const count=quality==='low'?12:quality==='medium'?18:24,front=Math.min(1,.10+p*3.8),rear=Math.max(0,(p-.65)/.35);
+     for(let j=0;j<count;j++){
+       const stream=j%streams,origin=sockets?.[stream]||[ax-Math.sin(theta)*(stream-(streams-1)/2)*4,ay+Math.cos(theta)*(stream-(streams-1)/2)*4,az];
+       const u=rear+(front-rear)*((j*.173+p*.6)%1),fan=Math.sin(j*2.73+seed)*cone*.72,angle=theta+fan*(.18+.82*u),reach=Math.max(0,d.range-Math.hypot(origin[0]-s.x,origin[1]-s.y)),dist=reach*u;
+       const x=origin[0]+Math.cos(angle)*dist,y=origin[1]+Math.sin(angle)*dist,z=mix(origin[2],9,u)+Math.sin(u*PI)*9;
+       const fade=Math.max(.12,1-.85*p),r=(1.05+u*4.8)*fade;particle('glow',x,y,z,r,u<.28?'#fff0b3':u<.62?'#ffb743':'#e96b29');
+       if(j%5===0&&u>.4&&quality!=='low')puff(x,y,z+3,2.8+u*3,'#75665a');
      }
-     if(p<.6)particle('glow',ax,ay,az,4*(1-p)+1,'#fff0a0');continue;
+     if(p<.3)for(const origin of sockets?.length?sockets:[[ax,ay,az]])particle('glow',...origin,2.8*(1-p/.3)+.4,'#ffe4a0');
+     continue;
    }
-   if(s.type==='shackle'){for(let j=0;j<9;j++){const u=j/8;particle('glow',ax+(bx-ax)*u,ay+(by-ay)*u,az+(bz-az)*u,1.3,'#c4b3ff')}continue}
+   if(s.type==='shackle'){
+     const distance=Math.hypot(bx-ax,by-ay,bz-az),links=Math.max(4,Math.min(14,Math.ceil(distance/10))),fade=Math.max(.1,1-p);
+     const head=[ax,ay,az],end=[bx,by,bz];segment('electric',head,end,.23+fade*.35,'#8b71ba');
+     for(let j=0;j<links;j++){const u=(j+.5)/links,x=mix(ax,bx,u),y=mix(ay,by,u),z=mix(az,bz,u)-Math.sin(u*PI)*3;
+       const tangent=[bx-ax,by-ay,bz-az+(j%2?6:-6)],size=(1.2+fade*.45);
+       emit('chain',x,y,z,size,1.0,size,j%2?'#b6a5ec':'#735ca5',...tangent);
+     }
+     particle('glow',bx,by,bz,.5+1.9*fade,'#d8c7ff');continue;
+   }
    if(s.type==='shock'){
-     const segments=7,dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let previous=[ax,ay,az];
+     const segments=Math.max(4,Math.min(9,Math.ceil(Math.hypot(bx-ax,by-ay)/25))),dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let previous=[ax,ay,az];
      for(let j=1;j<=segments;j++){let u=j/segments,jitter=j===segments?0:Math.sin(j*4.77+seed*3.2+Math.floor(time*28)*2.1)*Math.min(10,l*.12);let next=[mix(ax,bx,u)-dy/l*jitter,mix(ay,by,u)+dx/l*jitter,mix(az,bz,u)+(j===segments?0:Math.cos(j*2.4+seed)*5)];
-       segment('electric',previous,next,1.6*(1-p)+.22,'#9984ff');segment('electric',previous,next,.55*(1-p)+.16,'#fff2ff');previous=next}
+       segment('electric',previous,next,.95*(1-p)+.24,'#9e83f2');segment('electric',previous,next,.42*(1-p)+.12,'#f4e7ff');previous=next}
      sparks(bx,by,bz,p,seed,'#d7c8ff',6,12);continue;
    }
    if(s.type==='nature'||s.type==='water'){
@@ -89,19 +103,24 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    }
    if(t<1){
      let pos=point(t),ahead=point(Math.min(1,t+.025)),back=point(Math.max(0,t-.12)),dir=ahead.map((v,i)=>v-pos[i]);
-     if(s.type==='arrow'||s.type==='antiair'){
-       let len=anim.arrowLength,unit=Math.hypot(...dir)||1,tip=pos.map((v,i)=>v+dir[i]/unit*len*.45),tail=pos.map((v,i)=>v-dir[i]/unit*len*.55);
-       segment('shaft',tail,tip,anim.shaftRadius,'#b38a56');emit('shard',...tip,1.0,len*.23,1.0,'#dce2d9',...dir);
-       emit('fletch',...tail,1.4,2.7,1.4,'#e7c99b',...dir);
+     if(s.type==='arrow'){
+       const len=anim.arrowLength||10,unit=Math.hypot(...dir)||1,tail=pos.map((v,i)=>v-dir[i]/unit*len),tip=pos.map((v,i)=>v-dir[i]/unit*len*.115);
+       // The leading tip, not the shaft's midpoint, follows the trajectory.
+       segment('shaft',tail,tip,Math.max(.36,anim.shaftRadius),'#a98250');emit('shard',...tip,v===3?1.15:.72,len*.23,v===3?1.15:.72,'#dce2d9',...dir);
+       emit('fletch',...tail,v===3?1.45:.95,2.7,v===3?1.45:.95,'#d9bd90',...dir);
+     }else if(s.type==='antiair'){
+       // The skyward studio tower is an arcane orb, not a bow: launch a blue energy lance.
+       const len=anim.arrowLength||12,u=Math.hypot(...dir)||1,tail=pos.map((q,i)=>q-dir[i]/u*len*.7);
+       segment('glowRod',tail,pos,v===3?1.45:1,'#63b8e8');segment('electric',tail,pos,.42,'#e6f7ff');particle('glow',...pos,v===3?2.6:1.65,'#aee9ff');
      }else if(s.type==='cannon'){
-       particle('solid',...pos,anim.shotRadius,'#333b3c');segment('glowRod',back,pos,.65,'#ffd28a');
-       for(let j=1;j<=4;j++){let q=point(Math.max(0,t-j*.035));puff(q[0],q[1],q[2],1.5+j*.65,'#b3a391')}
+       particle('solid',...pos,Math.max(1.8,anim.shotRadius),'#3e4548');segment('glowRod',back,pos,.45,'#edba79');
+       for(let j=1;j<=3&&t>j*.045;j++){let q=point(t-j*.045);puff(q[0],q[1],q[2],1.25+j*.55,'#9c948a')}
      }else if(s.type==='ice'){
-       emit('shard',...pos,2.8,9,2.8,'#aff0ff',...dir);for(let j=1;j<=5;j++){let q=point(Math.max(0,t-j*.055));particle('glow',...q,2.1-j*.23,'#72d5f9')}
+       emit('shard',...pos,v===2?3.2:2.15,8+v*1.5,v===2?3.2:2.15,'#bcefff',...dir);for(let j=1;j<=4&&t>j*.045;j++){let q=point(t-j*.045);particle('glow',...q,1.7-j*.25,'#78c8ee')}
      }else if(s.type==='flame'){
-       particle('glow',...pos,anim.shotRadius,anim.flameColor);for(let j=1;j<=6;j++){let q=point(Math.max(0,t-j*.045));particle('glow',q[0],q[1]+Math.sin(j+seed)*1.5,q[2],Math.max(.6,3.2-j*.4),'#ff7528')}
+       particle('glow',...pos,Math.max(2,anim.shotRadius),'#ee852d');particle('glow',...pos,Math.max(1,anim.shotRadius*.58),'#ffe0a0');for(let j=1;j<=5&&t>j*.04;j++){let q=point(t-j*.04);particle('glow',q[0]-Math.sin(theta)*Math.sin(j+seed)*1.2,q[1]+Math.cos(theta)*Math.sin(j+seed)*1.2,q[2],Math.max(.38,2.5-j*.35),'#eb6a25')}
      }else if(s.type==='poison'){
-       particle('glow',...pos,3.1,'#a2dd45');for(let j=1;j<=5;j++){let q=point(Math.max(0,t-j*.06));puff(q[0],q[1],q[2],2+j*.65,'#81b84e')}
+       particle('solid',...pos,v===3?3.7:2.65,'#77a83d');particle('glow',...pos,1.4,'#c2e981');for(let j=1;j<=4&&t>j*.05;j++){let q=point(t-j*.05);puff(q[0],q[1],q[2],1.4+j*.55,'#719e43')}
      }
      if(age<.12&&['arrow','cannon','flame','poison'].includes(s.type)){let r=(s.type==='cannon'?7:2.4)*(1-age/.12);particle('glow',ax,ay,az,r,s.type==='poison'?'#c1ed63':'#ffe1a0');if(s.type==='cannon')puff(ax,ay,az+5,4+age*30,'#a69880')}
    }else{
@@ -119,7 +138,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
      }else if(s.type==='poison'){
        for(let j=0;j<8;j++){let a=j*2.4+seed,r=15*q;puff(bx+Math.cos(a)*r,by+Math.sin(a)*r,6+q*11,2.5+q*5,'#90c34c')}
        sparks(bx,by,bz,q,seed,'#b8ed68',5,12);
-     }else sparks(bx,by,bz,q,seed,'#dfc19a',4,7);
+     }else if(s.type==='antiair'){sparks(bx,by,bz,q,seed,'#a9ddff',5,9);particle('glow',bx,by,bz,.2+fade*2.8,'#d8f3ff')}else sparks(bx,by,bz,q,seed,'#dfc19a',4,7);
    }
  }
  // Status and death effects follow the moving model rather than only appearing at the attack origin.
@@ -161,7 +180,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  const d=stats(tower),e=tower.solarTarget,[x,y]=center(i),v=tower.tier===3?2+(tower.branch?1:0):(tower.tier||1)-1;
  if(inEnemyRange(x,y,e,d.range)&&canHitLayer(tower,d,e)){
  const charge=Math.min(1,(tower.solarTime||0)/5),angle=Math.atan2(e.y-y,e.x-x),anim=towerAnimation(tower.type,tower.tier||1,tower.branch||0),z=anim.z||48,reach=anim.reach||0;
- const a=[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach,z],b=[e.x,e.y,species[e.kind].hitbox.height*.65+(airborne(e)?9*enemyScale(e):0)],width=(1.2+v*.4)*(1+charge*.8);
+ const a=muzzleLookup?.({x,y,type:tower.type,tier:tower.tier,branch:tower.branch,angle})?.[0]||[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach,z],b=[e.x,e.y,species[e.kind].hitbox.height*.65+(airborne(e)?9*enemyScale(e):0)],width=(1.2+v*.4)*(1+charge*.8);
  segment('glowRod',a,b,width,'#ffb52e');segment('electric',a,b,width*.42,'#fff5c4');
  particle('glow',...a,2+width,'#ffe18a');particle('glow',...b,2+width*1.5,'#fff0a1');
  for(let j=0;j<5;j++){const u=(time*2+j/5)%1;particle('glow',mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u),.5+charge*.7,'#fff9df')}
