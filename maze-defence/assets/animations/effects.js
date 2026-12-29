@@ -1,6 +1,7 @@
 /* Cosmetic battle choreography, in world coordinates, independent of damage calculations.
    emit(kind,x,y,z,sx,sy,sz,color,dx,dy,dz) uses the long local Y axis for directional meshes. */
 let impactDetailEnabled=true;try{impactDetailEnabled=localStorage.getItem('aetheris-impact-detail')!=='off'}catch(_){}
+const impactMotionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
 function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  const mix=(a,b,t)=>a+(b-a)*t, PI=Math.PI, TAU=PI*2;
  function particle(k,x,y,z,r,c){emit(k,x,y,z,r,r,r,c,0,0,1)}
@@ -10,7 +11,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  function puff(x,y,z,r,c){particle('smoke',x,y,z,r,c)}
  // Extra accents use the existing instanced meshes; a global per-frame budget limits
  // dense waves. Battery saver keeps the original effects only.
- let detailBudget=impactDetailEnabled?(typeof graphicsChoice!=='undefined'&&graphicsChoice==='low'?0:typeof graphicsChoice!=='undefined'&&graphicsChoice==='medium'?36:84):0;
+ let detailBudget=impactDetailEnabled&&!impactMotionPreference?.matches?(typeof graphicsChoice!=='undefined'&&graphicsChoice==='low'?0:typeof graphicsChoice!=='undefined'&&graphicsChoice==='medium'?36:typeof graphicsMobile!=='undefined'&&graphicsMobile?52:96):0;
  function accent(kind,x,y,z,sx,sy,sz,color,dx=0,dy=0,dz=1){
   if(detailBudget<=0)return;detailBudget--;emit(kind,x,y,z,sx,sy,sz,color,dx,dy,dz);
  }
@@ -39,6 +40,13 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
    const point=u=>[mix(ax,bx,u),mix(ay,by,u),mix(az,bz,u)+Math.sin(u*PI)*arc];
    if(d.solarRamp)continue;
    if(s.travel&&t>=1)impactAccent(s,d,impact,bx,by,bz,seed);
+   // Short directional muzzle effects, never a full-screen flash.
+   if(age<.10&&detailBudget>0&&['arrow','antiair','cannon','water','nature','flame','ice','flamejet'].includes(s.type)){
+    const q=age/.10,fade=1-q,clr=s.type==='ice'||s.type==='water'?'#c6effc':s.type==='nature'?'#cce8a0':'#ffe3a9';
+    const length=(s.type==='cannon'?9:4)*fade;
+    accent('glowRod',ax+Math.cos(theta)*length*.5,ay+Math.sin(theta)*length*.5,az,.45+fade*.8,length+.4,.45+fade*.8,clr,Math.cos(theta),Math.sin(theta),0);
+    if(s.type==='cannon')accent('smoke',ax-Math.cos(theta)*q*5,ay-Math.sin(theta)*q*5,az+q*6,2+q*3,2+q*3,2+q*3,'#b0a38d');
+   }
    if(d.trap||d.areaPulse){
      let r=d.areaPulse?Math.max(2,d.range*p):10+24*p;ringFX(s.x,s.y,3,r,Math.max(.35,1.6*(1-p)),d.color);
      for(let j=0;j<(d.areaPulse?12:8);j++){let a=j*TAU/(d.areaPulse?12:8)+seed;let x=s.x+Math.cos(a)*r,y=s.y+Math.sin(a)*r;particle('glow',x,y,4+8*Math.sin(p*PI),Math.max(.4,2.1*(1-p)),d.color)}
@@ -116,6 +124,20 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid){
  }
  // Status and death effects follow the moving model rather than only appearing at the attack origin.
  for(let e of enemies){if(e.hp<=0)continue;let r=enemyScale(e),seed=e.lane*8+e.progress*2;
+   // Boss entrance seal and small, element-coloured impact sparks. All are driven
+   // by existing simulation timestamps; no new damage, timers, or RNG.
+   const spawnAge=time-(e.cardSpawnTime??-Infinity),boss=!!(e.boss||species[e.kind]?.boss);
+   if(boss&&spawnAge>=0&&spawnAge<1.15&&detailBudget>0){
+    const q=spawnAge/1.15,rad=(10+22*q)*Math.max(1,r),fade=1-q,clr='#d6b57d';
+    accent('ring',e.x,e.y,2.8,rad,.55+fade*.65,rad,clr);
+    if(q<.68)for(let j=0;j<6;j++){const a=j*TAU/6+seed;accent('glowRod',e.x+Math.cos(a)*rad*.72,e.y+Math.sin(a)*rad*.72,4+14*Math.sin(q*PI),.35,2+4*fade,.35,clr,0,0,1)}
+   }
+   const hitAge=time-(e.hitAt??-Infinity);
+   if(detailBudget>0&&hitAge>=0&&hitAge<.14&&(e.hitPower||0)>.025){
+    const q=hitAge/.14,clr=({physical:'#e5caa1',fire:'#ffc084',ice:'#bdeeff',poison:'#b9db82',shock:'#d7c3ff',water:'#91d9ed',nature:'#b1de91'})[e.lastHit]||'#ddd4ff';
+    const h=(species[e.kind]?.hitbox?.height||16)*.48*r+(airborne(e)?9*r:0);
+    for(let j=0;j<2;j++){const a=j*PI+seed,dist=(2+q*5)*r;accent('glowRod',e.x+Math.cos(a)*dist,e.y+Math.sin(a)*dist,h+q*5,.28,(1-q)*3+1,.28,clr,Math.cos(a),Math.sin(a),.5)}
+   }
    if(e.groundedUntil>time){const radius=Math.max(6,enemyRadius(e)*1.15),h=species[e.kind].hitbox.height*.43;for(let j=0;j<12;j++){const a=j*TAU/12;emit('chain',e.x+Math.cos(a)*radius,e.y+Math.sin(a)*radius,h+Math.sin(a*2)*3,2.6,1.7,2.6,'#c0a4ff',Math.cos(a),Math.sin(a),j%2?.8:0)}for(let sign of [-1,1]){const a=sign*PI*.25;segment('electric',[e.x+Math.cos(a)*radius,e.y+Math.sin(a)*radius,h],[e.x+Math.cos(a)*radius*1.55,e.y+Math.sin(a)*radius*1.55,2],.7,'#cdbbff')}}
    if(e.burn)for(let j=0;j<4;j++){let p=(time*1.9+j*.25)%1,a=j*2.4+time;particle('glow',e.x+Math.cos(a)*5*r,e.y+Math.sin(a)*5*r,(8+p*22)*r,Math.max(.3,2.4*(1-p))*r,j%2?'#ffb047':'#f05b28')}
    if(e.poison)for(let j=0;j<3;j++){let a=time*1.3+j*2.1;puff(e.x+Math.cos(a)*6*r,e.y+Math.sin(a)*6*r,(7+j*3)*r,3.1*r,'#9bb957')}

@@ -32,10 +32,58 @@ function recordFinish(){
 }
 function recordStep(dt){if(!recordSolo()||battleRecord.finished)return;if(active)battleRecord.combat+=dt;if(over)recordFinish()}
 function recordCell(parent,tag,value){const el=document.createElement(tag);el.textContent=value;parent.append(el);return el}
+// Battle report presentation uses the existing recorded values; it doesn't alter rewards or ranking.
+function reportValue(n,suffix=''){return Number.isFinite(n)?recordNumber(n)+suffix:'—'}
+function reportMetric(root,label,value){const box=document.createElement('div');box.className='report-metric';recordCell(box,'small',label);recordCell(box,'strong',value);root.append(box);return box}
+function reportMetrics(root,rows){const g=document.createElement('div');g.className='report-metric-grid';for(const [name,value] of rows)reportMetric(g,name,value);root.append(g);return g}
+function reportDetails(root,label,rows){
+ const d=document.createElement('details');d.className='report-section';recordCell(d,'summary',label);reportMetrics(d,rows);root.append(d);return d;
+}
+function reportBar(root,label,value,max,color,extra=''){
+ const row=document.createElement('div');row.className='report-bar-row';const line=document.createElement('div');line.className='report-bar-label';recordCell(line,'span',label);recordCell(line,'b',reportValue(value)+extra);const track=document.createElement('div');track.className='report-bar-track';track.setAttribute('aria-hidden','true');const fill=document.createElement('i');fill.style.width=(max>0&&Number.isFinite(value)?Math.min(100,Math.max(0,value/max*100)):0)+'%';fill.style.background=color;track.append(fill);row.append(line,track);root.append(row);
+}
+function renderBattleSummary(root,r){
+ root.replaceChildren();const total=reportMetrics(root,[['Waves cleared',reportValue(r.wave)],['Lives remaining',reportValue(r.lives)],['Enemies defeated',reportValue(r.kills)],['Total damage',reportValue(r.damage)]]);
+ total.classList.add('report-key-metrics');
+ const combat=reportDetails(root,'Combat performance',[['Time taken',Number.isFinite(r.seconds)?recordDuration(r.seconds):'—'],['Combat time',Number.isFinite(r.combat)?recordDuration(r.combat):'—'],['Bosses defeated',reportValue(r.bossKills)],['Enemies leaked',reportValue(r.leaks)],['Structures built',reportValue(r.built)],['Upgrades',reportValue(r.upgraded)]]);
+ const parts=r.damageBreakdown;
+ if(parts&&Object.values(parts).some(Number.isFinite)){
+  const bars=document.createElement('div');bars.className='report-bars';const max=Math.max(0,...['physical','magic','dot'].map(k=>Number(parts[k])||0));for(const [label,k,c] of [['Physical','physical','#d4bc83'],['Magic','magic','#aa8de6'],['Damage over time','dot','#78bb93']])reportBar(bars,label,parts[k],max,c);combat.append(bars);
+ }
+ reportDetails(root,'Gold & construction',[['Gold earned',reportValue(r.earned,' G')],['Gold remaining',reportValue(r.gold,' G')],['Spent building/upgrading',reportValue(r.spent,' G')],['Kill rewards',reportValue(r.killGold,' G')],['Wave rewards',reportValue(r.waveGold,' G')],['Passive income',reportValue(r.income,' G')],['Sell refunds',reportValue(r.refunds,' G')]]);
+}
+function renderResultTowerBars(list,types){
+ list.replaceChildren();const rows=types.filter(x=>x&&Number.isFinite(x.value)).slice().sort((a,b)=>b.value-a.value).slice(0,12);
+ if(!rows.length){const li=document.createElement('li');recordCell(li,'span','No damage breakdown available');list.append(li);return}
+ const total=types.reduce((n,x)=>n+(Number.isFinite(x?.value)?Math.max(0,x.value):0),0);
+ for(const row of rows){const li=document.createElement('li');li.className='report-type-row';reportBar(li,row.name||row.key||'Tower',row.value,total,defs[row.key]?.color||'#d0b47d',total?' · '+Math.round(row.value/total*100)+'%':'');list.append(li)}
+}
+let coopReportShown=false;
+function coopBattleReportSync(){
+ const root=$('coopPanel');if(!root)return;let button=$('coopBattleReportOpen');
+ if(!button){button=document.createElement('button');button.id='coopBattleReportOpen';button.className='action primary';button.type='button';button.textContent='Battle report';button.onclick=showCoopBattleReport;$('coopReturnRoom').before(button)}
+ const finished=coopActive()&&coop.started&&over;button.hidden=!finished;
+ if(!finished){coopReportShown=false;const dialog=$('coopBattleReport');if(dialog?.open)dialog.close();return}
+ // On a host and guests, show the same authoritative per-player totals after the battle ends.
+ if(!coopReportShown&&!document.querySelector('dialog[open]')){coopReportShown=true;showCoopBattleReport()}
+}
+function showCoopBattleReport(){
+ if(!coopActive()||!coop.started||!over)return;
+ let dialog=$('coopBattleReport');
+ if(!dialog){dialog=document.createElement('dialog');dialog.id='coopBattleReport';dialog.className='polished-battle-report';dialog.dataset.realm='aeternum';dialog.setAttribute('aria-labelledby','coopReportTitle');dialog.innerHTML='<header class="gallery-head"><div><h2 id="coopReportTitle">Team battle report</h2><p id="coopReportSubtitle"></p></div><button class="action" data-close type="button">Close</button></header><div id="coopReportBody"></div><footer class="actions"><button class="action primary" data-return type="button">Return to room</button><button class="action" data-close type="button">Close report</button></footer>';document.body.append(dialog);for(const b of dialog.querySelectorAll('[data-close]'))b.onclick=()=>dialog.close();dialog.querySelector('[data-return]').onclick=()=>{dialog.close();$('coopReturnRoom').click()}}
+ const players=coop.players.slice().sort((a,b)=>(b.damage||0)-(a.damage||0)),damage=players.reduce((n,p)=>n+(p.damage||0),0),kills=players.reduce((n,p)=>n+(p.kills||0),0),root=$('coopReportBody');root.replaceChildren();
+ $('coopReportSubtitle').textContent=(lives<=0?'Defeat':'Battle ended')+' · '+(coop.cleared||0)+' waves cleared';
+ dialog.dataset.outcome=lives<=0?'defeat':'complete';
+ const totals=reportMetrics(root,[['Waves cleared',reportValue(coop.cleared||0)],['Lives remaining',reportValue(lives)],['Team damage',reportValue(damage)],['Team kills',reportValue(kills)]]);totals.classList.add('report-key-metrics');
+ const title=recordCell(root,'h3','Allied commanders');title.className='report-section-title';
+ for(const p of players){const card=document.createElement('div');card.className='report-player';const head=document.createElement('div');head.className='report-player-head';const name=recordCell(head,'strong',coopName(p.slot)+(p.slot===coop.slot?' · You':''));recordCell(head,'small',p.connected?'Connected':'Disconnected');card.append(head);reportBar(card,'Damage dealt',p.damage||0,damage,'#77bbd9',damage?' · '+Math.round((p.damage||0)/damage*100)+'%':'');reportMetrics(card,[['Enemies defeated',reportValue(p.kills||0)],['Boss kills',reportValue(p.bossKills||0)],['Structures remaining',reportValue(grid.filter(t=>t&&(t.owner??0)===p.slot).length)]]);root.append(card)}
+ dialog.querySelector('[data-return]').hidden=mpGuest()||$('coopReturnRoom').hidden;
+ if(!dialog.open)dialog.showModal();
+}
 function showBattleResult(r,note='Saved battle record.'){
- $('resultTitle').textContent=r.won?'Victory!':'Battle ended';$('resultSubtitle').textContent=r.mode==='abyss'?'B'+(r.rankFloor||abyssTier)+' · '+r.wave+' waves cleared':(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
- const medal=challengeMedal(r);$('resultMedal').hidden=!medal;$('resultMedal').textContent=medal?medal+' medal earned':'';$('resultMedal').dataset.medal=medal.toLowerCase();const root=$('resultStats');root.replaceChildren();for(const [label,v] of [['Time taken',recordDuration(r.seconds)],['Combat time',recordDuration(r.combat)],['Waves cleared',r.wave],['Lives left',r.lives],['Enemies defeated',recordNumber(r.kills)],['Bosses defeated',r.bossKills],['Enemies leaked',r.leaks],['Total damage',recordNumber(r.damage)],['Physical damage',r.damageBreakdown?recordNumber(r.damageBreakdown.physical):'—'],['Magic damage',r.damageBreakdown?recordNumber(r.damageBreakdown.magic):'—'],['Damage over time',r.damageBreakdown?recordNumber(r.damageBreakdown.dot):'—'],['Gold earned',recordNumber(r.earned)+' G'],['Gold remaining',recordNumber(r.gold)+' G'],['Gold spent (build/upgrade)',recordNumber(r.spent)+' G'],['Kill rewards',recordNumber(r.killGold)+' G'],['Wave rewards',recordNumber(r.waveGold)+' G'],['Passive income',recordNumber(r.income)+' G'],['Sell refunds',recordNumber(r.refunds)+' G'],['Structures built',r.built],['Upgrades',r.upgraded]]){const el=document.createElement('div');recordCell(el,'small',label);recordCell(el,'strong',v);root.append(el)}
- $('resultBest').textContent=r.bestTower+' · '+recordNumber(r.bestDamage)+' damage';$('resultType').textContent=r.topType+' · '+recordNumber(r.topTypeDamage)+' combined damage';const list=$('resultDamageList');list.replaceChildren();for(const row of (r.types||[]).slice(0,8)){const el=document.createElement('li');recordCell(el,'span',row.name);recordCell(el,'b',recordNumber(row.value));list.append(el)}if(typeof analyticsResult==='function')analyticsResult(r);if(typeof renderDeathRecap==='function')renderDeathRecap($('resultStats'),r.tactical,r.lives<=0);$('resultNote').textContent=note;rankReportDisplayed=r;renderRankPublication(r);if(!$('battleResults').open)$('battleResults').showModal();
+ $('battleResults').dataset.outcome=r.won?'victory':r.lives<=0?'defeat':'complete';$('battleResults').dataset.realm=r.mode==='abyss'?'abyss':'aetheris';$('resultTitle').textContent=r.won?'Victory!':r.lives<=0?'Defeat':'Battle ended';$('resultSubtitle').textContent=r.mode==='abyss'?'B'+(r.rankFloor||abyssTier)+' · '+r.wave+' waves cleared':(challengeResolve(r.challenge)?.name||recordMaps[r.map])+' · '+recordDiff[r.difficulty]+' · '+r.wave+' waves cleared';
+ const medal=challengeMedal(r);$('resultMedal').hidden=!medal;$('resultMedal').textContent=medal?medal+' medal earned':'';$('resultMedal').dataset.medal=medal.toLowerCase();const root=$('resultStats');renderBattleSummary(root,r);
+ $('resultBest').textContent=r.bestTower+' · '+recordNumber(r.bestDamage)+' damage';$('resultType').textContent=r.topType+' · '+recordNumber(r.topTypeDamage)+' combined damage';const list=$('resultDamageList');renderResultTowerBars(list,r.types||[]);if(typeof analyticsResult==='function')analyticsResult(r);if(typeof renderDeathRecap==='function')renderDeathRecap($('resultStats'),r.tactical,r.lives<=0);$('resultNote').textContent=note;rankReportDisplayed=r;renderRankPublication(r);if(!$('battleResults').open)$('battleResults').showModal();
 }
 // Signed-in account boards: client-reported, not server-verified.
 let globalLeaderRequest=0,globalRealm='normal',rankPublishing=false,rankReportDisplayed=null;
@@ -135,3 +183,4 @@ function initRecords(){
  $('resultClose').onclick=()=>$('battleResults').close();$('battleResultsOpen').onclick=()=>{if(lastBattleResult)showBattleResult(lastBattleResult)};$('resultLeaderboard').onclick=()=>{$('battleResults').close();$('progressOpen').click();$('playerProfileDialog').querySelector('[data-profile-tab="history"]').click()};
  if(lobbyVisible&&mapParams.get('leaderboard')==='1')queueMicrotask(()=>{if(mapParams.get('localRecords')==='1'){$('progressOpen').click();$('playerProfileDialog').querySelector('[data-profile-tab="history"]').click()}else openGlobalLeaderboard('normal')});
 }
+

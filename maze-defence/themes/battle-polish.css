@@ -1,0 +1,152 @@
+/* Compact tactical inspection, readable battle reports and mobile overflow guardrails.
+   Keep desktop canvas geometry and construction bindings unchanged. */
+#towerContextMenu,#inspect{
+ --report-accent:#e0c28a;--report-panel:#27252b;--report-line:#685b48;
+}
+body.in-abyss :is(#towerContextMenu,#inspect),body.abyss-theme :is(#towerContextMenu,#inspect){--report-accent:#ceb4f0;--report-line:#6f5686}
+body.in-aeternum :is(#towerContextMenu,#inspect),body.aeternum-theme :is(#towerContextMenu,#inspect){--report-accent:#9cd6ed;--report-line:#4a7286}
+#towerContextMenu{border-color:var(--report-line);padding:9px;border-radius:9px;scrollbar-width:thin;overscroll-behavior:contain}
+#towerContextMenu .tower-context-head{padding:0 0 7px;position:sticky;top:-9px;background:#1b1a20;z-index:2}
+#towerContextMenu .tower-context-head strong{display:block;font:700 16px Georgia,serif;color:var(--report-accent)}
+.tower-context-tier{display:block;font:11px system-ui;color:#bcb5b4;margin-top:3px}
+.tower-quick-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:6px 0}
+.tower-quick-metrics>div{min-width:0;padding:7px 8px;border-radius:5px;border:1px solid #ffffff16;background:var(--report-panel,#29252d)}
+.tower-quick-metrics small{display:block;color:#c7bfba;font-size:10px;line-height:1.2}
+.tower-quick-metrics strong{display:block;color:var(--report-accent,#e5c58b);font-size:14px;line-height:1.3;margin-top:4px;overflow-wrap:break-word;font-variant-numeric:tabular-nums}
+.tower-compare-details{border:1px solid var(--report-line,#625342);border-radius:6px;background:#18171b;margin:7px 0;min-width:0;max-width:100%;overflow:hidden}
+.tower-compare-details>summary{padding:9px 10px;cursor:pointer;color:var(--report-accent,#e4c58b);font-weight:700;font-size:12px;touch-action:manipulation}
+#towerContextMenu .tower-compare-details .tower-context-stats,#inspect .tower-context-stats{width:100%;max-width:100%;margin:0;padding:0 5px 5px}
+.tower-comparison-scroll{min-width:0;max-width:100%;overflow-x:auto;touch-action:pan-x pan-y;scrollbar-width:thin}
+:is(#towerContextMenu,#inspect) .tower-context-stats table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;line-height:1.25}
+:is(#towerContextMenu,#inspect) .tower-context-stats th,:is(#towerContextMenu,#inspect) .tower-context-stats td{padding:7px 5px;text-align:right;border-bottom:1px solid #ffffff12;vertical-align:top;overflow-wrap:break-word;word-break:normal}
+:is(#towerContextMenu,#inspect) .tower-context-stats th:first-child{text-align:left;width:31%;font-weight:500;color:#c4bbb7}
+:is(#towerContextMenu,#inspect) .tower-context-stats thead th{color:var(--report-accent,#e4c58b);font-weight:700;text-align:right}
+:is(#towerContextMenu,#inspect) .tower-context-cols-3 table{min-width:300px}
+:is(#towerContextMenu,#inspect) .tower-context-stats .tower-context-changed{color:#ead6af;font-weight:650}
+:is(#towerContextMenu,#inspect) .tower-context-stats .tower-stat-delta{display:block;font-size:10px;line-height:1.2;margin:3px 0 0;font-weight:600}
+:is(#towerContextMenu,#inspect) .tower-context-stats .stat-up{color:#8bd3a2}
+:is(#towerContextMenu,#inspect) .tower-context-stats .stat-down{color:#eeab96}
+:is(#towerContextMenu,#inspect) .tower-comparison-note{display:block;font-size:10px;line-height:1.45;color:#beb4ac;padding:5px}
+#towerContextMenu .tower-context-actions{display:flex;flex-wrap:wrap;max-width:none;gap:5px;padding-top:4px}
+#towerContextMenu .tower-context-actions button{flex:1 1 auto;min-height:34px}
+#towerContextMenu .tower-context-actions .tower-context-up{flex:1 1 100%;border-color:var(--report-accent);color:#fff0bf}
+#towerContextMenu .tower-context-preview-notes{font-size:11px;line-height:1.45}
+#towerContextMenu .tower-context-desc{max-width:380px}
+#inspect .tower-quick-actions .branch-option{padding:8px;min-width:0}
+#inspect .tower-quick-actions .branch-option .detail{font-size:12px;line-height:1.4}
+#inspect .tower-quick-actions .action{min-height:38px}
+#inspect .tower-quick-actions{border-color:var(--report-line);margin:6px 0}
+#inspect .tower-quick-actions>.action.sell{background:#2d2026;border-color:#754d50}
+/* Shared solo + team results. Keep all existing publication & replay buttons/IDs. */
+:is(#battleResults,#coopBattleReport){--report-accent:#e3c58b;--report-line:#68543b;--report-soft:#262127;--report-muted:#bdb6b3;box-sizing:border-box;width:min(820px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;overflow-x:hidden;color:#efece6;background:linear-gradient(170deg,#292323,#18171e 45%,#131319);border:1px solid var(--report-line);border-radius:12px;padding:16px;scrollbar-width:thin;overscroll-behavior:contain}
+:is(#battleResults,#coopBattleReport)[data-realm=abyss]{--report-accent:#d0b4f2;--report-line:#71598c;--report-soft:#292132;background:linear-gradient(170deg,#30213b,#18151e 45%,#131319)}
+:is(#battleResults,#coopBattleReport)[data-realm=aeternum]{--report-accent:#a7d9ee;--report-line:#527c93;--report-soft:#1c2b38;background:linear-gradient(170deg,#1c3444,#121d28 45%,#101720)}
+:is(#battleResults,#coopBattleReport)::backdrop{background:#070810d9}
+:is(#battleResults,#coopBattleReport) .gallery-head{position:sticky;top:-16px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#18171eef;z-index:3;border-bottom:1px solid var(--report-line);margin:0 0 12px;padding:11px 3px}
+:is(#battleResults,#coopBattleReport) .gallery-head>div{min-width:0;flex:1}
+:is(#battleResults,#coopBattleReport) .gallery-head h2{font:700 clamp(24px,4vw,38px) Georgia,serif;color:var(--report-accent);margin:2px 0 5px;overflow-wrap:break-word}
+:is(#battleResults,#coopBattleReport)[data-outcome=defeat] .gallery-head h2{color:#e5a09a}
+:is(#battleResults,#coopBattleReport) .gallery-head p{font-size:13px;color:var(--report-muted);margin:0;line-height:1.4}
+:is(#battleResults,#coopBattleReport) .gallery-head .action{flex:none;min-height:40px}
+#battleResults #resultStats{display:flex;flex-direction:column;gap:8px;margin:8px 0;min-width:0}
+#battleResults #resultStats>.report-metric-grid,#battleResults #resultStats>.report-section{padding:0;border:0;background:transparent}
+:is(#battleResults,#coopBattleReport) .report-metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0}
+:is(#battleResults,#coopBattleReport) .report-metric{display:flex;flex-direction:column;gap:5px;min-width:0;border:1px solid #ffffff16;background:var(--report-soft);border-radius:7px;padding:9px 10px}
+:is(#battleResults,#coopBattleReport) .report-metric small{font:500 11px/1.3 system-ui;color:var(--report-muted)}
+:is(#battleResults,#coopBattleReport) .report-metric strong{font:650 17px/1.2 system-ui;color:var(--report-accent);font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+:is(#battleResults,#coopBattleReport) .report-key-metrics .report-metric{padding:12px 10px;border-color:var(--report-line)}
+:is(#battleResults,#coopBattleReport) .report-key-metrics strong{font-size:clamp(19px,3vw,27px)}
+#battleResults :is(.report-section,.result-breakdown,#resultAnalytics){border:1px solid var(--report-line)!important;background:#14141b66!important;border-radius:8px;padding:0 10px!important;margin:5px 0;min-width:0;max-width:100%;overflow:hidden}
+#battleResults :is(.report-section,.result-breakdown,#resultAnalytics)>summary{font:650 13px/1.2 system-ui;color:var(--report-accent);padding:12px 2px;cursor:pointer;min-height:42px;box-sizing:border-box}
+#battleResults .report-section .report-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:9px}
+#battleResults .report-bars{padding:0 1px 12px;display:grid;gap:10px}
+.report-bar-row{min-width:0;width:100%}
+.report-bar-label{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;line-height:1.35;margin-bottom:6px}
+.report-bar-label span{min-width:0;overflow-wrap:break-word;color:#e2ddd4}
+.report-bar-label b{text-align:right;min-width:0;color:var(--report-accent,#e5c48b);font-variant-numeric:tabular-nums}
+.report-bar-track{height:5px;background:#ffffff15;border-radius:10px;overflow:hidden}
+.report-bar-track i{display:block;height:100%;border-radius:10px}
+#battleResults .result-best{background:var(--report-soft);border-color:var(--report-line);padding:12px;gap:5px}
+#battleResults .result-best strong,#battleResults .result-best b{color:var(--report-accent)}
+#battleResults .result-best small{color:var(--report-muted)}
+#battleResults #resultDamageList{margin:0 0 8px}
+#battleResults #resultDamageList .report-type-row{display:block;padding:9px 0;border-color:#ffffff13}
+#battleResults #resultAnalytics>div{overflow-x:auto;min-width:0;max-width:100%;touch-action:pan-x pan-y;scrollbar-width:thin}
+#battleResults #resultAnalytics table{min-width:600px;width:100%;border-collapse:collapse}
+#battleResults #resultAnalytics table :is(th,td){padding:6px}
+:is(#battleResults,#coopBattleReport) .actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}
+:is(#battleResults,#coopBattleReport) .actions .action{min-width:0;min-height:42px;white-space:normal;word-break:normal;line-height:1.2;font-size:13px}
+:is(#battleResults,#coopBattleReport) .actions [hidden]{display:none!important}
+#battleResults #resultPublishStatus{grid-column:1/-1;margin:4px 0}
+#battleResults #resultNote{color:var(--report-muted);line-height:1.4;overflow-wrap:break-word}
+#coopBattleReport .report-player{margin:9px 0;border:1px solid var(--report-line);border-radius:8px;padding:10px;background:#14222d}
+#coopBattleReport .report-player-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#coopBattleReport .report-player-head strong{color:var(--report-accent);overflow-wrap:anywhere}
+#coopBattleReport .report-player-head small{font-size:11px;color:var(--report-muted)}
+#coopBattleReport .report-player .report-metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+#coopBattleReport .report-section-title{font:700 18px Georgia,serif;color:var(--report-accent);margin:15px 0 6px}
+/* Touch layouts: bounded panels and native vertical scrolling; no global font scaling. */
+html.aetheris-mobile{ -webkit-text-size-adjust:100%; text-size-adjust:100% }
+html.aetheris-mobile dialog[open]{box-sizing:border-box;max-inline-size:calc(100vw - 12px)!important;max-block-size:calc(100dvh - 12px)!important;margin:auto;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y}
+html.aetheris-mobile dialog[open] :is(.gallery-head,.profile-header,.live-menu-heading){min-width:0;gap:8px}
+html.aetheris-mobile dialog[open] :is(.gallery-head,.profile-header,.live-menu-heading)>div{min-width:0}
+html.aetheris-mobile dialog[open] :is(.gallery-head,.profile-header,.live-menu-heading) :is(h2,h3,p,small){overflow-wrap:break-word;word-break:normal}
+html.aetheris-mobile dialog[open] :is(input,select,textarea){max-width:100%;box-sizing:border-box;min-width:0}
+html.aetheris-mobile dialog[open] :is(.action,button[aria-haspopup=dialog],summary){touch-action:manipulation}
+html.aetheris-mobile #liveBattleMenu{width:min(520px,calc(100vw - 12px));padding:10px;overflow-x:hidden}
+html.aetheris-mobile #liveBattleMenu #liveMenuContents{min-width:0}
+html.aetheris-mobile #liveBattleMenu .live-menu-heading{position:sticky;top:-10px;padding:8px 0;z-index:4;background:#191c22}
+html.aetheris-mobile #liveBattleMenu :is(.battle-header-actions,.expansion-settings,.camera-tools,.actions){display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+html.aetheris-mobile #liveBattleMenu :is(.battle-header-actions,.camera-tools,.actions)>.action{flex:1 1 102px;min-height:42px;min-width:0;white-space:normal}
+html.aetheris-mobile #liveBattleMenu .expansion-settings label{min-width:0;flex:1 1 160px}
+html.aetheris-mobile #liveBattleMenu :is(#coopPanel,#coopRoster,#coopTransfers,.mp-panel,.mp-actions,.coop-room-selection){min-width:0;max-width:100%}
+html.aetheris-mobile #liveBattleMenu #coopRoster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+html.aetheris-mobile #liveBattleMenu #coopRoster>*{min-width:0;overflow-wrap:break-word;word-break:normal}
+html.aetheris-mobile #liveBattleMenu #coopTransfers{flex-wrap:wrap}
+html.aetheris-mobile #towerContextMenu{left:5px!important;right:5px!important;top:auto!important;bottom:5px!important;width:auto!important;max-width:none!important;max-height:64%;font-size:12px;padding:7px;touch-action:pan-y;overflow-x:hidden;overflow-y:auto}
+html.aetheris-mobile #towerContextMenu .tower-context-head{top:-7px;padding:4px 0;background:#1b1a20}
+html.aetheris-mobile #towerContextMenu .tower-context-stats{width:100%;max-width:100%}
+html.aetheris-mobile #towerContextMenu button{min-height:40px;font-size:12px;padding:6px 10px}
+html.aetheris-mobile #towerContextMenu .tower-context-close{min-width:40px;font-size:19px}
+html.aetheris-mobile #towerContextMenu .tower-context-actions{max-width:none;position:sticky;bottom:-7px;padding:6px 0;background:#1b1a20}
+html.aetheris-mobile #towerContextMenu .tower-compare-details>summary{min-height:38px;padding:10px 8px}
+html.aetheris-mobile #gameShell #inspect .selection-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html.aetheris-mobile #gameShell #inspect{min-width:0;max-width:100%;overflow-x:hidden}
+html.aetheris-mobile #gameShell #inspect .tower-compare-details{touch-action:pan-y}
+html.aetheris-mobile #gameShell #inspect .tower-quick-actions .action{min-height:42px!important;font-size:12px!important}
+html.aetheris-mobile #gameShell #inspect .tower-context-stats table{font-size:11px}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #beginnerDockSlot{min-width:0;max-width:100%;overscroll-behavior:contain}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #buildDock .dock-list:not([hidden]){grid-template-columns:repeat(auto-fill,minmax(76px,1fr))!important;max-height:clamp(68px,19dvh,180px);overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #buildDock .dock-list .tower{min-width:0;white-space:normal}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #buildDock .dock-list .tower b{overflow-wrap:break-word;word-break:normal}
+html.aetheris-mobile :is(#battleResults,#coopBattleReport){padding:10px;width:calc(100vw - 12px)}
+html.aetheris-mobile :is(#battleResults,#coopBattleReport) .gallery-head{top:-10px;padding:8px 0}
+html.aetheris-mobile :is(#battleResults,#coopBattleReport) .report-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.aetheris-mobile #battleResults .report-section .report-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.aetheris-mobile :is(#battleResults,#coopBattleReport) .actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.aetheris-mobile :is(#battleResults,#coopBattleReport) .report-metric strong{font-size:16px}
+html.aetheris-mobile :is(#battleResults,#coopBattleReport) .report-key-metrics strong{font-size:20px}
+html.aetheris-mobile #coopBattleReport .report-player .report-metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(orientation:landscape) and (max-height:620px){
+ html.aetheris-mobile #towerContextMenu{left:auto!important;right:5px!important;width:min(370px,68%)!important;max-height:94%;bottom:4px!important}
+ html.aetheris-mobile #towerContextMenu .tower-context-actions button{min-height:33px}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleDock #buildDock .dock-list:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none;min-height:0}
+ html.aetheris-mobile :is(#battleResults,#coopBattleReport){width:min(780px,calc(100vw - 12px))}
+ html.aetheris-mobile :is(#battleResults,#coopBattleReport) .report-key-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ html.aetheris-mobile :is(#battleResults,#coopBattleReport) .actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+/* Earlier menu CSS assumes a desktop grid; constrain only narrow touch devices. */
+@media(orientation:portrait) and (max-width:720px){
+ html.aetheris-mobile body.in-lobby :is(#gameLobby,#abyssHub,#aeternumHub,#realmMainMenu){min-width:0;max-width:100%;box-sizing:border-box}
+ html.aetheris-mobile body.in-lobby :is(.lobby-shell,.lobby-side,.lobby-content,.lobby-section,.menu-content,.rune-dashboard,.rune-dash-grid,.rune-dash-main,.rune-dash-aside,.abyss-wide-content,.setup-map-details){min-width:0;max-width:100%;box-sizing:border-box}
+ html.aetheris-mobile body.in-lobby :is(.rune-dash-grid,.bestiary-layout,.gallery-detail){grid-template-columns:minmax(0,1fr)}
+ html.aetheris-mobile body.in-lobby :is(.rune-dash-aside,.lobby-side){position:static!important}
+ html.aetheris-mobile body.in-lobby :is(.rune-dash-tabs,.quick-difficulty,.leader-filters){grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.aetheris-mobile body.in-lobby :is(.rune-dash-tabs,.quick-difficulty,.leader-filters) button{min-width:0;word-break:normal;white-space:normal}
+ html.aetheris-mobile #gallery .gallery-detail,html.aetheris-mobile #enemyGallery .bestiary-layout{grid-template-columns:minmax(0,1fr)}
+ html.aetheris-mobile #enemyGallery .bestiary-stage{min-width:0;max-width:100%}
+ html.aetheris-mobile #enemyGallery #enemyPreview,html.aetheris-mobile #setupPreviewLarge{width:100%;height:auto;max-width:100%;object-fit:contain}
+ html.aetheris-mobile #enemyGallery #enemyRoster{max-height:24dvh;overflow:auto}
+ html.aetheris-mobile #globalLeaderboardDialog :is(.leader-table-scroll,.leader-table-wrap),html.aetheris-mobile #playerProfileDialog :is(.profile-table-wrap,.profile-table-scroll),html.aetheris-mobile .economy-dashboard .econ-table{max-width:100%;overflow-x:auto;touch-action:pan-x pan-y}
+}
+@media(prefers-reduced-motion:reduce){:is(#battleResults,#coopBattleReport) *,#towerContextMenu *{animation:none!important;transition:none!important}}
