@@ -117,6 +117,35 @@ registerMap('convergence',101,n=>{
  const ruinClusters=[];for(const sx of [-1,1])for(const sy of [-1,1]){const cluster=[];for(let dx=17;dx<=20;dx++)for(let dy=17;dy<=20;dy++){const i=(m+sy*dy)*n+m+sx*dx;ruins.add(i);reserved.add(i);cluster.push(i)}ruinClusters.push(cluster)}
  return {name:'The Convergence',size:n,central:true,objective:'CONVERGENCE CORE',shortObjective:'CORE',lanes,reserved,ruins,ruinClusters,voidTiles,cliffs,plateau,stairs,heights,description:n+' × '+n+' arcane plateau. Six portals and four stairways.',routeHeading:'Six portal routes',hint:'Cliffs and ruins block ground enemies. Four permanent stairs lead to the core; flying enemies bypass terrain.'};
 });
+// Great Divide: original 81x81 maze, no authored roads or forced choke points.
+registerMap('divide',81,n=>{
+ const ruins=new Set(),ridgeHeight=new Map(),reserved=new Set(),m=Math.floor(n/2);
+ const scale=(n-1)/80,cols=[Math.round(21*scale),Math.round(59*scale)];
+ // Four alternating natural escarpments, each independent of the edge.
+ // Footprints follow the same integer cells that the art kit renders.
+ const spans=[[7,37,18,0.30],[43,73,31,1.80],[8,38,47,3.30],[42,73,62,4.40]];
+ for(const [a,b,y,phase] of spans){
+  const start=Math.round(a*scale),end=Math.round(b*scale);
+  for(let x=start;x<=end;x++){
+   const t=(x-start)/Math.max(1,end-start),taper=Math.sin(Math.PI*t)**.48;
+   const zc=y*scale+(1.7*Math.sin(t*Math.PI*2+phase)+.75*Math.sin(t*11+phase))*scale;
+   const radius=(.9+2.0*taper+.30*Math.sin(t*12+phase))*scale;
+   for(let z=Math.ceil(zc-radius);z<=Math.floor(zc+radius);z++){
+    if(x<=2||x>=n-3||z<=2||z>=n-3)continue;
+    const i=z*n+x,d=Math.abs(z-zc)/Math.max(.8,radius);
+    const core=Math.max(0,(1-d)*taper);
+    ruins.add(i);reserved.add(i);ridgeHeight.set(i,.26+Math.round(core*5)*.32);
+   }
+  }
+ }
+ const keeps=cols.map((x,j)=>({tile:(n-1)*n+x,direction:j===0?'SW':'SE',rotation:0,label:j===0?'WEST KEEP':'EAST KEEP'}));
+ const lanes=keeps.map((k,j)=>({...mapLane(cols[j],k.tile,j===0?'#edb765':'#8ed5f4',j===0?'WEST CAVE':'EAST CAVE',k.label,j===0?'WEST CAVE':'EAST CAVE',k.label,'N',Math.PI),active:true,keepDirection:'S'}));
+ for(const l of lanes){reserved.add(l.entry);reserved.add(l.exit)}
+ return {name:'The Great Divide',size:n,central:false,multiKeep:true,keeps,caves:lanes,lanes,reserved,ruins,ridgeHeight,
+  description:n+' × '+n+' · Two caves and two keeps, four fractured ridges.',
+  routeHeading:'West & east cave routes',hint:'Ancient stone ridges block building and ground movement. Build freely around either end; both keeps must remain reachable.'};
+});
+
 function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advRoll(n,771)*2);return Array.from({length:6},(_,i)=>i).sort((a,b)=>advRoll(n,800+a)-advRoll(n,800+b)).slice(0,count).sort((a,b)=>a-b)}
 // Labyrinth's original six floor enchantments. Four independent quadrants,
  // one of every type in each. Enchantments never affect enemy movement.

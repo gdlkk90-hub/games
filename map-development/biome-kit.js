@@ -3,6 +3,7 @@
 'use strict';
 const themes={
  crossroads:{style:'autumn',ground:[0x637d3d,0x9bb052],rim:[0x5d813d,0x9cb24e],stone:[0x9b9a8d,0x687779],accent:0xd78b39,soil:0x947049,plants:[0xbb552d,0xe3a03d,0xac6e28,0x426d37],sky:0x9dbcc6},
+ divide:{style:'highland',ground:[0x648744,0x9eb96b],rim:[0x4f7942,0x94b361],stone:[0x9da49a,0x64746c],accent:0x8cb6a8,soil:0x7e7055,plants:[0x315d3b,0x52834a,0x86a95c],sky:0xa0c3cb},
  triad:{style:'highland',ground:[0x50813f,0x93b964],rim:[0x426e3d,0x91af58],stone:[0x9faeab,0x536e73],accent:0x54b9ca,soil:0x757354,plants:[0x285c39,0x3b7542,0x77a24d],sky:0x8cb7c7},
  citadel:{style:'royal',ground:[0x50783b,0xa8be75],rim:[0x537a41,0x96af68],stone:[0xbdb5a0,0x81877b],accent:0x315c91,soil:0x8b7855,plants:[0x315f38,0x648e4d,0x92a75b],sky:0x9fbcc9},
  labyrinth:{style:'ruins',ground:[0x548446,0x9bb368],rim:[0x487c43,0x8bad5b],stone:[0xaea995,0x78877d],accent:0x75af79,soil:0x79674c,plants:[0x3e7443,0x5d9346,0x9bb158],sky:0x97b4b5},
@@ -128,7 +129,7 @@ function makeBatches(T,parent,name,field=false){
 }
 function fieldDressing(T,{parent,id,C,S,layout,height=()=>0,reverse=false,accent,floorOffset=.008*S}){
  const t=theme(id,accent),field=makeBatches(T,parent,id+' · Tile-aware biome detail',true),add=field.add,r= rng(24571+id.split('').reduce((s,c)=>s+c.charCodeAt(0),0)*173+C),R=(a,b)=>mix(a,b,r()),half=C*S/2;
- const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):id==='bastions'?5000:1500)/Math.max(1,permitted.size));
+ const permitted=layout?.buildable||new Set(Array.from({length:C*C},(_,i)=>i)),density=Math.min(1,(id==='divide'?3100:id==='triad'?2850:id==='citadel'?2600:id==='labyrinth'?Math.min(4400,C*C):id==='bastions'?5000:1500)/Math.max(1,permitted.size));
  for(let i=0;i<C*C;i++){
   const world=reverse?C*C-1-i:i;if(!permitted.has(world)||layout.runes?.has(world))continue;
   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,y=height(world)+floorOffset;
@@ -276,9 +277,9 @@ function props(T,{parent,id,C,S,half,extent,height,clear=()=>true,land=()=>true,
 }
 function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,bandTiles,river=false}){
  const t=theme(id,accent),half=C*S/2,band=(bandTiles??Math.max(7,Math.ceil(C*.115)))*S,extent=half+band,
-  sub=C<=41||id==='triad'||id==='citadel'?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
+  sub=C<=41||id==='triad'||id==='citadel'||id==='divide'?2:1,step=S/sub,n=C*sub,margin=Math.round(band/step),low=-S*2.9,group=new T.Group();group.name=id+' · Square layered terrain';parent.add(group);
  const data=new Map(),key=(i,j)=>i+','+j,at=(i,j)=>data.get(key(i,j)),p=[],co=[],r=rng(8217+C*101+id.charCodeAt(1)),R=(a,b)=>mix(a,b,r());
- const arc=t.style==='arcane',pond=false,cross=id==='crossroads',highland=id==='triad',royal=id==='citadel',lab=id==='labyrinth',hillCaves=cross||highland||royal,caveScale=highland?1.5:royal?1.25:1,crossCaves=hillCaves?(layout?.caves||layout?.lanes||[]).map(l=>({nx:Math.sin(l.rotation),nz:Math.cos(l.rotation)})):[];
+ const arc=t.style==='arcane',pond=false,cross=id==='crossroads',highland=id==='triad',royal=id==='citadel',lab=id==='labyrinth',divide=id==='divide',hillCaves=cross||highland||royal||divide,caveScale=highland?1.5:royal?1.25:1,crossCaves=hillCaves?(layout?.caves||layout?.lanes||[]).map(l=>{const nx=Math.sin(l.rotation),nz=Math.cos(l.rotation),x=(l.entry%C+.5)*S-half,z=(Math.floor(l.entry/C)+.5)*S-half;return {nx,nz,offset:divide?(x*nz-z*nx)/S:0}}):[];
  // Original block-cut woodland hills for Crossroads. Every grass cap and
  // stone riser is axis-aligned; the tunnel is a genuine rectangular void.
  const smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
@@ -418,7 +419,7 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   for(const site of royalSites){const {u,v}=landmarkLocal(site,x,z),r=Math.max(Math.abs(u)/4.1,Math.abs(v)/2.65);if(r<1.42)h=mix(site.y,h,smooth(1,1.42,r));}
   return h*S;
  }
- function caveLocal(x,z){for(const {nx,nz} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S,out=(d+.5)/caveScale-.5,lat=l/caveScale;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat,side:(Math.round(Math.atan2(nx,nz)/(Math.PI/2))+4)%4};}return null}
+ function caveLocal(x,z){for(const {nx,nz,offset=0} of crossCaves){const d=(x*nx+z*nz-half)/S,l=(x*nz-z*nx)/S-offset,out=(d+.5)/caveScale-.5,lat=l/caveScale;if(d>=0&&d<band/S+.1&&Math.abs(lat)<8.5)return {out,lat,side:(Math.round(Math.atan2(nx,nz)/(Math.PI/2))+4)%4};}return null}
  // Larger double cascades and irregular woodland ponds with winding
  // outlets. All water is outside the buildable grid.
  function labLocal(x,z,k){return k?{u:(x-half)/S,v:-z/S,nx:1,nz:0,tx:0,tz:-1}:{u:(-z-half)/S,v:x/S,nx:0,nz:-1,tx:1,tz:0}}
@@ -456,8 +457,8 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
  }
   function hillRelief(x,z){
   if(!hillCaves||royal)return 0;let height=0;
-  for(const {nx,nz} of crossCaves){
-   const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S;
+  for(const {nx,nz,offset=0} of crossCaves){
+   const out=(x*nx+z*nz-half)/S,lat=(x*nz-z*nx)/S-offset;
    if(out<=0||out>=band/S||Math.abs(lat)>half/S+2.8)continue;
    const fade=smooth(0,.85,out)*(1-smooth(9.4,band/S,out));
    // Superelliptic rectangular terraces, with offsets and side knolls to
@@ -545,6 +546,10 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
   let amp=t.style==='highland'?3.8:t.style==='desert'?3.1:t.style==='royal'?.64:t.style==='siege'?1.45:2.30;
   if(arc)amp=2.0;
   let h=Math.round((Math.max(0,noise)*amp*S*Math.sin(Math.PI*bandT*.83)*clamp((d-step*.35)/(2*S)))/(S*.28))*S*.28;
+  if(divide){
+   const foothill=S*(.38+1.15*noise)*Math.sin(Math.PI*bandT)*clamp(d/(2*S));
+   h=Math.round(Math.max(foothill,hillRelief(x,z))/(S*.38))*S*.38;
+  }
   if(cross){
    const foothill=S*(.28+.91*noise)*Math.sin(Math.PI*bandT)*clamp((d-step*.35)/(1.8*S));
    h=Math.round(autumnWaterRelief(x,z,Math.max(foothill,hillRelief(x,z)))/(S*.50))*S*.50;
@@ -684,11 +689,11 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
    // Exposed rock ribs with sod growing between them. Place these
    // deterministically only on the real stepped cliff above the arch
    // or at its shoulders: no arbitrary box or flat platform.
-   for(const {nx,nz} of crossCaves){
+   for(const {nx,nz,offset=0} of crossCaves){
     const side=(Math.round(Math.atan2(nx,nz)/(Math.PI/2))+4)%4;
     const positions=[[-2.45,2.00,.76],[-1.58,2.50,.67],[.10,2.62,.61],[1.37,2.24,.77],[2.36,2.72,.86],[-2.93,3.38,.91],[2.91,3.80,.64],[-.85,4.58,.69],[.92,5.34,.57]];
     for(let k=0;k<positions.length;k++){
-     const [l,d,w0]=positions[k],lat=l+.16*Math.sin(side*2.3+k*1.3),out=d+.14*Math.sin(side+k*.71),x=nx*(half+((out+.5)*caveScale-.5)*S)+nz*lat*S*caveScale,z=nz*(half+((out+.5)*caveScale-.5)*S)-nx*lat*S*caveScale,y=height(x,z);
+     const [l,d,w0]=positions[k],lat=l+.16*Math.sin(side*2.3+k*1.3),out=d+.14*Math.sin(side+k*.71),x=nx*(half+((out+.5)*caveScale-.5)*S)+nz*(lat*caveScale+offset)*S,z=nz*(half+((out+.5)*caveScale-.5)*S)-nx*(lat*caveScale+offset)*S,y=height(x,z);
      if(!land(x,z)||y<1.2*S)continue;
      const w=w0*S,h=w*Q(.65,.97),yaw=Q(-.7,.7),col=choose([0x85948b,0x9fa69a,0x9ea18d,0x7d8b80,0xaeb4a4]);
      B.add('rock',col,x,y+h*.28,z,w,h,w*.78,yaw,Q(-.18,.18));
@@ -698,16 +703,16 @@ function rim(T,{parent,id,C,S,layout,clear=()=>true,terrainClear=clear,accent,ba
     }
    }
   }
-  for(const {nx,nz} of crossCaves)for(const [lat,out,s] of [[-1.65,3.9,.56],[1.85,4.10,.42],[-3.0,4.7,.40],[.55,5.40,.32]]){
-   const x=nx*(half+(out*caveScale)*S)+nz*lat*S*caveScale,z=nz*(half+(out*caveScale)*S)-nx*lat*S*caveScale,y=height(x,z);
+  for(const {nx,nz,offset=0} of crossCaves)for(const [lat,out,s] of [[-1.65,3.9,.56],[1.85,4.10,.42],[-3.0,4.7,.40],[.55,5.40,.32]]){
+   const x=nx*(half+(out*caveScale)*S)+nz*(lat*caveScale+offset)*S,z=nz*(half+(out*caveScale)*S)-nx*(lat*caveScale+offset)*S,y=height(x,z);
    if(y<2*S||!safe(x,z,.22*S))continue;
    for(let k=0;k<3;k++){const q=S*s*Q(.43,.76);B.add('rock',choose([0x6a8442,0x84964b,0x577741]),x+(k-1)*s*.28*S,y+q*.47,z+Q(-.11,.11)*S,q,q*.74,q*.95,Q(0,6.28))}
    for(let k=0;k<4;k++)B.add('blade',choose([0x789044,0x526e36]),x+Q(-.21,.21)*S,y,z+Q(-.21,.21)*S,.20*S,Q(.19,.35)*S,.20*S,Q(0,6.28),0,-1,false,false);
   }
-  for(const {nx,nz} of crossCaves)for(const [lat,out,scale] of [[-3.1,5.80,1.98],[2.7,6.6,1.72],[-.7,7.9,1.55],[5.0,4.2,1.7],...(royal?[[-1.25,4.55,1.48],[1.35,5.25,1.32]]:[])]){
-   const x=nx*(half+(out*caveScale)*S)+nz*lat*S*caveScale,z=nz*(half+(out*caveScale)*S)-nx*lat*S*caveScale,y=height(x,z);
+  for(const {nx,nz,offset=0} of crossCaves)for(const [lat,out,scale] of [[-3.1,5.80,1.98],[2.7,6.6,1.72],[-.7,7.9,1.55],[5.0,4.2,1.7],...(royal?[[-1.25,4.55,1.48],[1.35,5.25,1.32]]:[])]){
+   const x=nx*(half+(out*caveScale)*S)+nz*(lat*caveScale+offset)*S,z=nz*(half+(out*caveScale)*S)-nx*(lat*caveScale+offset)*S,y=height(x,z);
    if(y<.50*S||!safe(x,z,.38*S)||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.6*S))continue;
-   trees.push([x,z]);const f=S*scale*(highland?1.38:1)/4.85,ry=Q(0,6.28),pal=highland||royal?choose([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
+   trees.push([x,z]);const f=S*scale*(highland?1.38:1)/4.85,ry=Q(0,6.28),pal=highland||royal||divide?choose([[0x244f35,0x346b40,0x69964a],[0x2c6240,0x4b8146,0x87ac59],[0x345c4c,0x51816a,0x78a386]]):choose([[0x8d4826,0xbb702d,0xe4a349],[0x8f6721,0xc18a2d,0xe5b34e],[0x365b30,0x567b3b,0x809a45]]);
    B.add('trunk',0x6a4c32,x,y+.51*f,z,.29*f,1.02*f,.29*f,ry);
    for(let k=0;k<3;k++)B.add('bough',pal[k],x,y+[1.67,2.79,3.82][k]*f,z,[1.71,1.35,.91][k]*f,[2.12,1.98,1.90][k]*f,[1.71,1.35,.91][k]*f,ry+k*.36);
   }
@@ -1017,6 +1022,29 @@ function crossingBanks(T,{parent,extent,half,S,riverZ,riverW,waterY,bridges}){
 function ruinDressing(T,{parent,id,C,S,layout,height=()=>0,accent}){
  if(!layout?.ruins?.size)return;
  const B=makeBatches(T,parent,id+' · Existing ruin decoration'),r=rng(543+C),t=theme(id,accent),half=C*S/2;
+ if(id==='divide'){
+  // Raised limestone shelves occupy exactly the collision footprint;
+  // all rubble, moss and grass stays inside each permanent obstacle tile.
+  const stone=[0x7e8981,0x969f94,0xadb2a3,0x6c796f,0x939386],turf=[0x5d8445,0x7d9d55,0x91aa61];
+  const choose=a=>a[Math.floor(r()*a.length)];
+  for(const i of layout.ruins){
+   const x=(i%C+.5)*S-half,z=(Math.floor(i/C)+.5)*S-half,H=layout.ridgeHeight.get(i)||.26;
+   const base=Math.min(H,.28),top=Math.max(0,H-base);
+   B.add('cube',choose(stone),x,base*S*.5,z,.998*S,base*S,.998*S,0);
+   if(top>0){
+    const w=(.93-r()*.06)*S,d=(.94-r()*.06)*S;
+    B.add('cube',choose(stone),x,(base+top*.5)*S,z,w,top*S,d,0);
+    if(top>.50){
+     B.add('cube',choose(stone),x,(H-.12)*S,z,w*.86,.24*S,d*.90,0);
+     B.add('cube',choose(turf),x,(H+.035)*S,z,w*.81,.075*S,d*.84,0);
+    }
+   }
+   if(r()<.38){const a=(.27+.25*r())*S,h=a*(.42+.30*r());B.add('rock',choose(stone),x+(r()-.5)*.22*S,H*S+h*.35,z+(r()-.5)*.20*S,a,h,a*.83,r()*6.28)}
+   if(r()<.48&&H>.5){const a=(.21+.17*r())*S;B.add('cube',choose(turf),x+(r()-.5)*.25*S,(H+.05)*S,z+(r()-.5)*.24*S,a,.075*S,a*.82,0)}
+   if(r()<.14&&H>.8){const h=(.17+r()*.18)*S;B.add('blade',choose(turf),x,H*S+.05*S,z,.28*S,h,.26*S,r()*6.28)}
+  }
+  B.finish();return;
+ }
  if(id==='labyrinth'){
   const stone=[0x9caa9d,0xc2bdaa,0x71867d,0xa1a69a,0xb5b4a2],moss=[0x477a42,0x6f994b,0x8fae5b],pick=a=>a[Math.floor(r()*a.length)];
   const groups=[],seen=new Set();
