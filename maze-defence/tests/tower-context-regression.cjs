@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const ctx=vm.createContext({console});const run=s=>vm.runInContext(s,ctx);
 run(`
-function element(){return {hidden:true,children:[],style:{},offsetWidth:180,offsetHeight:80,append(...nodes){this.children.push(...nodes);this.lastChild=this.children.at(-1)},replaceChildren(){this.children=[]},setAttribute(){},getBoundingClientRect(){return {left:0,top:0,width:400,height:300}}}}
+function element(){return {hidden:true,children:[],style:{},offsetWidth:180,offsetHeight:80,append(...nodes){this.children.push(...nodes);this.lastChild=this.children.at(-1)},replaceChildren(){this.children=[]},querySelector(sel){for(const child of this.children){if(sel.startsWith('.')&&String(child.className||'').split(' ').includes(sel.slice(1)))return child;const match=child.querySelector(sel);if(match)return match}return null},setAttribute(){},getBoundingClientRect(){return {left:0,top:0,width:400,height:300}}}}
 const dom=Object.fromEntries(['towerContextMenu','inspect','fieldClose','fieldHint','parcelReadout','buildDock','battlefield'].map(id=>[id,element()]));
-const $=id=>dom[id],document={createElement:element},canvas=element();
+const $=id=>dom[id],document={createElement:element,documentElement:{classList:{contains:()=>false}}},canvas=element();
 let grid=[{type:'arrow',tier:1}, {type:'wall',tier:1}],selected=-1,lastParcel=-1,fieldMultiMode=false,wallConvertTile=-1,over=false,lobbyVisible=false,C=2,S=10,IW=400,IH=300,FX=0,FY=0,FS=1,cam={x:0,y:0,zoom:1},view='flat',gold=100,editable=true,guest=false,mp={pending:0},calls=[],opponent=false;
 const upgrades={arrow:[{name:'Tier II'},[{name:'Left'},{name:'Right'}]]};
 function center(){return [200,150]}function vsViewingOpponent(){return opponent}function mpCanAct(){return true}function coopActive(){return false}function fieldToolAllowed(){return editable}function fieldToolTarget(){return true}function mpGuest(){return guest}function upgradeCost(){return 20}function sellRefund(){return 10}function stats(t){return {name:t.type+' '+t.tier}}function clearFieldSelection(){hideTowerContext();selected=-1}function beginWallConversion(i){calls.push(['convert',i]);clearFieldSelection()}function upgrade(i,b){calls.push(['upgrade',i,b]);grid[i].tier++;gold-=20;return true}function sellStructure(i){calls.push(['sell',i]);grid[i]=null;return true}function recalcSupport(){}function hud(){}function say(){}function mpCommand(...args){calls.push(args)}function inspect(i){calls.push(['inspect',i])}
@@ -11,8 +11,9 @@ function center(){return [200,150]}function vsViewingOpponent(){return opponent}
 run(fs.readFileSync(path.join(__dirname,'../js/tower-context-menu.js'),'utf8'));
 const eq=(s,v)=>assert.deepEqual(JSON.parse(JSON.stringify(run(s))),v,s);
 eq('selectTowerContext(0); [selected,dom.towerContextMenu.hidden,dom.buildDock.hidden]',[0,false,true]);
-eq('towerContextUpgrade(); [grid[0].tier,gold]',[2,80]);
-eq('towerContextUpgrade(); [grid[0].tier,towerContextBranch]',[2,true]);
+eq('towerContextMenu().querySelector(".tower-context-up").onclick(); [grid[0].tier,gold,towerContextBranch]',[1,100,true]);
+eq('towerContextMenu().querySelector(".tower-context-up").onclick(); [grid[0].tier,gold,towerContextBranch]',[2,80,false]);
+eq('towerContextMenu().querySelector(".tower-context-up").onclick(); [grid[0].tier,gold,towerContextBranch]',[2,80,true]);
 eq('towerContextUpgrade(1); [grid[0].tier,gold,towerContextBranch,calls.at(-1)]',[3,60,false,['upgrade',0,1]]);
 eq('editable=false; towerContextSell(); grid[0].tier',3);
 eq('editable=true; guest=true; mp.pending=1; towerContextSell(); calls.length',2);
