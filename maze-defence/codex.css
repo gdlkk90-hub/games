@@ -50,21 +50,64 @@
 @media(max-width:460px){#beginnerGuide{padding:10px;width:calc(100vw - 16px);max-height:92dvh}#beginnerGuide .codex-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#beginnerGuide .codex-steps{grid-template-columns:1fr}#beginnerGuide .codex-mazes{gap:5px}#beginnerGuide .codex-feature{padding:8px}#beginnerGuide .codex-body{font-size:13px}}
 @media(max-height:500px) and (orientation:landscape){#beginnerGuide{max-height:96dvh;padding:8px;gap:5px}#beginnerGuide .gallery-head h2{font-size:18px}#beginnerGuide .gallery-head p{display:none}#beginnerGuide .codex-tabs button{min-height:32px}}
 
-/* A visible reference entry on the shared landing page, without adding a
-   fourth realm or interfering with the realm-selection preview controls. */
-#realmMainMenu #codexHomeOpen.codex-home-entry{
- display:flex;align-items:center;gap:12px;justify-content:flex-start;
- width:min(100%,420px);min-height:60px;margin:8px auto 0;padding:10px 15px;
- border:1px solid #b49a67;border-radius:8px;
- color:#f3e4bc;background:linear-gradient(110deg,#4b3925e8,#18191ee8 67%);
- box-shadow:0 3px 12px #05080c55;text-align:left;box-sizing:border-box;white-space:normal;
+
+/* Shared home: light-weight utility seals, not an extra primary card. */
+body.in-lobby.in-realm-home #realmMainMenu .realm-main-footer.realm-reference-footer{
+ display:grid;justify-items:center;gap:3px;margin:4px auto 0;width:100%;
+ text-align:center;
 }
-#realmMainMenu #codexHomeOpen:is(:hover,:focus-visible){border-color:#f0d69b;background:linear-gradient(110deg,#5a4329,#22232b)}
-#codexHomeOpen .codex-home-icon{font-size:26px;line-height:1;color:#dfc48a;flex:none}
-#codexHomeOpen .codex-home-copy{display:grid;min-width:0;gap:3px;flex:1}
-#codexHomeOpen .codex-home-copy strong{font-family:Georgia,serif;font-size:18px;line-height:1.15;font-weight:700;color:#f3e4bc}
-#codexHomeOpen .codex-home-copy small{font-size:12px;line-height:1.35;color:#e1d9c8;font-weight:400;white-space:normal;overflow-wrap:normal}
-#codexHomeOpen .codex-home-arrow{font-size:22px;color:#d5be89;flex:none}
+#realmMainMenu .realm-reference-links{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 24px;
+ margin:0 auto;max-width:100%;
+}
+#realmMainMenu .realm-reference-link{
+ appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;justify-content:center;
+ gap:8px;min-height:44px;padding:4px 6px;margin:0;color:#f1e1bf;
+ background:transparent;border:0;border-radius:5px;box-shadow:none;
+ text-decoration:none;font:600 14px/1.2 Georgia,serif;white-space:nowrap;
+ text-shadow:0 2px 7px #070b12;cursor:pointer;
+}
+#realmMainMenu .realm-reference-link:is(:hover,:focus-visible){
+ color:#fff1c9;background:transparent;box-shadow:none;
+}
+#realmMainMenu .realm-reference-link:focus-visible{outline:1px solid #e7c88a;outline-offset:3px}
+#realmMainMenu .realm-reference-seal{
+ position:relative;display:block;flex:none;width:31px;height:31px;box-sizing:border-box;
+ border:1px solid #bba16baf;border-radius:50%;color:#ead3a0;
+ background:radial-gradient(circle,#c49c4c28,#10151b9e 76%);
+ box-shadow:0 1px 6px #080b13a0,inset 0 0 0 2px #c4a66e18;
+ transition:background .18s ease,border-color .18s ease;
+}
+#realmMainMenu .realm-reference-link:is(:hover,:focus-visible) .realm-reference-seal{
+ border-color:#f0d6a0;background:radial-gradient(circle,#c49c4c45,#10151bd1 76%);
+}
+#realmMainMenu .realm-reference-book::before,
+#realmMainMenu .realm-reference-book::after{
+ content:"";position:absolute;top:9px;width:7px;height:11px;
+ border:1.2px solid currentColor;box-sizing:border-box;
+ border-radius:1px 2px 1px 1px;
+}
+#realmMainMenu .realm-reference-book::before{left:7px;transform:skewY(10deg)}
+#realmMainMenu .realm-reference-book::after{right:7px;transform:skewY(-10deg)}
+#realmMainMenu .realm-reference-cards::before,
+#realmMainMenu .realm-reference-cards::after{
+ content:"";position:absolute;top:8px;width:10px;height:14px;
+ border:1.2px solid currentColor;border-radius:1px;box-sizing:border-box;
+}
+#realmMainMenu .realm-reference-cards::before{left:9px;transform:rotate(-17deg)}
+#realmMainMenu .realm-reference-cards::after{right:7px;transform:rotate(11deg);background:#202124}
+#realmMainMenu .realm-reference-version{
+ display:block;color:#d1c5ae;font-size:11px;font-weight:400;line-height:1.2;letter-spacing:.04em;
+ opacity:.74;text-shadow:0 1px 4px #080d14;
+}
+#realmMainMenu .realm-preview-title:empty{display:none}
+body.in-lobby.in-realm-home #realmMainMenu #realmPreview:has(#realmPreviewTitle:empty){
+ min-height:0;margin-top:10px;padding-top:4px;padding-bottom:1px;
+}
+body.in-lobby.in-realm-home #realmMainMenu #realmPreview:has(#realmPreviewTitle:empty) p{
+ margin:4px auto 9px;color:#f0e8d8;
+}
+/* The in-realm command centre still offers its full Codex shortcut. */
 #gameLobby #codexLobbyOpen.codex-lobby-entry{
  grid-column:1/-1;width:100%;display:flex;align-items:center;justify-content:space-between;
  gap:12px;min-height:50px;padding:9px 12px;text-align:left;white-space:normal;
@@ -73,12 +116,8 @@
 #gameLobby #codexLobbyOpen strong{font-size:15px;line-height:1.25;color:#ead5a9;font-weight:700}
 #gameLobby #codexLobbyOpen small{font-size:11px;line-height:1.35;color:#d3c9b7;white-space:normal;font-weight:400}
 #gameLobby #codexLobbyOpen:is(:hover,:focus-visible){border-color:#e7c588}
-@media(max-width:600px){
- #realmMainMenu #codexHomeOpen.codex-home-entry{width:min(100%,390px);min-height:56px;padding:9px 12px;gap:10px}
- #codexHomeOpen .codex-home-copy strong{font-size:17px}
- #codexHomeOpen .codex-home-copy small{font-size:11px}
-}
-@media(max-height:560px) and (orientation:landscape){
- #realmMainMenu #codexHomeOpen.codex-home-entry{min-height:44px;margin-top:5px;padding:6px 12px}
- #codexHomeOpen .codex-home-copy strong{font-size:15px}
+@media(max-width:380px){
+ #realmMainMenu .realm-reference-links{gap:6px 14px}
+ #realmMainMenu .realm-reference-link{font-size:13px;gap:6px}
+ #realmMainMenu .realm-reference-seal{width:29px;height:29px}
 }

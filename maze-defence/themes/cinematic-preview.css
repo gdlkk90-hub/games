@@ -2028,3 +2028,47 @@ html.cinematic-menu body.in-lobby.in-aeternum #aeternumHub.workspace-selected > 
     grid-template-columns:repeat(3,minmax(0,1fr));
   }
 }
+
+/* Keep the hero artwork visible, but bring the realm choices and secondary
+   references into a single readable composition on shorter phone screens. */
+html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-main-heading{
+ margin-bottom:clamp(86px,18vh,185px);
+}
+html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu #realmPreview:has(#realmPreviewTitle:empty){
+ min-height:0;margin-top:10px;padding:4px 8px 1px;
+}
+html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-main-footer.realm-reference-footer{
+ margin-top:4px;
+}
+@media(max-width:760px) and (orientation:portrait){
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu:not([hidden]){
+  padding:clamp(30px,7vh,78px) 12px calc(62px + env(safe-area-inset-bottom,0px));
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-main-heading{
+  margin-bottom:clamp(74px,16vh,148px);
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainTitle{
+  font-size:clamp(29px,8.3vw,41px);
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-entry-grid{
+  gap:8px;
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-entry-art{
+  max-width:min(26vw,135px);
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-entry-name{
+  font-size:clamp(14px,4.5vw,22px);
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home .cinematic-view-toggle:not([hidden]){
+  min-height:40px;padding:7px 10px;border-radius:999px;font-size:10px;
+  box-shadow:none;background:#111820b5;
+ }
+}
+@media(max-height:570px) and (orientation:landscape){
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu .realm-main-heading{
+  margin-bottom:clamp(18px,6vh,40px);
+ }
+ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu:not([hidden]){
+  padding-bottom:14px;
+ }
+}
