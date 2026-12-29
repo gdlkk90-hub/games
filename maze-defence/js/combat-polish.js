@@ -1,6 +1,6 @@
 // Bounded cosmetic events; actual HP and gold remain authoritative in combat.js.
 let floatingNotices=[];let damageNumbersEnabled=!document.documentElement.classList.contains('aetheris-mobile');try{const saved=localStorage.getItem('aetheris-damage-numbers');if(saved==='on'||saved==='off')damageNumbersEnabled=saved==='on'}catch(_){}
-function initDamageNumbers(){const b=$('damageNumbersToggle');if(!b)return;const paint=()=>{b.checked=damageNumbersEnabled};paint();b.onchange=()=>{damageNumbersEnabled=b.checked;try{localStorage.setItem('aetheris-damage-numbers',damageNumbersEnabled?'on':'off')}catch(_){}if(!damageNumbersEnabled)floatingNotices=floatingNotices.filter(n=>n.kind!=='damage')}}
+function initDamageNumbers(){const b=$('damageNumbersToggle');if(!b)return;const paint=()=>{b.checked=damageNumbersEnabled};paint();b.onchange=()=>{damageNumbersEnabled=b.checked;try{localStorage.setItem('aetheris-damage-numbers',damageNumbersEnabled?'on':'off')}catch(_){}if(!damageNumbersEnabled){floatingNotices=floatingNotices.filter(n=>n.kind!=='damage');for(const e of enemies){e.floatDamage=0;e.floatCritical=false}}}}
 function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damageNumbersEnabled)return;
  if(floatingNotices.length>=180)floatingNotices.shift();
  floatingNotices.push({x,y,z,label,color,kind,born:fxTime,ttl:kind==='promotion'?1.8:kind==='gold'?1.2:.85});
@@ -9,8 +9,25 @@ function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damag
 let constructionNotices=[];
 function constructionNotice(i,kind,t){if(typeof vsSilent==='function'&&vsSilent())return;if(constructionNotices.length>=24)constructionNotices.shift();constructionNotices.push({i,kind,t,board:grid,born:performance.now()})}
 function constructionEffects(emit){const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<850);if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const n of constructionNotices){const p=(now-n.born)/850,[x,y]=center(n.i),r=8+S*.38*p,fade=1-p,c=n.kind==='upgrade'?'#e8ca82':'#c3d9b3';emit('ring',x,y,2.7,r,Math.max(.2,fade*.85),r,c,0,0,1);for(let j=0;j<(n.kind==='upgrade'?5:3);j++){const a=j*2.399+n.i;emit('glow',x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,3+17*p,fade*.7+.1,fade*.7+.1,fade*.7+.1,c,0,0,1)}}}
-function noticeDamage(e,n){if(n<=0)return;e.floatDamage=(e.floatDamage||0)+n}
-function flushDamage(e,force=false){if(!e.floatDamage||(!force&&fxTime-(e.floatLast??-1)<.23))return;const n=Math.round(e.floatDamage);if(n>0){floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),(e.critAt!=null&&fxTime-e.critAt<.24?'✦ ':'')+String(n),e.critAt!=null&&fxTime-e.critAt<.24?'#ffda81':'#f6e6d1');e.floatDamage=0;e.floatLast=fxTime}else if(force)e.floatDamage=0}
+function noticeDamage(e,n,critical=false){if(!damageNumbersEnabled||n<=0)return;e.floatDamage=(e.floatDamage||0)+n;e.floatCritical=!!(e.floatCritical||critical)}
+function flushDamage(e,force=false){
+ if(!damageNumbersEnabled){e.floatDamage=0;e.floatCritical=false;return}
+ if(!e.floatDamage||(!force&&fxTime-(e.floatLast??-1)<.23))return;
+ const n=Math.round(e.floatDamage);if(n>0){const critical=!!e.floatCritical;floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),(critical?'✦ ':'')+String(n),critical?'#ffda81':'#f6e6d1');e.floatLast=fxTime}
+ if(n>0||force){e.floatDamage=0;e.floatCritical=false}
+}
+// Compact vitals shared by the top-down, classic and WebGL overlay renderers.
+// The shield bar shows shield HP relative to maximum health.
+function drawEnemyVitals(e,x,y,width){
+ const boss=!!(e.boss||species[e.kind]?.boss),w=Math.max(18,width)*(boss?1.25:1),h=boss?5:4;
+ const hp=Math.max(0,Math.min(1,e.hp/Math.max(1,e.max))),shield=e.shieldUntil&&e.shieldUntil<=fxTime?0:Math.max(0,e.shield||0);
+ rect(x-w/2-1,y-1,w+2,h+2,boss?'#d5b476':'#101918');
+ rect(x-w/2,y,w,h,'#252a2b');
+ if(hp>0)rect(x-w/2,y,w*hp,h,hp<.2?'#e68370':hp<.45?'#dfbe75':'#a4d88e');
+ if(shield>0){rect(x-w/2-1,y+h+1,w+2,4,'#142730');rect(x-w/2,y+h+2,w*Math.min(1,shield/Math.max(1,e.max)),2,'#8ddafa')}
+ const age=fxTime-(e.shieldBreakAt??-Infinity);
+ if(age>=0&&age<.42){ctx.save();ctx.globalAlpha=1-age/.42;ctx.strokeStyle='#a6e4ff';ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-2-age*8,y-2-age*5,w+4+age*16,h+4+age*10);ctx.restore()}
+}
 function rankPromotion(t,before){const after=towerRank(t);if(after===before)return;const i=grid.indexOf(t);if(i<0)return;const [x,y]=center(i);t.promotedAt=fxTime;floatNotice(x,y,Math.max(30,modelHeight(t))+8,after.name.toUpperCase(),after.name==='Elite'?'#ffe49c':'#e5bd79','promotion')}
 function deathStyle(e){
  const label=String(species[e.kind]?.name||e.kind).toLowerCase(),kind=String(e.kind).toLowerCase();

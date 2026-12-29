@@ -26,7 +26,7 @@ function sellStructureCore(i){if(!challengeCanEdit())return false;
 }
 function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
  if(!liveConstructionAllowed()||over){say('Construction is available between waves.',true);return false}
- if(!canBuildTile(i)||grid[i]){say('Choose an empty buildable tile.',true);return false}
+ if(!canBuildTile(i)||grid[i]){say(buildTileRestriction(i)||'This tile is already occupied.',true);return false}
  if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(!economyEnabled()?'Economy buildings are disabled in this mode.':k==='market'?'Maximum four Markets.':k==='bank'?'Maximum one Bank.':k==='casino'?'Maximum one Gambling Hall.':'Structure limit reached.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  lastRouteFailure='';if(!build(i,k)){say(lastRouteFailure||'Construction is unavailable at this tile right now.',true);return false}
  selected=-1;choice=k;showBuildDock();
@@ -45,7 +45,7 @@ if(!choice){const mob=pickBattleMob(e);if(mob){selectBattleMob(mob);return}}if(v
  const i=hitTile;
  if(i<0){clearFieldSelection();return}
  if(grid[i]){choice=null;if(typeof selectTowerContext==='function')selectTowerContext(i);else inspect(i);return}
- if(!canBuildTile(i)){clearFieldSelection();say('Spawn, gate, objective and permanent ruin tiles cannot be built on.',true);return}
+ if(!canBuildTile(i)){clearFieldSelection();say(buildTileRestriction(i),true);return}
  if(!liveConstructionAllowed()||over){clearFieldSelection();say('Construction is available between waves.',true);return}
  if(choice&&defs[choice]){if(typeof mazeStamp!=='undefined'&&mazeStamp)mazeStampPlace(i);else placeSelected(i,choice);return}
  selected=i;choice=null;showBuildDock();

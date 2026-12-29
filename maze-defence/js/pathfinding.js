@@ -3,6 +3,19 @@ function xy(i){return [i%C,Math.floor(i/C)]}
 function center(i){const [x,y]=xy(i);return [(x+.5)*S,(y+.5)*S]}
 function neighbors(i){const x=i%C,y=Math.floor(i/C),a=[];if(x+1<C)a.push(i+1);if(y+1<R)a.push(i+C);if(x>0)a.push(i-1);if(y>0)a.push(i-C);return a}
 function canBuildTile(i){return Number.isInteger(i)&&i>=0&&i<C*R&&mapLayouts[mapId].buildable.has(i)&&!endpoints.has(i)}
+function buildTileRestriction(i){
+ if(!Number.isInteger(i)||i<0||i>=C*R)return 'Select a tile on the battlefield.';
+ if(canBuildTile(i))return '';
+ const m=mapLayouts[mapId];
+ if(m.lanes.some(l=>l.entry===i))return 'Enemy entrance — keep this tile clear.';
+ if(m.lanes.some(l=>l.exit===i))return 'Keep gate — construction is not allowed.';
+ if(m.bridges?.has(i))return 'Bridge crossing — keep this route open.';
+ if(m.stairs?.has(i))return 'Stairway — keep this route open.';
+ if(m.ruins?.has(i))return 'Ancient ruin — permanent obstacle.';
+ if(m.water?.has(i)||m.canyon?.has(i))return 'Water or canyon — cannot build here.';
+ if(m.cliffs?.has(i)||m.outcrops?.has(i)||m.voidTiles?.has(i))return 'Impassable terrain — cannot build here.';
+ return 'Protected objective or terrain — cannot build here.';
+}
 // Cave entry tiles are protected from construction, but enemies may travel across another entrance.
 function routePassable(i,goal,start){const m=mapLayouts[mapId];if(i<0||i>=C*R||m.blocked.has(i))return false;if(i!==goal&&i!==start&&endpoints.has(i)&&!m.bridges?.has(i)&&!m.stairs?.has(i)&&!m.lanes.some(l=>l.entry===i))return false;return !grid[i]||!!defs[grid[i].type]?.trap}
 function findRoute(lane){if(!lane||!Number.isInteger(lane.entry)||!Number.isInteger(lane.exit))return null;const {entry,exit}=lane;if(!routePassable(entry,exit,entry)||!routePassable(exit,exit,entry))return null;const count=C*R,prev=new Int32Array(count).fill(-1),queue=new Int32Array(count);let read=0,write=0;prev[entry]=entry;queue[write++]=entry;while(read<write){const at=queue[read++];if(at===exit){const result=[at];while(result.at(-1)!==entry)result.push(prev[result.at(-1)]);return result.reverse()}for(const next of neighbors(at)){if(prev[next]!==-1||!routePassable(next,exit,entry))continue;prev[next]=at;queue[write++]=next}}return null}
