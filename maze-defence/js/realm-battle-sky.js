@@ -1,12 +1,20 @@
-/* Decorative 3D environments for the two non-Aetheris realms.
- * Render behind the battlefield in their own pass: no gameplay geometry,
- * pick targets, shadows, map lighting, or fog changes.
+/* World-space scenery for the two non-Aetheris realms.
+ * The floating fragments and weather share the battlefield's world units,
+ * origin and exact camera. A separate depth pass keeps scenery decorative
+ * and prevents any fragment or mist from covering the playable board.
  */
-function createRealmBattleSky(T, realm) {
+function createRealmBattleSky(T, realm, options={}) {
   if (realm !== 'abyss' && realm !== 'aeternum') return null;
   const winter = realm === 'aeternum';
   const sky = new T.Scene();
-  const skyCam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 60);
+  const boardWidth=Number(options.boardWidth)||1968;
+  const boardDepth=Number(options.boardDepth)||boardWidth;
+  const tile=Number(options.tile)||48;
+  const half=Math.max(boardWidth,boardDepth)/2;
+  // Match the authored square terrain rim, including the desert city's
+  // extra-wide margin. The satellite rocks start outside this solid edge.
+  const edge=half+(options.mapId==='bastions'?25*tile:Math.max(8*tile,half*.24));
+  const abyssTheme=options.abyssTheme||{slate:0x52505d,dark:0x302936,accent:0x9571c1};
   const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let seed = winter ? 4171 : 8537;
   function rand() {
@@ -53,55 +61,72 @@ function createRealmBattleSky(T, realm) {
     ctx.fillStyle=mask;ctx.fillRect(-1,-1,2,2);ctx.restore();
   });
   const mist=[];
-  const mistSlots=[[-.63,.78,1.28,.28],[.55,.68,1.05,.26],[-.85,.16,.78,.22],[.76,-.15,1.10,.26],[-.55,-.73,1.2,.26],[.60,-.75,.92,.22],[.04,.96,1.18,.20]];
-  mistSlots.forEach(([x,y,w,h],i)=>{
-    const material=new T.SpriteMaterial({map:fogTex,color:winter?0xe5f2fa:0x9060c1,transparent:true,opacity:winter?.62:.38,depthWrite:false,toneMapped:false});
-    const sprite=new T.Sprite(material);
-    // Clouds and mist remain behind the little rocky islands.
-    sprite.renderOrder=-1;
-    sky.add(sprite);mist.push({sprite,x,y,w,h,phase:i*1.41});
+  // Slow low-lying wisps which occupy actual locations in the void,
+  // curving around the square ledges instead of scrolling with the screen.
+  const mistGeo=new T.PlaneGeometry(1,1);
+  mistGeo.rotateX(-Math.PI/2);
+  const mistSlots=[
+    [-1.03,-.67,-.33,1.27,.44,.30],
+    [1.25,-.48,-.28,1.02,.39,-.68],
+    [-.83,1.19,-.37,1.36,.48,.17],
+    [.63,1.40,-.47,1.42,.37,-.20],
+    [.42,-1.46,-.33,1.24,.44,.39],
+    [-1.46,.35,-.37,1.34,.43,1.31],
+    [1.50,.71,-.39,1.22,.38,.92]
+  ];
+  mistSlots.forEach(([x,z,y,w,h,angle],i)=>{
+    const material=new T.MeshBasicMaterial({map:fogTex,color:winter?0xe5f2fa:0x8b55b7,transparent:true,opacity:winter?.64:.42,depthWrite:false,side:T.DoubleSide,toneMapped:false});
+    const mesh=new T.Mesh(mistGeo,material);
+    mesh.rotation.y=angle;
+    mesh.scale.set(w*edge,1,h*edge);
+    sky.add(mesh);mist.push({mesh,x,y,z,angle,phase:i*1.41});
   });
 
   const rockMat=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:T.DoubleSide});
   function rock(seedOffset){
     // Layered angular slabs, tapering to uneven undersides. Every triangle
     // uses a subdued face colour, so this needs neither lights nor shadows.
-    const p=[],c=[],n=7+Math.floor(rand()*3);
+    const p=[],c=[],n=8;
     function tri(a,b,d,hex,shade=1){
       const colour=new T.Color(hex).multiplyScalar(shade);
       p.push(...a,...b,...d);
       for(let k=0;k<3;k++)c.push(colour.r,colour.g,colour.b);
     }
-    const rings=[],angles=[],radii=[];
-    for(let i=0;i<n;i++){
-      angles.push(i*Math.PI*2/n+range(-.11,.11));
-      radii.push(range(.8,1.15));
-    }
-    const layers=winter?[[.92,.13],[1,.01],[.79,-.23],[.46,-.58],[.16,-.85]]
-                       :[[.79,.12],[1,-.03],[.76,-.28],[.43,-.58],[.12,-.90]];
+    // Chipped, block-like plateau tops, with broad walls matching the
+    // actual square terrain slabs and jagged, fractured lower strata.
+    const outline=[[-.75,-.94],[.48,-.98],[.93,-.48],[.96,.60],[.47,.92],[-.56,.96],[-.97,.48],[-.92,-.48]];
+    const footprint=outline.map(([x,z])=>[x*range(.84,1.13),z*range(.80,1.13)*.79]);
+    const rings=[];
+    const layers=winter?[[.91,.15],[1,.01],[.88,-.23],[.57,-.55],[.19,-.88]]
+                       :[[.88,.15],[1,.02],[.97,-.19],[.72,-.42],[.33,-.76],[.10,-.97]];
     for(let j=0;j<layers.length;j++){
-      const [scale,y]=layers[j];
-      rings.push(angles.map((a,i)=>[Math.cos(a)*radii[i]*scale, y+range(-.065,.065),Math.sin(a)*radii[i]*scale*.77]));
+      const [scale,y]=layers[j],shiftX=j<2?0:range(-.09,.09),shiftZ=j<2?0:range(-.09,.09);
+      rings.push(footprint.map(([x,z])=>[x*scale+shiftX,y+range(-.035,.035),z*scale+shiftZ]));
     }
-    const colours=winter?[0xc8dce6,0x91b7cb,0x668fa8,0x456c89]:[0x373143,0x30263e,0x241b30,0x181321];
+    const top=winter?new T.Color(0xe1edf3):new T.Color(abyssTheme.slate).lerp(new T.Color(0x493b52),.26);
+    const dark=winter?new T.Color(0x456c89):new T.Color(abyssTheme.dark).lerp(new T.Color(0x130f1e),.28);
+    const colours=winter?[0xc8dce6,0x91b7cb,0x668fa8,0x456c89]:[
+      top.clone().lerp(dark,.35),top.clone().lerp(dark,.55),top.clone().lerp(dark,.69),dark,dark.clone().multiplyScalar(.77)
+    ];
     for(let i=0;i<n;i++){
       const j=(i+1)%n;
-      tri([-.03,.18,.02],rings[0][j],rings[0][i],winter?0xe1edf3:0x494155,range(.84,1.05));
+      tri([-.03,.16,.02],rings[0][j],rings[0][i],top,range(.91,1.05));
       for(let k=0;k<rings.length-1;k++){
         const a=rings[k][i],b=rings[k][j],d=rings[k+1][i],e=rings[k+1][j];
-        const face=range(.79,1.1);
-        tri(a,b,d,colours[k],face);tri(b,e,d,colours[k],face*.91);
+        const face=(i===0||i===1||i===7?1.04:.82)*range(.94,1.06);
+        tri(a,b,d,colours[k],face);tri(b,e,d,colours[k],face*.94);
       }
-      tri(rings[4][i],rings[4][j],[.04,-.99,-.03],colours[3],.76);
+      const last=rings[rings.length-1];
+      tri(last[i],last[j],[.04,-1.04,-.03],dark,.73);
     }
-    // A few tiny angular crests give the ice islands a broken-glacier
-    // silhouette and the Abyss a hint of mineral violet rather than neon.
+    // Small terrain fragments on each plateau. A few muted shards hint
+    // at the same geology/crystals found on the corresponding dungeon.
+    const tint=winter?new T.Color(0xb6d6e7):new T.Color(abyssTheme.accent).lerp(new T.Color(0x352b43),.58);
     const count=winter?3:2+(seedOffset%2);
     for(let k=0;k<count;k++){
-      const x=range(-.43,.43),z=range(-.33,.33),w=range(.07,.15),h=range(.12,.36);
-      const a=[x-w,.12,z-w],b=[x+w,.12,z-w],d=[x+w,.12,z+w],e=[x-w,.12,z+w],tip=[x+range(-.04,.04),.12+h,z+range(-.04,.04)];
-      const tint=winter?0xb6d6e7:0x6b4b89;
-      tri(a,b,tip,tint,.94);tri(b,d,tip,tint,.74);tri(d,e,tip,tint,.85);tri(e,a,tip,tint,1.07);
+      const x=range(-.47,.47),z=range(-.36,.36),w=range(.07,.13),h=range(.11,.31);
+      const a=[x-w,.15,z-w],b=[x+w,.15,z-w],d=[x+w,.15,z+w],e=[x-w,.15,z+w],tip=[x+range(-.04,.04),.15+h,z+range(-.04,.04)];
+      tri(a,b,tip,tint,.91);tri(b,d,tip,tint,.73);tri(d,e,tip,tint,.82);tri(e,a,tip,tint,1.03);
     }
     const geom=new T.BufferGeometry();
     geom.setAttribute('position',new T.Float32BufferAttribute(p,3));
@@ -110,13 +135,22 @@ function createRealmBattleSky(T, realm) {
     return new T.Mesh(geom,rockMat);
   }
 
-  // Arrange the fragments at the fringes of the viewport. Different sizes,
-  // silhouettes and slow independent drift read as distant, floating land.
-  const rockSlots=[[-.83,.73,.115],[.80,.59,.15],[-.91,-.44,.09],[.84,-.63,.13],[-.42,.91,.058],[.47,-.89,.065],[-.86,.24,.045]];
-  const rocks=rockSlots.map(([x,y,size],i)=>{
+  // Place differently sized satellites just beyond the perimeter, with
+  // additional broken chips near some of the larger fragments. These are
+  // world anchors: opposite sides are revealed as the game camera orbits.
+  const rockSlots=[
+    [-1.19,-.66,.105,-.16],[.34,-1.20,.104,-.15],
+    [1.28,.48,.095,-.18],[.67,1.24,.116,-.15],
+    [1.20,-.88,.128,-.10],[-.35,1.18,.087,-.18],
+    [-1.21,.83,.126,-.12],[-1.30,.03,.082,-.22],
+    [1.46,-.63,.040,-.22],[-1.42,.94,.047,-.23],
+    [-.61,1.38,.040,-.27],[.10,-1.43,.049,-.23]
+  ];
+  const rocks=rockSlots.map(([x,z,size,y],i)=>{
     const obj=rock(i);sky.add(obj);
-    obj.rotation.y=range(-Math.PI,Math.PI);
-    return {obj,x,y,size,angle:obj.rotation.y,phase:i*1.7};
+    obj.rotation.y=range(-.42,.42)+(i%4)*Math.PI/2;
+    obj.scale.setScalar(size*edge);
+    return {obj,x,y,z,angle:obj.rotation.y,phase:i*1.7};
   });
 
   let snow=null;
@@ -126,8 +160,8 @@ function createRealmBattleSky(T, realm) {
       g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.42,'rgba(255,255,255,.65)');g.addColorStop(1,'rgba(255,255,255,0)');
       ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
     });
-    const count=104,position=new Float32Array(count*3);
-    const flakes=Array.from({length:count},()=>({x:rand(),y:rand(),speed:range(.025,.065),sway:range(.008,.022)}));
+    const count=144,position=new Float32Array(count*3);
+    const flakes=Array.from({length:count},()=>({x:rand(),y:rand(),z:rand(),speed:range(.025,.065),sway:range(.008,.022)}));
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.BufferAttribute(position,3).setUsage(T.DynamicDrawUsage));
     const points=new T.Points(geo,new T.PointsMaterial({map:tex,color:0xf4faff,size:2.6,sizeAttenuation:false,transparent:true,opacity:.66,depthWrite:false,toneMapped:false}));
@@ -135,50 +169,31 @@ function createRealmBattleSky(T, realm) {
     snow={flakes,position,geo,points};
   }
 
-  const temp = new T.Vector3(), initialTime=performance.now();
-  let lastAspect=0, previousQuality=-1;
-  const place=(obj,camera,x,y,z)=>{
-    temp.set(x,y,z).applyQuaternion(camera.quaternion);
-    obj.position.copy(temp);
-  };
-  function update(camera, aspect, now, quality){
-    aspect=Math.max(.15,aspect);
-    const t=reducedMotion?0:Math.min((now-initialTime)*.001,1e7);
+  const initialTime=performance.now();
+  let previousQuality=-1;
+  function update(now, quality){
+    const t=reducedMotion?0:Math.min(Math.max(0,(now-initialTime)*.001),1e7);
     const detail=Math.max(.25,Math.min(1,quality));
-    if(aspect!==lastAspect){
-      skyCam.left=-aspect;skyCam.right=aspect;
-      skyCam.updateProjectionMatrix();lastAspect=aspect;
-    }
-    // Same viewing angle as the game while screen-space distance/size
-    // remain stable on zoom, pan, landscape, portrait and fullscreen.
-    skyCam.quaternion.copy(camera.quaternion);
-    skyCam.position.set(0,0,20).applyQuaternion(camera.quaternion);
-    skyCam.updateMatrixWorld();
-    const short=Math.min(1,aspect);
-    const parallaxX=Math.sin(camera.rotation.y)*.029*short;
     rocks.forEach((r,i)=>{
-      r.obj.visible=i<Math.max(3,Math.ceil(rocks.length*detail));
-      const drift=Math.sin(t*.12+r.phase)*.019*short;
-      place(r.obj,camera,r.x*aspect+parallaxX+drift,r.y+Math.sin(t*.17+r.phase)*.018,-.4+i*.045);
-      r.obj.rotation.y=r.angle+Math.sin(t*.075+r.phase)*.07;
-      r.obj.scale.setScalar(r.size*short);
+      r.obj.visible=i<Math.max(4,Math.ceil(rocks.length*detail));
+      const drift=Math.sin(t*.09+r.phase)*.009;
+      r.obj.position.set((r.x+drift)*edge,(r.y+Math.sin(t*.13+r.phase)*.009)*edge,(r.z+Math.sin(t*.075+r.phase)*.006)*edge);
+      r.obj.rotation.y=r.angle+Math.sin(t*.065+r.phase)*.025;
     });
     mist.forEach((m,i)=>{
-      m.sprite.visible=i<Math.max(3,Math.ceil(mist.length*detail));
-      const drift=Math.sin(t*.065+m.phase)*.10*short;
-      place(m.sprite,camera,m.x*aspect+drift,m.y+Math.sin(t*.045+m.phase)*.031,-2.4+i*.035);
-      m.sprite.scale.set(m.w*short,m.h*short,1);
+      m.mesh.visible=i<Math.max(3,Math.ceil(mist.length*detail));
+      m.mesh.position.set((m.x+Math.sin(t*.055+m.phase)*.065)*edge,(m.y+Math.sin(t*.046+m.phase)*.016)*edge,(m.z+Math.sin(t*.039+m.phase)*.044)*edge);
     });
     if(snow){
-      snow.points.quaternion.copy(camera.quaternion);
       if(detail!==previousQuality)snow.geo.setDrawRange(0,Math.ceil(snow.flakes.length*detail));
       const wrap=v=>((v%1)+1)%1;
       snow.flakes.forEach((f,i)=>{
-        const x=wrap(f.x+t*.016+Math.sin(t*.45+i)*f.sway);
+        const x=wrap(f.x+t*.010+Math.sin(t*.45+i)*f.sway);
         const y=wrap(f.y-t*f.speed);
-        snow.position[i*3]=(x*2-1)*aspect;
-        snow.position[i*3+1]=y*2-1;
-        snow.position[i*3+2]=.6+(i%3)*.04;
+        const z=wrap(f.z+t*.003+Math.cos(t*.28+i)*f.sway);
+        snow.position[i*3]=(x*2-1)*edge*1.9;
+        snow.position[i*3+1]=(y*1.60-.46)*edge;
+        snow.position[i*3+2]=(z*2-1)*edge*1.9;
       });
       snow.geo.attributes.position.needsUpdate=true;
     }
@@ -186,11 +201,13 @@ function createRealmBattleSky(T, realm) {
   }
   return {
     render(renderer,scene,camera,width,height,now,quality){
-      update(camera,width/Math.max(1,height),now,quality);
+      update(now,quality);
       const oldClear=renderer.autoClear,oldBackground=scene.background;
       try{
         renderer.autoClear=true;
-        renderer.render(sky,skyCam);
+        // Reuse the actual gameplay camera and its projection. No separate
+        // viewport camera: scroll, zoom, pan and orbit act on both together.
+        renderer.render(sky,camera);
         // Clear depth alone, then paint the real battlefield over the sky.
         renderer.autoClear=false;renderer.clearDepth();
         scene.background=null;renderer.render(scene,camera);
@@ -200,3 +217,4 @@ function createRealmBattleSky(T, realm) {
     }
   };
 }
+

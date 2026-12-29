@@ -32,7 +32,7 @@ async function initWebGL(){
   let realmBattleSky=null;
   try{
     const skyRealm=abyssActive()?'abyss':(mpSession()||mapParams.get('realm')==='aeternum')?'aeternum':null;
-    if(skyRealm&&typeof createRealmBattleSky==='function')realmBattleSky=createRealmBattleSky(THREE,skyRealm);
+    if(skyRealm&&typeof createRealmBattleSky==='function')realmBattleSky=createRealmBattleSky(THREE,skyRealm,{boardWidth:C*S,boardDepth:R*S,tile:S,mapId:sceneId,abyssTheme:skyRealm==='abyss'?sceneEngine.abyssThemeFor?.(abyssTier):undefined});
   }catch(error){console.warn('Decorative battle sky unavailable',error)}
   // Match the trial map lighting and scale its shadow volume to the actual board.
   const ambient=new THREE.HemisphereLight(sceneProfile.ambient??(modernScene&&sceneId==='frontier'?0xfff4df:abyssActive()?0xd0cbe1:0xf1f4e7),sceneProfile.groundLight??(modernScene&&sceneId==='frontier'?0x66785a:abyssActive()?0x31263f:mapId==='bastions'&&!modernScene?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42),sceneId==='abyss'&&modernScene?1.48:sceneId==='frontier'&&modernScene?1.65:sceneId==='crossroads'&&modernScene?1.22:abyssActive()?1.28:1.45);scene.add(ambient);
