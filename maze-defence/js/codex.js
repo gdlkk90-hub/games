@@ -166,5 +166,9 @@
  for(const id of ['codexMenuOpen','codexBattleOpen','quickGuide','beginnerHelp']){
   const b=$(id);if(!b)continue;b.textContent=id==='codexBattleOpen'?'? Codex':id==='quickGuide'?'? Codex':'Codex';b.setAttribute('aria-haspopup','dialog');b.onclick=open;
  }
+ // Dedicated reference buttons preserve their more descriptive labels.
+ for(const button of document.querySelectorAll('[data-codex-open]')){
+  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','beginnerGuide');button.addEventListener('click',open);
+ }
  select('learn');
 })();
