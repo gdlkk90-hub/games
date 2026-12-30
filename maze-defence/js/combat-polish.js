@@ -4,8 +4,17 @@ function initDamageNumbers(){const b=$('damageNumbersToggle');if(!b)return;const
 // Visual-only scale: keep hitboxes, movement, targeting and rewards authoritative.
 function enemyVisualMultiplier(e){
  const d=species[e.kind];
- if(e.boss||d?.boss)return 1.12;
- return (d?.hitbox?.height??34)<=22?1.30:1.24;
+ if(e.boss||d?.boss)return 1.24;
+ return (d?.hitbox?.height??34)<=22?1.56:1.50;
+}
+// A tiny damped squash on impact gives the larger models a hand-painted toy-like
+// spring without interfering with their actual skeletal animation or hitbox.
+function enemyVisualSquash(e,clock=fxTime){
+ if(e.deadAt!==undefined||!Number.isFinite(e.hitAt))return 0;
+ const p=(clock-e.hitAt)/.25;if(p<0||p>=1)return 0;
+ const strength=Math.max(0,Math.min(1,e.hitPower||0));
+ const amount=(e.boss||species[e.kind]?.boss) ? .035 : .065;
+ return amount*strength*(1-p)*Math.cos(p*Math.PI*1.8);
 }
 function enemyVisualHeight(e,pad=5){
  return ((species[e.kind]?.hitbox?.height??34)+(airborne(e)?9*enemyScale(e):0))*enemyVisualMultiplier(e)+pad;
@@ -128,6 +137,7 @@ function drawBattleNotices(flat=false){
  for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(11*Math.sqrt(combatHudScale.x),9,12);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
  ctx.globalAlpha=1;
 }
+
 
 
 
