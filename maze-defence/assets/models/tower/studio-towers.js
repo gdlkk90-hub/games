@@ -81,37 +81,74 @@ function buildPrototype(family,tier,x,z){
   const rearCap=mesh(new T.SphereGeometry(rad*.75,10,6),iron,0,0,rear+.03);rearCap.scale.z=.65;
   socket(pivot,0,0,front-.12);pivot.rotation.x=angle;
  }else{
-  // Reference guard family: octagonal flared masonry, gold shoes, blue tiled hip roofs.
-  const r=[.86,.88,.91,.95][idx],h=[1.46,1.52,1.60,1.72][idx];top=h+.23;
-  const guardStone=towerPalette.stone,guardEdge=towerPalette.edge;
-  const guardBlocks=towerPalette.blocks;
-  cyl(1.16,1.28,.20,guardStone,0,.10,0);cyl(1.06,1.16,.14,guardEdge,0,.27,0);
-  cyl(r*.82,r*1.16,h-.33,guardStone,0,.34+(h-.33)/2,0);
-  const rows=5,rh=(h-.33)/rows;
-  for(let j=0;j<rows;j++){const t=(j+.5)/rows,rr=r*(1.16-.34*t)*Math.cos(Math.PI/8);for(let k=0;k<8;k++)radialBox(rr*.75-.025,rh-.022,.09,guardBlocks[(j+k)%3],k*Math.PI/4,rr,.34+(j+.5)*rh);}
-  for(let k=0;k<8;k++){const a=k*Math.PI/4;const foot=radialBox(.35,.30,.37,guardStone,a,1.06,.31);foot.rotation.x=.10;radialBox(.34,.12,.30,gold,a,.97,.50);
-   if(k%2===0){const rib=radialBox(.24,h*.59,.22,guardEdge,a,r*.89,.59+h*.22);rib.rotation.x=.11;}
-   else {const slit=radialBox(.16,.36,.055,tier>=3?new T.MeshStandardMaterial({color:0xffc16d,emissive:0xff9a25,emissiveIntensity:.7}):iron,a,r*.89,.88);radialBox(.22,.06,.10,guardEdge,a,r*.90,.68);}
-  }
-  if(tier===4)cyl(r*1.04,r*.97,.14,gold,0,h*.67,0);
-  cyl(1.05,r*.79,.22,guardEdge,0,h+.09,0);cyl(1.11,1.05,.13,tier===1?gold:guardStone,0,top,0);
-  cyl(1.01,1.01,.08,oak,0,top+.10,0);
-  for(let k=0;k<8;k++){const a=k*Math.PI/4;
-   if(tier===1){radialBox(.18,.46,.18,timber,a,1.00,top+.32);radialBox(.24,.10,.24,guardEdge,a,1.00,top+.58);radialBox(.69,.12,.12,oak,a+Math.PI/8,.94,top+.47);}
-   else{radialBox(.32,.28,.27,guardEdge,a,1.00,top+.25);radialBox(.33,.07,.29,guardBlocks[1],a,1.00,top+.42);}
-  }
-  banner(0,r*.98,h*.65,.58,.77,false);banner(Math.PI,r*.98,h*.65,.58,.77,false);
-  if(tier>=2){
-   const bottom=top+.18,roofY=top+1.06+(tier===4?.08:0);
-   for(let k=0;k<8;k++){const a=k*Math.PI/4;radialBox(tier===2?.15:.25,roofY-bottom,.17,tier===2?timber:guardStone,a,.78,(roofY+bottom)/2);
-    if(tier>=3&&k!==4){const glow=new T.MeshStandardMaterial({color:0xffc16d,emissive:0xff9925,emissiveIntensity:.85});radialBox(.23,.35,.055,glow,a+Math.PI/8,.70,top+.65);}
+  // A square medieval guard tower: chunky stonework, an open firing deck,
+  // modest blue heraldry and tiered timber/stone fortification.
+  const h=[1.60,1.64,1.72,1.80][idx],w=[1.49,1.55,1.62,1.69][idx];top=h+.19;
+  const guardStone=towerPalette.stone,guardEdge=towerPalette.edge,guardBlocks=towerPalette.blocks;
+  const mortar=mat(0x696861),dark=mat(0x33383c),lightStone=mat(0xaaa59a);
+  box(2.06,.18,2.06,guardStone,0,.09,0);
+  box(1.93,.14,1.93,guardEdge,0,.25,0);
+  box(w,h-.32,w,mortar,0,.32+(h-.32)/2,0);
+  // Offset masonry courses with visible recessed mortar and lighter corner quoins.
+  const rows=5+idx,rh=(h-.32)/rows;
+  for(let j=0;j<rows;j++){
+   const yy=.32+(j+.5)*rh;
+   for(const side of [-1,1])for(let k=0;k<3;k++){
+    const bw=w/3,xx=-w/2+bw*(k+.5);
+    box(bw-.023,rh-.026,.045,guardBlocks[(j+k+(side>0?1:0))%3],xx,yy,side*(w/2+.009));
+    box(.045,rh-.026,bw-.023,guardBlocks[(j+2*k+(side>0?1:0))%3],side*(w/2+.009),yy,xx);
    }
-   cyl(1.13,1.15,.12,gold,0,roofY,0);
-   // Four overlapping octagonal shingle courses, flat crown and metallic eaves.
-   const roofH=.65,levels=[1.12,.91,.69,.45,.23];
-   for(let j=0;j<4;j++){const low=levels[j],up=levels[j+1],yy=roofY+.08+j*roofH/4;const tileMat=j%2?heraldEdge:herald;cyl(up,low,roofH/4+.045,tileMat,0,yy+roofH/8,0);for(let k=0;k<8;k++){const a=k*Math.PI/4;rod([Math.sin(a)*low,yy,Math.cos(a)*low],[Math.sin(a)*up,yy+roofH/4,Math.cos(a)*up],.018,heraldEdge);}}
-   cyl(.23,.25,.05,herald,0,roofY+.08+roofH,0);
-   if(tier===4)banner(0,1.13,top+.25,.49,.55,false);
+   for(const x of [-1,1])for(const z of [-1,1]){
+    const q=j%2?.25:.30;box(q,rh-.012,q,guardEdge,x*(w/2-.05),yy,z*(w/2-.05));
+   }
+  }
+  // One recessed-look doorway and small arrow slits on the remaining walls.
+  const doorY=.35+.36,doorZ=w/2+.04;
+  box(.34,.66,.037,dark,0,doorY,doorZ);
+  const arch=mesh(new T.CircleGeometry(.17,10),dark,0,doorY+.30,doorZ+.002);
+  box(.30,.51,.035,timber,0,doorY-.05,doorZ+.027);
+  for(const x of [-.19,.19])box(.10,.62,.11,guardEdge,x,doorY-.02,doorZ+.015);
+  box(.45,.09,.12,lightStone,0,.35,doorZ+.04);
+  const archBand=new T.Shape();archBand.absarc(0,0,.23,0,Math.PI,false);archBand.lineTo(-.17,0);archBand.absarc(0,0,.17,Math.PI,0,true);archBand.closePath();
+  mesh(new T.ExtrudeGeometry(archBand,{depth:.035,bevelEnabled:false,curveSegments:8}),guardEdge,0,doorY+.30,doorZ+.02);
+  for(const a of [Math.PI,Math.PI*.5,Math.PI*1.5]){
+   radialBox(.115,.35,.037,dark,a,w/2+.037,h*.64);
+   radialBox(.24,.065,.09,lightStone,a,w/2+.025,h*.64-.20);
+  }
+  // Strong corbels and a square walkable deck. The rotating weapon is separate.
+  for(const x of [-1,1])for(const z of [-1,1])box(.29,.24,.29,guardEdge,x*(w/2-.04),h-.04,z*(w/2-.04));
+  box(w+.23,.13,w+.23,guardEdge,0,h+.035,0);
+  const deck=2.01+(tier>=3?.08:0);
+  box(deck,.15,deck,guardStone,0,top-.025,0);
+  for(let j=0;j<7;j++)box(deck-.14,.035,(deck-.15)/7-.015,j%2?oak:timber,0,top+.065,-(deck-.15)/2+(j+.5)*(deck-.15)/7);
+  const corner=deck/2-.17;
+  for(const x of [-1,1])for(const z of [-1,1]){
+   box(.29,.30,.29,guardStone,x*corner,top+.18,z*corner);
+   box(.33,.065,.33,lightStone,x*corner,top+.355,z*corner);
+  }
+  // Low battlements keep the crossbow silhouette clear at every aim angle.
+  for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+   radialBox(.70,.13,.18,guardStone,a,deck/2-.105,top+.135);
+   if(tier>=3)for(const u of [-.32,.32]){const b=radialBox(.20,.16,.19,guardEdge,a,deck/2-.1,top+.235);b.position.x+=Math.cos(a)*u;b.position.z-=Math.sin(a)*u}
+  }
+  banner(Math.PI,w/2+.06,h*.52,.47,.66,false);
+  banner(Math.PI/2,w/2+.06,h*.52,.47,.66,false);
+  if(tier>=2){
+   const postY=top+.32,roofY=top+[0,1.05,1.13,1.21][idx],post=tier===2?.15:.19;
+   for(const x of [-1,1])for(const z of [-1,1]){
+    box(post,roofY-postY,post,tier===2?timber:guardEdge,x*corner,(roofY+postY)/2,z*corner);
+    box(post+.045,.10,post+.045,oak,x*corner,roofY-.07,z*corner);
+    if(tier>=3){box(.24,.15,.24,guardStone,x*corner,top+.48,z*corner)}
+   }
+   const eave=deck+.13;
+   box(eave,.105,eave,woodDark,0,roofY,0);
+   // Blue hipped roof, built in four square shingle courses rather than a round cone.
+   const roofH=[0,.43,.50,.56][idx],levels=[eave*.71,eave*.55,eave*.39,eave*.22,.085];
+   for(let j=0;j<4;j++){
+    const roofGeometry=new T.CylinderGeometry(levels[j+1],levels[j],roofH/4+.024,4).rotateY(Math.PI/4);mesh(roofGeometry,j%2?heraldEdge:herald,0,roofY+.06+(j+.5)*roofH/4,0);
+   }
+   box(.15,.085,.15,gold,0,roofY+.09+roofH,0);
+   if(tier===4){cyl(.035,.055,.25,iron,0,roofY+.20+roofH,0,6);box(.38,.19,.032,herald,.17,roofY+.28+roofH,0);}
   }
   // Bow assembly sits in the firing gallery under the roof, projecting through the open front.
   dest=head;const y=top+(tier===1?.31:.48),len=[1.05,1.32,1.47,1.68][idx],span=[.72,.78,.87,.99][idx];
@@ -317,4 +354,5 @@ function markConstructionParts(g){
 }
 return function(kind,tier=1){let g;if(['arrow','cannon'].includes(kind))g=buildPrototype(kind,tier,0,0);else if(kind==='flamejet')g=buildIntegratedFlame(tier,0,0);else if(['flame','shackle'].includes(kind))g=buildMagicTower(kind==='flame'?'sun':'binding',tier,0,0);else if(['ice','poison'].includes(kind))g=buildElemental(kind,tier,0,0);else g=newStructure(kind,tier);g.position.set(0,0,0);markConstructionParts(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),scale=46/Math.max(size.x,size.z,2.6);g.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);g.scale.setScalar(scale);const root=new T.Group();root.add(g);return root};
 }
+
 
