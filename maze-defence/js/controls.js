@@ -1,7 +1,7 @@
 function pointer(e){const r=canvas.getBoundingClientRect();resizeBattleViewport(r);return [(e.clientX-r.left)*IW/r.width,(e.clientY-r.top)*IH/r.height]}
 function unview(sx,sy){return [(sx-IW/2-cam.x)/cam.zoom+IW/2,(sy-IH/2-cam.y)/cam.zoom+IH/2]}
 function ground(sx,sy){let [a,b]=unview(sx,sy);if(view==='flat')return [(a-FX)/FS,(b-FY)/FS];let u=(a-CX)/SX,v=(b-CY)/verticalScale(),c=Math.cos(cam.yaw),d=Math.sin(cam.yaw);let x=WX+u*c+v*d,y=WY-u*d+v*c;if(mapId==='convergence'){for(const h of [24,16,8,0]){const q=v+h*heightScale()/verticalScale(),xx=WX+u*c+q*d,yy=WY-u*d+q*c;if(Math.abs(terrainHeight(xx,yy)-h)<5)return [xx,yy]}}return [x,y]}
-function tile(e){let [sx,sy]=pointer(e),[a,b]=unview(sx,sy);if(view==='iso'){if(web3D){const hit=web3D.pick(sx,sy);if(hit!==null)return hit;}else{let hits=[];grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;let [wx,wy]=center(i),[px,py]=P(wx,wy),h=modelHeight(t)+8;if(Math.abs(a-px)<S*SX*.65&&b<=py+9&&b>=py-h*heightScale())hits.push(i)});if(hits.length)return hits.sort((a,b)=>depth(...center(b))-depth(...center(a)))[0]}}let [wx,wy]=ground(sx,sy),x=Math.floor(wx/S),y=Math.floor(wy/S);return x>=0&&x<C&&y>=0&&y<R?y*C+x:-1}
+function tile(e,groundOnly=false){let [sx,sy]=pointer(e),[a,b]=unview(sx,sy);if(view==='iso'&&!groundOnly){if(web3D){const hit=web3D.pick(sx,sy);if(hit!==null)return hit;}else{let hits=[];grid.forEach((t,i)=>{if(!t||defs[t.type].trap)return;let [wx,wy]=center(i),[px,py]=P(wx,wy),h=modelHeight(t)+8;if(Math.abs(a-px)<S*SX*.65&&b<=py+9&&b>=py-h*heightScale())hits.push(i)});if(hits.length)return hits.sort((a,b)=>depth(...center(b))-depth(...center(a)))[0]}}let [wx,wy]=ground(sx,sy),x=Math.floor(wx/S),y=Math.floor(wy/S);return x>=0&&x<C&&y>=0&&y<R?y*C+x:-1}
 let preferredView='iso',view='flat',web3D=null,webGLFailed=false;
 // Input and drawing always use the actual mode, including during asynchronous WebGL startup.
 function syncBattleView(){const next=web3D&&preferredView==='iso'?'iso':'flat';if(view!==next){view=next;resetCamera()}const button=$('view');button.textContent=view==='iso'?'View: 3D':webGLFailed?'View: Top-down (3D unavailable)':'View: Top-down';button.disabled=webGLFailed;button.title=webGLFailed?'Reload the battle to retry 3D':preferredView==='iso'&&!web3D?'3D is loading; tactical controls remain available':'Switch between 3D and tactical grid';}
@@ -25,8 +25,10 @@ function verticalScale(){return SX*Math.sin(cam.pitch)}
 function heightScale(){return web3D&&view==='iso'?SX*Math.cos(cam.pitch):SX*.90*Math.cos(cam.pitch)/Math.cos(DEFAULT_PITCH)}
 function depth(x,y){return (x-WX)*Math.sin(cam.yaw)+(y-WY)*Math.cos(cam.yaw)}
 function P(x,y,z=0){let dx=x-WX,dy=y-WY;return [CX+SX*(dx*Math.cos(cam.yaw)-dy*Math.sin(cam.yaw)),CY+verticalScale()*depth(x,y)-(z+terrainHeight(x,y))*heightScale()]}
-function cameraHUD(){ $('camReadout').textContent=Math.round(cam.zoom*100)+'% zoom'+(view==='iso'?' · '+Math.round((((cam.yaw-DEFAULT_YAW)*180/Math.PI)%360+360)%360)+'° rotation · '+Math.round(cam.pitch*180/Math.PI)+'° tilt':'');}
-function resetCamera(){Object.assign(cam,{x:0,y:0,zoom:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH});hover=-1;cameraHUD()}
+const BATTLE_CLOSE_ZOOM=1.55;let battleCameraPreset="close";
+function cameraHUD(){ $('camReadout').textContent=Math.round(cam.zoom*100)+'% zoom'+(view==='iso'?' · '+Math.round((((cam.yaw-DEFAULT_YAW)*180/Math.PI)%360+360)%360)+'° rotation · '+Math.round(cam.pitch*180/Math.PI)+'° tilt':'');for(const b of [$('camFit'),$('mobileCamFit')])if(b){const close=battleCameraPreset==='close';b.disabled=view!=='iso';b.textContent=b.id==='mobileCamFit'?(close?'FIT':'NEAR'):(close?'Fit island':'Closer view');b.title=close?'Fit the entire island':'Closer battle view';b.setAttribute('aria-label',b.title);}}
+function resetCamera(){Object.assign(cam,{x:0,y:0,zoom:view==='iso'&&battleCameraPreset==='close'?BATTLE_CLOSE_ZOOM:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH});hover=-1;cameraHUD()}
+function toggleBattleCameraPreset(){battleCameraPreset=battleCameraPreset==='close'?'overview':'close';resetCamera()}
 function pan(dx,dy){cam.x=clamp(cam.x+dx,-IW*cam.zoom,IW*cam.zoom);cam.y=clamp(cam.y+dy,-IH*cam.zoom,IH*cam.zoom);hover=-1}
 function orbit(dx,dy){if(view!=='iso')return;cam.yaw=(cam.yaw+dx)%(Math.PI*2);cam.pitch=clamp(cam.pitch+dy,.24,1.42);hover=-1;cameraHUD()}
 function zoomAt(f,sx=IW/2,sy=IH/2){let old=cam.zoom,next=clamp(old*f,globalThis.AetherisWorld?.cameraProfile?.minZoom??.4,globalThis.AetherisWorld?.cameraProfile?.maxZoom??10);let k=next/old;cam.x=sx-IW/2-(sx-IW/2-cam.x)*k;cam.y=sy-IH/2-(sy-IH/2-cam.y)*k;cam.zoom=next;pan(0,0);cameraHUD()}
@@ -54,8 +56,8 @@ function touchMove(e){
  }
  fingers.set(e.pointerId,next);
  if(wallStroke?.id===e.pointerId&&!wallStroke.suspended){wallStrokeMove(e);return}
- if(!touchMoved&&touchStart&&Math.hypot(next.cx-touchStart.cx,next.cy-touchStart.cy)>=TAP_SLOP&&$('mobileWallDraw')?.getAttribute('aria-pressed')==='true'){
-  const start={pointerId:e.pointerId,clientX:touchStart.cx,clientY:touchStart.cy};
+ if(!touchMoved&&touchStart&&Math.hypot(next.cx-touchStart.cx,next.cy-touchStart.cy)>=TAP_SLOP&&wallDrawActive()){
+  const start={pointerId:e.pointerId,clientX:touchStart.cx,clientY:touchStart.cy,touchStroke:true};
   if(wallStrokeStart(start)){touchMoved=true;wallStrokeMove(e);return}
  }
  if(!touchMoved&&touchStart&&Math.hypot(next.cx-touchStart.cx,next.cy-touchStart.cy)>=TAP_SLOP){touchMoved=true;pan(next.x-touchStart.x,next.y-touchStart.y);canvas.classList.add('dragging')}
@@ -81,11 +83,11 @@ canvas.addEventListener('pointercancel',e=>{if(fingers.has(e.pointerId))touchEnd
 canvas.addEventListener('lostpointercapture',e=>{if(fingers.has(e.pointerId))touchEnd(e,true);else if(!wallStrokeEnd(e,true))endDrag(e)});
 canvas.addEventListener('pointerleave',()=>{if(!drag&&!fingers.size)hover=-1});
 canvas.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),...pointer(e))},{passive:false});
-window.addEventListener('blur',()=>{fingers.clear();touchMoved=false;touchStart=null;touchTwist=0;touchRotating=false;drag=null;wallStroke=null;canvas.classList.remove('dragging');hover=-1});
+window.addEventListener('blur',()=>{fingers.clear();touchMoved=false;touchStart=null;touchTwist=0;touchRotating=false;drag=null;wallStroke=null;cancelWallGuestQueue();canvas.classList.remove('dragging');hover=-1});
 const keys=new Set(),cameraKeys=new Set(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','q','e','r','f','home','+','=','-']);
 window.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;let k=e.key.toLowerCase();if(k==='escape'){clearFieldSelection();return}if(!cameraKeys.has(k))return;e.preventDefault();if(k==='home'){resetCamera();return}if(['+','=','-'].includes(k)){if(!e.repeat)zoomAt(k==='-'?.85:1.18);return}keys.add(k)});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keys.clear());
 function cameraStep(dt){let speed=420*dt,turn=1.6*dt,tilt=.9*dt;let has=(...k)=>k.some(v=>keys.has(v));let dx=(Number(has('a','arrowleft'))-Number(has('d','arrowright')))*speed,dy=(Number(has('w','arrowup'))-Number(has('s','arrowdown')))*speed;if(dx||dy)pan(dx,dy);let a=(Number(has('e'))-Number(has('q')))*turn,b=(Number(has('r'))-Number(has('f')))*tilt;if(a||b)orbit(a,b)}
-$('camReset').onclick=resetCamera;document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{let k=b.dataset.cam;if(k==='left'||k==='right')orbit(k==='left'?-Math.PI/8:Math.PI/8,0);else if(k==='up'||k==='down')orbit(0,k==='up'?.14:-.14);else zoomAt(k==='in'?1.2:1/1.2)});cameraHUD();
+$('camReset').onclick=()=>{battleCameraPreset='close';resetCamera()};const camFit=document.createElement('button');camFit.id='camFit';camFit.className='action';camFit.type='button';camFit.onclick=toggleBattleCameraPreset;$('camReset').after(camFit);document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{let k=b.dataset.cam;if(k==='left'||k==='right')orbit(k==='left'?-Math.PI/8:Math.PI/8,0);else if(k==='up'||k==='down')orbit(0,k==='up'?.14:-.14);else zoomAt(k==='in'?1.2:1/1.2)});cameraHUD();
 // Resize before the next paint, including layout changes that do not fire window.resize.
 const battleViewportObserver=new ResizeObserver(()=>resizeBattleViewport());battleViewportObserver.observe($('battlefield'));window.addEventListener('resize',()=>resizeBattleViewport());resizeBattleViewport();
 
@@ -98,8 +100,9 @@ const battleViewportObserver=new ResizeObserver(()=>resizeBattleViewport());batt
  if(getComputedStyle(field).position==='static')field.style.position='relative';
  const panel=document.createElement('div');panel.className='mobile-camera-overlay';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='mobile-camera-toggle';toggle.textContent='Camera';toggle.setAttribute('aria-expanded','false');toggle.addEventListener('click',e=>{e.stopPropagation();const open=panel.classList.toggle('camera-expanded');toggle.textContent=open?'× Camera':'Camera';toggle.setAttribute('aria-expanded',String(open))});panel.append(toggle);
- for(const [symbol,title,action] of [['↶','Rotate left (Q)',()=>orbit(-Math.PI/12,0)],['↷','Rotate right (E)',()=>orbit(Math.PI/12,0)],['↑','Tilt up (R)',()=>orbit(0,.12)],['↓','Tilt down (F)',()=>orbit(0,-.12)],['+','Zoom in',()=>zoomAt(1.3)],['−','Zoom out',()=>zoomAt(1/1.3)],['⌂','Reset camera',resetCamera]]){
-  const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=title;b.setAttribute('aria-label',title);b.addEventListener('click',e=>{e.stopPropagation();action()});panel.append(b);
+ for(const [symbol,title,action] of [['↶','Rotate left (Q)',()=>orbit(-Math.PI/12,0)],['↷','Rotate right (E)',()=>orbit(Math.PI/12,0)],['↑','Tilt up (R)',()=>orbit(0,.12)],['↓','Tilt down (F)',()=>orbit(0,-.12)],['+','Zoom in',()=>zoomAt(1.3)],['−','Zoom out',()=>zoomAt(1/1.3)],['⌂','Reset camera',()=>{battleCameraPreset='close';resetCamera()}],['FIT','Fit island',toggleBattleCameraPreset]]){
+  const b=document.createElement('button');b.type='button';b.textContent=symbol;b.title=title;b.setAttribute('aria-label',title);if(symbol==='FIT'){b.id='mobileCamFit';b.style.fontSize='11px';b.style.fontWeight='bold'}b.addEventListener('click',e=>{e.stopPropagation();action()});panel.append(b);
  }
- field.append(panel);
+ field.append(panel);cameraHUD();
 })();
+

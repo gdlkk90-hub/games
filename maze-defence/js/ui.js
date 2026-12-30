@@ -14,10 +14,10 @@ function showBuildDock(){if(vsViewingOpponent())return;if(typeof hideTowerContex
  if(!liveConstructionAllowed()||over||challengeLocked()){clearFieldSelection();say('Construction is unavailable right now.',true);return}
  $('inspect').hidden=true;$('buildDock').hidden=false;$('buildToggle').setAttribute('aria-expanded','true');$('fieldClose').hidden=false;
  $('buildTitle').textContent=choice?defs[choice].name:'Construction';
- $('buildTarget').textContent=selected>=0&&!grid[selected]?'Selected tile '+(selected%C+1)+', '+(Math.floor(selected/C)+1)+(runeText(selected)?' · '+runeText(selected,choice?defs[choice]:null):''):choice?'Click or tap an empty buildable tile':'Select a structure';
- $('fieldHint').textContent=choice?'Tap empty tiles to build':'Choose a structure';if(wallConvertTile>=0){$('buildTitle').textContent='Upgrade Stone Wall';$('buildTarget').textContent='Choose a replacement · wall cost credited';$('fieldHint').textContent='Choose a building to replace this wall'}if(typeof mazeStamp!=='undefined'&&mazeStamp){$('buildTitle').textContent='Copy '+defs[mazeStamp.type].name+' · Tier '+mazeStamp.tier;$('buildTarget').textContent='Click empty tiles to replicate this configuration at normal cost.'}syncBuildButtons()
+ $('buildTarget').textContent=selected>=0&&!grid[selected]?'Selected tile '+(selected%C+1)+', '+(Math.floor(selected/C)+1)+(runeText(selected)?' · '+runeText(selected,choice?defs[choice]:null):''):choice==='wall'?'Drag to draw a connected wall':choice?'Click or tap an empty buildable tile':'Select a structure';
+ $('fieldHint').textContent=choice==='wall'?'Drag to draw walls · two fingers to move camera':choice?'Tap empty tiles to build':'Choose a structure';if(wallConvertTile>=0){$('buildTitle').textContent='Upgrade Stone Wall';$('buildTarget').textContent='Choose a replacement · wall cost credited';$('fieldHint').textContent='Choose a building to replace this wall'}if(typeof mazeStamp!=='undefined'&&mazeStamp){$('buildTitle').textContent='Copy '+defs[mazeStamp.type].name+' · Tier '+mazeStamp.tier;$('buildTarget').textContent='Click empty tiles to replicate this configuration at normal cost.'}syncBuildButtons()
 }
-function chooseBuild(k){if(typeof mazeStamp!=='undefined')mazeStamp=null;if(fieldMultiMode)clearFieldSelection();if(k==='burning')return;if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return;
+function chooseBuild(k){if(k!=='wall')cancelWallGuestQueue();if(typeof mazeStamp!=='undefined')mazeStamp=null;if(fieldMultiMode)clearFieldSelection();if(k==='burning')return;if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return;
  if(!liveConstructionAllowed()||over||!defs[k])return;if(wallConvertTile>=0){chooseWallConversion(k);return}
  if(gold<buildCost(k)||!canBuildKind(k)){showBuildStats(k);say(!canBuildKind(k)?'This structure is unavailable.':'Not enough gold.',true);return}
  const i=selected;choice=k;setMobilePickerCollapsed(true);if(i>=0&&!grid[i]){placeSelected(i,k);return}
@@ -172,3 +172,4 @@ function initBattleFullscreen(){
 function damageBreakdownLabel(d={}){return [['Physical','physical'],['Magic','magic'],['DOT','dot']].map(([label,k])=>label+' '+Math.floor(d[k]||0).toLocaleString()).join(' · ')}
 
 if(typeof matchMedia==='function')matchMedia('(orientation:portrait)').addEventListener('change',()=>{if(!compactMobilePicker())setMobilePickerCollapsed(false)});
+

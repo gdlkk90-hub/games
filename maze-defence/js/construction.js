@@ -30,7 +30,7 @@ function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())retur
  if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(!economyEnabled()?'Economy buildings are disabled in this mode.':k==='market'?'Maximum four Markets.':k==='bank'?'Maximum one Bank.':k==='casino'?'Maximum one Gambling Hall.':'Structure limit reached.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  lastRouteFailure='';if(!build(i,k)){say(lastRouteFailure||'Construction is unavailable at this tile right now.',true);return false}
  selected=-1;choice=k;showBuildDock();
- say(defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
+ say(k==='wall'?'Stone Wall built. Drag to extend the wall.':defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
 }
 let battlefieldTool='build';
 function fieldToolAllowed(){return liveConstructionAllowed()&&!over&&!pendingBlessing&&challengeCanEdit()&&mpCanAct()&&vsPrep()&&!vsViewingOpponent()&&(!coopActive()||coopCanBuild(coop.slot))}
@@ -88,3 +88,4 @@ function initUndoUI(){
   if(canUndo()){e.preventDefault();undoLastAction()}
  });
 }
+

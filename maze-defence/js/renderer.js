@@ -376,11 +376,18 @@ async function loadFlameModular(T,loader,path,tier){
    if(!pending||pending.model||pending.failed){let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);}return out;
   }
 
-  function createTower(t,i){const root=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
+  // Match the 72-unit Test1 proportions in the existing simulation's tile units.
+  // A dedicated visual body preserves the root/tile, weapon pivot and saved positions.
+  function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001)return;
+   const factor=S/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1:1.15),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
+   body.scale.set(factor,height,factor);body.position.set(-center.x*factor,-(bounds.min.y-origin.y)*height,-center.z*factor);body.updateWorldMatrix(true,true);return size.y*height;
+  }
+  function createTower(t,i){const root=new THREE.Group(),body=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(body);body.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
-   else if(importedNames[t.type]||premiumKinds.has(t.type)){mountCrafted(root,moving,recoil,t,i,idle)}
-   else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(root,base,i);addBuffers(moving,head,i)}
-   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}root.updateMatrixWorld(true);
+   else if(importedNames[t.type]||premiumKinds.has(t.type)){mountCrafted(body,moving,recoil,t,i,idle)}
+   else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(body,base,i);addBuffers(moving,head,i)}
+   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}const modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);root.updateMatrixWorld(true);
+   const pivot=root.worldToLocal(moving.getWorldPosition(new THREE.Vector3()));
    const muzzles=[],gems=[],cores=[];
    root.traverse(n=>{
     if(n.name==='BattleMuzzle'){const pos=root.worldToLocal(n.getWorldPosition(new THREE.Vector3()));let a=n;while(a&&a!==root&&a!==moving)a=a.parent;muzzles.push({x:pos.x,y:pos.y,z:pos.z,rotating:a===moving})}
@@ -388,7 +395,7 @@ async function loadFlameModular(T,loader,path,tier){
     if(n.name==='BattleEnergyCore')cores.push({node:n,scale:n.scale.clone()});
    });
    const barrel=root.getObjectByName('BattleCannonBarrel');
-   return {root,moving,recoil,idle,bolt,key:towerKey(t),imported,muzzles,gems,cores,barrel,barrelRest:barrel?.position.clone(),loaded:root.getObjectByName('BattleLoadedBolts'),rotor:root.getObjectByName('ReferenceRotor'),tidal:root.getObjectByName('ReferenceCannon'),lightning:root.getObjectByName('LightningAssembly'),upper:root.getObjectByName('Weapon_Head'),pitch:recoil.getObjectByName('ArrowPitchPivot'),spin:0,visualTime:0};
+   return {root,body,pivot,modelHeight,restY:body.position.y,restHeight:body.scale.y,popAt:null,moving,recoil,idle,bolt,key:towerKey(t),imported,muzzles,gems,cores,barrel,barrelRest:barrel?.position.clone(),loaded:root.getObjectByName('BattleLoadedBolts'),rotor:root.getObjectByName('ReferenceRotor'),tidal:root.getObjectByName('ReferenceCannon'),lightning:root.getObjectByName('LightningAssembly'),upper:root.getObjectByName('Weapon_Head'),pitch:recoil.getObjectByName('ArrowPitchPivot'),spin:0,visualTime:0};
   }
   // Resolve the original model's normalized sockets in the shot's heading, not its current head angle.
   // Never mutate the shot or ask the simulation for a new target.
@@ -397,15 +404,18 @@ async function loadFlameModular(T,loader,path,tier){
     const i=Math.floor(s.y/S)*C+Math.floor(s.x/S),o=towerObjects.get(i);
     if(!o?.muzzles.length||o.key!==towerKey({type:s.type,tier:s.tier,branch:s.branch}))return null;
     const angle=s.angle||0,c=Math.cos(angle),sn=Math.sin(angle);
-    return o.muzzles.map(m=>[s.x+(m.rotating?m.x*c-m.z*sn:m.x),s.y+(m.rotating?m.x*sn+m.z*c:m.z),m.y]);
+    return o.muzzles.map(m=>{const x=m.x-o.pivot.x,z=m.z-o.pivot.z;return [s.x+(m.rotating?o.pivot.x+x*c-z*sn:m.x),s.y+(m.rotating?o.pivot.z+x*sn+z*c:m.z),m.y]});
   }
+  let didSyncBattleTowers=false;
+  const reduceTowerMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function syncTowers(){
-    const now=performance.now()*.001;
-    for(const [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!studioKinds.has(grid[i].type)&&!o.imported&&!!importedTower(grid[i])?.model)){towerGroup.remove(o.root);towerObjects.delete(i)}}
+    const now=performance.now()*.001,priorKeys=new Map();
+    for(const [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!studioKinds.has(grid[i].type)&&!o.imported&&!!importedTower(grid[i])?.model)){priorKeys.set(i,o.key);towerGroup.remove(o.root);towerObjects.delete(i)}}
     grid.forEach((t,i)=>{
-      if(!t)return;if(!towerObjects.has(i))towerObjects.set(i,createTower(t,i));
+      if(!t)return;if(!towerObjects.has(i)){const built=createTower(t,i);if(didSyncBattleTowers&&!active&&!reduceTowerMotion.matches&&!vsViewingOpponent()&&!defs[t.type].trap&&priorKeys.get(i)!==built.key)built.popAt=now;towerObjects.set(i,built)}
       const o=towerObjects.get(i),v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1,r=Math.max(0,Math.min(1,t.recoil||0)),phase=i*.73;
       const dt=o.visualTime?Math.min(.1,Math.max(0,now-o.visualTime)):0;o.visualTime=now;
+      if(o.popAt!==null){const p=Math.min(1,(now-o.popAt)/.29),q=active||reduceTowerMotion.matches?1:p,f=q<.62?(.72+.36*Math.sin(q/.62*Math.PI/2)):(1+.08*(1-q)/.38*Math.cos((q-.62)/.38*Math.PI/2));o.body.scale.y=o.restHeight*f;o.body.position.y=o.restY*f;if(q>=1){o.popAt=null;o.body.scale.y=o.restHeight;o.body.position.y=o.restY}}
       const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);
       const target=-(t.angle||0);
       // Fire on the exact aim direction; never lag the weapon behind a newly launched projectile.
@@ -437,7 +447,7 @@ async function loadFlameModular(T,loader,path,tier){
       for(const {node,scale} of o.gems){node.rotation.y=now*.6;node.position.y=node.userData.studioFloatY+.055*Math.sin(now*2+phase)+.030*r;node.scale.copy(scale).multiplyScalar(1+.075*r)}
       for(const {node,scale} of o.cores){node.scale.copy(scale).multiplyScalar(1+.10*r)}
       if(arcaneKinds.has(t.type)){o.idle.rotation.y=now*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(now*2+phase)*.65}
-    })
+    });didSyncBattleTowers=true;
   }
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Preload first-wave assets without blocking multiplayer simulation.
@@ -533,7 +543,8 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
 
   function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
   function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();if(realmBattleSky){try{realmBattleSky.render(renderer,scene,camera,IW,IH,performance.now(),graphicsSettings().scenery);return}catch(error){console.warn('Decorative battle sky disabled',error);realmBattleSky=null}}renderer.render(scene,camera)}
-  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,preview:previewCrafted,createEnemyStudio,applyGraphics,resizeViewport(){const ratio=graphicsPixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(IW,IH,false);updateCamera()}};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';webGLFailed=false;syncBattleView();target.hidden=view!=='iso';status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
+  web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,towerHeight(i){return towerObjects.get(i)?.modelHeight},preview:previewCrafted,createEnemyStudio,applyGraphics,resizeViewport(){const ratio=graphicsPixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(IW,IH,false);updateCamera()}};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';webGLFailed=false;syncBattleView();target.hidden=view!=='iso';status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
+
