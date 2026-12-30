@@ -395,7 +395,7 @@ async function loadFlameModular(T,loader,path,tier){
     if(n.name==='BattleEnergyCore')cores.push({node:n,scale:n.scale.clone()});
    });
    const barrel=root.getObjectByName('BattleCannonBarrel');
-   return {root,body,pivot,modelHeight,restPosition:body.position.clone(),restScale:body.scale.clone(),popAt:null,popKind:'build',popDuration:740,moving,recoil,idle,bolt,key:towerKey(t),imported,muzzles,gems,cores,barrel,barrelRest:barrel?.position.clone(),loaded:root.getObjectByName('BattleLoadedBolts'),rotor:root.getObjectByName('ReferenceRotor'),tidal:root.getObjectByName('ReferenceCannon'),lightning:root.getObjectByName('LightningAssembly'),upper:root.getObjectByName('Weapon_Head'),pitch:recoil.getObjectByName('ArrowPitchPivot'),spin:0,visualTime:0};
+   return {root,body,pivot,modelHeight,restPosition:body.position.clone(),restScale:body.scale.clone(),popAt:null,popKind:'build',popDuration:900,moving,recoil,idle,bolt,key:towerKey(t),imported,muzzles,gems,cores,barrel,barrelRest:barrel?.position.clone(),loaded:root.getObjectByName('BattleLoadedBolts'),rotor:root.getObjectByName('ReferenceRotor'),tidal:root.getObjectByName('ReferenceCannon'),lightning:root.getObjectByName('LightningAssembly'),upper:root.getObjectByName('Weapon_Head'),pitch:recoil.getObjectByName('ArrowPitchPivot'),spin:0,visualTime:0};
   }
   // Resolve the original model's normalized sockets in the shot's heading, not its current head angle.
   // Never mutate the shot or ask the simulation for a new target.
@@ -443,7 +443,12 @@ async function loadFlameModular(T,loader,path,tier){
       const o=towerObjects.get(i),v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1,r=Math.max(0,Math.min(1,t.recoil||0)),phase=i*.73;
       const dt=o.visualTime?Math.min(.1,Math.max(0,now-o.visualTime)):0;o.visualTime=now;
       if(o.popAt!==null){const trap=!!defs[t.type].trap,p=Math.max(0,Math.min(1,(ms-o.popAt)/o.popDuration)),q=reduceTowerMotion.matches||(active&&r>0&&t.type!=='wall'&&!trap)?1:p,pose=battleConstructionPose(q,o.popKind,t.type);
-        if(o.assembly)applyTowerAssembly(o.assembly,q,o.popKind);
+        if(o.assembly){
+         applyTowerAssembly(o.assembly,q,o.popKind);
+         const finish=typeof towerAssemblyFinishPose==='function'?towerAssemblyFinishPose(q):{x:1,y:1,lift:0};
+         o.body.scale.set(o.restScale.x*finish.x,o.restScale.y*finish.y,o.restScale.z*finish.x);
+         o.body.position.set(o.restPosition.x*finish.x,o.restPosition.y*finish.y+S*finish.lift,o.restPosition.z*finish.x);
+        }
         else if(trap)o.root.scale.set(pose.x,pose.y,pose.x);else{o.body.scale.set(o.restScale.x*pose.x,o.restScale.y*pose.y,o.restScale.z*pose.x);o.body.position.set(o.restPosition.x*pose.x,o.restPosition.y*pose.y+S*pose.lift,o.restPosition.z*pose.x)}
         if(q>=1){if(o.assembly){releaseTowerAssembly(o.assembly);o.assembly=null}o.popAt=null;o.root.scale.set(1,1,1);o.body.scale.copy(o.restScale);o.body.position.copy(o.restPosition)}
       }
@@ -583,6 +588,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
+
 
 
 
