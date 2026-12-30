@@ -4,6 +4,7 @@ let impactDetailEnabled=true;try{impactDetailEnabled=localStorage.getItem('aethe
 const impactMotionPreference=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
 function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=null){
  const mix=(a,b,t)=>a+(b-a)*t, PI=Math.PI, TAU=PI*2;
+ const spectacle=!impactMotionPreference?.matches,quality=typeof graphicsChoice==='undefined'?'high':graphicsChoice,boost=spectacle?(quality==='low'?1.12:quality==='medium'?1.34:1.55):1;
  function particle(k,x,y,z,r,c){emit(k,x,y,z,r,r,r,c,0,0,1)}
  function segment(k,a,b,r,c){let dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz);if(len>.01)emit(k,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len,r,c,dx,dy,dz)}
  function ringFX(x,y,z,r,w,c){emit('ring',x,y,z,r,w,r,c,0,0,1)}
@@ -23,6 +24,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
    water:['#e0ffff','#61bde2',14],nature:['#e2f6aa','#80c45c',11]
   }[type];if(!style)return;
   const [core,color,r]=style;
+   if(spectacle&&q<.55&&['cannon','ice','water','flame','nature'].includes(type)){const radius=Math.max(1,Math.min(d.splash||r,r)*(q*1.60+.12));accent('ring',bx,by,4,radius,.6+fade*.95,radius,core);if(q<.20)accent('glow',bx,by,bz,2.5+fade*2.1,2.5+fade*2.1,2.5+fade*2.1,core)}
   for(let j=0;j<(type==='cannon'?6:3);j++){
    const a=j*2.399+seed,radius=r*(.15+q)*(.75+(j%3)*.2);
    const x=bx+Math.cos(a)*radius,y=by+Math.sin(a)*radius,z=Math.max(3,bz*.65+Math.sin(q*PI)*(5+j%3*3));
@@ -44,8 +46,8 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
    // Short directional muzzle effects, never a full-screen flash.
    if(age<.10&&detailBudget>0&&['arrow','antiair','cannon','water','nature','flame','ice','flamejet'].includes(s.type)){
     const q=age/.10,fade=1-q,clr=s.type==='ice'||s.type==='water'?'#c6effc':s.type==='nature'?'#cce8a0':'#ffe3a9';
-    const length=(s.type==='cannon'?7:s.type==='arrow'?2.1:4)*fade;
-    accent('glowRod',ax+Math.cos(theta)*length*.5,ay+Math.sin(theta)*length*.5,az,.45+fade*.8,length+.4,.45+fade*.8,clr,Math.cos(theta),Math.sin(theta),0);
+    const length=(s.type==='cannon'?11:s.type==='arrow'?3.3:6)*fade;
+    accent('glowRod',ax+Math.cos(theta)*length*.5,ay+Math.sin(theta)*length*.5,az,(.45+fade*.8)*boost,length+.4,(.45+fade*.8)*boost,clr,Math.cos(theta),Math.sin(theta),0);
     if(s.type==='cannon')accent('smoke',ax-Math.cos(theta)*q*5,ay-Math.sin(theta)*q*5,az+q*6,2+q*3,2+q*3,2+q*3,'#b0a38d');
    }
    if(d.trap||d.areaPulse){
@@ -58,12 +60,12 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
    }
    if(s.type==='flamejet'){
      const cone=d.cone||PI/3,streams=sockets?.length||anim.streams||1,quality=typeof graphicsChoice==='undefined'?'high':graphicsChoice;
-     const count=quality==='low'?12:quality==='medium'?18:24,front=Math.min(1,.10+p*3.8),rear=Math.max(0,(p-.65)/.35);
+     const count=quality==='low'?12:quality==='medium'?20:28,front=Math.min(1,.10+p*3.8),rear=Math.max(0,(p-.65)/.35);
      for(let j=0;j<count;j++){
        const stream=j%streams,origin=sockets?.[stream]||[ax-Math.sin(theta)*(stream-(streams-1)/2)*4,ay+Math.cos(theta)*(stream-(streams-1)/2)*4,az];
        const u=rear+(front-rear)*((j*.173+p*.6)%1),fan=Math.sin(j*2.73+seed)*cone*.72,angle=theta+fan*(.18+.82*u),reach=Math.max(0,d.range-Math.hypot(origin[0]-s.x,origin[1]-s.y)),dist=reach*u;
        const x=origin[0]+Math.cos(angle)*dist,y=origin[1]+Math.sin(angle)*dist,z=mix(origin[2],9,u)+Math.sin(u*PI)*9;
-       const fade=Math.max(.12,1-.85*p),r=(1.05+u*4.8)*fade;particle('glow',x,y,z,r,u<.28?'#fff0b3':u<.62?'#ffb743':'#e96b29');
+       const fade=Math.max(.12,1-.85*p),r=(1.05+u*4.8)*fade*boost;particle('glow',x,y,z,r,u<.28?'#fff0b3':u<.62?'#ffb743':'#e96b29');
        if(j%5===0&&u>.4&&quality!=='low')puff(x,y,z+3,2.8+u*3,'#75665a');
      }
      if(p<.3)for(const origin of sockets?.length?sockets:[[ax,ay,az]])particle('glow',...origin,2.8*(1-p/.3)+.4,'#ffe4a0');
@@ -73,7 +75,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
      const distance=Math.hypot(bx-ax,by-ay,bz-az),links=Math.max(4,Math.min(14,Math.ceil(distance/10))),fade=Math.max(.1,1-p);
      const head=[ax,ay,az],end=[bx,by,bz];segment('electric',head,end,.23+fade*.35,'#8b71ba');
      for(let j=0;j<links;j++){const u=(j+.5)/links,x=mix(ax,bx,u),y=mix(ay,by,u),z=mix(az,bz,u)-Math.sin(u*PI)*3;
-       const tangent=[bx-ax,by-ay,bz-az+(j%2?6:-6)],size=(1.2+fade*.45);
+       const tangent=[bx-ax,by-ay,bz-az+(j%2?6:-6)],size=(1.2+fade*.45)*boost;
        emit('chain',x,y,z,size,1.0,size,j%2?'#b6a5ec':'#735ca5',...tangent);
      }
      particle('glow',bx,by,bz,.5+1.9*fade,'#d8c7ff');continue;
@@ -81,17 +83,17 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
    if(s.type==='shock'){
      const segments=Math.max(4,Math.min(9,Math.ceil(Math.hypot(bx-ax,by-ay)/25))),dx=bx-ax,dy=by-ay,l=Math.hypot(dx,dy)||1;let previous=[ax,ay,az];
      for(let j=1;j<=segments;j++){let u=j/segments,jitter=j===segments?0:Math.sin(j*4.77+seed*3.2+Math.floor(time*28)*2.1)*Math.min(10,l*.12);let next=[mix(ax,bx,u)-dy/l*jitter,mix(ay,by,u)+dx/l*jitter,mix(az,bz,u)+(j===segments?0:Math.cos(j*2.4+seed)*5)];
-       segment('electric',previous,next,.95*(1-p)+.24,'#9e83f2');segment('electric',previous,next,.42*(1-p)+.12,'#f4e7ff');previous=next}
+       segment('electric',previous,next,(.95*(1-p)+.24)*boost,'#9070f4');segment('electric',previous,next,(.42*(1-p)+.12)*boost,'#f4e7ff');if(spectacle&&j%2===0&&j<segments&&detailBudget>0){const spur=[next[0]+dy/l*(5+Math.abs(jitter)*.5),next[1]-dx/l*(5+Math.abs(jitter)*.5),next[2]+3];const dx2=spur[0]-next[0],dy2=spur[1]-next[1],dz2=spur[2]-next[2];accent('electric',(next[0]+spur[0])/2,(next[1]+spur[1])/2,(next[2]+spur[2])/2,.40,Math.hypot(dx2,dy2,dz2),.40,'#c9adff',dx2,dy2,dz2)}previous=next}
      sparks(bx,by,bz,p,seed,'#d7c8ff',6,12);continue;
    }
    if(s.type==='nature'||s.type==='water'){
      const nature=s.type==='nature',v=s.tier===3?2+(s.branch?1:0):(s.tier||1)-1,c=nature?'#79e85c':'#45caff',light=nature?'#e0ffa1':'#d6fbff',cannon=!nature&&v===3;
      if(t<1){
        const pos=point(t),back=point(Math.max(0,t-.15)),ahead=point(Math.min(1,t+.035)),dir=ahead.map((n,i)=>n-pos[i]);
-       if(nature&&v===3){emit('shard',...pos,2.0,10,2.0,'#c6e878',...dir);segment('glowRod',back,pos,1.1,c)}
-       else if(cannon){segment('glowRod',back,pos,2.7,c);segment('electric',back,pos,1.05,light);particle('glow',...pos,3.5,light)}
-       else{particle('glow',...pos,v===2?3.6:2.5,light);segment('glowRod',back,pos,1.4,c)}
-       for(let j=1;j<=5;j++){const u=Math.max(0,t-j*.038),pt=point(u),off=Math.sin(seed+j*2.4)*j*.48;particle('glow',pt[0]-Math.sin(theta)*off,pt[1]+Math.cos(theta)*off,pt[2]+Math.cos(j*2.4)*1.6,Math.max(.4,2.1-j*.25),c)}
+       if(nature&&v===3){emit('shard',...pos,2.0*boost,10*boost,2.0*boost,'#c6e878',...dir);segment('glowRod',back,pos,1.1*boost,c)}
+       else if(cannon){segment('glowRod',back,pos,2.7*boost,c);segment('electric',back,pos,1.05*boost,light);particle('glow',...pos,3.5*boost,light)}
+       else{particle('glow',...pos,(v===2?3.6:2.5)*boost,light);segment('glowRod',back,pos,1.4*boost,c)}
+       for(let j=1;j<=5;j++){const u=Math.max(0,t-j*.038),pt=point(u),off=Math.sin(seed+j*2.4)*j*.48;particle('glow',pt[0]-Math.sin(theta)*off,pt[1]+Math.cos(theta)*off,pt[2]+Math.cos(j*2.4)*1.6,Math.max(.4,2.1-j*.25)*boost,c)}
        if(age<.12){const f=1-age/.12;particle('glow',ax,ay,az,(cannon?6:3.5)*f+.2,light);for(let j=0;j<5;j++){const ang=theta+(j-2)*.36;particle('glow',ax+Math.cos(ang)*age*55,ay+Math.sin(ang)*age*55,az+Math.sin(j)*age*20,1.5*f+.2,c)}}
      }else{
        const q=Math.max(0,Math.min(1,impact)),fade=1-q,radius=d.splash|| (v===2?22:13);
@@ -104,31 +106,32 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
    if(t<1){
      let pos=point(t),ahead=point(Math.min(1,t+.025)),back=point(Math.max(0,t-.12)),dir=ahead.map((v,i)=>v-pos[i]);
      if(s.type==='arrow'){
-       const len=anim.arrowLength||10,unit=Math.hypot(...dir)||1,tail=pos.map((v,i)=>v-dir[i]/unit*len),tip=pos.map((v,i)=>v-dir[i]/unit*len*.115);
+       const len=(anim.arrowLength||10)*1.18,unit=Math.hypot(...dir)||1,tail=pos.map((v,i)=>v-dir[i]/unit*len),tip=pos.map((v,i)=>v-dir[i]/unit*len*.115);
        // The leading tip, not the shaft's midpoint, follows the trajectory.
-       segment('shaft',tail,tip,Math.max(.36,anim.shaftRadius),'#a98250');emit('shard',...tip,v===3?1.15:.72,len*.23,v===3?1.15:.72,'#dce2d9',...dir);
-       emit('fletch',...tail,v===3?1.45:.95,2.7,v===3?1.45:.95,'#d9bd90',...dir);
+       segment('shaft',tail,tip,Math.max(.48,anim.shaftRadius)*boost,'#b99158');emit('shard',...tip,v===3?1.15:.72,len*.23,v===3?1.15:.72,'#dce2d9',...dir);
+       emit('fletch',...tail,(v===3?1.45:.95)*boost,3.2,(v===3?1.45:.95)*boost,'#d9bd90',...dir);
+        if(spectacle&&detailBudget>0&&t>.01){const trail=point(Math.max(0,t-.18)),delta=pos.map((q,i)=>q-trail[i]),dist=Math.hypot(...delta);if(dist>.01)accent('glowRod',(pos[0]+trail[0])/2,(pos[1]+trail[1])/2,(pos[2]+trail[2])/2,.60*boost,dist,.60*boost,'#f2cc8e',...delta)}
      }else if(s.type==='antiair'){
        // The skyward studio tower is an arcane orb, not a bow: launch a blue energy lance.
        const len=anim.arrowLength||12,u=Math.hypot(...dir)||1,tail=pos.map((q,i)=>q-dir[i]/u*len*.7);
-       segment('glowRod',tail,pos,v===3?1.45:1,'#63b8e8');segment('electric',tail,pos,.42,'#e6f7ff');particle('glow',...pos,v===3?2.6:1.65,'#aee9ff');
+       segment('glowRod',tail,pos,(v===3?1.45:1)*boost,'#63b8e8');segment('electric',tail,pos,.42*boost,'#e6f7ff');particle('glow',...pos,(v===3?2.6:1.65)*boost,'#aee9ff');
      }else if(s.type==='cannon'){
-       particle('solid',...pos,Math.max(1.8,anim.shotRadius),'#3e4548');segment('glowRod',back,pos,.45,'#edba79');
-       for(let j=1;j<=3&&t>j*.045;j++){let q=point(t-j*.045);puff(q[0],q[1],q[2],1.25+j*.55,'#9c948a')}
+       particle('solid',...pos,Math.max(2.4,anim.shotRadius)*boost,'#3e4548');segment('glowRod',back,pos,1.1*boost,'#edba79');
+       for(let j=1;j<=3&&t>j*.045;j++){let q=point(t-j*.045);puff(q[0],q[1],q[2],(1.25+j*.55)*boost,'#9c948a')}
      }else if(s.type==='ice'){
-       emit('shard',...pos,v===2?3.2:2.15,8+v*1.5,v===2?3.2:2.15,'#bcefff',...dir);for(let j=1;j<=4&&t>j*.045;j++){let q=point(t-j*.045);particle('glow',...q,1.7-j*.25,'#78c8ee')}
+       emit('shard',...pos,(v===2?3.2:2.15)*boost,(8+v*1.5)*boost,(v===2?3.2:2.15)*boost,'#bcefff',...dir);for(let j=1;j<=4&&t>j*.045;j++){let q=point(t-j*.045);particle('glow',...q,1.7-j*.25,'#78c8ee')}
      }else if(s.type==='flame'){
-       particle('glow',...pos,Math.max(2,anim.shotRadius),'#ee852d');particle('glow',...pos,Math.max(1,anim.shotRadius*.58),'#ffe0a0');for(let j=1;j<=5&&t>j*.04;j++){let q=point(t-j*.04);particle('glow',q[0]-Math.sin(theta)*Math.sin(j+seed)*1.2,q[1]+Math.cos(theta)*Math.sin(j+seed)*1.2,q[2],Math.max(.38,2.5-j*.35),'#eb6a25')}
+       particle('glow',...pos,Math.max(2,anim.shotRadius)*boost,'#ee852d');particle('glow',...pos,Math.max(1,anim.shotRadius*.58)*boost,'#ffe0a0');for(let j=1;j<=5&&t>j*.04;j++){let q=point(t-j*.04);particle('glow',q[0]-Math.sin(theta)*Math.sin(j+seed)*1.2,q[1]+Math.cos(theta)*Math.sin(j+seed)*1.2,q[2],Math.max(.38,2.5-j*.35)*boost,'#eb6a25')}
      }else if(s.type==='poison'){
-       particle('solid',...pos,v===3?3.7:2.65,'#77a83d');particle('glow',...pos,1.4,'#c2e981');for(let j=1;j<=4&&t>j*.05;j++){let q=point(t-j*.05);puff(q[0],q[1],q[2],1.4+j*.55,'#719e43')}
+       particle('solid',...pos,(v===3?3.7:2.65)*boost,'#62b23f');particle('glow',...pos,1.4*boost,'#d4f390');for(let j=1;j<=4&&t>j*.05;j++){let q=point(t-j*.05);puff(q[0],q[1],q[2],1.4+j*.55,'#719e43')}
      }
      if(age<.12&&['arrow','cannon','flame','poison'].includes(s.type)){let r=(s.type==='cannon'?7:2.4)*(1-age/.12);particle('glow',ax,ay,az,r,s.type==='poison'?'#c1ed63':'#ffe1a0');if(s.type==='cannon')puff(ax,ay,az+5,4+age*30,'#a69880')}
    }else{
      let q=impact,fade=1-q;
      if(s.type==='cannon'){
-       particle('glow',bx,by,Math.max(5,bz*.6),Math.max(.4,9*fade),'#ffb34f');ringFX(bx,by,3,Math.max(2,(d.splash||35)*(.25+.75*q)),Math.max(.3,2*fade),'#efad62');
+       particle('glow',bx,by,Math.max(5,bz*.6),Math.max(.4,9*fade)*boost,'#ffb34f');ringFX(bx,by,3,Math.max(2,(d.splash||35)*(.25+.75*q)),Math.max(.3,2*fade)*boost,'#efad62');
        for(let j=0;j<9;j++){let a=j*2.4+seed,r=(d.splash||35)*q*.65;puff(bx+Math.cos(a)*r,by+Math.sin(a)*r,5+Math.sin(q*PI)*16+j%3*3,4+q*5,'#776b5e')}
-       sparks(bx,by,5,q,seed,'#ffcf78',12,d.splash||35);
+       sparks(bx,by,5,q,seed,'#ffcf78',12,d.splash||35);if(spectacle&&q<.24)particle('glow',bx,by,6,Math.max(.5,7*(1-q/.24))*boost,'#fff0c6');
      }else if(s.type==='ice'){
        let radius=d.splash||18;ringFX(bx,by,3,Math.max(2,radius*q),.65+fade,'#a8eaff');
        for(let j=0;j<8;j++){let a=j*TAU/8+seed,r=radius*q*.8;emit('shard',bx+Math.cos(a)*r,by+Math.sin(a)*r,5+Math.sin(q*PI)*10,1.4*fade+.2,6*fade+.5,1.4*fade+.2,'#b7efff',Math.cos(a),Math.sin(a),1.8)}
@@ -180,7 +183,7 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
  const d=stats(tower),e=tower.solarTarget,[x,y]=center(i),v=tower.tier===3?2+(tower.branch?1:0):(tower.tier||1)-1;
  if(inEnemyRange(x,y,e,d.range)&&canHitLayer(tower,d,e)){
  const charge=Math.min(1,(tower.solarTime||0)/5),angle=Math.atan2(e.y-y,e.x-x),anim=towerAnimation(tower.type,tower.tier||1,tower.branch||0),z=anim.z||48,reach=anim.reach||0;
- const a=muzzleLookup?.({x,y,type:tower.type,tier:tower.tier,branch:tower.branch,angle})?.[0]||[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach,z],b=[e.x,e.y,species[e.kind].hitbox.height*.65+(airborne(e)?9*enemyScale(e):0)],width=(1.2+v*.4)*(1+charge*.8);
+ const a=muzzleLookup?.({x,y,type:tower.type,tier:tower.tier,branch:tower.branch,angle})?.[0]||[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach,z],b=[e.x,e.y,species[e.kind].hitbox.height*.65+(airborne(e)?9*enemyScale(e):0)],width=(1.2+v*.4)*(1+charge*.8)*boost;
  segment('glowRod',a,b,width,'#ffb52e');segment('electric',a,b,width*.42,'#fff5c4');
  particle('glow',...a,2+width,'#ffe18a');particle('glow',...b,2+width*1.5,'#fff0a1');
  for(let j=0;j<5;j++){const u=(time*2+j/5)%1;particle('glow',mix(a[0],b[0],u),mix(a[1],b[1],u),mix(a[2],b[2],u),.5+charge*.7,'#fff9df')}
@@ -204,3 +207,4 @@ function battleEffects(emit,items=shots,time=fxTime,auraGrid=grid,muzzleLookup=n
    for(let j=0;j<8;j++){let a=j*TAU/8+time*.28,r=d.range*(.35+.26*Math.sin(time*.8+j*2.3));let z=4+5*(.5+.5*Math.sin(time*2+j));if(ice)particle('glow',x+Math.cos(a)*r,y+Math.sin(a)*r,z,1.15,'#b8eaff');else puff(x+Math.cos(a)*r,y+Math.sin(a)*r,z+3,4.5,'#8fb64b')}
  }
 }
+
