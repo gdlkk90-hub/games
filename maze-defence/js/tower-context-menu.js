@@ -1,7 +1,8 @@
 // Click-to-select actions anchored to the battlefield, independent of the build picker.
-let towerContextTile=-1,towerContextBranch=false,towerContextSignature='';
+let towerContextTile=-1,towerContextSignature='';
+let towerUpgradeTip=null,towerUpgradeTipAnchor=null,towerUpgradeTipPinned=false;
 function towerContextMenu(){return $('towerContextMenu')}
-function hideTowerContext(){towerContextTile=-1;towerContextBranch=false;towerContextSignature='';const menu=towerContextMenu();if(menu)menu.hidden=true}
+function hideTowerContext(){towerContextTile=-1;towerContextSignature='';hideTowerUpgradeTip();const menu=towerContextMenu();if(menu)menu.hidden=true}
 function selectTowerContext(i){
  if(!grid[i]||vsViewingOpponent()||!mpCanAct())return false;
  clearFieldSelection();selected=i;lastParcel=i;towerContextTile=i;
@@ -16,10 +17,10 @@ function towerContextUpgrade(branch){
  const i=towerContextTile,t=grid[i];if(!t||!towerContextEditable(t))return;
  if(t.type==='wall'){beginWallConversion(i);return}
  const choices=towerContextChoices(t);if(!choices.length||gold<upgradeCost(t))return;
- if(branch===undefined){towerContextBranch=true;updateTowerContext();return}
- const b=branch??0;if(!choices[b])return;
- if(mpGuest()){mpCommand('upgrade',i,{branch:b});towerContextBranch=false;return}
- if(upgrade(i,b)){towerContextBranch=false;recalcSupport();hud();say(stats(grid[i]).name+' upgraded!');updateTowerContext()}
+ const b=branch===undefined&&choices.length===1?0:branch;if(b===undefined||!choices[b])return;
+ hideTowerUpgradeTip();
+ if(mpGuest()){mpCommand('upgrade',i,{branch:b});return}
+ if(upgrade(i,b)){recalcSupport();hud();say(stats(grid[i]).name+' upgraded!');updateTowerContext()}
  else say('Cannot upgrade now.',true)
 }
 function towerContextSell(){
@@ -67,13 +68,14 @@ function towerContextStatRows(profiles){
  if(has('buff'))add('Support bonus',d=>d.buff==='range'?value(d.value,' tiles'):pct(d.value));
  return rows
 }
-function towerCompareDelta(before,after){
+function towerCompareDelta(before,after,label=''){
  const pattern=/^([−-]?\d+(?:\.\d+)?)(%| tiles|G|s|°)?$/;
  const a=String(before).match(pattern),b=String(after).match(pattern);
  if(!a||!b||(a[2]||'')!==(b[2]||''))return null;
- const delta=Number(b[1].replace('−','-'))-Number(a[1].replace('−','-'));
+ const old=Number(a[1].replace('−','-')),delta=Number(b[1].replace('−','-'))-old;
  if(Math.abs(delta)<.009)return null;
- return {positive:delta>0,label:(delta>0?'+':'−')+Number(Math.abs(delta).toFixed(2))+(a[2]==='%'?' pp':(a[2]||''))};
+ const relative=old>0&&/^(Physical \/ hit|Magic \/ hit|Raw DPS \/ target|Aura damage \/ s|Attacks \/ s|Income \/ wave)$/.test(label);
+ return {positive:delta>0,label:(delta>0?'+':'−')+Number(Math.abs(relative?delta/old*100:delta).toFixed(relative?1:2))+(relative?'%':a[2]==='%'?' pp':(a[2]||''))};
 }
 function towerContextStatsTable(profiles,rows){
  const section=document.createElement('div');section.className='tower-context-stats tower-context-cols-'+profiles.length;
@@ -82,17 +84,58 @@ function towerContextStatsTable(profiles,rows){
  for(let j=0;j<=profiles.length;j++){const th=document.createElement('th');th.scope='col';th.textContent=j===0?'Stat':j===1?'Current':profiles[j-1].name;tr.append(th)}
  head.append(tr);table.append(head);const body=document.createElement('tbody');
  for(const row of rows){const tr=document.createElement('tr');row.forEach((v,j)=>{const cell=document.createElement(j?'td':'th');if(!j)cell.scope='row';cell.textContent=v;if(j>1&&v!==row[1]){
-  cell.className='tower-context-changed';const delta=towerCompareDelta(row[1],v);
+  cell.className='tower-context-changed';const delta=towerCompareDelta(row[1],v,row[0]);
   if(delta){const b=document.createElement('small');b.className='tower-stat-delta '+(delta.positive?'stat-up':'stat-down');b.textContent=delta.label;cell.append(b)}
  }tr.append(cell)});body.append(tr)}
  table.append(body);scroller.append(table);section.append(scroller);
  const note=document.createElement('small');note.className='tower-comparison-note';note.textContent='Upgrade projections include your permanent modifiers. Raw DPS excludes critical hits, enemy resistance, temporary support and conditional effects.';if(rows.length) section.append(note);
  return section;
 }
-function towerCompareDetails(t,profiles,open=false){
- const d=document.createElement('details');d.className='tower-compare-details';d.open=open;
- const title=document.createElement('summary');title.textContent=profiles.length>1?'Compare upgrade stats':'Full tower stats';d.append(title,towerContextStatsTable(profiles,towerContextStatRows(profiles)));return d;
+function hideTowerUpgradeTip(){
+ if(towerUpgradeTip)towerUpgradeTip.remove();
+ if(towerUpgradeTipAnchor)towerUpgradeTipAnchor.removeAttribute('aria-describedby');
+ towerUpgradeTip=null;towerUpgradeTipAnchor=null;towerUpgradeTipPinned=false;
 }
+function positionTowerUpgradeTip(){
+ if(!towerUpgradeTip||!towerUpgradeTipAnchor)return;
+ if(!towerUpgradeTipAnchor.isConnected){hideTowerUpgradeTip();return}
+ const r=towerUpgradeTipAnchor.getBoundingClientRect(),w=towerUpgradeTip.offsetWidth,h=towerUpgradeTip.offsetHeight,vw=window.innerWidth,vh=window.innerHeight,gap=8;
+ let x=r.right+gap,y=r.top;
+ if(x+w>vw-gap)x=r.left-gap-w;
+ if(x<gap){x=Math.max(gap,Math.min(r.left,vw-w-gap));y=r.top-h-gap;if(y<gap)y=r.bottom+gap}
+ towerUpgradeTip.style.left=Math.max(gap,Math.min(x,vw-w-gap))+'px';
+ towerUpgradeTip.style.top=Math.max(gap,Math.min(y,vh-h-gap))+'px';
+}
+function showTowerUpgradeTip(anchor,current,next,pinned=false){
+ if(towerUpgradeTipPinned&&!pinned)return;
+ if(towerUpgradeTipAnchor===anchor&&towerUpgradeTipPinned&&pinned){hideTowerUpgradeTip();return}
+ hideTowerUpgradeTip();
+ const tip=document.createElement('div');tip.id='towerUpgradeTip';tip.className='tower-upgrade-tip'+(pinned?' pinned':'');tip.setAttribute('role',pinned?'dialog':'tooltip');tip.setAttribute('aria-label','Upgrade stats for '+next.name);
+ const header=document.createElement('div');header.className='tower-upgrade-tip-head';const title=document.createElement('strong');title.textContent=next.name;header.append(title);
+ if(pinned){const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close upgrade stats');close.onclick=hideTowerUpgradeTip;header.append(close)}
+ tip.append(header);
+ const hint=document.createElement('div');hint.className='tower-upgrade-tip-sub';hint.textContent='Compared with '+current.name;tip.append(hint);
+ if(next.desc){const desc=document.createElement('div');desc.className='tower-upgrade-tip-desc';desc.textContent=next.desc;tip.append(desc)}
+ const profiles=[current,next],rows=towerContextStatRows(profiles);if(rows.length)tip.append(towerContextStatsTable(profiles,rows));
+ (document.fullscreenElement||document.body).append(tip);towerUpgradeTip=tip;towerUpgradeTipAnchor=anchor;towerUpgradeTipPinned=pinned;anchor.setAttribute('aria-describedby',tip.id);positionTowerUpgradeTip();
+}
+function towerUpgradeChoice(button,current,next){
+ const wrap=document.createElement('div');wrap.className='tower-upgrade-choice';
+ const info=document.createElement('button');info.type='button';info.className='tower-upgrade-info';info.textContent='ⓘ';info.setAttribute('aria-label','View '+next.name+' upgrade stats');
+ const profiles=[current,next],rows=towerContextStatRows(profiles);
+ const dps=rows.find(r=>r[0]==='Raw DPS / target')||rows.find(r=>r[0]==='Aura damage / s')||rows.find(r=>r[0]==='Income / wave');
+ if(dps){const delta=towerCompareDelta(dps[1],dps[2],dps[0]);if(delta){const text=document.createElement('small');text.className='tower-upgrade-gain '+(delta.positive?'stat-up':'stat-down');text.textContent=delta.label+' '+(dps[0]==='Income / wave'?'income':'DPS');button.append(text)}}
+ button.classList.add('tower-upgrade-buy');wrap.append(button,info);
+ wrap.onpointerenter=e=>{if(e.pointerType!=='touch')showTowerUpgradeTip(button,current,next)};
+ wrap.onpointerleave=()=>{if(!towerUpgradeTipPinned&&towerUpgradeTipAnchor===button)hideTowerUpgradeTip()};
+ button.onfocus=()=>{if(button.matches(':focus-visible'))showTowerUpgradeTip(button,current,next)};
+ button.onblur=()=>{if(!towerUpgradeTipPinned&&towerUpgradeTipAnchor===button)hideTowerUpgradeTip()};
+ info.onclick=e=>{e.preventDefault();e.stopPropagation();showTowerUpgradeTip(button,current,next,true)};
+ return wrap;
+}
+window.addEventListener('resize',positionTowerUpgradeTip);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&towerUpgradeTip){hideTowerUpgradeTip();e.stopPropagation()}},true);
+document.addEventListener('pointerdown',e=>{if(towerUpgradeTipPinned&&!towerUpgradeTip.contains(e.target)&&!towerUpgradeTipAnchor?.parentNode?.contains(e.target))hideTowerUpgradeTip()},true);
 function towerQuickMetrics(t,d){
  const root=document.createElement('div');root.className='tower-quick-metrics';const num=n=>Number.isFinite(n)?Number(n.toFixed(1)).toLocaleString():'—';
  const add=(label,value,cls)=>{const card=document.createElement('div'),a=document.createElement('small'),b=document.createElement('strong');a.textContent=label;b.textContent=value;if(cls)b.className=cls;card.append(a,b);root.append(card)};
@@ -110,13 +153,14 @@ function towerQuickMetrics(t,d){
 function refineTowerInspector(root,t){
  if(!root||!t)return;
  const head=root.querySelector('.selection-head');if(!head)return;
- const current=stats(t),choices=towerContextChoices(t),profiles=[current,...choices.map((_,b)=>towerContextPreview(t,b))];
+ const current=stats(t),choices=towerContextChoices(t);
  const metric=towerQuickMetrics(t,current);const metricDamage=metric.querySelector('.tower-live-damage');if(metricDamage)metricDamage.parentNode.remove();if(metric.children.length)head.after(metric);
- // Retain all original upgrade, economy, priority, repair and sell handlers.
- if(choices.length){
-  const comparison=towerCompareDetails(t,profiles);
-  const actions=root.querySelector('.tower-quick-actions');if(actions)actions.before(comparison);else head.after(comparison);
-  for(const item of root.querySelectorAll('.branch-option details'))item.remove();
+ // Upgrade buttons remain immediate; their optional stats appear on hover or info tap.
+ for(const button of root.querySelectorAll('button[data-branch]')){
+  const b=Number(button.dataset.branch);if(!choices[b])continue;
+  const holder=button.parentNode,details=holder.querySelector('details');if(details)details.remove();
+  const marker=document.createElement('span');button.replaceWith(marker);
+  const wrap=towerUpgradeChoice(button,current,towerContextPreview(t,b));marker.replaceWith(wrap);
  }
 }
 function updateTowerContext(){
@@ -125,38 +169,41 @@ function updateTowerContext(){
  if(!menu)return;
  if(!t||selected!==i||!$('buildDock').hidden||!$('inspect').hidden||fieldMultiMode||wallConvertTile>=0||over||lobbyVisible||vsViewingOpponent()){hideTowerContext();return}
  const choices=towerContextChoices(t),editable=towerContextEditable(t),wall=t.type==='wall',cost=choices.length?upgradeCost(t):0,refund=sellRefund(t),current=stats(t),name=current.name;
- if(!choices.length)towerContextBranch=false;
- const previews=towerContextBranch?choices.map((_,b)=>towerContextPreview(t,b)):[],profiles=[current,...previews],rows=towerContextStatRows(profiles);
- const signature=JSON.stringify([name,t.tier,choices.map(c=>c.name),cost,refund,editable,gold>=cost,towerContextBranch,rows,profiles.map(d=>d.desc)]);
+ const previews=choices.map((_,b)=>towerContextPreview(t,b)),profiles=[current,...previews],rows=towerContextStatRows(profiles);
+ const signature=JSON.stringify([name,t.tier,choices.map(c=>c.name),cost,refund,editable,gold>=cost,rows,profiles.map(d=>d.desc)]);
  if(signature!==towerContextSignature){
-  towerContextSignature=signature;menu.replaceChildren();
+  towerContextSignature=signature;if(towerUpgradeTipAnchor&&menu.contains(towerUpgradeTipAnchor))hideTowerUpgradeTip();menu.replaceChildren();
   const button=(label,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.className=cls;b.onclick=fn;return b};
   const head=document.createElement('div');head.className='tower-context-head';const label=document.createElement('strong');label.textContent=name;const tier=document.createElement('small');tier.className='tower-context-tier';tier.textContent=upgrades[t.type]?'Tier '+(t.tier||1)+(t.tier===3?' · Final':''):'Structure';const heading=document.createElement('div');heading.append(label,tier);head.append(heading,button('×',()=>clearFieldSelection(),false,'tower-context-close'));head.lastChild.setAttribute('aria-label','Close tower actions');menu.append(head);
   const desc=document.createElement('div');desc.className='tower-context-desc';desc.textContent=current.desc||'';if(desc.textContent)menu.append(desc);
-  if(!towerContextBranch)menu.append(towerQuickMetrics(t,current));
-  if(rows.length)menu.append(towerCompareDetails(t,profiles,towerContextBranch));
-  if(previews.length){const notes=document.createElement('div');notes.className='tower-context-preview-notes';for(const d of previews){if(!d.desc||d.desc===current.desc)continue;const note=document.createElement('div');note.textContent=d.name+': '+d.desc;notes.append(note)}if(notes.children.length)menu.append(notes)}
-  const row=document.createElement('div');row.className='tower-context-actions';
-  if(towerContextBranch){
-   for(let b=0;b<choices.length;b++)row.append(button((choices.length===1?'Upgrade to ':'Choose ')+choices[b].name+' · '+cost+'G',()=>towerContextUpgrade(b),!editable||gold<cost,'tower-context-up'));
-   row.append(button('Back',()=>{towerContextBranch=false;updateTowerContext()}));
-  }else{
-   if(wall||choices.length)row.append(button(wall?'↑ Upgrade wall':('↑ Compare · '+cost+'G'),()=>{if(wall)towerContextUpgrade();else{towerContextBranch=true;updateTowerContext()}},wall&&!editable,'tower-context-up'));
-   row.append(button('− Sell · +'+refund+'G',towerContextSell,!editable,'tower-context-sell'));
-   row.append(button('Details',()=>{hideTowerContext();inspect(i)},false,'tower-context-details'));
+  menu.append(towerQuickMetrics(t,current));
+  if(choices.length){
+   const options=document.createElement('div');options.className='tower-upgrade-options';
+   if(choices.length>1){const note=document.createElement('small');note.className='tower-upgrade-options-label';note.textContent='Choose a specialisation';options.append(note)}
+   for(let b=0;b<choices.length;b++){
+    const label=choices.length===1?'↑ Upgrade · '+cost+'G':'↑ '+choices[b].name+' · '+cost+'G';
+    const buy=button(label,()=>towerContextUpgrade(b),!editable||gold<cost,'tower-context-up');
+    options.append(towerUpgradeChoice(buy,current,previews[b]));
+   }
+   menu.append(options);
   }
+  const row=document.createElement('div');row.className='tower-context-actions';
+  if(wall)row.append(button('↑ Upgrade wall',()=>towerContextUpgrade(),!editable,'tower-context-up'));
+  row.append(button('− Sell · +'+refund+'G',towerContextSell,!editable,'tower-context-sell'));
+  row.append(button('Details',()=>{hideTowerContext();inspect(i)},false,'tower-context-details'));
   menu.append(row)
  }
  const damageDisplay=menu.querySelector('.tower-live-damage');if(damageDisplay){const value=Math.round(t.damageDone||0).toLocaleString();if(damageDisplay.textContent!==value)damageDisplay.textContent=value;}
- if(document.documentElement.classList.contains('aetheris-mobile')){menu.hidden=false;menu.style.removeProperty('left');menu.style.removeProperty('top');return}
+ if(document.documentElement.classList.contains('aetheris-mobile')){menu.hidden=false;menu.style.removeProperty('left');menu.style.removeProperty('top');positionTowerUpgradeTip();return}
  const rect=canvas.getBoundingClientRect(),field=$('battlefield').getBoundingClientRect();
  const [wx,wy]=center(i),[px,py]=view==='iso'?P(wx,wy,0):[FX+wx*FS,FY+wy*FS];
  const x=rect.left-field.left+(IW/2+cam.x+(px-IW/2)*cam.zoom)*rect.width/IW;
  const y=rect.top-field.top+(IH/2+cam.y+(py-IH/2)*cam.zoom)*rect.height/IH;
- if(!rect.width||!rect.height||x<0||x>field.width||y<0||y>field.height){menu.hidden=true;return}
+ if(!rect.width||!rect.height||x<0||x>field.width||y<0||y>field.height){menu.hidden=true;if(towerUpgradeTipAnchor&&menu.contains(towerUpgradeTipAnchor))hideTowerUpgradeTip();return}
  menu.hidden=false;
  const gap=Math.max(10,Math.min(50,S*(view==='iso'?SX:FS)*cam.zoom*rect.width/IW*.7));
  const [left,top]=towerContextPosition(x,y,menu.offsetWidth,menu.offsetHeight,field.width,field.height,gap);
- menu.style.left=left+'px';menu.style.top=top+'px';
+ menu.style.left=left+'px';menu.style.top=top+'px';positionTowerUpgradeTip();
 }
+
 
