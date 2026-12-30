@@ -7,7 +7,7 @@ function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damag
 }
 // Construction feedback uses wall-clock time and never mutates authoritative tower stats.
 let constructionNotices=[];const constructionVisuals=new WeakMap();
-function constructionDuration(kind,type){return kind==='upgrade'?530:type==='wall'?330:defs[type]?.trap?300:490}
+function constructionDuration(kind,type){return type==='wall'?330:defs[type]?.trap?300:kind==='upgrade'?640:740}
 function constructionNotice(i,kind,t){
  if(typeof vsSilent==='function'&&vsSilent())return;
  const n={i,kind,t,board:grid,born:performance.now(),duration:constructionDuration(kind,t.type)};
@@ -22,12 +22,28 @@ function battleConstructionPose(progress,kind='build',type=''){
  const u=(p-peak)/(1-peak),v=ease(u);
  return {x:lerp(low?1:1.025,1,v),y:lerp(low?1.08:upgrade?1.12:1.15,1,v)-.055*Math.sin(Math.PI*u),lift:low?0:.065*(1-v)-.015*Math.sin(Math.PI*u)};
 }
+// Three individually grounded parts: plinth, masonry, then the actual weapon rig.
+function stagedConstructionPose(progress,stage,kind='build'){
+ const upgrade=kind==='upgrade',p=Math.max(0,Math.min(1,progress));
+ if(p===1||upgrade&&stage==='foundation')return {visible:true,x:1,y:1,lift:0};
+ const window=upgrade?(stage==='body'?[0,.60]:[.48,1]):stage==='foundation'?[0,.32]:stage==='body'?[.25,.69]:[.62,1];
+ const u=(p-window[0])/(window[1]-window[0]);
+ if(u<0)return {visible:false,x:1,y:1,lift:0};
+ if(u>=1)return {visible:true,x:1,y:1,lift:0};
+ const foundation=stage==='foundation',weapon=stage==='weapon',peak=.56,
+   x0=foundation?.84:weapon?.46:upgrade?.92:.78,y0=foundation?.12:weapon?.22:upgrade?.70:.08,
+   xp=foundation?1:weapon?1.14:1.015,yp=foundation?1.07:weapon?1.20:1.13,
+   ease=t=>1-Math.pow(1-t,3),lerp=(a,b,t)=>a+(b-a)*t;
+ if(u<peak){const v=ease(u/peak);return {visible:true,x:lerp(x0,xp,v),y:lerp(y0,yp,v),lift:weapon?.08*v:0}}
+ const t=(u-peak)/(1-peak),v=ease(t);
+ return {visible:true,x:lerp(xp,1,v),y:lerp(yp,1,v)-(weapon?.07:.035)*Math.sin(Math.PI*t),lift:weapon?.08*(1-v):0};
+}
 function constructionEffects(emit){
- const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<720);
+ const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<Math.max(720,n.duration));
  if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const low=typeof graphicsChoice!=='undefined'&&graphicsChoice==='low',recent=constructionNotices.slice(low?-10:-22);
  for(const n of recent){
-  const p=Math.max(0,(now-n.born)/720),fade=1-p,[x,y]=center(n.i),upgrade=n.kind==='upgrade',wall=n.t.type==='wall',scale=wall?.78:1,clr=upgrade?'#f3d28b':'#c8be99',radius=S*scale*(.21+.46*(1-Math.pow(1-p,3)));
+  const p=Math.max(0,Math.min(1,(now-n.born)/720)),fade=1-p,[x,y]=center(n.i),upgrade=n.kind==='upgrade',wall=n.t.type==='wall',scale=wall?.78:1,clr=upgrade?'#f3d28b':'#c8be99',radius=S*scale*(.21+.46*(1-Math.pow(1-p,3)));
   if(p<.70)emit('ring',x,y,2.2,radius,.3+fade*1.05,radius,clr,0,0,1);
   const count=low?3:wall?4:upgrade?7:8;
   for(let j=0;j<count;j++){
@@ -35,6 +51,12 @@ function constructionEffects(emit){
    if(upgrade)emit('glowRod',x+Math.cos(theta)*dist,y+Math.sin(theta)*dist,z,Math.max(.12,size*.55),Math.max(.3,size*2.5),Math.max(.12,size*.55),j%2?'#eed3a0':'#fff1c7',Math.cos(theta),Math.sin(theta),.8);
    else emit('solid',x+Math.cos(theta)*dist,y+Math.sin(theta)*dist,z,Math.max(.10,size),Math.max(.10,size*.75),Math.max(.10,size),j%2?'#b6a78a':'#8b8979',Math.cos(theta),Math.sin(theta),.8);
    if(!low&&!upgrade&&j%2===0&&p<.62){const s=S*.065*(.65+p)*fade;emit('smoke',x+Math.cos(theta)*dist*.84,y+Math.sin(theta)*dist*.84,2+S*.12*p,s,s*.66,s,'#c1b59b',0,0,1)}
+  }
+  if(Number.isFinite(n.headHeight)){
+   const q=(now-n.born)/n.duration,start=upgrade?.69:.78,k=(q-start)/(.99-start);
+   if(k>=0&&k<1){const fade=1-k,dist=S*(.10+.21*k),size=S*.026*fade;
+    for(let j=0;j<(low?2:4);j++){const a=j*Math.PI*.5+n.i*.73;emit('glowRod',x+Math.cos(a)*dist,y+Math.sin(a)*dist,n.headHeight+S*.06*k,Math.max(.1,size),Math.max(.1,size*2.5),Math.max(.1,size),'#ffdc96',Math.cos(a),Math.sin(a),.8)}
+   }
   }
   if(upgrade&&!low&&p<.36)emit('ring',x,y,S*.34*p+3,radius*.73,.38+fade*.45,radius*.73,'#ffe6aa',0,0,1);
  }
@@ -97,5 +119,6 @@ function drawBattleNotices(flat=false){
  for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(10*Math.sqrt(combatHudScale.x),8,11);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.25;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
  ctx.globalAlpha=1;
 }
+
 
 
