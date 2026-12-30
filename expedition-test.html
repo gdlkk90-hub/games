@@ -7,7 +7,7 @@
 [hidden]{display:none!important}.offer{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 8px;background:#10191c;border:1px solid #ffffff18;border-radius:8px}.offer strong{display:block;color:#e9d49e;font-size:13px}.offer small{display:block;font-size:11px;color:#aeb9bc;margin-top:3px;line-height:1.35}.offer button{flex:none;font-size:12px}.territory h2 span{font:11px system-ui,sans-serif;color:#b5c0c1;margin-left:5px}.placement-row,.test-row{display:flex;gap:6px;align-items:center}.placement-row{margin-top:6px}.placement-row select{flex:1;min-width:0;background:#10191c;color:#eee;border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit;min-height:38px}.placement-row button{color:#1d1911;background:#e3c67e;font-weight:700;font-size:12px}.test-row{flex-wrap:wrap;justify-content:flex-end}.test-row button{font-size:11px;min-height:32px;padding:5px 9px}.test-row span{font-size:11px;color:var(--muted);margin-left:auto}.notice{grid-column:1/-1}.blessing-overlay{position:fixed;inset:0;z-index:5;background:#0b1119bb;display:grid;place-items:center;padding:15px}.blessing{width:min(490px,100%);padding:22px;background:#172025;border:1px solid #d4b66c88;border-radius:12px;box-shadow:0 18px 48px #0007}.blessing h2{font:700 24px Georgia,serif;color:var(--gold);margin:0}.blessing p{color:var(--muted);font-size:13px}.blessing button{display:block;width:100%;text-align:left;margin:8px 0}.blessing button b{color:var(--gold)}.blessing button small{display:block;color:#e0e0df}.stage .legend{max-width:170px}
 @media(max-width:700px){.controls{gap:6px}.test-row{justify-content:flex-start}.offer{padding:5px 7px}.offer strong{font-size:12px}.offer small{font-size:10px}.offer button{padding:6px 8px;min-height:34px}.test-row button{min-height:28px}.notice{display:none}.build{min-height:46px}.build span{line-height:1}.controls h2{margin-bottom:3px}.wave button{min-height:34px}.placement-row select{min-height:33px}}
 </style></head>
-<body><header><div><h1>AETHERIS</h1><small>EXPEDITION · MODULES V3</small></div><a class="back" href="test1.html?preview=battle">Battle preview ↗</a><div class="stats"><div class="stat">♥ <b id="lives">20</b></div><div class="stat">◈ <b id="gold">650</b> G</div><div class="stat">Wave <b id="wave">0</b></div><div class="stat">Land <b id="land">441</b></div></div></header>
+<body><header><div><h1>AETHERIS</h1><small>EXPEDITION · MODULES V4</small></div><a class="back" href="test1.html?preview=battle">Battle preview ↗</a><div class="stats"><div class="stat">♥ <b id="lives">20</b></div><div class="stat">◈ <b id="gold">650</b> G</div><div class="stat">Wave <b id="wave">0</b></div><div class="stat">Land <b id="land">441</b></div></div></header>
 <main class="stage" id="stage"><div class="legend"><i></i>Available connector<br><i class="blue"></i>Buildable terrain</div><div class="tools"><button id="zoomIn" aria-label="Zoom in">＋</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="rotate" aria-label="Rotate view">⟳</button><button id="fit" aria-label="Fit battlefield">⌖</button></div><div id="status" class="status">Build your maze. Territory shop unlocks at wave 30.</div></main>
 <section class="controls"><div><h2>Construction</h2><div class="row" id="builds"><button class="build" data-build="wall" aria-pressed="true"><span>▦</span>Wall<small>10 G</small></button><button class="build" data-build="arrow" aria-pressed="false"><span><img src="maze-defence/assets/runes/arrow/common.png?v=20261218-folders" alt="" onerror="this.parentNode.textContent='➶'"></span>Arrow<small>60 G</small></button><button class="build" data-build="cannon" aria-pressed="false"><span><img src="maze-defence/assets/runes/cannon/common.png?v=20261218-folders" alt="" onerror="this.parentNode.textContent='◉'"></span>Cannon<small>110 G</small></button><button class="build" data-build="nature" aria-pressed="false"><span><img src="maze-defence/assets/runes/nature/common.png?v=20261218-folders" alt="" onerror="this.parentNode.textContent='♧'"></span>Nature<small>95 G</small></button><button class="build" data-build="sell" aria-pressed="false"><span>−</span>Sell<small>70% back</small></button></div><p class="sub">Build between waves. Every entrance and connector must remain reachable.</p></div>
 <div class="territory"><h2>Territory shop <span id="shopState"></span></h2><div id="offer" class="offer"><div><strong id="offerName">Locked until wave 30</strong><small id="offerInfo">A random battlefield module becomes available.</small></div><button id="buy" disabled>Buy module</button></div><div id="placement" hidden><div class="offer"><div><strong id="pendingName"></strong><small id="pendingInfo"></small></div><button id="turnModule">⟳ Rotate</button></div><div class="placement-row"><select id="connector" aria-label="Choose connector"></select><button id="place">Attach module</button></div></div><p class="sub">One purchase per 10-wave interval. Each has a 10% landmark chance.</p></div><div class="wave"><button id="start">▶ Start wave 1</button><button id="reset" class="reset">Reset</button></div><div class="test-row"><button id="jump">Test wave 30</button><button id="nextMilestone" hidden>Next +10 waves</button><span id="moduleCount">1 module</span></div><div class="notice" id="notice" aria-live="polite"></div></section>
@@ -42,21 +42,46 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enable
 scene.add(new T.HemisphereLight(0xf4f8e7,0x697b68,1.65));const sun=new T.DirectionalLight(0xffefcf,2.2);sun.position.set(-19,35,14);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-25,right:25,top:27,bottom:-27,near:1,far:90});sun.shadow.normalBias=.025;scene.add(sun);
 const camera=new T.OrthographicCamera(-15,15,15,-15,.1,150);let yaw=.78,pitch=.68,zoom=1,panX=0,panZ=0;
 const terrain=new T.Group(),decor=new T.Group(),structures=new T.Group(),effects=new T.Group(),routes=new T.Group();scene.add(terrain,decor,structures,effects,routes);
-const mats=new Map(),geo=new Map();function mat(c){if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.87}));return mats.get(c)}
-function geometry(shape){if(!geo.has(shape))geo.set(shape,shape==='box'?new T.BoxGeometry(1,1,1):shape==='cone'?new T.ConeGeometry(.5,1,7):shape==='cyl'?new T.CylinderGeometry(.5,.5,1,9):shape==='rock'?new T.IcosahedronGeometry(.5,0):new T.OctahedronGeometry(.5));return geo.get(shape)}
+const mats=new Map(),geo=new Map();function mat(c){const id=c?.isColor?c.getHex():c;if(!mats.has(id))mats.set(id,new T.MeshStandardMaterial({color:id,roughness:.87,flatShading:true}));return mats.get(id)}
+function geometry(shape){if(!geo.has(shape))geo.set(shape,shape==='box'?new T.BoxGeometry(1,1,1):shape==='cone'?new T.ConeGeometry(.5,1,7):shape==='bough'?new T.CylinderGeometry(.055,.5,1,6,1):shape==='cyl'?new T.CylinderGeometry(.5,.5,1,9):shape==='rock'?new T.IcosahedronGeometry(.5,0):new T.OctahedronGeometry(.5));return geo.get(shape)}
 function part(parent,shape,c,x,y,z,sx,sy,sz,rot=0){const m=new T.Mesh(geometry(shape),mat(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.y=rot;m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
 const box=(g,c,x,y,z,w,h,d)=>part(g,'box',c,x,y,z,w,h,d);const grass=[0x8da950,0x87a34b,0x92ac54,0x809d48,0x8ba64e,0x8eaa51];
 // These prefabs are the same masonry/arch models used by the battle renderer.
 const prefabCache=new Map();
 function normalized(root,width){root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3()),scale=width/Math.max(size.x,size.z);const frame=new T.Group();root.scale.multiplyScalar(scale);root.position.set(-mid.x*scale,-bounds.min.y*scale,-mid.z*scale);frame.add(root);return frame}
 function structurePrefab(kind,desert=false){const id=kind+':'+desert;if(!prefabCache.has(id)){const model=new T.Group();World.buildStructure(T,model,kind,{unit:2.6,desert});const lights=[];model.traverse(o=>{if(o.isLight)lights.push(o)});for(const light of lights)light.removeFromParent();Kit.batchMasonry(T,model);prefabCache.set(id,normalized(model,kind==='keep'?4.4:3.15))}return prefabCache.get(id).clone(true)}
-function castle(g,x,z){const o=structurePrefab('keep');o.position.set(x,0,z);g.add(o)}
+function castle(g,x,z){
+ // The manor garden fits entirely inside the original five-by-five reserved keep.
+ const estate=new T.Group(); estate.position.set(x,0,z);g.add(estate);
+ box(estate,0x737f64,0,.045,0,4.94,.09,4.94);box(estate,0x9bb265,0,.11,0,4.82,.045,4.82);
+ for(const side of [-1,1]){
+   for(const p of [-1.85,-1.35,1.35,1.85]){box(estate,0x8f9b7f,side*2.31,.14,p,.24,.10,.49);box(estate,0x6d8b48,side*2.31,.20,p,.22,.05,.43)}
+   for(const p of [-1.74,1.74]){box(estate,0xb0b29a,p,.14,side*2.31,.55,.1,.24);for(let i=0;i<4;i++){const q=p+(i-1.5)*.11;part(estate,'rock',i%2?0x49753b:0x719651,q,.24,side*2.30,.14,.16,.15,i)}}
+ }
+ for(const a of [-2.20,2.20])for(const b of [-2.20,2.20]){box(estate,0x777f6b,a,.14,b,.43,.10,.43);box(estate,0x96a66a,a,.20,b,.39,.045,.39);tree(estate,a,b,.23,.43,'highland');for(let j=0;j<3;j++)part(estate,'rock',[0xe5cf7e,0xf1dea9,0xa5bd72][j],a+.15*(j-1),.24,b+.14,.065,.07,.065)}
+ // The north gate opens onto weathered stone paving; its centre remains unobstructed.
+ for(let a=-1;a<=1;a++)for(let b=0;b<2;b++)box(estate,[0xb9b6a3,0xc3c0ad,0xa5aa98][(a+b+3)%3],a*.27,.142,-2.06-b*.27,.255,.032,.25);
+ const o=structurePrefab('keep');o.scale.setScalar(.91);o.position.set(0,.135,0);estate.add(o);batchLandscape(estate);
+}
 function cave(g,x,z,d='N',desert=false){const o=structurePrefab('cave',desert);o.position.set(x,0,z);o.rotation.y={N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d];g.add(o)}
-function tree(g,x,z,y=0,s=1,style='highland'){const colors=style==='autumn'?(rand(x,z,27)>.48?[0x84421d,0xb76526,0xd98a39]:[0x39572c,0x698b41,0x93a34d]):[0x284c32,0x3e693a,0x56854a];part(g,'cyl',0x695137,x,y+.24*s,z,.16*s,.5*s,.16*s);for(let i=0;i<3;i++)part(g,'cone',colors[i],x,y+(.54+i*.29)*s,z,(.9-i*.2)*s,.72*s,(.9-i*.2)*s,rand(x,z,4)*6)}
+// Layered, varied trees match the tapered low-poly forest silhouettes of the live maps.
+function tree(g,x,z,y=0,s=1,style='highland'){
+ const r=rand(x,z,27),tone=.90+rand(x,z,28)*.22,colors=(style==='autumn'?(r>.56?[0x82421e,0xb86826,0xd99642]:r>.27?[0x7a6729,0xb5943d,0xd7b856]:[0x315c37,0x568140,0x85a550]):r>.65?[0x2e563e,0x4f8055,0x7da864]:r>.30?[0x285335,0x3f7840,0x6a9b48]:[0x315b4a,0x4f8264,0x79a687]).map(c=>new T.Color(c).multiplyScalar(tone));
+ const slim=rand(x,z,30)>.69,ry=rand(x,z,4)*6.28;
+ part(g,'cyl',0x6c5137,x,y+.21*s,z,.13*s,.44*s,.13*s,ry);
+ for(let i=0;i<3;i++){const width=(slim?[.68,.51,.34]:[.92,.70,.44])[i]*s;part(g,'bough',colors[i],x,y+(.53+i*.285)*s,z,width,(slim?.82:.72)*s,width,ry+i*.38)}
+}
+function shrub(g,x,z,y,s=1){for(let i=0;i<3;i++)part(g,'rock',[0x416b38,0x65883d,0x779b49][i],x+(i-1)*.13*s,y+.12*s,z+(i%2)*.08*s,.30*s,.27*s,.29*s,i)}
+// Batch simple scenery only; the build grid and interactable objects stay separate.
+function batchLandscape(g){
+ const batches=new Map();
+ for(const o of [...g.children])if(o.isMesh&&!o.isInstancedMesh&&o.material?.isMeshStandardMaterial){const key=o.geometry.uuid;if(!batches.has(key))batches.set(key,[]);batches.get(key).push(o)}
+ for(const list of batches.values()){if(list.length<4)continue;const first=list[0],m=first.material.clone();m.color.set(0xffffff);const mesh=new T.InstancedMesh(first.geometry,m,list.length);mesh.castShadow=true;mesh.receiveShadow=true;for(let i=0;i<list.length;i++){const o=list[i];o.updateMatrix();mesh.setMatrixAt(i,o.matrix);mesh.setColorAt(i,o.material.color);g.remove(o)}mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;g.add(mesh)}
+}
 function palm(g,x,z,y,s=1){part(g,'cyl',0x97744a,x,y+.55*s,z,.16*s,1.1*s,.16*s);for(let i=0;i<6;i++){const a=i*Math.PI/3,m=part(g,'cone',i%2?0x66874b:0x457145,x+Math.sin(a)*.28*s,y+1.11*s,z+Math.cos(a)*.28*s,.38*s,.85*s,.31*s);m.rotation.set(Math.sin(a)*1.1,0,Math.cos(a)*1.1)}}
 function rock(g,x,z,y=0,s=.4,c=0x89948a){part(g,'rock',c,x,y+.24*s,z,s,.75*s,.8*s,rand(x,z)*5)}
 function stoneBridge(g,x,z,axis){const b=new T.Group();const unit=48;World.crossingBridge(T,b,{unit,box:(group,x,z,y,w,d,h,col)=>box(group,col,x,y,z,w,h,d),mat,spanTiles:3.45,widthScale:.94,rise:2.2});Kit.batchMasonry(T,b);b.scale.setScalar(1/unit);b.position.set(x,0,z);b.rotation.y=axis==='z'?Math.PI/2:0;g.add(b)}
-function detailId(m){return {frontier:'divide',water:'crossing',bastion:'bastions'}[m.type.id]||m.type.id}
+function detailId(m){return {frontier:'triad',water:'crossing',bastion:'bastions'}[m.type.id]||m.type.id}
 const tileObjects=[],moduleGroups=new Map(),markers=new T.Group(),ghost=new T.Group(),markerHits=[];scene.add(markers,ghost);
 const pick=(a,r=Math.random)=>a[Math.min(a.length-1,Math.floor(r()*a.length))],sizes=[11,13,15,17,19,21];
 function rollLandmark(r=Math.random){return r()<.1?pick(landmarks,r):null}
@@ -92,7 +117,7 @@ function populateModule(m,animate=false){
  box(g,ground,cx,-.97,cz,m.w-.018,1.09,m.h-.018);box(g,soil,cx,-.37,cz,m.w-.012,.22,m.h-.012);for(let j=0;j<m.w;j++)for(const side of [-1,1]){const shade=ground.clone().multiplyScalar(.79+rand(m.x+j,m.z,side+40)*.28);box(g,shade,m.x+j,-.97,cz+side*(m.h/2-.015),.96,1.08,.035)}for(let j=0;j<m.h;j++)for(const side of [-1,1]){const shade=ground.clone().multiplyScalar(.79+rand(m.x,m.z+j,side+43)*.28);box(g,shade,cx+side*(m.w/2-.015),-.97,m.z+j,.035,1.08,.96)}
  const surface=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.92}),m.w*m.h),dummy=new T.Object3D(),keys=[];surface.receiveShadow=true;surface.userData={keys,module:m.id};let i=0;
  const riverAxis=m.rotation%2?'x':'z',span=riverAxis==='z'?(m.w-1)/2:(m.h-1)/2,bridges=[-Math.floor(span*.55),0,Math.floor(span*.55)],riverCells=[];
- for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const k=key(x,z);state.owned.add(k);state.cells.set(k,m.id);keys[i]=k;const along=riverAxis==='z'?x-cx:z-cz,across=riverAxis==='z'?z-cz:x-cx;const river=wet&&Math.abs(across)<=1&&Math.abs(along)<span-1,bridge=river&&bridges.includes(along);const color=river?new T.Color(sand?0x228f9e:0x279fbd).multiplyScalar(.86+.25*rand(x,z,14)):Kit.tileColor(T,id,x-cx,z-cz,1,C).multiplyScalar(.98+.04*rand(x,z,14));dummy.position.set(x,river?-.35:-.13,z);dummy.scale.set(.999,.26,.999);dummy.updateMatrix();surface.setMatrixAt(i,dummy.matrix);surface.setColorAt(i,color);if(river){riverCells.push([x,z,bridge]);reserve(m,k,bridge?undefined:'water')}i++}
+ for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const k=key(x,z);state.owned.add(k);state.cells.set(k,m.id);keys[i]=k;const along=riverAxis==='z'?x-cx:z-cz,across=riverAxis==='z'?z-cz:x-cx;const river=wet&&Math.abs(across)<=1&&Math.abs(along)<span-1,bridge=river&&bridges.includes(along);const color=river?new T.Color(sand?0x228f9e:0x279fbd).multiplyScalar(.86+.25*rand(x,z,14)):Kit.tileColor(T,id,x-cx,z-cz,1,C).lerp(new T.Color(0x9dbd62),sand?0:.13).multiplyScalar(.97+.060*rand(x,z,14));dummy.position.set(x,river?-.35:-.13,z);dummy.scale.set(.999,.26,.999);dummy.updateMatrix();surface.setMatrixAt(i,dummy.matrix);surface.setColorAt(i,color);if(river){riverCells.push([x,z,bridge]);reserve(m,k,bridge?undefined:'water')}i++}
  g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
  if(wet){for(const a of bridges)stoneBridge(g,riverAxis==='z'?cx+a:cx,riverAxis==='z'?cz:cz+a,riverAxis);for(const [x,z,b] of riverCells){if(b)continue;const r=rand(x,z,13);if(r>.25)box(g,0x8ed8dd,x+(r-.5)*.5,-.214,z+(rand(x,z,15)-.5)*.5,.10+r*.30,.009,.045);if(r>.78)box(g,0xc2f0e5,x-.23,-.21,z+.2,.12,.012,.035)}}
  // Gate landings are part of the ground, not free-floating slabs.
@@ -101,20 +126,30 @@ function populateModule(m,animate=false){
  for(const d of spawnDirs){let [x,z]=port(m,d),[dx,dz]=delta[d],offset=(d==='N'||d==='S'?Math.max(3,Math.floor(m.w/4)):Math.max(3,Math.floor(m.h/4)));x+=dz?offset:0;z+=dx?offset:0;x-=dx;z-=dz;const k=key(x,z);state.blocked.delete(k);addSpawn(m,k);cave(g,x+dx*.26,z+dz*.26,d,sand);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=key(x+a,z+b);if(state.owned.has(q))reserve(m,q)}}
  if(core){castle(g,0,0);for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++)reserve(m,key(x,z))}
  if(m.landmark){let [x,z]=poiPosition(m);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=key(x+a,z+b);reserve(m,k,'landmark')}landmarkModel(g,m,x,z);if(m.landmark.id==='altar'){const k=key(cx+Math.floor(m.w/4),cz-Math.floor(m.h/4));state.blocked.delete(k);addSpawn(m,k);cave(g,...coord(k),'N',sand)}}
- // Stepped ridges with stone strata and grass caps, trees at several elevations.
+ // Stepped ridges with continuous grass terraces, woodland clusters and meadow edges.
+ const scenery=new T.Group();scenery.name='Landscaped perimeter';g.add(scenery);
  for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){
   const k=key(x,z);if(state.reserved.has(k)||state.blocked.has(k))continue;
   const edge=Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z),cross=Math.abs(x-cx)<=1||Math.abs(z-cz)<=1,r=rand(x,z,3),ridge=.5+.5*Math.sin((x-cx)*.54+(z-cz)*.44)+.15*Math.cos((z-cz)*.93);
   if(!cross&&!wet&&!lab&&!royal&&m.w>=17&&m.h>=17&&x>=m.x+m.w-2&&z>=m.z+2&&z<=m.z+5){const outer=x===m.x+m.w-1,h=outer?.31:.57;box(g,theme.stone[1],x,h/2-.01,z,.99,h,.99);box(g,0x36a8c5,x,h,z,.97,.025,.96);for(let j=0;j<3;j++)box(g,0x9ae0e5,x+(rand(x+j,z,9)-.5)*.7,h+.017,z+(j-1)*.24,.28,.009,.045);if(outer){box(g,0x3fbfcf,x+.494,-.44,z,.035,1.52,.84);for(let j=0;j<4;j++)box(g,0x9ce1e4,x+.518,-.48,z-.31+j*.20,.009,1.42,.025)}reserve(m,k,'spring');continue}
   if(!cross&&(edge===0||edge===1&&ridge>.68&&r>.24)){
-   const levels=edge===0?2+Math.floor(Math.max(0,ridge)*2):1+Math.floor(ridge*1.2),h=levels*.27;
-   for(let l=0;l<levels;l++){box(g,new T.Color(theme.stone[1]).lerp(soil,.30+l*.11),x,(l+.5)*.27,z,1-l*.055,.27,1-l*.055);box(g,new T.Color(theme.rim[l%2]).multiplyScalar(.93+r*.13),x,(l+1)*.27-.015,z,1-l*.055,.045,1-l*.055)}
-   if(r>.33){if(sand){if(r>.78)palm(g,x,z,h,.68+r*.2);else rock(g,x,z,h,.65+r*.3,theme.stone[0])}else tree(g,x,z,h,.67+r*.52,theme.style)}else rock(g,x,z,h,.53+r*.3,theme.stone[0]);
+   const levels=edge===0?2+Math.floor(clamp(ridge,0,1.2)*3.2):1+Math.floor(clamp(ridge,0,1.2)*1.8),step=.245,h=levels*step;
+   for(let l=0;l<levels;l++){const col=new T.Color(theme.stone[1]).lerp(soil,.36+l*.09).multiplyScalar(.93+r*.14);box(scenery,col,x,(l+.5)*step,z,.997,step,.997)}
+   box(scenery,new T.Color(theme.rim[1]).lerp(new T.Color(theme.rim[0]),.12+.38*r),x,h-.016,z,.998,.055,.998);
+   if(sand){if(r>.74)palm(scenery,x,z,h,.74+r*.19);else rock(scenery,x,z,h,.38+r*.4,theme.stone[0])}
+   else{
+    const cluster=.5+.5*Math.sin(x*.89+z*.42)*Math.cos(z*.68-x*.39),offsetX=(rand(x,z,37)-.5)*.28,offsetZ=(rand(x,z,38)-.5)*.28;
+    if(r>.16+.20*(1-cluster))tree(scenery,x+offsetX,z+offsetZ,h,.78+r*.62,theme.style);
+    else{rock(scenery,x-.16,z+.09,h,.46+r*.42,theme.stone[0]);if(r>.10)shrub(scenery,x+.21,z-.19,h,.85)}
+    if(rand(x,z,44)>.52)shrub(scenery,x-.24,z+.22,h,.64);
+    if(rand(x,z,45)>.68){rock(scenery,x+.29,z+.27,h,.21,theme.stone[0]);rock(scenery,x+.18,z+.32,h,.13,theme.stone[1])}
+   }
    reserve(m,k,'rim');
   }else if((lab||royal)&&!cross&&Math.abs(x-cx)>2&&Math.abs(z-cz)>2&&Math.abs(x-cx)===Math.floor(m.w/4)&&rand(x,z,7)>.25){
    box(g,theme.stone[1],x,.10,z,.96,.20,.62);box(g,theme.stone[0],x,.32,z,.91,.27,.40);for(let j=0;j<2;j++)box(g,j?theme.stone[0]:theme.stone[1],x+(j-.5)*.44,.54,z,.41,.24,.35);if(r>.78)box(g,theme.stone[0],x,.83,z,.39,.54,.39);reserve(m,k,'ruin')
   }
  }
+ batchLandscape(scenery);
  // Same fine surface treatment as live Labyrinth/Crossroads, clipped to each rectangle.
  const detail=new T.Group();detail.position.set(cx,0,cz);g.add(detail);const buildable=new Set(),half=(C-1)/2;
  for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const k=key(x,z);if(!state.reserved.has(k)&&!state.blocked.has(k))buildable.add((z-cz+half)*C+x-cx+half)}
