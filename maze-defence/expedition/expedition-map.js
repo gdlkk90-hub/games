@@ -12,28 +12,58 @@ function expGates(m,d){const [x,z]=expPort(m,d);return [-1,0,1].map(k=>expIndex(
 function expCandidate(m,d,w,h){const [x,z]=expPort(m,d);return d==='N'?{x:x-(w-1)/2,z:z-h,w,h}:d==='S'?{x:x-(w-1)/2,z:z+1,w,h}:d==='E'?{x:x+1,z:z-(h-1)/2,w,h}:{x:x-w,z:z-(h-1)/2,w,h}}
 function expIntersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.z<b.z+b.h&&a.z+a.h>b.z}
 function expPlacements(w,h,modules=expedition.modules){const out=[];for(const m of modules)for(const d of expDirs){if(m.used.has(d))continue;const p=expCandidate(m,d,w,h);if(p.x<-EXP_MID||p.z<-EXP_MID||p.x+p.w-1>EXP_MID||p.z+p.h-1>EXP_MID||modules.some(n=>expIntersects(p,n)))continue;out.push({...p,m,d,id:m.id+':'+d})}return out}
+// Layout and biome are independent: all ordinary acquisitions belong to the same highland.
+const expBiomeChance=.06;
+function expAdjacent(i){const [x,z]=expXY(i);return expDirs.map(d=>{const [dx,dz]=expDelta[d];return Math.abs(x+dx)<=EXP_MID&&Math.abs(z+dz)<=EXP_MID?expIndex(x+dx,z+dz):-1})}
 function expCreateModule(m){
- const [cx,cz]=expCenter(m),core=m.id==='core',wet=['water','bastion'].includes(m.type.id),lab=m.type.id==='labyrinth',royal=m.type.id==='citadel',owned=new Set(),reserved=new Set(),blocked=new Set(),water=new Set(),bridges=new Set(),spawns=[];
+ const [cx,cz]=expCenter(m),core=m.id==='core',wet=['water','bastion'].includes(m.type.id),lab=m.type.id==='labyrinth',royal=m.type.id==='citadel',owned=new Set(),reserved=new Set(),blocked=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),spawns=[];
  const reserve=(x,z,obstacle=false)=>{const i=expIndex(x,z);if(!owned.has(i))return;reserved.add(i);if(obstacle)blocked.add(i)};
- const riverAxis=m.rotation%2?'x':'z',span=riverAxis==='z'?(m.w-1)/2:(m.h-1)/2,crossings=[-Math.floor(span*.55),0,Math.floor(span*.55)];
- for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const i=expIndex(x,z);owned.add(i);const along=riverAxis==='z'?x-cx:z-cz,across=riverAxis==='z'?z-cz:x-cx;if(wet&&Math.abs(across)<=1&&Math.abs(along)<span-3){water.add(i);const b=crossings.includes(along);if(b)bridges.add(i);reserve(x,z,!b)}}
+ const riverAxis=m.rotation%2?'x':'z',span=riverAxis==='z'?(m.w-1)/2:(m.h-1)/2,bridgeCenters=span>=9?[-Math.floor(span*.48),Math.floor(span*.48)]:[0];
+ // A wider, gently tapered stream with at most two well-separated crossings.
+ for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){
+  const i=expIndex(x,z);owned.add(i);const along=riverAxis==='z'?x-cx:z-cz,across=riverAxis==='z'?z-cz:x-cx,tip=span-2;
+  if(wet&&Math.abs(along)<=tip&&Math.abs(across)<=(Math.abs(along)===tip?0:1)){water.add(i);const b=bridgeCenters.includes(along);if(b)bridges.add(i);reserve(x,z,!b)}
+ }
  for(const d of expDirs){const [dx,dz]=expDelta[d];for(const i of expGates(m,d)){const [x,z]=expXY(i);reserve(x,z);reserve(x-dx,z-dz)}}
  const spawnDirs=core?['N']:expDirs.slice(0,m.type.n).map(d=>expDirs[(expDirs.indexOf(d)+(m.rotation||0))%4]);
- for(const d of spawnDirs){let [x,z]=expPort(m,d),[dx,dz]=expDelta[d],offset=Math.max(3,Math.floor((dz?m.w:m.h)/4));x+=dz?offset:0;z+=dx?offset:0;x-=dx;z-=dz;const i=expIndex(x,z);blocked.delete(i);spawns.push({i,d});for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)reserve(x+a,z+b)}
+ for(const d of spawnDirs){let [x,z]=expPort(m,d),[dx,dz]=expDelta[d],offset=Math.max(3,Math.floor((dz?m.w:m.h)/4));x+=dz?offset:0;z+=dx?offset:0;x-=dx;z-=dz;spawns.push({i:expIndex(x,z),d})}
  if(core)for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++)reserve(x,z);
- if(m.landmark){const x=cx-Math.floor(m.w/4),z=cz-Math.floor(m.h/4);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)reserve(x+a,z+b,true);if(m.landmark.id==='altar'){const i=expIndex(cx+Math.floor(m.w/4),cz-Math.floor(m.h/4));blocked.delete(i);reserved.add(i);spawns.push({i,d:'N'})}}
- for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const i=expIndex(x,z);if(reserved.has(i)||blocked.has(i))continue;const edge=Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z),cross=Math.abs(x-cx)<=1||Math.abs(z-cz)<=1,r=expRand(x,z,3),ridge=.5+.5*Math.sin((x-cx)*.54+(z-cz)*.44)+.15*Math.cos((z-cz)*.93);if(!cross&&!wet&&!lab&&!royal&&m.w>=17&&m.h>=17&&x>=m.x+m.w-2&&z>=m.z+2&&z<=m.z+5)reserve(x,z,true);else if(!cross&&(edge===0||edge===1&&ridge>.68&&r>.24))reserve(x,z,true);else if((lab||royal)&&!cross&&Math.abs(x-cx)>2&&Math.abs(z-cz)>2&&Math.abs(x-cx)===Math.floor(m.w/4)&&expRand(x,z,7)>.25)reserve(x,z,true)}
- return {...m,owned,reserved,blocked,water,bridges,spawns};
+ let landmarkAt=null;if(m.landmark){const x=cx-Math.max(wet&&riverAxis==='x'?3:2,Math.floor(m.w/4)),z=cz-Math.max(wet&&riverAxis==='z'?3:2,Math.floor(m.h/4));landmarkAt=[x,z];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const i=expIndex(x+a,z+b);if(!water.has(i))reserve(x+a,z+b,true)}if(m.landmark.id==='altar'){const i=expIndex(cx+Math.floor(m.w/4),cz-Math.floor(m.h/4));spawns.push({i,d:'N',altar:true})}}
+ for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const i=expIndex(x,z);if(reserved.has(i)||blocked.has(i)||Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z)<2)continue;const cross=Math.abs(x-cx)<=1||Math.abs(z-cz)<=1;if((lab||royal)&&!cross&&Math.abs(x-cx)>2&&Math.abs(z-cz)>2&&Math.abs(x-cx)===Math.floor(m.w/4)&&expRand(x,z,7)>.25){reserve(x,z,true);ruins.add(i)}}
+ // The local entry anchors are preferences; combined-island layout moves caves off internal borders.
+ return {...m,biome:m.biome||'highland',owned,reserved,blocked,water,bridges,ruins,spawns,riverAxis,bridgeCenters,landmarkAt};
 }
 function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-10,z:-10,w:21,h:21,rotation:0,landmark:null,used:new Set()})}
 const expedition={modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
-function expLayout(){
- const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),cells=new Map(),lanes=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
- for(const m of expedition.modules){for(const i of m.owned){owned.add(i);cells.set(i,m)}for(const i of m.blocked)blocked.add(i);for(const i of m.reserved)reserved.add(i);for(const i of m.water)water.add(i);for(const i of m.bridges)bridges.add(i);for(const {i,d} of m.spawns){lanes.push({...mapLane(i,keep,colors[lanes.length%colors.length],m.type.name+' '+expNames[d]+' entrance','Home Keep',m.id+' '+d,'KEEP',d,{N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d]),moduleId:m.id})}}
+function expLayout(occupied=null){
+ const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),cells=new Map(),lanes=[],rim=new Map(),spawns=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
+ for(const m of expedition.modules){for(const i of m.owned){owned.add(i);cells.set(i,m)}for(const i of m.blocked)blocked.add(i);for(const i of m.reserved)reserved.add(i);for(const i of m.water)water.add(i);for(const i of m.bridges)bridges.add(i);for(const i of m.ruins)ruins.add(i)}
+ const outside=i=>!owned.has(i),outer=new Set([...owned].filter(i=>expAdjacent(i).some(outside)));
+ const near=new Set([...outer].flatMap(i=>expAdjacent(i)).filter(i=>owned.has(i)&&!outer.has(i)));
+ // Choose caves on the current external rim, never in an already-built seam.
+ const candidates=[],taken=new Set(),gates=new Set();
+ for(const m of expedition.modules)for(const d of expDirs)for(const i of expGates(m,d)){gates.add(i);const [x,z]=expXY(i),[dx,dz]=expDelta[d];gates.add(expIndex(x-dx,z-dz))}
+ function footprint(i){const [x,z]=expXY(i),arr=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)arr.push(Math.abs(x+a)<=EXP_MID&&Math.abs(z+b)<=EXP_MID?expIndex(x+a,z+b):-1);return arr}
+ for(const edge of outer){const [x,z]=expXY(edge);for(const d of expDirs){const [dx,dz]=expDelta[d];if(owned.has(expAdjacent(edge)[expDirs.indexOf(d)]))continue;const i=expIndex(x-dx,z-dz),foot=footprint(i);if(!owned.has(i)||foot.some(n=>!owned.has(n)||water.has(n)||blocked.has(n)||gates.has(n)||occupied?.[n]||n===keep))continue;candidates.push({i,d,foot,m:cells.get(i)})}}
+ for(const m of expedition.modules)for(const [j,s] of m.spawns.entries()){
+  const [sx,sz]=expXY(s.i),rank=c=>{const [x,z]=expXY(c.i);return (c.m===m?0:35)+(c.d===s.d?0:7)+Math.abs(x-sx)+Math.abs(z-sz)};
+  let c;
+  if(s.altar&&!water.has(s.i)&&!blocked.has(s.i)&&!occupied?.[s.i])c={...s,foot:footprint(s.i).filter(i=>owned.has(i)&&!water.has(i)&&!blocked.has(i)&&!occupied?.[i]),m};
+  else c=candidates.filter(q=>q.foot.every(n=>!taken.has(n))).sort((a,b)=>rank(a)-rank(b))[0];
+  if(!c){const safe=[...m.owned].find(i=>!blocked.has(i)&&!reserved.has(i)&&!taken.has(i)&&!occupied?.[i]);if(safe===undefined)continue;c={i:safe,d:s.d,foot:[safe],m}}
+  for(const n of c.foot){reserved.add(n);taken.add(n)}
+  const entry=c.i,d=c.d;spawns.push({i:entry,d,owner:m.id,module:c.m.id,altar:!!s.altar});
+  lanes.push({...mapLane(entry,keep,colors[lanes.length%colors.length],m.type.name+' '+expNames[d]+' entrance','Home Keep',m.id+' '+j,'KEEP',d,{N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d]),moduleId:m.id,expAltar:!!s.altar});
+ }
+ for(const i of owned){if(reserved.has(i)||blocked.has(i)||occupied?.[i])continue;const [x,z]=expXY(i),r=expRand(x,z,3),ridge=.5+.33*Math.sin(x*.42+z*.31)+.19*Math.cos(z*.57-x*.18);let levels=0;if(outer.has(i))levels=1+Math.floor(expClamp(ridge,0,1)*3.1);else if(near.has(i)&&ridge>.62&&r>.22)levels=1+Math.floor(ridge*.92);if(levels){rim.set(i,levels);blocked.add(i);reserved.add(i)}}
  const voidTiles=new Set();for(let i=0;i<EXP_ATLAS**2;i++)if(!owned.has(i)){voidTiles.add(i);blocked.add(i);reserved.add(i)}
  const buildable=new Set([...owned].filter(i=>!reserved.has(i)&&!blocked.has(i)));
- expedition.owned=owned;expedition.cells=cells;return {name:'Expedition',size:EXP_ATLAS,central:true,objective:'Home Keep',shortObjective:'KEEP',objectiveTile:keep,lanes,reserved,blocked,buildable,water,bridges,voidTiles,ruins:new Set(),hint:'Defend the manor. Blessings every 5 waves; territory shop opens after wave 30.',description:'Expandable islands · '+owned.size+' tiles',routeHeading:'Expedition routes'};
+ expedition.owned=owned;expedition.cells=cells;expedition.landscape={rim,outer,near,spawns,water,bridges,ruins,blocked,reserved,buildable};
+ return {name:'Expedition',size:EXP_ATLAS,central:true,objective:'Home Keep',shortObjective:'KEEP',objectiveTile:keep,lanes,reserved,blocked,buildable,water,bridges,voidTiles,ruins,hint:'Defend the manor. Blessings every 5 waves; territory shop opens after wave 30.',description:'Expanding island · '+owned.size+' tiles',routeHeading:'Expedition routes'};
 }
 registerMap('expedition',EXP_ATLAS,expLayout);
-function expNeighbors(i){const x=i%EXP_ATLAS,z=Math.floor(i/EXP_ATLAS),a=[];if(x+1<EXP_ATLAS)a.push(i+1);if(z+1<EXP_ATLAS)a.push(i+EXP_ATLAS);if(x>0)a.push(i-1);if(z>0)a.push(i-EXP_ATLAS);const m=expedition.cells.get(i);return m?a.filter(n=>expedition.cells.get(n)===m||expedition.links.has(expKey(i,n))):[]}
+// Every shared edge is genuine connected land, not a hidden module barrier.
+function expNeighbors(i){return expedition.owned.has(i)?expAdjacent(i).filter(n=>expedition.owned.has(n)):[]}
+// Rare desert discovery fades into grass along the module's edges; layout is independent.
+function expDesertBlend(x,z,m){if(m?.biome!=='desert')return 0;const edge=Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z);return expClamp((edge-.4+expRand(x,z,68)*.45)/3.7,0,1)}
 function expLinkModule(p,offer){const m=expCreateModule({...offer,id:'M'+expedition.modules.length,x:p.x,z:p.z,w:p.w,h:p.h,used:new Set([expOpp[p.d]])});p.m.used.add(p.d);const a=expGates(p.m,p.d),b=expGates(m,expOpp[p.d]);for(let j=0;j<3;j++)expedition.links.add(expKey(a[j],b[j]));expedition.modules.push(m);return m}

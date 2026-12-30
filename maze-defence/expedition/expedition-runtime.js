@@ -1,6 +1,6 @@
 // Loaded only in the Expedition playtest after the main game's normal modules.
-function expeditionApplyLayout(){
- const current=mapLayouts[mapId],next=expLayout();lanes.splice(0,lanes.length,...next.lanes);
+function expeditionApplyLayout(preserve=true){
+ const current=mapLayouts[mapId],next=expLayout(preserve?grid:null);lanes.splice(0,lanes.length,...next.lanes);
  for(const [k,v] of Object.entries(next))if(k!=='lanes')current[k]=v;
  current.lanes=lanes;endpoints.clear();for(const i of next.reserved)endpoints.add(i);
  expedition.revision++;
@@ -22,11 +22,11 @@ buildTileRestriction=function(i){return !expedition.owned.has(i)?'Unclaimed sky 
 function expeditionPortsReachable(){for(const m of expedition.modules)for(const d of expDirs){if(!findRoute({entry:expGates(m,d)[1],exit:castleCenter}))return false}return true}
 const expBasePlan=planLiveRoutes;planLiveRoutes=function(tile){const result=expBasePlan(tile);if(!result)return null;if(!expeditionPortsReachable()){lastRouteFailure='Keep all expansion connectors linked to the Home Keep.';return null}return result};
 const expOriginalReset=reset;
-reset=function(){expedition.modules=[expCore()];expedition.links.clear();expedition.offer=null;expedition.pending=null;expedition.selected=null;expedition.slot=-1;expedition.purchases=0;expedition.sandbox=false;expeditionApplyLayout();expOriginalReset();gold=650;lives=20;recordInitial();expeditionFit();hud()};
+reset=function(){expedition.modules=[expCore()];expedition.links.clear();expedition.offer=null;expedition.pending=null;expedition.selected=null;expedition.slot=-1;expedition.purchases=0;expedition.sandbox=false;expeditionApplyLayout(false);expOriginalReset();gold=650;lives=20;recordInitial();expeditionFit();hud()};
 function expOptions(){const p=expedition.pending;return p?expPlacements(p.w,p.h):[]}
 function expChoose(){const ps=expOptions();if(!ps.some(p=>p.id===expedition.selected))expedition.selected=ps[0]?.id||null;return ps}
 function expCanBuy(){return !active&&!pendingBlessing&&!over&&!expedition.pending&&wave>=30&&Math.floor(wave/10)>expedition.slot}
-function expNewOffer(){for(let i=0;i<30;i++){const type=expPick(expTypes),w=expPick(expSizes),h=expPick(expSizes),price=Math.max(25,Math.round(type.price*(w*h/225)*Math.pow(1.18,expedition.purchases)/25)*25);if(expPlacements(w,h).length||expPlacements(h,w).length)return {type,w,h,price,rotation:0,landmark:null}}return null}
+function expNewOffer(){for(let i=0;i<30;i++){const type=expPick(expTypes),w=expPick(expSizes),h=expPick(expSizes),price=Math.max(25,Math.round(type.price*(w*h/225)*Math.pow(1.18,expedition.purchases)/25)*25);if(expPlacements(w,h).length||expPlacements(h,w).length)return {type,w,h,price,rotation:0,landmark:null,biome:Math.random()<expBiomeChance?'desert':'highland'}}return null}
 function expEnsureOffer(){if(expCanBuy()&&!expedition.offer)expedition.offer=expNewOffer()}
 function expBuy(){expEnsureOffer();const o=expedition.offer;if(!expCanBuy()||!o||gold<o.price)return false;gold-=o.price;expedition.pending={...o,landmark:o.landmarkRolled?o.landmark:Math.random()<.10?expPick(expLandmarks):null,landmarkRolled:true};expedition.offer=null;if(!expOptions().length)[expedition.pending.w,expedition.pending.h]=[expedition.pending.h,expedition.pending.w];expChoose();expeditionFit(true);hud();say(expedition.pending.landmark?'Rare discovery: '+expedition.pending.landmark.name+'! Choose a connector.':'Choose an open connector to attach your new territory.');return true}
 function expAttach(){
@@ -47,7 +47,7 @@ let expCostTile=-1;
 const expOriginalCost=buildCost;buildCost=function(k){const cost=expOriginalCost(k);return expedition.cells.get(expCostTile)?.landmark?.id==='quarry'?Math.ceil(cost*.8):cost};
 function expTileCostWrap(fn){return function(i,...args){const prior=expCostTile;expCostTile=i;try{return fn(i,...args)}finally{expCostTile=prior}}}
 buildCore=expTileCostWrap(buildCore);placeSelected=expTileCostWrap(placeSelected);convertWallCore=expTileCostWrap(convertWallCore);
-function expeditionBounty(e){return expedition.cells.get(lanes[e.lane]?.entry)?.landmark?.id==='altar'?1.2:1}
+function expeditionBounty(e){return lanes[e.lane]?.expAltar?1.2:1}
 function expTestWave(){if(active||pendingBlessing||over||expedition.pending)return;if(!expedition.sandbox&&wave!==0)return;expedition.sandbox=true;wave=Math.max(30,(Math.floor(wave/10)+1)*10);gold+=wave===30?3850:2000;expedition.offer=null;hud();preview();say('Playtest milestone: wave '+wave+' cleared. Try the territory shop.')}
 function expUpdateShop(){
  const button=$('expeditionOpen'),info=$('expeditionInfo');if(!button)return;expEnsureOffer();
@@ -56,9 +56,9 @@ function expUpdateShop(){
  info.textContent=p?'Choose a connector for '+p.type.name+'.':wave<30?'Opens after wave 30.':active||pendingBlessing?'Available between waves, after blessings.':expedition.slot>=Math.floor(wave/10)?'Next purchase at wave '+((expedition.slot+1)*10)+'.':o?'One randomized module per 10-wave milestone.':'No compatible space remaining.';
  $('expeditionLand').textContent=expedition.owned.size+' tiles • '+lanes.length+' entrances';
  $('expeditionOffer').hidden=!!p;$('expeditionPlacement').hidden=!p;
- $('expeditionOfferName').textContent=o?o.type.name+' · '+o.w+' × '+o.h:'No offer';
+ $('expeditionOfferName').textContent=o?o.type.name+' · '+o.w+' × '+o.h+(o.biome==='desert'?' · Rare desert discovery':''):'No offer';
  $('expeditionBuy').textContent=o?'Purchase · '+o.price+'G':'Purchase';$('expeditionBuy').disabled=!available||!o||gold<o.price;
- if(p){$('expeditionSelected').textContent=p.type.name+' · '+p.w+' × '+p.h+(p.landmark?' · '+p.landmark.name+' — '+p.landmark.desc:'');const select=$('expeditionConnector'),sig=opts.map(q=>q.id).join(',');if(select.dataset.signature!==sig){select.replaceChildren(...opts.map(q=>new Option(q.m.type.name+' ('+q.m.id+') · '+expNames[q.d],q.id)));select.dataset.signature=sig}select.value=expedition.selected||'';$('expeditionAttach').disabled=!opts.length||active||pendingBlessing||over}
+ if(p){$('expeditionSelected').textContent=p.type.name+' · '+p.w+' × '+p.h+(p.biome==='desert'?' · Rare desert discovery':'')+(p.landmark?' · '+p.landmark.name+' — '+p.landmark.desc:'');const select=$('expeditionConnector'),sig=opts.map(q=>q.id).join(',');if(select.dataset.signature!==sig){select.replaceChildren(...opts.map(q=>new Option(q.m.type.name+' ('+q.m.id+') · '+expNames[q.d],q.id)));select.dataset.signature=sig}select.value=expedition.selected||'';$('expeditionAttach').disabled=!opts.length||active||pendingBlessing||over}
  $('expeditionJump').hidden=active||pendingBlessing||over||!!p||(!expedition.sandbox&&wave!==0);$('expeditionJump').textContent=expedition.sandbox?'Test next +10 waves':'Test wave 30';
  if(p)$('start').disabled=true;
  $('rush').hidden=true;$('rush').disabled=true;

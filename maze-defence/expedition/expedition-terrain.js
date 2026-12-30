@@ -61,64 +61,67 @@ else if(l==='obelisk'){box(g,0x858d83,x,.52,z,.66,.9,.66);part(g,'crystal',0xb18
 else if(l==='treasury'){box(g,0x6c4731,x,.45,z,1.3,.65,.82);box(g,0xc79b39,x,.8,z,1.4,.14,.9);for(let j=0;j<5;j++)part(g,'rock',0xefc84e,x+(j%3-1)*.32,.2,z+.7+(j%2)*.25,.24,.23,.24)}
 else{for(const a of [-.74,.74])for(const b of [-.74,.74]){box(g,0xa9acaa,x+a,.35,z+b,.3,.65,.3);box(g,0xd0d1c5,x+a,.72,z+b,.4,.1,.4)}box(g,l==='altar'?0x6b427b:0xb8b4a5,x,.38,z,1.03,.58,.83);part(g,'crystal',l==='altar'?0xa65de1:0xe8c172,x,.96,z,.55,.8,.55)}}
 function populateModule(m,animate=false){
- m.used=m.used||new Set();state.modules.push(m);const g=new T.Group();moduleGroups.set(m.id,g);terrain.add(g);const [cx,cz]=center(m),core=m.id==='core',id=detailId(m),theme=Kit.theme(id),sand=id==='bastions',wet=id==='crossing'||sand,lab=id==='labyrinth',royal=id==='citadel',C=Math.max(m.w,m.h);
- // Actual module dimensions are retained; padding exists only in the detail indexing adapter.
- const ground=new T.Color(theme.stone[1]).multiplyScalar(.77),soil=new T.Color(theme.soil);
- box(g,ground,cx,-.97,cz,m.w-.018,1.09,m.h-.018);box(g,soil,cx,-.37,cz,m.w-.012,.22,m.h-.012);for(let j=0;j<m.w;j++)for(const side of [-1,1]){const shade=ground.clone().multiplyScalar(.79+rand(m.x+j,m.z,side+40)*.28);box(g,shade,m.x+j,-.97,cz+side*(m.h/2-.015),.96,1.08,.035)}for(let j=0;j<m.h;j++)for(const side of [-1,1]){const shade=ground.clone().multiplyScalar(.79+rand(m.x,m.z+j,side+43)*.28);box(g,shade,cx+side*(m.w/2-.015),-.97,m.z+j,.035,1.08,.96)}
- const surface=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.92}),m.w*m.h),dummy=new T.Object3D(),keys=[];surface.receiveShadow=true;surface.userData={keys,module:m.id};let i=0;
- const riverAxis=m.rotation%2?'x':'z',span=riverAxis==='z'?(m.w-1)/2:(m.h-1)/2,bridges=[-Math.floor(span*.55),0,Math.floor(span*.55)],riverCells=[];
- for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const k=key(x,z);state.owned.add(k);state.cells.set(k,m.id);keys[i]=k;const along=riverAxis==='z'?x-cx:z-cz,across=riverAxis==='z'?z-cz:x-cx;const river=wet&&Math.abs(across)<=1&&Math.abs(along)<span-3,bridge=river&&bridges.includes(along);const color=river?new T.Color(sand?0x228f9e:0x279fbd).multiplyScalar(.86+.25*rand(x,z,14)):Kit.tileColor(T,id,x-cx,z-cz,1,C).lerp(new T.Color(0x9dbd62),sand?0:.13).multiplyScalar(.97+.060*rand(x,z,14));dummy.position.set(x,river?-.35:-.13,z);dummy.scale.set(.999,.26,.999);dummy.updateMatrix();surface.setMatrixAt(i,dummy.matrix);surface.setColorAt(i,color);if(river){riverCells.push([x,z,bridge]);reserve(m,k,bridge?undefined:'water')}i++}
- g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
- if(wet){for(const a of bridges)stoneBridge(g,riverAxis==='z'?cx+a:cx,riverAxis==='z'?cz:cz+a,riverAxis);for(const [x,z,b] of riverCells){if(b)continue;const r=rand(x,z,13);if(r>.25)box(g,0x8ed8dd,x+(r-.5)*.5,-.214,z+(rand(x,z,15)-.5)*.5,.10+r*.30,.009,.045);if(r>.78)box(g,0xc2f0e5,x-.23,-.21,z+.2,.12,.012,.035)}}
- // Gate landings are part of the ground, not free-floating slabs.
- for(const d of dirs){for(const k of gateCells(m,d)){reserve(m,k);const [x,z]=coord(k),[dx,dz]=delta[d],inner=key(x-dx,z-dz);reserve(m,inner);for(let j=0;j<2;j++){const px=x-j*dx,pz=z-j*dz;if(state.blocked.has(key(px,pz)))continue;box(g,sand?0xbc9a70:0xa5a18a,px,.008,pz,.98,.017,.98);for(let a=0;a<2;a++)for(let b=0;b<2;b++)box(g,[0xc2b89d,0x979a87,0xb2ad94][Math.floor(rand(px+a*.2,pz+b*.3,5)*3)],px+(a-.5)*.48,.025,pz+(b-.5)*.48,.458,.027,.458)}}}
- const spawnDirs=core?['N']:dirs.slice(0,m.type.n).map(d=>dirs[(dirs.indexOf(d)+(m.rotation||0))%4]);
- for(const d of spawnDirs){let [x,z]=port(m,d),[dx,dz]=delta[d],offset=(d==='N'||d==='S'?Math.max(3,Math.floor(m.w/4)):Math.max(3,Math.floor(m.h/4)));x+=dz?offset:0;z+=dx?offset:0;x-=dx;z-=dz;const k=key(x,z);state.blocked.delete(k);addSpawn(m,k);cave(g,x+dx*.26,z+dz*.26,d,sand);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=key(x+a,z+b);if(state.owned.has(q))reserve(m,q)}}
- if(core){castle(g,0,0);for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++)reserve(m,key(x,z))}
- if(m.landmark){let [x,z]=poiPosition(m);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=key(x+a,z+b);reserve(m,k,'landmark')}landmarkModel(g,m,x,z);if(m.landmark.id==='altar'){const k=key(cx+Math.floor(m.w/4),cz-Math.floor(m.h/4));state.blocked.delete(k);addSpawn(m,k);cave(g,...coord(k),'N',sand)}}
- // Stepped ridges with continuous grass terraces, woodland clusters and meadow edges.
- const scenery=new T.Group();scenery.name='Landscaped perimeter';g.add(scenery);
+ const land=expedition.landscape,g=new T.Group();state.modules.push(m);moduleGroups.set(m.id,g);terrain.add(g);
+ const [cx,cz]=center(m),core=m.id==='core',theme=Kit.theme('triad'),sandTheme=Kit.theme('desert'),C=Math.max(m.w,m.h),soil=new T.Color(theme.soil),ground=new T.Color(theme.stone[1]).multiplyScalar(.77);
+ const blend=(x,z)=>expDesertBlend(x,z,m);
+ // Identical rock strata meet exactly. Only exposed sides receive a cliff face.
+ box(g,ground,cx,-.97,cz,m.w,1.09,m.h);box(g,soil,cx,-.37,cz,m.w,.22,m.h);
+ const surface=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.92}),m.w*m.h),dummy=new T.Object3D(),keys=[];surface.receiveShadow=true;surface.userData={keys,module:m.id};let n=0;
+ const scenery=new T.Group();scenery.name='Combined island perimeter';g.add(scenery);
  for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){
-  const k=key(x,z);if(state.reserved.has(k)||state.blocked.has(k))continue;
-  const edge=Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z),cross=Math.abs(x-cx)<=1||Math.abs(z-cz)<=1,r=rand(x,z,3),ridge=.5+.5*Math.sin((x-cx)*.54+(z-cz)*.44)+.15*Math.cos((z-cz)*.93);
-  if(!cross&&!wet&&!lab&&!royal&&m.w>=17&&m.h>=17&&x>=m.x+m.w-2&&z>=m.z+2&&z<=m.z+5){const outer=x===m.x+m.w-1,h=outer?.31:.57;box(g,theme.stone[1],x,h/2-.01,z,.99,h,.99);box(g,0x36a8c5,x,h,z,.97,.025,.96);for(let j=0;j<3;j++)box(g,0x9ae0e5,x+(rand(x+j,z,9)-.5)*.7,h+.017,z+(j-1)*.24,.28,.009,.045);if(outer){box(g,0x3fbfcf,x+.494,-.44,z,.035,1.52,.84);for(let j=0;j<4;j++)box(g,0x9ce1e4,x+.518,-.48,z-.31+j*.20,.009,1.42,.025)}reserve(m,k,'spring');continue}
-  if(!cross&&(edge===0||edge===1&&ridge>.68&&r>.24)){
-   const levels=edge===0?2+Math.floor(clamp(ridge,0,1.2)*3.2):1+Math.floor(clamp(ridge,0,1.2)*1.8),step=.245,h=levels*step;
-   for(let l=0;l<levels;l++){const col=new T.Color(theme.stone[1]).lerp(soil,.36+l*.09).multiplyScalar(.93+r*.14);box(scenery,col,x,(l+.5)*step,z,.997,step,.997)}
-   box(scenery,new T.Color(theme.rim[1]).lerp(new T.Color(theme.rim[0]),.12+.38*r),x,h-.016,z,.998,.055,.998);
-   if(sand){if(r>.74)palm(scenery,x,z,h,.74+r*.19);else rock(scenery,x,z,h,.38+r*.4,theme.stone[0])}
-   else{
-    const cluster=.5+.5*Math.sin(x*.89+z*.42)*Math.cos(z*.68-x*.39),offsetX=(rand(x,z,37)-.5)*.28,offsetZ=(rand(x,z,38)-.5)*.28;
-    if(r>.16+.20*(1-cluster))tree(scenery,x+offsetX,z+offsetZ,h,.78+r*.62,theme.style);
-    else{rock(scenery,x-.16,z+.09,h,.46+r*.42,theme.stone[0]);if(r>.10)shrub(scenery,x+.21,z-.19,h,.85)}
-    if(rand(x,z,44)>.52)shrub(scenery,x-.24,z+.22,h,.64);
-    if(rand(x,z,45)>.68){rock(scenery,x+.29,z+.27,h,.21,theme.stone[0]);rock(scenery,x+.18,z+.32,h,.13,theme.stone[1])}
-   }
-   reserve(m,k,'rim');
-  }else if((lab||royal)&&!cross&&Math.abs(x-cx)>2&&Math.abs(z-cz)>2&&Math.abs(x-cx)===Math.floor(m.w/4)&&rand(x,z,7)>.25){
-   box(g,theme.stone[1],x,.10,z,.96,.20,.62);box(g,theme.stone[0],x,.32,z,.91,.27,.40);for(let j=0;j<2;j++)box(g,j?theme.stone[0]:theme.stone[1],x+(j-.5)*.44,.54,z,.41,.24,.35);if(r>.78)box(g,theme.stone[0],x,.83,z,.39,.54,.39);reserve(m,k,'ruin')
+  const i=expIndex(x,z),k=key(x,z),desert=blend(x,z),river=land.water.has(i),bridge=land.bridges.has(i),r=rand(x,z,3);
+  keys[n]=k;state.owned.add(k);state.cells.set(k,m.id);
+  // A world-coordinate meadow palette continues across every seam, with rare dune transitions.
+  const color=river?new T.Color(0x279fbd).multiplyScalar(.86+.25*rand(x,z,14)):Kit.tileColor(T,'triad',x,z,1,61).lerp(new T.Color(0x9dbd62),.19).lerp(Kit.tileColor(T,'desert',x,z,1,61),desert).multiplyScalar(.975+.05*rand(x,z,14));
+  dummy.position.set(x,river?-.35:-.13,z);dummy.scale.set(1,.26,1);dummy.updateMatrix();surface.setMatrixAt(n,dummy.matrix);surface.setColorAt(n,color);n++;
+  for(const d of dirs){const [dx,dz]=delta[d];if(expedition.owned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;const shade=ground.clone().multiplyScalar(.85+rand(x,z,41+dirs.indexOf(d))*.18);box(g,shade,x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1)}
+  if(river){
+   if(!bridge){if(r>.24)box(g,0x91d9df,x+(r-.5)*.5,-.214,z+(rand(x,z,15)-.5)*.5,.10+r*.30,.009,.045);if(r>.78)box(g,0xc2f0e5,x-.23,-.21,z+.2,.12,.012,.035)}
+   continue;
+  }
+  const levels=land.rim.get(i);
+  if(levels){
+   // Low irregular terraces follow the union's coastline rather than module boundaries.
+   const h=levels*.19,side=new T.Color(theme.stone[1]).lerp(soil,.72).lerp(new T.Color(sandTheme.soil),desert),top=new T.Color(theme.rim[1]).lerp(new T.Color(theme.rim[0]),.17+.31*r).lerp(new T.Color(sandTheme.rim[1]),desert);
+   for(let l=0;l<levels;l++){const inset=l===0?0:.03*l;box(scenery,side.clone().multiplyScalar(.92+r*.13+l*.035),x,(l+.5)*.19,z,1-inset,.19,1-inset)}
+   box(scenery,top,x,h-.012,z,1-.03*(levels-1),.045,1-.03*(levels-1));
+   const cluster=.5+.5*Math.sin(x*.67+z*.47)*Math.cos(z*.51-x*.36),ox=(rand(x,z,37)-.5)*.24,oz=(rand(x,z,38)-.5)*.24;
+   if(desert>.72){if(r>.69)palm(scenery,x+ox,z+oz,h,.70+r*.17);else if(r>.32)rock(scenery,x,z,h,.37+r*.32,sandTheme.stone[0])}
+   else if(r>.32+.23*(1-cluster))tree(scenery,x+ox,z+oz,h,.74+r*.48,'highland');
+   else if(r>.20){rock(scenery,x-.16,z+.09,h,.36+r*.36,theme.stone[0]);shrub(scenery,x+.21,z-.19,h,.72)}
+   else if(rand(x,z,44)>.45)shrub(scenery,x-.18,z+.16,h,.65);
+  }else if(land.ruins.has(i)){
+   box(g,theme.stone[1],x,.10,z,.96,.20,.62);box(g,theme.stone[0],x,.32,z,.91,.27,.40);for(let j=0;j<2;j++)box(g,j?theme.stone[0]:theme.stone[1],x+(j-.5)*.44,.54,z,.41,.24,.35);if(r>.78)box(g,theme.stone[0],x,.83,z,.39,.54,.39)
   }
  }
+ g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
+ for(const a of m.bridgeCenters||[]){const x=m.riverAxis==='z'?cx+a:cx,z=m.riverAxis==='z'?cz:cz+a;if(land.bridges.has(expIndex(x,z)))stoneBridge(g,x,z,m.riverAxis)}
+ for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*.26,z+dz*.26,s.d,blend(x,z)>.75)}
+ if(core)castle(g,0,0);
+ if(m.landmark){const [x,z]=m.landmarkAt||poiPosition(m);landmarkModel(g,m,x,z)}
  batchLandscape(scenery);
- // Same fine surface treatment as live Labyrinth/Crossroads, clipped to each rectangle.
+ // No masonry connector aprons: meadow detail follows the new buildable seam.
  const detail=new T.Group();detail.position.set(cx,0,cz);g.add(detail);const buildable=new Set(),half=(C-1)/2;
- for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){const k=key(x,z);if(!state.reserved.has(k)&&!state.blocked.has(k))buildable.add((z-cz+half)*C+x-cx+half)}
- const layout={buildable,runes:new Set()};m.dressing=Kit.fieldDressing(T,{parent:detail,id,C,S:1,layout});m.detailLayout=layout;m.detailC=C;
+ for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++)if(land.buildable.has(expIndex(x,z)))buildable.add((z-cz+half)*C+x-cx+half);
+ const layout={buildable,runes:new Set()};m.dressing=Kit.fieldDressing(T,{parent:detail,id:'triad',C,S:1,layout});m.detailLayout=layout;m.detailC=C;
  Kit.batchMasonry(T,g);
- if(animate){g.position.y=-2.6;g.userData.anim={start:performance.now()}}
+ if(animate){g.position.y=-1.4;g.userData.anim={start:performance.now()}}
 }
  let revision=-1,core=null,lastCheck=-Infinity,signature='',ghostSignature='';
- function rebuild(){if(core!==expedition.modules[0]){terrain.clear();state.owned.clear();state.blocked.clear();state.reserved.clear();state.spawns.length=0;state.spawnOrigins.clear();state.modules.length=0;state.cells.clear();moduleGroups.clear();tileObjects.length=0;core=expedition.modules[0]}
-  for(const m of expedition.modules)if(!moduleGroups.has(m.id))populateModule({...m},m.id!=='core');
-  for(const id of [...moduleGroups.keys()])if(!expedition.modules.some(m=>m.id===id)){moduleGroups.get(id).removeFromParent();moduleGroups.delete(id);state.modules=state.modules.filter(m=>m.id!==id)}
+ function rebuild(){
+  const oldIds=new Set(moduleGroups.keys()),reset=core!==expedition.modules[0];if(reset)oldIds.clear();
+  // Rebuild the affected coastline as a single landscape. The combat scene and tower meshes are not touched.
+  for(const o of terrain.children)o.traverse(q=>{if(q.isInstancedMesh)q.dispose()});
+  terrain.clear();state.owned.clear();state.blocked.clear();state.reserved.clear();state.spawns.length=0;state.spawnOrigins.clear();state.modules.length=0;state.cells.clear();moduleGroups.clear();tileObjects.length=0;core=expedition.modules[0];
+  for(const m of expedition.modules)populateModule({...m},!reset&&!oldIds.has(m.id));
   revision=expedition.revision;signature='';
  }
  function refreshGhost(){const p=expedition.pending,q=p&&expOptions().find(v=>v.id===expedition.selected),sig=expedition.revision+'|'+(q?[q.id,q.w,q.h].join(':'):'');if(sig===ghostSignature)return;ghostSignature=sig;for(const o of [...overlay.children]){o.removeFromParent();o.geometry?.dispose();o.material?.dispose()}
   // Connector crossbars are world anchored; only the selected candidate has a translucent footprint.
-  for(const m of expedition.modules)for(const d of dirs){if(m.used.has(d))continue;const [x,z]=expPort(m,d),open=q&&expOptions().some(v=>v.id===m.id+':'+d),color=open?0xe9d49e:0xa69870;const g=new T.Mesh(new T.BoxGeometry(d==='N'||d==='S'?2.9:.18,.075,d==='N'||d==='S'?.18:2.9),new T.MeshBasicMaterial({color}));g.position.set(x,.06,z);overlay.add(g)}
+  if(q)for(const m of expedition.modules)for(const d of dirs){if(m.used.has(d))continue;const [x,z]=expPort(m,d),open=q&&expOptions().some(v=>v.id===m.id+':'+d),color=open?0xe9d49e:0xa69870;const g=new T.Mesh(new T.BoxGeometry(d==='N'||d==='S'?2.9:.18,.075,d==='N'||d==='S'?.18:2.9),new T.MeshBasicMaterial({color}));g.position.set(x,.06,z);overlay.add(g)}
   if(q){const [x,z]=expCenter(q),g=new T.Mesh(new T.BoxGeometry(q.w,.08,q.h),new T.MeshBasicMaterial({color:0x9bddb0,transparent:true,opacity:.25,depthWrite:false}));g.position.set(x,.035,z);overlay.add(g);const edges=new T.LineSegments(new T.EdgesGeometry(g.geometry),new T.LineBasicMaterial({color:0xf6dfa0}));edges.position.copy(g.position);overlay.add(edges)}
  }
- return ()=>{if(revision!==expedition.revision)rebuild();refreshGhost();const now=performance.now();for(const g of moduleGroups.values())if(g.userData.anim){const t=clamp((now-g.userData.anim.start)/800,0,1);g.position.y=-2.6*Math.pow(1-t,3);if(t===1)delete g.userData.anim}
+ return ()=>{if(revision!==expedition.revision)rebuild();refreshGhost();const now=performance.now();for(const g of moduleGroups.values())if(g.userData.anim){const t=clamp((now-g.userData.anim.start)/800,0,1);g.position.y=-1.4*Math.pow(1-t,3);if(t===1)delete g.userData.anim}
   if(now-lastCheck<120)return;lastCheck=now;const activeTiles=[];grid.forEach((t,i)=>{if(t)activeTiles.push(i)});const sig=activeTiles.join(',')+'|'+JSON.stringify(routes||[]);if(sig===signature)return;signature=sig;
   for(const m of state.modules){if(!m.dressing)continue;const [cx,cz]=center(m),n=m.detailC,half=(n-1)/2,toLocal=i=>{const [x,z]=expXY(i);return (z-cz+half)*n+x-cx+half},occupied=Array(n*n).fill(false),own=expedition.modules.find(q=>q.id===m.id);if(!own)continue;for(const i of activeTiles)if(own.owned.has(i))occupied[toLocal(i)]=true;const paths=(routes||[]).map(r=>r.filter(i=>own.owned.has(i)).map(toLocal));m.dressing.sync(occupied,m.detailLayout,paths)}
  };
