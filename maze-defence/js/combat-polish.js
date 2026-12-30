@@ -5,10 +5,40 @@ function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damag
  if(floatingNotices.length>=180)floatingNotices.shift();
  floatingNotices.push({x,y,z,label,color,kind,born:fxTime,ttl:kind==='promotion'?1.8:kind==='gold'?1.2:.85});
 }
-// Use a local wall-clock so construction feedback finishes while the game is paused.
-let constructionNotices=[];
-function constructionNotice(i,kind,t){if(typeof vsSilent==='function'&&vsSilent())return;if(constructionNotices.length>=24)constructionNotices.shift();constructionNotices.push({i,kind,t,board:grid,born:performance.now()})}
-function constructionEffects(emit){const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<850);if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(const n of constructionNotices){const p=(now-n.born)/850,[x,y]=center(n.i),r=8+S*.38*p,fade=1-p,c=n.kind==='upgrade'?'#e8ca82':'#c3d9b3';emit('ring',x,y,2.7,r,Math.max(.2,fade*.85),r,c,0,0,1);for(let j=0;j<(n.kind==='upgrade'?5:3);j++){const a=j*2.399+n.i;emit('glow',x+Math.cos(a)*r*.72,y+Math.sin(a)*r*.72,3+17*p,fade*.7+.1,fade*.7+.1,fade*.7+.1,c,0,0,1)}}}
+// Construction feedback uses wall-clock time and never mutates authoritative tower stats.
+let constructionNotices=[];const constructionVisuals=new WeakMap();
+function constructionDuration(kind,type){return kind==='upgrade'?530:type==='wall'?330:defs[type]?.trap?300:490}
+function constructionNotice(i,kind,t){
+ if(typeof vsSilent==='function'&&vsSilent())return;
+ const n={i,kind,t,board:grid,born:performance.now(),duration:constructionDuration(kind,t.type)};
+ constructionVisuals.set(t,n);if(constructionNotices.length>=32)constructionNotices.shift();constructionNotices.push(n);
+}
+function constructionVisualFor(t,i,now){const n=constructionVisuals.get(t);return n&&n.board===grid&&n.i===i&&now-n.born<n.duration?n:null}
+function battleConstructionPose(progress,kind='build',type=''){
+ const p=Math.max(0,Math.min(1,progress));if(p>=1)return {x:1,y:1,lift:0};
+ const wall=type==='wall',trap=!!defs[type]?.trap,low=wall||trap,upgrade=kind==='upgrade';
+ const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>1-Math.pow(1-t,3),peak=.55,startY=upgrade?.68:low?.20:.12,startX=upgrade?.94:low?.96:.80;
+ if(p<peak){const u=ease(p/peak);return {x:lerp(startX,low?1:1.025,u),y:lerp(startY,low?1.08:upgrade?1.12:1.15,u),lift:low?0:lerp(0,.065,u)}}
+ const u=(p-peak)/(1-peak),v=ease(u);
+ return {x:lerp(low?1:1.025,1,v),y:lerp(low?1.08:upgrade?1.12:1.15,1,v)-.055*Math.sin(Math.PI*u),lift:low?0:.065*(1-v)-.015*Math.sin(Math.PI*u)};
+}
+function constructionEffects(emit){
+ const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<720);
+ if(typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const low=typeof graphicsChoice!=='undefined'&&graphicsChoice==='low',recent=constructionNotices.slice(low?-10:-22);
+ for(const n of recent){
+  const p=Math.max(0,(now-n.born)/720),fade=1-p,[x,y]=center(n.i),upgrade=n.kind==='upgrade',wall=n.t.type==='wall',scale=wall?.78:1,clr=upgrade?'#f3d28b':'#c8be99',radius=S*scale*(.21+.46*(1-Math.pow(1-p,3)));
+  if(p<.70)emit('ring',x,y,2.2,radius,.3+fade*1.05,radius,clr,0,0,1);
+  const count=low?3:wall?4:upgrade?7:8;
+  for(let j=0;j<count;j++){
+   const theta=j*2.399+n.i*.73,dist=S*scale*(.18+.41*p)*(1+.10*Math.sin(j)),z=S*(.035+Math.sin(Math.PI*p)*(.12+.035*(j%3))),size=S*(wall?.022:.030)*fade*(.8+.13*(j%3));
+   if(upgrade)emit('glowRod',x+Math.cos(theta)*dist,y+Math.sin(theta)*dist,z,Math.max(.12,size*.55),Math.max(.3,size*2.5),Math.max(.12,size*.55),j%2?'#eed3a0':'#fff1c7',Math.cos(theta),Math.sin(theta),.8);
+   else emit('solid',x+Math.cos(theta)*dist,y+Math.sin(theta)*dist,z,Math.max(.10,size),Math.max(.10,size*.75),Math.max(.10,size),j%2?'#b6a78a':'#8b8979',Math.cos(theta),Math.sin(theta),.8);
+   if(!low&&!upgrade&&j%2===0&&p<.62){const s=S*.065*(.65+p)*fade;emit('smoke',x+Math.cos(theta)*dist*.84,y+Math.sin(theta)*dist*.84,2+S*.12*p,s,s*.66,s,'#c1b59b',0,0,1)}
+  }
+  if(upgrade&&!low&&p<.36)emit('ring',x,y,S*.34*p+3,radius*.73,.38+fade*.45,radius*.73,'#ffe6aa',0,0,1);
+ }
+}
 function noticeDamage(e,n,critical=false){if(!damageNumbersEnabled||n<=0)return;e.floatDamage=(e.floatDamage||0)+n;e.floatCritical=!!(e.floatCritical||critical)}
 function flushDamage(e,force=false){
  if(!damageNumbersEnabled){e.floatDamage=0;e.floatCritical=false;return}
@@ -61,9 +91,11 @@ function deathPieces(e,time,emit){
 function drawBattleNotices(flat=false){
  const project=flat?(x,y,z)=>[x,y-z*.65]:P;
  // Draw projected fragment silhouettes on the classic and top-down renderer.
+ if(flat||!web3D)constructionEffects((kind,x,y,z,sx,sy,sz,color)=>{const [a,b]=project(x,y,z);ctx.save();ctx.globalAlpha=kind==='ring'?.48:kind==='smoke'?.16:.76;if(kind==='ring'){ctx.strokeStyle=color;ctx.lineWidth=Math.max(.7,sy);ctx.beginPath();ctx.ellipse(a,b,sx,flat?sx:sx*.52,0,0,Math.PI*2);ctx.stroke()}else circle(a,b,Math.max(.2,sx),color);ctx.restore()});
  if(flat||!web3D)for(const e of fallen)deathPieces(e,fxTime,(kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{const [a,b]=project(x,y,z);ctx.globalAlpha=.9;if(kind==='shaft'){const u=project(x+dx*sy*.5,y+dy*sy*.5,z),v=project(x-dx*sy*.5,y-dy*sy*.5,z);line([u,v],c,Math.max(1,sx*1.5))}else circle(a,b,Math.max(1,sx*.85),c)});
  for(const e of enemies){if(!(e.groundedUntil>fxTime))continue;const r=Math.max(6,enemyRadius(e)*1.1);for(let j=0;j<8;j++){const a=j*Math.PI/4;const [x,y]=project(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,4+j%2*2);ctx.strokeStyle='#c5b0ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,3.8,2.4,a,0,Math.PI*2);ctx.stroke()}}
  for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(10*Math.sqrt(combatHudScale.x),8,11);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.25;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
  ctx.globalAlpha=1;
 }
+
 
