@@ -25,36 +25,49 @@ function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damag
 }
 // Construction feedback uses wall-clock time and never mutates authoritative tower stats.
 let constructionNotices=[];const constructionVisuals=new WeakMap();
-function constructionDuration(kind,type){return type==='wall'?330:defs[type]?.trap?300:kind==='upgrade'?640:740}
+function constructionDuration(kind,type){return type==='wall'?330:defs[type]?.trap?300:kind==='upgrade'?760:900}
 function constructionNotice(i,kind,t){
  if(typeof vsSilent==='function'&&vsSilent())return;
  const n={i,kind,t,board:grid,born:performance.now(),duration:constructionDuration(kind,t.type)};
  constructionVisuals.set(t,n);if(constructionNotices.length>=32)constructionNotices.shift();constructionNotices.push(n);
 }
 function constructionVisualFor(t,i,now){const n=constructionVisuals.get(t);return n&&n.board===grid&&n.i===i&&now-n.born<n.duration?n:null}
-function battleConstructionPose(progress,kind='build',type=''){
- const p=Math.max(0,Math.min(1,progress));if(p>=1)return {x:1,y:1,lift:0};
- const wall=type==='wall',trap=!!defs[type]?.trap,low=wall||trap,upgrade=kind==='upgrade';
- const lerp=(a,b,t)=>a+(b-a)*t,ease=t=>1-Math.pow(1-t,3),peak=.55,startY=upgrade?.68:low?.20:.12,startX=upgrade?.94:low?.96:.80;
- if(p<peak){const u=ease(p/peak);return {x:lerp(startX,low?1:1.025,u),y:lerp(startY,low?1.08:upgrade?1.12:1.15,u),lift:low?0:lerp(0,.065,u)}}
- const u=(p-peak)/(1-peak),v=ease(u);
- return {x:lerp(low?1:1.025,1,v),y:lerp(low?1.08:upgrade?1.12:1.15,1,v)-.055*Math.sin(Math.PI*u),lift:low?0:.065*(1-v)-.015*Math.sin(Math.PI*u)};
+// Exaggerated but bounded squash-and-stretch keyframes. All curves end at rest.
+const constructionSpringCurves={
+ low:[[0,.76,.16,0],[.40,1.025,1.13,0],[.67,1.025,.94,0],[.85,1,1.035,0],[1,1,1,0]],
+ whole:[[0,.38,.10,0],[.20,.72,.36,0],[.43,1.14,1.23,.045],[.64,1.12,.88,0],[.82,.99,1.08,.018],[1,1,1,0]],
+ wholeUpgrade:[[0,.67,.58,0],[.42,1.13,1.24,.035],[.64,1.12,.89,0],[.82,.99,1.08,.015],[1,1,1,0]],
+ foundation:[[0,.53,.09,0],[.21,.88,.32,0],[.43,1.105,1.17,0],[.65,1.07,.88,0],[.82,.995,1.07,0],[1,1,1,0]],
+ body:[[0,.34,.075,0],[.20,.72,.32,0],[.43,1.135,1.25,.035],[.63,1.14,.89,0],[.81,.99,1.075,.012],[1,1,1,0]],
+ bodyUpgrade:[[0,.62,.58,0],[.21,.82,.76,0],[.43,1.135,1.25,.035],[.63,1.14,.89,0],[.81,.99,1.075,.012],[1,1,1,0]],
+ weapon:[[0,.30,.15,0],[.20,.66,.42,.10],[.43,1.16,1.27,.145],[.64,1.19,.86,0],[.82,.98,1.10,.035],[1,1,1,0]],
+ finish:[[0,1,1,0],[.29,1.12,.89,0],[.61,.985,1.12,.01],[.84,1.025,.97,0],[1,1,1,0]]
+};
+function constructionSpringPose(progress,keyframes){
+ const p=Math.max(0,Math.min(1,progress));
+ if(p>=1)return {x:1,y:1,lift:0};
+ let i=1;while(i<keyframes.length-1&&p>keyframes[i][0])i++;
+ const a=keyframes[i-1],b=keyframes[i],v=(p-a[0])/(b[0]-a[0]),u=v*v*(3-2*v),lerp=(x,y)=>x+(y-x)*u;
+ return {x:lerp(a[1],b[1]),y:lerp(a[2],b[2]),lift:lerp(a[3],b[3])};
 }
-// Three individually grounded parts: plinth, masonry, then the actual weapon rig.
+function battleConstructionPose(progress,kind='build',type=''){
+ const low=type==='wall'||!!defs[type]?.trap;
+ return constructionSpringPose(progress,low?constructionSpringCurves.low:kind==='upgrade'?constructionSpringCurves.wholeUpgrade:constructionSpringCurves.whole);
+}
+// Assemble individual parts from the ground up, then bounce the complete tower once.
 function stagedConstructionPose(progress,stage,kind='build'){
  const upgrade=kind==='upgrade',p=Math.max(0,Math.min(1,progress));
  if(p===1||upgrade&&stage==='foundation')return {visible:true,x:1,y:1,lift:0};
- const window=upgrade?(stage==='body'?[0,.60]:[.48,1]):stage==='foundation'?[0,.32]:stage==='body'?[.25,.69]:[.62,1];
+ const window=upgrade?(stage==='body'?[0,.53]:[.43,.77]):stage==='foundation'?[0,.30]:stage==='body'?[.20,.61]:[.50,.77];
  const u=(p-window[0])/(window[1]-window[0]);
  if(u<0)return {visible:false,x:1,y:1,lift:0};
- if(u>=1)return {visible:true,x:1,y:1,lift:0};
- const foundation=stage==='foundation',weapon=stage==='weapon',peak=.56,
-   x0=foundation?.84:weapon?.46:upgrade?.92:.78,y0=foundation?.12:weapon?.22:upgrade?.70:.08,
-   xp=foundation?1:weapon?1.14:1.015,yp=foundation?1.07:weapon?1.20:1.13,
-   ease=t=>1-Math.pow(1-t,3),lerp=(a,b,t)=>a+(b-a)*t;
- if(u<peak){const v=ease(u/peak);return {visible:true,x:lerp(x0,xp,v),y:lerp(y0,yp,v),lift:weapon?.08*v:0}}
- const t=(u-peak)/(1-peak),v=ease(t);
- return {visible:true,x:lerp(xp,1,v),y:lerp(yp,1,v)-(weapon?.07:.035)*Math.sin(Math.PI*t),lift:weapon?.08*(1-v):0};
+ const curve=upgrade&&stage==='body'?constructionSpringCurves.bodyUpgrade:constructionSpringCurves[stage];
+ return {visible:true,...constructionSpringPose(u,curve)};
+}
+function towerAssemblyFinishPose(progress){
+ const p=Math.max(0,Math.min(1,progress));
+ if(p<=.78||p>=1)return {x:1,y:1,lift:0};
+ return constructionSpringPose((p-.78)/.22,constructionSpringCurves.finish);
 }
 function constructionEffects(emit){
  const now=performance.now();constructionNotices=constructionNotices.filter(n=>n.board===grid&&grid[n.i]===n.t&&now-n.born<Math.max(720,n.duration));
@@ -71,9 +84,15 @@ function constructionEffects(emit){
    if(!low&&!upgrade&&j%2===0&&p<.62){const s=S*.065*(.65+p)*fade;emit('smoke',x+Math.cos(theta)*dist*.84,y+Math.sin(theta)*dist*.84,2+S*.12*p,s,s*.66,s,'#c1b59b',0,0,1)}
   }
   if(Number.isFinite(n.headHeight)){
-   const q=(now-n.born)/n.duration,start=upgrade?.69:.78,k=(q-start)/(.99-start);
+   const q=(now-n.born)/n.duration,start=upgrade?.58:.64,k=(q-start)/(.82-start);
    if(k>=0&&k<1){const fade=1-k,dist=S*(.10+.21*k),size=S*.026*fade;
     for(let j=0;j<(low?2:4);j++){const a=j*Math.PI*.5+n.i*.73;emit('glowRod',x+Math.cos(a)*dist,y+Math.sin(a)*dist,n.headHeight+S*.06*k,Math.max(.1,size),Math.max(.1,size*2.5),Math.max(.1,size),'#ffdc96',Math.cos(a),Math.sin(a),.8)}
+   }
+  }
+  if(!wall&&!defs[n.t.type]?.trap){
+   const q=(now-n.born)/n.duration,k=(q-.78)/.22;
+   if(k>=0&&k<1){const f=1-k,r=S*(.26+.39*k);emit('ring',x,y,2.5,r,.30+.90*f,r,'#e9d3a5',0,0,1);
+    for(let j=0;j<(low?2:4);j++){const a=j*Math.PI*.5+n.i*.73,dist=S*(.26+.19*k),d=S*.038*f;emit('smoke',x+Math.cos(a)*dist,y+Math.sin(a)*dist,2+S*.05*k,Math.max(.1,d*1.5),Math.max(.1,d),Math.max(.1,d*1.5),'#b8af9a',0,0,1)}
    }
   }
   if(upgrade&&!low&&p<.36)emit('ring',x,y,S*.34*p+3,radius*.73,.38+fade*.45,radius*.73,'#ffe6aa',0,0,1);
@@ -137,6 +156,7 @@ function drawBattleNotices(flat=false){
  for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(11*Math.sqrt(combatHudScale.x),9,12);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
  ctx.globalAlpha=1;
 }
+
 
 
 
