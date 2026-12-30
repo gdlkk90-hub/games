@@ -98,3 +98,6 @@ html[data-round-hud="on"] dialog h2,html[data-round-hud="on"] dialog h3{color:va
 }
 @media(hover:hover){html[data-round-hud="on"] #roundActions button:not(:disabled):hover>.round-action-disc,html[data-round-hud="on"] #roundFieldTools button:hover{border-color:var(--round-accent);color:var(--round-accent)}}
 @media(prefers-reduced-motion:no-preference){html[data-round-hud="on"] #roundActions .round-action-disc,html[data-round-hud="on"] #cards .tower i{transition:box-shadow .15s,border-color .15s,outline-color .15s}}
+
+/* Compact preset control: fit the island or return to the closer construction view. */
+html[data-round-hud="on"] #roundFieldTools #roundView{font:750 10px/1 system-ui;letter-spacing:.04em;color:var(--round-accent);}
