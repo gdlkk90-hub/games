@@ -1,6 +1,15 @@
 // Bounded cosmetic events; actual HP and gold remain authoritative in combat.js.
 let floatingNotices=[];let damageNumbersEnabled=!document.documentElement.classList.contains('aetheris-mobile');try{const saved=localStorage.getItem('aetheris-damage-numbers');if(saved==='on'||saved==='off')damageNumbersEnabled=saved==='on'}catch(_){}
 function initDamageNumbers(){const b=$('damageNumbersToggle');if(!b)return;const paint=()=>{b.checked=damageNumbersEnabled};paint();b.onchange=()=>{damageNumbersEnabled=b.checked;try{localStorage.setItem('aetheris-damage-numbers',damageNumbersEnabled?'on':'off')}catch(_){}if(!damageNumbersEnabled){floatingNotices=floatingNotices.filter(n=>n.kind!=='damage');for(const e of enemies){e.floatDamage=0;e.floatCritical=false}}}}
+// Visual-only scale: keep hitboxes, movement, targeting and rewards authoritative.
+function enemyVisualMultiplier(e){
+ const d=species[e.kind];
+ if(e.boss||d?.boss)return 1.12;
+ return (d?.hitbox?.height??34)<=22?1.30:1.24;
+}
+function enemyVisualHeight(e,pad=5){
+ return ((species[e.kind]?.hitbox?.height??34)+(airborne(e)?9*enemyScale(e):0))*enemyVisualMultiplier(e)+pad;
+}
 function floatNotice(x,y,z,label,color,kind='damage'){if(kind==='damage'&&!damageNumbersEnabled)return;
  if(floatingNotices.length>=180)floatingNotices.shift();
  floatingNotices.push({x,y,z,label,color,kind,born:fxTime,ttl:kind==='promotion'?1.8:kind==='gold'?1.2:.85});
@@ -65,7 +74,7 @@ function noticeDamage(e,n,critical=false){if(!damageNumbersEnabled||n<=0)return;
 function flushDamage(e,force=false){
  if(!damageNumbersEnabled){e.floatDamage=0;e.floatCritical=false;return}
  if(!e.floatDamage||(!force&&fxTime-(e.floatLast??-1)<.23))return;
- const n=Math.round(e.floatDamage);if(n>0){const critical=!!e.floatCritical;floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),(critical?'✦ ':'')+String(n),critical?'#ffda81':'#f6e6d1');e.floatLast=fxTime}
+ const n=Math.round(e.floatDamage);if(n>0){const critical=!!e.floatCritical;floatNotice(e.x,e.y,enemyVisualHeight(e,8),(critical?'✦ ':'')+String(n),critical?'#ffda81':'#f6e6d1');e.floatLast=fxTime}
  if(n>0||force){e.floatDamage=0;e.floatCritical=false}
 }
 // HUD elements are positioned in battlefield space, then drawn in screen pixels.
@@ -82,12 +91,12 @@ function withCombatHud(x,y,paint){
  try{paint()}finally{ctx.restore()}
 }
 function drawCompactHealthBar(x,y,hp,width=22,boss=false,shield=0,shieldAge=Infinity){
- const fraction=hudClamp(hp,0,1),w=hudClamp(width*combatHudScale.x*.72,boss?13:7,boss?32:23),h=hudClamp((boss?4:3)*Math.sqrt(combatHudScale.y),boss?2.5:1.8,boss?4:3),border=.65;
+ const fraction=hudClamp(hp,0,1),w=hudClamp(width*combatHudScale.x*.80,boss?15:9,boss?36:26),h=hudClamp((boss?4.3:3.3)*Math.sqrt(combatHudScale.y),boss?2.8:2.2,boss?4.5:3.5),border=.75;
  withCombatHud(x,y,()=>{
   rect(-w/2-border,-border,w+2*border,h+2*border,boss?'#bda777':'#19221e');
   rect(-w/2,0,w,h,'#252a2b');
   if(fraction>0)rect(-w/2,0,w*fraction,h,fraction<.2?'#e68370':fraction<.45?'#dfbe75':'#a4d88e');
-  if(shield>0){rect(-w/2-border,h+1,w+2*border,2.4,'#142730');rect(-w/2,h+1.5,w*hudClamp(shield,0,1),1.4,'#8ddafa')}
+  if(shield>0){rect(-w/2-border,h+1,w+2*border,2.8,'#142730');rect(-w/2,h+1.5,w*hudClamp(shield,0,1),1.8,'#8ddafa')}
   if(shieldAge>=0&&shieldAge<.42){ctx.globalAlpha=1-shieldAge/.42;ctx.strokeStyle='#a6e4ff';ctx.lineWidth=.7;const grow=shieldAge*4;ctx.strokeRect(-w/2-1-grow,-1-grow,w+2+grow*2,h+2+grow*2)}
  });
 }
@@ -104,7 +113,7 @@ function deathStyle(e){
 }
 function deathPieces(e,time,emit){
  const kind=deathStyle(e),age=time-e.deadAt;if(!kind||age<.14||age>1.45)return;
- const p=Math.max(0,age-.14),scale=enemyScale(e),color=kind==='bones'?'#ddd2b4':species[e.kind].color,fade=Math.max(.05,1-Math.max(0,p-.85)/.46),count=typeof graphicsChoice!=='undefined'&&graphicsChoice==='low'?(kind==='bones'?4:5):kind==='bones'?9:12;
+ const p=Math.max(0,age-.14),scale=enemyScale(e)*enemyVisualMultiplier(e),color=kind==='bones'?'#ddd2b4':species[e.kind].color,fade=Math.max(.05,1-Math.max(0,p-.85)/.46),count=typeof graphicsChoice!=='undefined'&&graphicsChoice==='low'?(kind==='bones'?4:5):kind==='bones'?9:12;
  for(let j=0;j<count;j++){let a=j*2.399+e.progress*.8,v=(6+(j%4)*3)*scale,r=v*Math.min(p,.72),x=e.x+Math.cos(a)*r,y=e.y+Math.sin(a)*r,z=Math.max(2*scale,(kind==='bones'?12:18)*scale+(10+j%4*4)*p-48*p*p),size=(kind==='bones'?1.1:2.8)*scale*fade;
   if(kind==='bones'&&j!==0){let len=(4+j%3*2)*scale*fade,dx=Math.cos(a+p*4),dy=Math.sin(a+p*4);emit('shaft',x,y,z,size,len,size,color,dx,dy,.12);for(const sign of [-1,1])emit('solid',x+sign*dx*len*.42,y+sign*dy*len*.42,z,size*1.3,size*1.3,size*1.3,color,0,0,1)}
   else emit('solid',x,y,z,size*(j===0?1.4:1),size*1.2,size,color,Math.sin(a),Math.cos(a),.7)
@@ -116,9 +125,10 @@ function drawBattleNotices(flat=false){
  if(flat||!web3D)constructionEffects((kind,x,y,z,sx,sy,sz,color)=>{const [a,b]=project(x,y,z);ctx.save();ctx.globalAlpha=kind==='ring'?.48:kind==='smoke'?.16:.76;if(kind==='ring'){ctx.strokeStyle=color;ctx.lineWidth=Math.max(.7,sy);ctx.beginPath();ctx.ellipse(a,b,sx,flat?sx:sx*.52,0,0,Math.PI*2);ctx.stroke()}else circle(a,b,Math.max(.2,sx),color);ctx.restore()});
  if(flat||!web3D)for(const e of fallen)deathPieces(e,fxTime,(kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{const [a,b]=project(x,y,z);ctx.globalAlpha=.9;if(kind==='shaft'){const u=project(x+dx*sy*.5,y+dy*sy*.5,z),v=project(x-dx*sy*.5,y-dy*sy*.5,z);line([u,v],c,Math.max(1,sx*1.5))}else circle(a,b,Math.max(1,sx*.85),c)});
  for(const e of enemies){if(!(e.groundedUntil>fxTime))continue;const r=Math.max(6,enemyRadius(e)*1.1);for(let j=0;j<8;j++){const a=j*Math.PI/4;const [x,y]=project(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,4+j%2*2);ctx.strokeStyle='#c5b0ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,3.8,2.4,a,0,Math.PI*2);ctx.stroke()}}
- for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(10*Math.sqrt(combatHudScale.x),8,11);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.25;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
+ for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(11*Math.sqrt(combatHudScale.x),9,12);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.5;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
  ctx.globalAlpha=1;
 }
+
 
 
 
