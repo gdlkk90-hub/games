@@ -16,17 +16,32 @@ function flushDamage(e,force=false){
  const n=Math.round(e.floatDamage);if(n>0){const critical=!!e.floatCritical;floatNotice(e.x,e.y,species[e.kind].hitbox.height+8+(airborne(e)?9*enemyScale(e):0),(critical?'✦ ':'')+String(n),critical?'#ffda81':'#f6e6d1');e.floatLast=fxTime}
  if(n>0||force){e.floatDamage=0;e.floatCritical=false}
 }
-// Compact vitals shared by the top-down, classic and WebGL overlay renderers.
-// The shield bar shows shield HP relative to maximum health.
+// HUD elements are positioned in battlefield space, then drawn in screen pixels.
+// Measure once per frame after the camera/flat-view transforms are applied.
+let combatHudScale={x:1,y:1};
+function prepareCombatHud(){
+ const canvas=ctx.canvas,m=ctx.getTransform();
+ const width=canvas.clientWidth||canvas.width,height=canvas.clientHeight||canvas.height;
+ combatHudScale={x:Math.max(.001,Math.hypot(m.a,m.b)*width/Math.max(1,canvas.width)),y:Math.max(.001,Math.hypot(m.c,m.d)*height/Math.max(1,canvas.height))};
+}
+function hudClamp(v,min,max){return Math.max(min,Math.min(max,v))}
+function withCombatHud(x,y,paint){
+ ctx.save();ctx.translate(x,y);ctx.scale(1/combatHudScale.x,1/combatHudScale.y);
+ try{paint()}finally{ctx.restore()}
+}
+function drawCompactHealthBar(x,y,hp,width=22,boss=false,shield=0,shieldAge=Infinity){
+ const fraction=hudClamp(hp,0,1),w=hudClamp(width*combatHudScale.x*.72,boss?13:7,boss?32:23),h=hudClamp((boss?4:3)*Math.sqrt(combatHudScale.y),boss?2.5:1.8,boss?4:3),border=.65;
+ withCombatHud(x,y,()=>{
+  rect(-w/2-border,-border,w+2*border,h+2*border,boss?'#bda777':'#19221e');
+  rect(-w/2,0,w,h,'#252a2b');
+  if(fraction>0)rect(-w/2,0,w*fraction,h,fraction<.2?'#e68370':fraction<.45?'#dfbe75':'#a4d88e');
+  if(shield>0){rect(-w/2-border,h+1,w+2*border,2.4,'#142730');rect(-w/2,h+1.5,w*hudClamp(shield,0,1),1.4,'#8ddafa')}
+  if(shieldAge>=0&&shieldAge<.42){ctx.globalAlpha=1-shieldAge/.42;ctx.strokeStyle='#a6e4ff';ctx.lineWidth=.7;const grow=shieldAge*4;ctx.strokeRect(-w/2-1-grow,-1-grow,w+2+grow*2,h+2+grow*2)}
+ });
+}
 function drawEnemyVitals(e,x,y,width){
- const boss=!!(e.boss||species[e.kind]?.boss),w=Math.max(18,width)*(boss?1.25:1),h=boss?5:4;
- const hp=Math.max(0,Math.min(1,e.hp/Math.max(1,e.max))),shield=e.shieldUntil&&e.shieldUntil<=fxTime?0:Math.max(0,e.shield||0);
- rect(x-w/2-1,y-1,w+2,h+2,boss?'#d5b476':'#101918');
- rect(x-w/2,y,w,h,'#252a2b');
- if(hp>0)rect(x-w/2,y,w*hp,h,hp<.2?'#e68370':hp<.45?'#dfbe75':'#a4d88e');
- if(shield>0){rect(x-w/2-1,y+h+1,w+2,4,'#142730');rect(x-w/2,y+h+2,w*Math.min(1,shield/Math.max(1,e.max)),2,'#8ddafa')}
- const age=fxTime-(e.shieldBreakAt??-Infinity);
- if(age>=0&&age<.42){ctx.save();ctx.globalAlpha=1-age/.42;ctx.strokeStyle='#a6e4ff';ctx.lineWidth=1.5;ctx.strokeRect(x-w/2-2-age*8,y-2-age*5,w+4+age*16,h+4+age*10);ctx.restore()}
+ const boss=!!(e.boss||species[e.kind]?.boss),hp=e.hp/Math.max(1,e.max),shield=e.shieldUntil&&e.shieldUntil<=fxTime?0:Math.max(0,e.shield||0);
+ drawCompactHealthBar(x,y,hp,width*(boss?1.25:1),boss,shield/Math.max(1,e.max),fxTime-(e.shieldBreakAt??-Infinity));
 }
 function rankPromotion(t,before){const after=towerRank(t);if(after===before)return;const i=grid.indexOf(t);if(i<0)return;const [x,y]=center(i);t.promotedAt=fxTime;floatNotice(x,y,Math.max(30,modelHeight(t))+8,after.name.toUpperCase(),after.name==='Elite'?'#ffe49c':'#e5bd79','promotion')}
 function deathStyle(e){
@@ -48,7 +63,7 @@ function drawBattleNotices(flat=false){
  // Draw projected fragment silhouettes on the classic and top-down renderer.
  if(flat||!web3D)for(const e of fallen)deathPieces(e,fxTime,(kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{const [a,b]=project(x,y,z);ctx.globalAlpha=.9;if(kind==='shaft'){const u=project(x+dx*sy*.5,y+dy*sy*.5,z),v=project(x-dx*sy*.5,y-dy*sy*.5,z);line([u,v],c,Math.max(1,sx*1.5))}else circle(a,b,Math.max(1,sx*.85),c)});
  for(const e of enemies){if(!(e.groundedUntil>fxTime))continue;const r=Math.max(6,enemyRadius(e)*1.1);for(let j=0;j<8;j++){const a=j*Math.PI/4;const [x,y]=project(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,4+j%2*2);ctx.strokeStyle='#c5b0ff';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(x,y,3.8,2.4,a,0,Math.PI*2);ctx.stroke()}}
- for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);ctx.globalAlpha=Math.min(1,(1-p)*3);ctx.font=n.kind==='promotion'?'bold 16px system-ui':n.kind==='gold'?'bold 14px system-ui':'bold 12px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#172018';ctx.strokeText(n.label,x,y-age*24);ctx.fillStyle=n.color;ctx.fillText(n.label,x,y-age*24)}
+ for(const n of floatingNotices){if(n.kind==='damage'&&!damageNumbersEnabled)continue;const age=fxTime-n.born,p=Math.max(0,age/n.ttl);if(p>=1)continue;const [x,y]=project(n.x,n.y,n.z);withCombatHud(x,y,()=>{ctx.globalAlpha=Math.min(1,(1-p)*3);const size=n.kind==='promotion'?11:n.kind==='gold'?10:hudClamp(10*Math.sqrt(combatHudScale.x),8,11);ctx.font='600 '+size+'px system-ui';ctx.textAlign='center';ctx.lineWidth=1.25;ctx.lineJoin='round';ctx.strokeStyle='#172018';const lift=4+age*17;ctx.strokeText(n.label,0,-lift);ctx.fillStyle=n.color;ctx.fillText(n.label,0,-lift)})}
  ctx.globalAlpha=1;
 }
 
