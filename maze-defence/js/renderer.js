@@ -526,7 +526,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   function syncEnemies(){
     let all=enemies.concat(fallen.filter(e=>!deathStyle(e)||fxTime-e.deadAt<.18)),current=new Set(all);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
-    for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o)}
+    for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o);if(typeof enemyVisualMultiplier==='function')o.root.scale.multiplyScalar(enemyVisualMultiplier(e))}
   }
   function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=sceneProfile.distance;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   const ray=new THREE.Raycaster();
@@ -578,6 +578,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
+
 
 
 
