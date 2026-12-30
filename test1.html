@@ -3,7 +3,7 @@
 <head>
 <script>
 // Keep the previous realm-menu preview at test1.html?preview=menu.
-const previewParams=new URLSearchParams(location.search);if(previewParams.get('preview')==='expedition'){location.replace(new URL('expedition-test.html?v=3',location.href));}else if(previewParams.get('preview')!=='menu'){const battle=new URL('test-play.html',location.href);previewParams.delete('preview');previewParams.set('motion','1');previewParams.set('v','49');if(!previewParams.has('tile'))previewParams.set('tile','72');if(!previewParams.has('hud'))previewParams.set('hud','round');if(!previewParams.has('map'))previewParams.set('map','frontier');if(!previewParams.has('infinite'))previewParams.set('infinite','1');battle.search=previewParams.toString();location.replace(battle);}
+const previewParams=new URLSearchParams(location.search);if(previewParams.get('preview')==='expedition'){location.replace(new URL('expedition-test.html?v=4',location.href));}else if(previewParams.get('preview')!=='menu'){const battle=new URL('test-play.html',location.href);previewParams.delete('preview');previewParams.set('motion','1');previewParams.set('v','49');if(!previewParams.has('tile'))previewParams.set('tile','72');if(!previewParams.has('hud'))previewParams.set('hud','round');if(!previewParams.has('map'))previewParams.set('map','frontier');if(!previewParams.has('infinite'))previewParams.set('infinite','1');battle.search=previewParams.toString();location.replace(battle);}
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
