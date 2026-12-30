@@ -101,3 +101,39 @@ html[data-round-hud="on"] dialog h2,html[data-round-hud="on"] dialog h3{color:va
 
 /* Compact preset control: fit the island or return to the closer construction view. */
 html[data-round-hud="on"] #roundFieldTools #roundView{font:750 10px/1 system-ui;letter-spacing:.04em;color:var(--round-accent);}
+
+/* Phone portrait: remain usable even in Android desktop-site viewport mode. */
+@media (orientation:portrait) and (pointer:coarse),(orientation:portrait) and (max-width:600px){
+ html[data-round-hud="on"]{
+  --rh-u:clamp(.9px,.255vw,3.5px);
+ }
+ html[data-round-hud="on"] #app{gap:calc(6 * var(--rh-u));padding:calc(6 * var(--rh-u))}
+ html[data-round-hud="on"] header{padding:calc(9 * var(--rh-u));gap:calc(4 * var(--rh-u)) calc(6 * var(--rh-u));border-radius:calc(14 * var(--rh-u))}
+ html[data-round-hud="on"] .brand{font-size:calc(15 * var(--rh-u))}
+ html[data-round-hud="on"] .brand small{font-size:calc(8.5 * var(--rh-u));margin-left:calc(3 * var(--rh-u))}
+ html[data-round-hud="on"] #mapName{font-size:calc(11 * var(--rh-u))}
+ html[data-round-hud="on"] .controls{gap:calc(5 * var(--rh-u))}
+ html[data-round-hud="on"] .controls button,html[data-round-hud="on"] #roundFieldTools button{width:calc(42 * var(--rh-u));min-width:calc(42 * var(--rh-u));height:calc(42 * var(--rh-u));font-size:calc(17 * var(--rh-u));background:radial-gradient(circle at 36% 26%,#ffffff12,transparent 70%),#272c31}
+ html[data-round-hud="on"] #roundFieldTools button{font-size:calc(23 * var(--rh-u))}
+ html[data-round-hud="on"] #roundFieldTools #roundView{font-size:calc(11 * var(--rh-u))}
+ html[data-round-hud="on"] #roundFieldTools{top:calc(10 * var(--rh-u));right:calc(9 * var(--rh-u));gap:calc(6 * var(--rh-u))}
+ html[data-round-hud="on"] .metrics{gap:calc(6 * var(--rh-u));margin-top:calc(4 * var(--rh-u))}
+ html[data-round-hud="on"] .metrics>span{font-size:calc(12 * var(--rh-u));padding:calc(6 * var(--rh-u)) calc(4 * var(--rh-u))}
+ html[data-round-hud="on"] #effects{font-size:calc(11 * var(--rh-u));padding:calc(2 * var(--rh-u)) calc(4 * var(--rh-u))}
+ html[data-round-hud="on"] .wavebar{left:calc(8 * var(--rh-u));right:calc(8 * var(--rh-u));bottom:calc(8 * var(--rh-u));padding:calc(5 * var(--rh-u));gap:calc(6 * var(--rh-u))}
+ html[data-round-hud="on"] .wavebar button{min-height:calc(42 * var(--rh-u));padding:calc(8 * var(--rh-u));font-size:calc(13 * var(--rh-u))}
+ html[data-round-hud="on"] #auto{padding-inline:calc(12 * var(--rh-u))}
+ html[data-round-hud="on"] #notice{bottom:calc(70 * var(--rh-u));font-size:calc(11 * var(--rh-u));padding:calc(6 * var(--rh-u)) calc(10 * var(--rh-u));max-width:calc(100% - 22 * var(--rh-u))}
+ html[data-round-hud="on"] #dock{padding:calc(7 * var(--rh-u));gap:calc(7 * var(--rh-u));border-radius:calc(13 * var(--rh-u));max-height:42dvh}
+ html[data-round-hud="on"] #roundActions{gap:calc(3 * var(--rh-u))}
+ html[data-round-hud="on"] #roundActions button,html[data-round-hud="on"] #roundActions #undo,html[data-round-hud="on"] #roundActions #cancel{font-size:calc(11 * var(--rh-u));gap:calc(3 * var(--rh-u))}
+ html[data-round-hud="on"] #roundActions button>.round-action-disc{width:min(100%,calc(44 * var(--rh-u)));height:auto;aspect-ratio:1;font-size:calc(24 * var(--rh-u))}
+ html[data-round-hud="on"] #tabs{gap:calc(4 * var(--rh-u));margin-bottom:calc(5 * var(--rh-u))}
+ html[data-round-hud="on"] #tabs button{font-size:calc(11 * var(--rh-u));min-height:calc(33 * var(--rh-u));padding:calc(4 * var(--rh-u))}
+ html[data-round-hud="on"] #cards{gap:calc(4 * var(--rh-u))}
+ html[data-round-hud="on"] #cards .tower{flex-basis:calc(69 * var(--rh-u));width:calc(69 * var(--rh-u));min-height:calc(84 * var(--rh-u));gap:calc(3 * var(--rh-u))}
+ html[data-round-hud="on"] #cards .tower i{width:calc(51 * var(--rh-u));height:calc(51 * var(--rh-u));flex-basis:calc(51 * var(--rh-u));font-size:calc(22 * var(--rh-u))}
+ html[data-round-hud="on"] #cards .tower i img{width:calc(37 * var(--rh-u));height:calc(37 * var(--rh-u))}
+ html[data-round-hud="on"] #cards .tower :is(b,small){font-size:calc(11 * var(--rh-u))}
+ html[data-round-hud="on"] #inspection,html[data-round-hud="on"] #parcelInfo{font-size:calc(11 * var(--rh-u))}
+}

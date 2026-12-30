@@ -1,0 +1,97 @@
+/* Mobile battle HUD — original controls, larger circular touch surfaces. */
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout {
+ --rb-u:clamp(.9px,.255vw,3.5px);--rb-accent:#dfbf78;--rb-panel:#121820;--rb-disc:#272d31;--rb-muted:#afb5be;
+ --rb-line:color-mix(in srgb,var(--rb-accent) 30%,transparent);
+}
+html.aetheris-mobile body:is(.in-abyss,.abyss-theme) #gameShell.live-battle-ui #liveBattleLayout {--rb-accent:#c7a5ed;--rb-disc:#30253d;--rb-panel:#1a1424}
+html.aetheris-mobile body:is(.in-aeternum,.aeternum-theme) #gameShell.live-battle-ui #liveBattleLayout {--rb-accent:#9ad6e9;--rb-disc:#20343e;--rb-panel:#121d28}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader {
+ border-radius:calc(14 * var(--rb-u));background:var(--rb-panel);border-color:var(--rb-line);
+ padding:calc(7 * var(--rb-u))!important;gap:calc(5 * var(--rb-u))!important;
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleBrand {font:700 calc(15 * var(--rb-u))/1.2 Georgia,serif!important;letter-spacing:.035em;color:var(--rb-accent);white-space:normal;min-width:0}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls{gap:calc(4 * var(--rb-u));flex-wrap:nowrap;align-items:center}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls button[data-rb-symbol] {
+ box-sizing:border-box;display:grid;place-items:center;border-radius:50%!important;
+ width:calc(41 * var(--rb-u))!important;height:calc(41 * var(--rb-u))!important;
+ min-width:calc(41 * var(--rb-u))!important;min-height:calc(41 * var(--rb-u))!important;
+ flex:0 0 auto!important;padding:0!important;font-size:0!important;line-height:0!important;
+ color:var(--rb-accent)!important;border:1px solid var(--rb-line)!important;
+ background:radial-gradient(circle at 37% 26%,#fff1,transparent 72%),var(--rb-disc)!important;
+ box-shadow:0 2px 5px #0005,inset 0 0 0 1px #ffffff0b;
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls button[data-rb-symbol]::before{content:attr(data-rb-symbol);font:750 calc(17 * var(--rb-u))/1 system-ui;grid-area:1/1}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls :is(#mobileBattleInfoToggle,#liveNativeFullscreen,#mobileLandscapeTools)[data-rb-symbol]{width:calc(33 * var(--rb-u))!important;height:calc(33 * var(--rb-u))!important;min-width:calc(33 * var(--rb-u))!important;min-height:calc(33 * var(--rb-u))!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls :is(#mobileBattleInfoToggle,#liveNativeFullscreen,#mobileLandscapeTools)[data-rb-symbol]::before{font-size:calc(15 * var(--rb-u))}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls button[aria-pressed="true"],html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls button[aria-expanded="true"]{border-color:var(--rb-accent)!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader .stat{border:1px solid var(--rb-line)!important;border-radius:calc(16 * var(--rb-u))!important;background:#090e15!important;min-width:0;box-shadow:none!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader .stat strong{font-size:calc(13 * var(--rb-u))!important;font-variant-numeric:tabular-nums}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader .stat small{font-size:calc(10 * var(--rb-u))!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleField {border-radius:calc(12 * var(--rb-u));overflow:hidden}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock {border-radius:calc(13 * var(--rb-u));border-color:var(--rb-line);background:var(--rb-panel)}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #liveWaveBar{border:1px solid var(--rb-line);border-radius:calc(27 * var(--rb-u));background:#0e141b;padding:calc(3 * var(--rb-u))!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #battleActions>.action{border-radius:calc(25 * var(--rb-u))!important;min-height:calc(40 * var(--rb-u))!important;font-size:calc(12 * var(--rb-u))!important;font-weight:650}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #battleActions>#start:not(:disabled){background:linear-gradient(180deg,color-mix(in srgb,var(--rb-accent) 50%,white),var(--rb-accent))!important;color:#19151a!important;border-color:var(--rb-accent)!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud {padding:calc(5 * var(--rb-u)) calc(2 * var(--rb-u))!important;border-radius:calc(12 * var(--rb-u));border:1px solid var(--rb-line);background:#0e141b;gap:calc(3 * var(--rb-u))!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label] {
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0!important;min-height:0!important;
+ padding:calc(2 * var(--rb-u)) 0!important;margin:0!important;gap:calc(2 * var(--rb-u))!important;
+ border:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;font-size:0!important;line-height:0!important;
+ color:#f5f0df!important;white-space:normal!important;overflow:visible;
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]::before {
+ content:attr(data-rb-symbol);display:grid;place-items:center;box-sizing:border-box;
+ width:min(100%,calc(43 * var(--rb-u)));aspect-ratio:1;border-radius:50%;border:1px solid var(--rb-line);
+ font:750 calc(22 * var(--rb-u))/1 system-ui;
+ background:radial-gradient(circle at 36% 23%,#ffffff10,transparent 75%),#111820;box-shadow:inset 0 0 0 2px #ffffff08,0 2px 5px #0006;
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]::after {content:attr(data-rb-label);font:650 calc(11 * var(--rb-u))/1.2 system-ui;color:var(--rb-muted);text-align:center;max-width:100%;white-space:nowrap}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]:is([aria-pressed="true"],[aria-expanded="true"],.active,.on)::before{border:2px solid var(--rb-accent);color:var(--rb-accent);background:var(--rb-disc);box-shadow:inset 0 0 12px var(--rb-line),0 0 5px var(--rb-line)}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]:disabled{opacity:.42}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay{gap:calc(5 * var(--rb-u));top:calc(8 * var(--rb-u));right:calc(8 * var(--rb-u));grid-template-columns:repeat(2,calc(41 * var(--rb-u)))}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded){grid-template-columns:calc(76 * var(--rb-u))}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay button:not(.mobile-camera-toggle) {box-sizing:border-box;width:calc(41 * var(--rb-u))!important;height:calc(41 * var(--rb-u))!important;min-width:0;padding:0!important;border-radius:50%!important;line-height:1!important;font-size:calc(19 * var(--rb-u))!important;color:var(--rb-accent)!important;border-color:var(--rb-line)!important;background:var(--rb-disc)!important;box-shadow:0 2px 5px #0005}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay #mobileCamFit{font:750 calc(11 * var(--rb-u))/1 system-ui!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-toggle{width:100%!important;min-height:calc(38 * var(--rb-u))!important;border-radius:calc(20 * var(--rb-u))!important;font-size:calc(12 * var(--rb-u))!important;border-color:var(--rb-line)!important;background:var(--rb-panel)!important;color:var(--rb-accent)!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-tabs button{border-radius:999px!important;font-size:calc(11 * var(--rb-u))!important;min-height:calc(32 * var(--rb-u))!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower {
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-direction:column!important;gap:calc(3 * var(--rb-u))!important;
+ min-height:calc(90 * var(--rb-u))!important;padding:calc(3 * var(--rb-u)) calc(2 * var(--rb-u))!important;
+ border:1px solid transparent!important;background:transparent!important;box-shadow:none!important;text-align:center;
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower .build-icon{
+ width:calc(49 * var(--rb-u))!important;height:calc(49 * var(--rb-u))!important;flex:0 0 auto;box-sizing:border-box;
+ display:grid;place-items:center;border-radius:50%;border:2px solid color-mix(in srgb,var(--accent,var(--rb-accent)) 70%,#111);
+ background:radial-gradient(circle at 38% 28%,color-mix(in srgb,var(--accent,var(--rb-accent)) 16%,#222),#111820 75%);box-shadow:0 2px 5px #0006;
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower .build-icon :is(img,svg){width:75%!important;height:75%!important;object-fit:contain}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower:where(.active,[aria-pressed="true"]){border-color:var(--rb-line)!important;background:#ffffff08!important;border-radius:calc(10 * var(--rb-u))}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower:where(.active,[aria-pressed="true"]) .build-icon{outline:2px solid var(--rb-accent);outline-offset:2px}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower :is(b,small){font-size:calc(11 * var(--rb-u))!important;line-height:1.15!important;white-space:normal!important;word-break:normal!important;overflow-wrap:normal!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .build-info-button{border-radius:50%;min-width:calc(22 * var(--rb-u));min-height:calc(22 * var(--rb-u));font-size:calc(12 * var(--rb-u))}
+@media(orientation:portrait){
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock>.field-hud:not(.mobile-tools-open){grid-template-columns:repeat(6,minmax(0,1fr))!important}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock>.field-hud:not(.mobile-tools-open):has(#fieldClose:not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud:not(.mobile-tools-open) :is(#undo,#mobileBattleMore,#fieldClose){grid-column:auto!important}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud.mobile-tools-open{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list:not([hidden]){display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;max-height:none!important;touch-action:pan-x!important;overscroll-behavior-x:contain!important}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .build-card-with-info{flex:0 0 calc(78 * var(--rb-u));min-width:0}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list :is(.build-card-with-info,.tower,.build-icon,b,small,img,svg,span){touch-action:pan-x!important}
+}
+@media(orientation:landscape){
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout{--rb-u:clamp(.88px,.25vh,1.65px)}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls{gap:calc(3 * var(--rb-u))}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]::before{width:min(100%,calc(37 * var(--rb-u)));font-size:calc(18 * var(--rb-u))}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]::after{font-size:calc(10 * var(--rb-u))}
+ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list:not([hidden]){overflow:auto!important;touch-action:pan-y!important}
+}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout [hidden]{display:none!important}
+/* Four direct field controls; Camera expands the rest. Keep the touch rail narrow. */
+.rb-trail-quick{display:none}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded){grid-template-columns:calc(41 * var(--rb-u))!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded)>button.rb-camera-quick{display:grid!important;place-items:center}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay .rb-trail-quick{display:grid;place-items:center}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded) .mobile-camera-toggle{order:5;font-size:0!important;aspect-ratio:1;height:auto!important;min-height:0!important;border-radius:50%!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded) .mobile-camera-toggle::before{content:'⋯';font:750 calc(20 * var(--rb-u))/1 system-ui}
+@media(orientation:portrait){html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls #mobileLandscapeTools{display:none!important}}
+@media(prefers-reduced-motion:no-preference){html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout button[data-rb-symbol]:active{transform:scale(.95)}}
