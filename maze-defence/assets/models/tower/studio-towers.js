@@ -303,5 +303,18 @@ function newStructure(kind,tier){
  else throw Error('Unknown studio family '+kind);
  return g;
 }
-return function(kind,tier=1){let g;if(['arrow','cannon'].includes(kind))g=buildPrototype(kind,tier,0,0);else if(kind==='flamejet')g=buildIntegratedFlame(tier,0,0);else if(['flame','shackle'].includes(kind))g=buildMagicTower(kind==='flame'?'sun':'binding',tier,0,0);else if(['ice','poison'].includes(kind))g=buildElemental(kind,tier,0,0);else g=newStructure(kind,tier);g.position.set(0,0,0);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),scale=46/Math.max(size.x,size.z,2.6);g.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);g.scale.setScalar(scale);const root=new T.Group();root.add(g);return root};
+// Separate the real stone plinth from the tower body without changing the resting geometry.
+function markConstructionParts(g){
+ const head=g.getObjectByName('Weapon_Head');if(!head)return;
+ let base=g.getObjectByName('Tower_Base');
+ if(!base){base=new T.Group();base.name='Tower_Base';for(const child of [...g.children])if(child!==head)base.add(child);g.add(base)}
+ g.updateMatrixWorld(true);
+ const floor=new T.Box3().setFromObject(base).min.y;
+ const plinth=base.children.filter(child=>child.isMesh&&new T.Box3().setFromObject(child).max.y<=floor+.37);
+ if(!plinth.length||plinth.length===base.children.length)return;
+ const foundation=new T.Group();foundation.name='Tower_Foundation';base.parent.add(foundation);
+ for(const child of plinth)foundation.add(child);
 }
+return function(kind,tier=1){let g;if(['arrow','cannon'].includes(kind))g=buildPrototype(kind,tier,0,0);else if(kind==='flamejet')g=buildIntegratedFlame(tier,0,0);else if(['flame','shackle'].includes(kind))g=buildMagicTower(kind==='flame'?'sun':'binding',tier,0,0);else if(['ice','poison'].includes(kind))g=buildElemental(kind,tier,0,0);else g=newStructure(kind,tier);g.position.set(0,0,0);markConstructionParts(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),scale=46/Math.max(size.x,size.z,2.6);g.position.set(-center.x*scale,-b.min.y*scale,-center.z*scale);g.scale.setScalar(scale);const root=new T.Group();root.add(g);return root};
+}
+
