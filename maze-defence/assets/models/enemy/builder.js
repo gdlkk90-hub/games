@@ -252,10 +252,50 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
       return true;
     }catch(err){entry.error=String(err);console.error('Foundry model failed',key,err);modelCache.delete(d.modelPath);authored.delete(key);return false}})();return entry;
   }
+  // Beetle SmartRig GLB has skin weights and 31 joints, but no animation tracks.
+  // The six verified hip/knee pairs form alternating insect tripod groups.
+  function createBeetleGait(model){
+    model.updateWorldMatrix(true,true);
+    const modelQ=model.getWorldQuaternion(new THREE.Quaternion());
+    const localAxis=(bone,axis)=>axis.applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(modelQ)).normalize();
+    const chains=[['Bone_004','Bone_003',1,0],['Bone_007','Bone_006',-1,1],
+      ['Bone_012','Bone_011',1,1],['Bone_016','Bone_015',-1,0],
+      ['Bone_022','Bone_021',1,0],['Bone_026','Bone_025',-1,1]];
+    const legs=[];
+    for(const [hipName,kneeName,side,tripod] of chains){
+      const hip=model.getObjectByName(hipName),knee=model.getObjectByName(kneeName);
+      if(!hip?.isBone||!knee?.isBone||knee.parent!==hip)return null;
+      legs.push({hip,knee,side,tripod,hipRest:hip.quaternion.clone(),kneeRest:knee.quaternion.clone(),
+        yaw:localAxis(hip,new THREE.Vector3(0,1,0)),
+        lift:localAxis(hip,new THREE.Vector3(0,0,side)),
+        kneeLift:localAxis(knee,new THREE.Vector3(0,0,side))});
+    }
+    return {legs,phase:0,blend:0,lastProgress:null,lastClock:null,lastMove:-Infinity};
+  }
+  function updateBeetleGait(gait,e,clock,dead){
+    const dt=gait.lastClock===null?0:Math.max(0,Math.min(.18,clock-gait.lastClock)),progress=Number.isFinite(e.progress)?e.progress:0,
+      delta=gait.lastProgress===null?0:progress-gait.lastProgress;
+    gait.lastClock=clock;gait.lastProgress=progress;
+    const stopped=dead||(e.stun||0)>0||e.rootUntil>clock||e.freezeUntil>clock;
+    // Distance-driven legs slow down with the actual enemy and stop on stun/pause.
+    if(!stopped&&delta>1e-5&&delta<1){
+      const h=enemyStats[e.kind]?.hitbox?.height||24,visual=typeof enemyVisualMultiplier==='function'?enemyVisualMultiplier(e):1;
+      const stride=Math.max(8,h*.77*visual);
+      gait.phase=(gait.phase+delta*S*2*Math.PI/stride)%(2*Math.PI);gait.lastMove=clock;
+    }
+    const target=stopped||clock-gait.lastMove>.13?0:1;
+    gait.blend=dead?0:gait.blend+(target-gait.blend)*(1-Math.exp(-dt*19));
+    for(const leg of gait.legs){
+      const a=gait.phase+Math.PI*leg.tripod,sweep=Math.sin(a)*gait.blend,lift=Math.max(0,-Math.cos(a))*gait.blend;
+      leg.hip.quaternion.copy(leg.hipRest);
+      leg.hip.rotateOnAxis(leg.yaw,leg.side*.24*sweep);leg.hip.rotateOnAxis(leg.lift,.18*lift);
+      leg.knee.quaternion.copy(leg.kneeRest);leg.knee.rotateOnAxis(leg.kneeLift,.14*lift);
+    }
+  }
   function updateAuthored(o,e,clock,dead,fall){
     const a=o.authoredEntry;if(!a?.scene)return false;
-    if(!o.authored){const model=a.clone(a.scene),group=new THREE.Group();group.add(model);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(size.y<=0)return false;const d=enemyStats[e.kind],height=d.hitbox.height/(d.scale||1);model.position.sub(center);model.position.y+=size.y/2;group.scale.setScalar(height/size.y);group.rotation.y=Math.PI/2;for(const c of o.root.children)c.visible=false;o.root.add(group);const mixer=new THREE.AnimationMixer(model),clip=(d.flying?(a.clips.find(c=>/fly|flight|flap|hover|glide/i.test(c.name))||a.clips.find(c=>c.tracks.some(t=>/wing/i.test(t.name)))):null)||a.clips.find(c=>/walk|move|locomotion|crawl|trot|run|march|scuttle|creep|stride|gait|swim|float|hover/i.test(c.name))||a.clips.find(c=>!/idle|stand|death|die|attack|hit|damage/i.test(c.name));if(clip||a.clips.length)mixer.clipAction(clip||a.clips[0]).setLoop(THREE.LoopRepeat,Infinity).play();const wings=[];model.traverse(b=>{if(!b.isBone||!/wing/i.test(b.name))return;if(b.parent?.isBone&&/wing/i.test(b.parent.name))return;const side=/left|[_.-]l(?:$|[_.-])/i.test(b.name)?1:/right|[_.-]r(?:$|[_.-])/i.test(b.name)?-1:Math.sign(b.position.x);if(side)wings.push({bone:b,rest:b.quaternion.clone(),side})});const flightClip=a.clips.find(c=>/fly|flight|flap|hover|glide/i.test(c.name))||a.clips.find(c=>c.tracks.some(t=>/wing/i.test(t.name)));o.authored={group,mixer,last:clock,hasClip:!!(clip||a.clips.length),model,wings,flightClip};}
-    const v=o.authored;v.mixer.update(Math.max(0,Math.min(.1,clock-v.last)));v.last=clock;const flying=(e.flying??enemyStats[e.kind].flying)&&!(e.groundedUntil>clock);if(flying&&!dead&&!v.flightClip){const path=o.authoredEntry.modelPath||'';const family=String(e.kind)+' '+path;const hz=/bat/i.test(family)?5:/harpy/i.test(family)?2.8:1.7;for(const w of v.wings){w.bone.quaternion.copy(w.rest);w.bone.rotateZ(w.side*Math.sin(clock*hz*Math.PI*2)*.65)}}v.group.position.y=(e.flying??enemyStats[e.kind].flying)&&!(e.groundedUntil>clock)?9+Math.sin(clock*5):0;v.group.rotation.z=dead?-fall*1.2:((e.flying??enemyStats[e.kind].flying)&&!v.hasClip?Math.sin(clock*5)*.09:0);return true;
+    if(!o.authored){const model=a.clone(a.scene),group=new THREE.Group();group.add(model);model.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(size.y<=0)return false;const d=enemyStats[e.kind],height=d.hitbox.height/(d.scale||1);model.position.sub(center);model.position.y+=size.y/2;group.scale.setScalar(height/size.y);group.rotation.y=Math.PI/2;for(const c of o.root.children)c.visible=false;o.root.add(group);const mixer=new THREE.AnimationMixer(model),clip=(d.flying?(a.clips.find(c=>/fly|flight|flap|hover|glide/i.test(c.name))||a.clips.find(c=>c.tracks.some(t=>/wing/i.test(t.name)))):null)||a.clips.find(c=>/walk|move|locomotion|crawl|trot|run|march|scuttle|creep|stride|gait|swim|float|hover/i.test(c.name))||a.clips.find(c=>!/idle|stand|death|die|attack|hit|damage/i.test(c.name));if(clip||a.clips.length)mixer.clipAction(clip||a.clips[0]).setLoop(THREE.LoopRepeat,Infinity).play();const wings=[];model.traverse(b=>{if(!b.isBone||!/wing/i.test(b.name))return;if(b.parent?.isBone&&/wing/i.test(b.parent.name))return;const side=/left|[_.-]l(?:$|[_.-])/i.test(b.name)?1:/right|[_.-]r(?:$|[_.-])/i.test(b.name)?-1:Math.sign(b.position.x);if(side)wings.push({bone:b,rest:b.quaternion.clone(),side})});const flightClip=a.clips.find(c=>/fly|flight|flap|hover|glide/i.test(c.name))||a.clips.find(c=>c.tracks.some(t=>/wing/i.test(t.name)));const beetleGait=!clip&&/beetle-base\.glb(?:$|\?)/i.test(a.modelPath||'')?createBeetleGait(model):null;o.authored={group,mixer,last:clock,hasClip:!!(clip||a.clips.length),model,wings,flightClip,beetleGait};}
+    const v=o.authored;v.mixer.update(Math.max(0,Math.min(.1,clock-v.last)));v.last=clock;if(v.beetleGait)updateBeetleGait(v.beetleGait,e,clock,dead);const flying=(e.flying??enemyStats[e.kind].flying)&&!(e.groundedUntil>clock);if(flying&&!dead&&!v.flightClip){const path=o.authoredEntry.modelPath||'';const family=String(e.kind)+' '+path;const hz=/bat/i.test(family)?5:/harpy/i.test(family)?2.8:1.7;for(const w of v.wings){w.bone.quaternion.copy(w.rest);w.bone.rotateZ(w.side*Math.sin(clock*hz*Math.PI*2)*.65)}}v.group.position.y=(e.flying??enemyStats[e.kind].flying)&&!(e.groundedUntil>clock)?9+Math.sin(clock*5):0;v.group.rotation.z=dead?-fall*1.2:((e.flying??enemyStats[e.kind].flying)&&!v.hasClip?Math.sin(clock*5)*.09:0);return true;
   }
   // All monster visuals use the rigged Foundry assets. Preserve legacy gameplay IDs.
   const visualAliases={infantry:'skeleton-base',runner:'hound-base',swarm:'beetle-base',armored:'knight-base',fire:'elemental-flame',frost:'golem-frost',venom:'scorpion-venom',storm:'elemental-charged',troll:'orc-base',boss:'knight-royal',electro:'elemental-charged',iron:'beetle-base',shadow:'knight-cursed',slime:'elemental-poison',slimelet:'elemental-poison',berserker:'orc-berserker',drummer:'orc-raider',duskbat:'bat-base',harpy:'harpy-base',wyvern:'gargoyle-obsidian',gargoyle:'gargoyle-base',arcane:'golem-arcane',skeleton:'skeleton-base',cleric:'knight-royal',necromancer:'skeleton-drowned',guardian:'golem-crystal',queen:'harpy-storm',titan:'golem-frost',brood:'scorpion-venom',breaker:'orc-warlord',archlich:'elemental-arcane',dragon:'gargoyle-obsidian',fallenking:'knight-fallen',ram:'golem-base',demolition:'orc-raider',siegetroll:'orc-warlord',catapult:'golem-crystal',siegegolem:'golem-base'};
@@ -271,3 +311,4 @@ function makeEnemyRig(kind){const {specs,isBug,floating,human=false}=JSON.parse(
 createEnemyRig.preload=kind=>loadAuthored(enemyStats[kind]).promise;
 return createEnemyRig;
 }
+
