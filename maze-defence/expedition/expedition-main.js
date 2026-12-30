@@ -1,0 +1,15 @@
+function startupError(stage,error){console.error('[Aetheris] '+stage,error)}
+function startupStep(name,fn){try{return fn()}catch(e){startupError(name,e)}}
+function bootStep(name,fn){try{return fn()}catch(error){window.aetherisBootReport?.(name,error);}}
+bootStep('initBattleControls',()=>initBattleControls());bootStep('initDamageNumbers',()=>initDamageNumbers());bootStep('initGraphicsSettings',()=>initGraphicsSettings());bootStep('initMobInspector',()=>initMobInspector());bootStep('initExpansionModels',()=>initExpansionModels());bootStep('initExpansionUI',()=>initExpansionUI());bootStep('initFieldUI',()=>initFieldUI());bootStep('initUndoUI',()=>initUndoUI());bootStep('construction tools',()=>initConstructionTools());bootStep('economy dashboard',()=>initEconomyDashboard());bootStep('combat analytics',()=>initCombatAnalytics());bootStep('maze blueprints',()=>initMazeBlueprints());bootStep('tower management',()=>initTowerManagement());bootStep('team command',()=>initTeamCommand());bootStep('tactical guide',()=>initTacticalGuide());bootStep('initEnemyGallery',()=>initEnemyGallery());
+bootStep('guide',()=>{$('guide').innerHTML='<ul>'+Object.entries(species).map(([k,d])=>`<li><b style="color:${d.color}">${d.name}:</b> ${d.desc}<br><small>${enemyStatSummary(k,1)}</small></li>`).join('')+'</ul>';});bootStep('reset',()=>reset());
+bootStep('gallery controls',()=>{$('galleryOpen').onclick=()=>{gallerySelect(galleryCategory);$('gallery').showModal()};for(const b of $('galleryTabs').querySelectorAll('button'))b.onclick=()=>gallerySelect(b.dataset.category);$('galleryClose').onclick=()=>$('gallery').close();
+$('view').onclick=()=>{preferredView=preferredView==='iso'?'flat':'iso';syncBattleView();resetCamera()};syncBattleView();
+
+});
+bootStep('initLobby',()=>initLobby());bootStep('initBeginner',()=>initBeginner());bootStep('initRecords',()=>initRecords());bootStep('initAbyss',()=>initAbyss());bootStep('initPlayerProfile',()=>initPlayerProfile());bootStep('initMobileScroll',()=>initMobileScroll());bootStep('Expedition',()=>initExpedition());
+function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(mpGuest())mpRenderStep(dt);else mpBroadcast();if($('battleResults').open&&!mpSession()){requestAnimationFrame(frame);return}if($('beginnerGuide').open&&!mpSession()){requestAnimationFrame(frame);return}if($('gallery').open){requestAnimationFrame(frame);return}if($('blessingDialog').open){vsDraw();requestAnimationFrame(frame);return}if($('enemyGallery').open){renderEnemyGallery(dt);requestAnimationFrame(frame);return}if(lobbyVisible){requestAnimationFrame(frame);return}cameraStep(dt);if(!battlePaused){if(!mpGuest()&&mpCanAct())for(let i=0;i<speed;i++){if(versus)vsUpdate(dt);else update(dt)}if(!mpGuest()&&mpCanAct()&&!versus)advancedAutoStep(dt);challengeStep(dt);recordStep(dt);}beginnerUpdate();refreshMobInspector(now);if(graphicsDrawDue(now))vsDraw();requestAnimationFrame(frame)}requestAnimationFrame(frame);startupStep('WebGL',()=>initWebGL().catch(e=>startupError('WebGL',e)));
+
+
+for(const e of window.__startupErrors||[])startupError('Earlier script',e);
+
