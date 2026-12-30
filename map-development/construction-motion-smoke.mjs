@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+const Three=await import(process.argv[2]||'three');
+import {createConstructionMotion,constructionPose} from './construction-motion.js';
+const scene=new Three.Scene(),towerGroup=new Three.Group();scene.add(towerGroup);let now=100;
+const fx=createConstructionMotion(Three,scene,48,{clock:()=>now});
+const root=(tile)=>{const r=new Three.Group();r.position.set(tile*48,6,24);r.userData.tile=tile;const mesh=new Three.Mesh(new Three.BoxGeometry(30,48,30),new Three.MeshBasicMaterial());mesh.position.y=24;mesh.name='Weapon_Head';r.add(mesh);towerGroup.add(r);return r;};
+let tower=root(1);const fixed=tower.position.clone();
+fx.enter(tower,{kind:'arrow',color:0xddb878});const v=tower.getObjectByName('ConstructionVisual');
+assert.equal(tower.getObjectByName('Weapon_Head').position.y,24);
+assert.ok(v.scale.y<.3);assert.ok(v.position.y<0);assert.ok(tower.position.equals(fixed));
+now=342;fx.update();assert.ok(v.scale.y>1.07);assert.ok(v.position.y>0);assert.ok(tower.position.equals(fixed));
+now=600;fx.update();assert.deepEqual(v.scale.toArray(),[1,1,1]);assert.deepEqual(v.position.toArray(),[0,0,0]);assert.deepEqual(fx.counts,{active:0,departing:0,bursts:0});
+fx.remove(tower,{animate:true});assert.equal(towerGroup.children.length,0);assert.equal(fx.counts.departing,1);
+now=680;fx.update();assert.ok(v.scale.y<1);
+let restored=root(1);fx.enter(restored,{mode:'restore'});assert.equal(fx.counts.departing,0);assert.equal(tower.parent,null);assert.equal(towerGroup.children.length,1);
+now=900;fx.enter(restored,{mode:'upgrade',kind:'arrow'});assert.ok(restored.getObjectByName('ConstructionVisual').scale.y<1);
+fx.setEnabled(false);assert.deepEqual(fx.counts,{active:0,departing:0,bursts:0});assert.equal(restored.getObjectByName('ConstructionVisual').scale.y,1);
+fx.enter(restored,{kind:'arrow'});assert.equal(fx.counts.active,0);fx.remove(restored,{animate:true});assert.equal(restored.parent,null);
+fx.setEnabled(true);for(let i=0;i<50;i++){const r=root(i+5);fx.enter(r,{kind:'wall'});}
+assert.equal(fx.counts.bursts,16);now+=500;fx.update();assert.deepEqual(fx.counts,{active:0,departing:0,bursts:0});
+for(const mode of ['build','upgrade','sell'])for(const low of [false,true])for(let t=0;t<=1;t+=.01)assert.ok(Object.values(constructionPose(t,mode,low)).every(Number.isFinite));
+console.log('Construction motion: real Three.js anchor, peak/settle, sell isolation, undo replacement, reduced-motion, 50-placement cap and cleanup passed.');
