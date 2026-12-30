@@ -379,7 +379,7 @@ async function loadFlameModular(T,loader,path,tier){
   // Match the 72-unit Test1 proportions in the existing simulation's tile units.
   // A dedicated visual body preserves the root/tile, weapon pivot and saved positions.
   function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001)return;
-   const factor=S/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1:1.15),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
+   const factor=S/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1:1.34),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
    body.scale.set(factor,height,factor);body.position.set(-center.x*factor,-(bounds.min.y-origin.y)*height,-center.z*factor);body.updateWorldMatrix(true,true);return size.y*height;
   }
   function createTower(t,i){const root=new THREE.Group(),body=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(body);body.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
@@ -526,7 +526,12 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   function syncEnemies(){
     let all=enemies.concat(fallen.filter(e=>!deathStyle(e)||fxTime-e.deadAt<.18)),current=new Set(all);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
-    for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o);if(typeof enemyVisualMultiplier==='function')o.root.scale.multiplyScalar(enemyVisualMultiplier(e))}
+    for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o);
+      if(typeof enemyVisualMultiplier==='function'){
+       const scale=enemyVisualMultiplier(e),squash=reduceTowerMotion.matches||typeof enemyVisualSquash!=='function'?0:enemyVisualSquash(e);
+       const wide=scale*(1.035+squash*.55);
+       o.root.scale.x*=wide;o.root.scale.z*=wide;o.root.scale.y*=scale*(1-squash);
+      }}
   }
   function updateCamera(){let k=SX*cam.zoom,cp=Math.cos(cam.pitch),dist=sceneProfile.distance;camera.position.set(Math.sin(cam.yaw)*cp*dist,Math.sin(cam.pitch)*dist,Math.cos(cam.yaw)*cp*dist);camera.lookAt(0,0,0);camera.left=(-IW/2-cam.x)/k;camera.right=(IW/2-cam.x)/k;camera.top=(IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.bottom=(-IH/2+cam.y+(CY-IH/2)*cam.zoom)/k;camera.updateProjectionMatrix();camera.updateMatrixWorld()}
   const ray=new THREE.Raycaster();
@@ -578,6 +583,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
  }catch(err){console.warn('3D unavailable; using the original renderer',err);web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D unavailable — classic renderer active. Check internet and WebGL support.'}
 }
+
 
 
 
