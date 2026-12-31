@@ -52,14 +52,73 @@ function gateCells(m,d){const [x,z]=port(m,d);return [-1,0,1].map(i=>key(x+(d===
 function reserve(m,k,kind){state.reserved.add(k);if(kind)state.blocked.set(k,kind)}
 function addSpawn(m,k){if(state.spawns.includes(k))return;state.spawns.push(k);state.spawnOrigins.set(k,m.id);reserve(m,k)}
 function poiPosition(m){let [cx,cz]=center(m);return [cx-Math.floor(m.w/4),cz-Math.floor(m.h/4)]}
-function landmarkModel(g,m,x,z){const l=m.landmark.id;box(g,0x777e73,x,.08,z,2.3,.16,2.3);if(l==='mine'){part(g,'rock',0x65716b,x,.67,z,2.1,1.45,1.7);box(g,0x302f28,x,.4,z+.66,.74,.72,.1);for(let j=0;j<5;j++)part(g,'rock',0xe1b435,x+.6+(j%2)*.28,.24,z+.55+Math.floor(j/2)*.25,.42,.42,.4)}
-else if(l==='crystal'){for(let j=0;j<6;j++)part(g,'crystal',j%2?0x74dff8:0x3caccf,x+(j%3-1)*.55,.55+(j%3)*.1,z+(Math.floor(j/3)-.5)*.68,.62,1.4+(j%3)*.27,.62,j)}
-else if(l==='forest'){for(let j=0;j<5;j++)tree(g,x+(j%3-1)*.7,z+(Math.floor(j/3)-.5)*.8,.12,.9)}
-else if(l==='quarry'){for(let j=0;j<6;j++)box(g,0xb9b9ad,x+(j%3-1)*.65,.23+(j%2)*.16,z+(Math.floor(j/3)-.5)*.7,.55,.3+(j%2)*.25,.61)}
-else if(l==='fountain'){part(g,'cyl',0xc5c8bd,x,.23,z,1.72,.38,1.72);part(g,'cyl',0x3eb8db,x,.44,z,1.43,.09,1.43);part(g,'cyl',0xc6c6bb,x,.64,z,.28,.61,.28);part(g,'cyl',0x52cae0,x,.99,z,.17,.4,.17)}
-else if(l==='obelisk'){box(g,0x858d83,x,.52,z,.66,.9,.66);part(g,'crystal',0xb18af4,x,1.28,z,.62,1.06,.62)}
-else if(l==='treasury'){box(g,0x6c4731,x,.45,z,1.3,.65,.82);box(g,0xc79b39,x,.8,z,1.4,.14,.9);for(let j=0;j<5;j++)part(g,'rock',0xefc84e,x+(j%3-1)*.32,.2,z+.7+(j%2)*.25,.24,.23,.24)}
-else{for(const a of [-.74,.74])for(const b of [-.74,.74]){box(g,0xa9acaa,x+a,.35,z+b,.3,.65,.3);box(g,0xd0d1c5,x+a,.72,z+b,.4,.1,.4)}box(g,l==='altar'?0x6b427b:0xb8b4a5,x,.38,z,1.03,.58,.83);part(g,'crystal',l==='altar'?0xa65de1:0xe8c172,x,.96,z,.55,.8,.55)}}
+function landmarkModel(parent,m,x,z){
+ const l=m.landmark.id,g=new T.Group();g.name=m.landmark.name+' · '+m.id;g.position.set(x,0,z);parent.add(g);x=0;z=0;
+ const platform=['forest','shrine','fertile','oasis','frozen'].includes(l)?0x7d995a:0x777e73;
+ box(g,platform,x,.055,z,2.36,.11,2.36);
+ if(l==='mine'||l==='iron'){
+  part(g,'rock',l==='mine'?0x65716b:0x656c76,x,.67,z,2.1,1.45,1.7);box(g,0x272c2d,x,.4,z+.66,.82,.72,.13);
+  box(g,0x795b3d,x-.48,.42,z+.79,.16,.78,.18);box(g,0x795b3d,x+.48,.42,z+.79,.16,.78,.18);box(g,0x9b805c,x,.82,z+.79,1.10,.15,.18);
+  for(let j=0;j<5;j++)part(g,'rock',l==='mine'?0xe1b435:0x8fa3ab,x+.61+(j%2)*.28,.24,z+.53+Math.floor(j/2)*.23,.40,.37,.36);
+  for(const dx of [-.17,.17])box(g,0x9b9b8c,x+dx,.13,z+.92,.04,.045,.50);
+ }else if(['crystal','ember','frost','nexus'].includes(l)){
+  const colors=l==='ember'?[0xffaa41,0xd45732]:l==='frost'?[0xdaf7ff,0x85bedf]:l==='nexus'?[0xc795ff,0x6574d7]:[0x74dff8,0x3caccf];
+  for(let j=0;j<6;j++)part(g,'crystal',colors[j%2],x+(j%3-1)*.55,.53+(j%3)*.10,z+(Math.floor(j/3)-.5)*.68,.52,1.03+(j%3)*.30,.52,j);
+  if(l==='nexus'){part(g,'cyl',0x656b8e,x,.18,z,1.5,.22,1.5);part(g,'crystal',0xe6b6ff,x,1.25,z,.56,1.65,.56,.4)}
+  if(l==='ember')for(const p of [-.8,.8])rock(g,p,.65,.07,.55,0x584748);
+ }else if(l==='forest'||l==='shrine'){
+  for(let j=0;j<5;j++)tree(g,x+(j%3-1)*.72,z+(Math.floor(j/3)-.5)*.85,.12,.85+j%2*.23);
+  if(l==='shrine'){part(g,'cyl',0xd1c6a3,x,.18,z,1.0,.20,1.0);part(g,'crystal',0xe4d99c,x,.57,z,.34,.72,.34)}
+ }else if(l==='quarry'){
+  for(let j=0;j<6;j++)box(g,0xb9b9ad,x+(j%3-1)*.65,.23+(j%2)*.16,z+(Math.floor(j/3)-.5)*.7,.55,.3+(j%2)*.25,.61);
+  box(g,0x8a7353,-.91,.22,.88,.48,.30,.46);
+ }else if(l==='logging'){
+  for(const [a,b] of [[-.85,-.71],[.76,-.73],[-.81,.66]])tree(g,a,b,.1,.9);
+  box(g,0xb4915b,.40,.38,.43,.94,.57,.8);const roof=part(g,'cone',0x66513d,.40,.93,.43,1.18,.60,1.07,Math.PI/4);roof.rotation.y=Math.PI/4;
+  for(let j=0;j<4;j++){const log=part(g,'cyl',0x805333,-.36+j*.23,.20,.92,.20,.94,.20);log.rotation.x=Math.PI/2;part(g,'cyl',0xd5ab6b,-.36+j*.23,.20,1.37,.17,.06,.17).rotation.x=Math.PI/2}
+ }else if(l==='fountain'||l==='oasis'||l==='frozen'){
+  const frozen=l==='frozen',oasis=l==='oasis';
+  part(g,'cyl',frozen?0xcbdde6:oasis?0xcdb77a:0xc5c8bd,x,.16,z,2.03,.22,1.83);
+  part(g,'cyl',frozen?0xa6dce9:0x3bb5c6,x,.29,z,1.74,.08,1.54);
+  if(oasis){palm(g,-.82,-.75,.10,.75);palm(g,.78,-.65,.10,.66)}
+  else if(frozen){for(const [a,b] of [[-.7,-.65],[.7,-.48],[.1,.65]])part(g,'crystal',0xdffaff,a,.44,b,.26,.58,.26)}
+  else{part(g,'cyl',0xc6c6bb,x,.64,z,.28,.61,.28);part(g,'cyl',0x52cae0,x,.99,z,.17,.4,.17)}
+ }else if(l==='fertile'){
+  for(let j=0;j<4;j++){box(g,0x897349,-.77+j*.51,.14,0,.33,.12,1.95);for(let k=0;k<5;k++)part(g,'cone',0xc9b64f,-.77+j*.51,.31,-.76+k*.38,.22,.36,.22)}
+  box(g,0x9c764a,.0,.20,1.05,.94,.32,.36);
+ }else if(l==='obelisk'){
+  box(g,0x858d83,x,.50,z,.66,.90,.66);part(g,'crystal',0xb18af4,x,1.28,z,.62,1.06,.62);
+ }else if(l==='treasury'){
+  box(g,0x6c4731,x,.45,z,1.3,.65,.82);box(g,0xc79b39,x,.8,z,1.4,.14,.9);for(let j=0;j<5;j++)part(g,'rock',0xefc84e,x+(j%3-1)*.32,.2,z+.7+(j%2)*.25,.24,.23,.24);
+ }else if(l==='fortress'){
+  for(const [a,b] of [[-.78,-.78],[.78,-.78],[-.78,.78],[.78,.78]]){box(g,0x888b85,a,.58,b,.48,1.05,.48);for(const d of [-1,1])box(g,0xbfc3b5,a+d*.16,1.14,b,.15,.16,.48)}
+  box(g,0x969b8e,0,.44,-.78,1.2,.8,.32);box(g,0x969b8e,-.78,.44,0,.32,.8,1.2);
+ }else if(l==='forge'){
+  box(g,0x79746c,x,.42,z,1.62,.74,1.32);box(g,0x453a33,x,.35,z+.67,.66,.53,.08);box(g,0xf38d3f,x,.21,z+.73,.48,.15,.08);box(g,0x535b62,.83,.39,.70,.45,.46,.38);box(g,0x707880,.83,.67,.70,.70,.13,.38);box(g,0x6b655c,-.52,1.00,-.4,.35,.9,.35);
+ }else{
+  for(const a of [-.74,.74])for(const b of [-.74,.74]){box(g,0xa9acaa,a,.35,b,.3,.65,.3);box(g,0xd0d1c5,a,.72,b,.4,.1,.4)}box(g,0x6b427b,x,.38,z,1.03,.58,.83);part(g,'crystal',0xa65de1,x,.96,z,.55,.8,.55);
+ }
+ batchLandscape(g);
+}
+// Interior forests, rock clusters and ponds are deliberate maze obstacles,
+// not disposable grass decoration. Every cell has a visible physical feature.
+function naturalModel(g,x,z,kind,q,r,i){
+ const ox=(rand(x,z,181)-.5)*.18,oz=(rand(x,z,182)-.5)*.18;
+ if(kind==='forest'||kind==='snowforest'||kind==='scrub'){
+  const snowy=kind==='snowforest';if(kind==='scrub'){tree(g,x+ox,z+oz,.04,.64+r*.26,'autumn');shrub(g,x-.28,z+.24,.03,.82)}
+  else {climatePine(g,x+ox,z+oz,.02,.82+r*.35,snowy?1:0);if(r>.32)climatePine(g,x-.28,z+.27,.02,.45+r*.22,snowy?1:0)}
+ }else if(kind==='palms'){palm(g,x+ox,z+oz,.02,.70+r*.23);rock(g,x-.26,z+.22,.02,.30,q.stone[0])}
+ else if(kind==='pond'||kind==='frozenpond'){
+  const cold=kind==='frozenpond';box(g,cold?0xaad8e5:0x4a9faa,x,.015,z,1,.035,1);
+  for(const [j,d] of expDirs.entries()){const n=expAdjacent(i)[j];if(expedition.landscape.natural.get(n)?.kind===kind)continue;const [dx,dz]=delta[d];box(g,cold?0xdbeaf0:0x9cad79,x+dx*.45,.045,z+dz*.45,dx?.10:1,.08,dz?.10:1)}
+  if(cold){if(r>.55)box(g,0xdaf4fa,x+ox,.039,z+oz,.29,.01,.045)}
+  else{box(g,0x92d2d0,x+ox,.039,z+oz,.25,.01,.035);if(r>.69)part(g,'cyl',0x77a34d,x+.23,.045,z-.27,.23,.025,.23)}
+ }else if(kind==='ice'){
+  part(g,'crystal',0xb4deec,x+ox,.36+r*.19,z+oz,.49,.66+r*.53,.49,r*6);rock(g,x-.26,z+.22,.015,.36,0xe0f0f4);
+ }else if(kind==='crag'||kind==='snowcrag'){
+  const h=.75+r*.60;part(g,'rock',q.stone[1],x+ox,h*.43,z+oz,.82,h,.85,r*6);part(g,'rock',kind==='snowcrag'?0xf1f5f4:q.stone[0],x+ox*.5,h*.81,z+oz*.5,.54,h*.49,.56,r*5);
+ }else{rock(g,x+ox,z+oz,.03,.78+r*.20,q.stone[1]);rock(g,x-.27,z+.25,.02,.39,q.stone[0])}
+}
 // Low-profile magic waypoint: enemies can cross the inlaid platform without clipping a pillar.
 function beaconModel(g,m){
  const [x,z]=expXY(m.beacon),b=new T.Group();b.name='Rally beacon '+m.id;b.position.set(x,0,z);g.add(b);
@@ -157,6 +216,8 @@ function populateModule(m,animate=false){
   }else if(land.caveTiles.has(i)){
    // Weathered stone ground identifies the actual cave footprint; all ordinary meadow remains buildable.
    box(scenery,new T.Color(color).lerp(new T.Color(0x9e9882),.57),x,.012,z,.985,.028,.985);
+  }else if(land.natural.has(i)){
+   naturalModel(scenery,x,z,land.natural.get(i).kind,q,r,i);
   }else if(land.ruins.has(i)){
    box(g,theme.stone[1],x,.10,z,.96,.20,.62);box(g,theme.stone[0],x,.32,z,.91,.27,.40);for(let j=0;j<2;j++)box(g,j?theme.stone[0]:theme.stone[1],x+(j-.5)*.44,.54,z,.41,.24,.35);if(r>.78)box(g,theme.stone[0],x,.83,z,.39,.54,.39)
   }
