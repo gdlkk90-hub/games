@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   set('pdStatus',get('accountBarStatus').textContent+' · Local progression');
  }
  function journal(tab='overview',heading){get('progressOpen').click();const dialog=get('playerProfileDialog');if(!dialog.open)return;dialog.querySelector('[data-profile-tab="'+tab+'"]')?.click();if(heading)requestAnimationFrame(()=>{const h=[...get('playerProfileBody').querySelectorAll('h2,h3')].find(x=>x.textContent.startsWith(heading));h?.scrollIntoView({block:'start'})})}
- get('pdAccount').onclick=()=>get('accountOpen').click();get('pdProfile').onclick=()=>journal('overview','Adventurer');get('pdMastery').onclick=()=>journal('overview','Tower mastery');get('pdAchievementOpen').onclick=()=>journal('achievements');get('pdRecords').onclick=()=>journal('history');
+ get('pdAccount').onclick=()=>accountUser?journal('account'):get('accountOpen').click();get('pdProfile').onclick=()=>journal('overview');get('pdMastery').onclick=()=>journal('mastery');get('pdAchievementOpen').onclick=()=>journal('achievements');get('pdRecords').onclick=()=>journal('history');
  for(const id of ['playerProfileDialog','accountDialog'])get(id).addEventListener('close',refresh);
  new MutationObserver(refresh).observe(hub,{attributes:true,attributeFilter:['hidden']});new MutationObserver(refresh).observe(get('accountBarStatus'),{childList:true,characterData:true,subtree:true});window.addEventListener('focus',refresh);refresh();
 });
