@@ -264,3 +264,18 @@ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .m
 html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveWaveBar{padding:2px!important}
 html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battleActions>.action{min-height:30px!important;padding:3px 5px!important;font-size:11px!important}
 }
+
+/* Landscape contextual rail: use existing selection and cancel handlers. */
+@media (orientation:landscape){
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]),#inspect:not([hidden]))>.field-hud{display:flex!important;justify-content:flex-end!important;flex:0 0 auto!important;padding:2px 4px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]),#inspect:not([hidden]))>.field-hud>:not(#fieldClose){display:none!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]),#inspect:not([hidden]))>.field-hud #fieldClose:not([hidden]){display:flex!important;flex-direction:row!important;align-items:center!important;gap:5px!important;min-height:32px!important;padding:2px 8px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]),#inspect:not([hidden]))>.field-hud #fieldClose::before{width:24px!important;font-size:14px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]),#inspect:not([hidden]))>.field-hud #fieldClose::after{font-size:11px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]),#inspect:not([hidden]))>#beginnerDockSlot{display:block!important;flex:1 1 0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;touch-action:pan-y!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock.mobile-picker-collapsed>.dock-tabs,
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock.mobile-picker-collapsed>.dock-list:not([hidden]){display:grid!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock.mobile-picker-collapsed>.dock-list:not([hidden]){grid-template-columns:repeat(2,minmax(0,1fr))!important;max-height:none!important;overflow:visible!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:not(:has(#buildDock:not([hidden]),#inspect:not([hidden])))>.field-hud:not(.mobile-tools-open){grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:not(:has(#buildDock:not([hidden]),#inspect:not([hidden])))>.field-hud button[data-rb-label]{min-height:42px!important}
+}
