@@ -237,3 +237,30 @@ html:not(.aetheris-mobile) #gameShell.live-battle-ui #liveBattleLayout #liveBatt
 html:not(.aetheris-mobile) #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud :is(#mobileBattleMore,#fullscreenMore){display:none!important}
 
 html:not(.aetheris-mobile) #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud :is(#buildToggle,#toolUpgrade,#toolSell,#toolInspect,#undo,#fieldClose)[hidden]{display:none!important}
+
+/* Compact landscape HUD: shared by all realms, desktop and portrait untouched. */
+@media (orientation:landscape) {
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout{--rb-u:1px}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader{padding:3px 6px!important;gap:4px!important;min-height:0!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleBrand{font-size:13px!important;white-space:nowrap}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader .stat{min-height:22px!important;padding:2px 5px!important;gap:3px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader .stat small{font-size:9px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleHeader .stat strong{font-size:12px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleControls button{width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;padding:0!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock>.field-hud:not(.mobile-tools-open){display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;padding:2px!important;flex:0 0 auto!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock>.field-hud:not(.mobile-tools-open) :is(#undo,#mobileBattleMore,#fieldClose){grid-column:auto!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]{min-height:36px!important;gap:1px!important;padding:1px 0!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]::before{width:min(100%,27px)!important;font-size:15px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock .field-hud button[data-rb-label]::after{font-size:8px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock>#beginnerDockSlot{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important;touch-action:pan-y!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock{max-height:none!important;height:auto!important;overflow:visible!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list:not([hidden]){grid-auto-rows:auto!important;max-height:none!important;overflow:visible!important;gap:3px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower{min-height:57px!important;gap:1px!important;padding:2px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower .build-icon{width:32px!important;height:32px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower :is(b,small){font-size:9px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded){grid-template-columns:30px!important;gap:3px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay button:not(.mobile-camera-toggle){width:30px!important;height:30px!important;min-height:30px!important;font-size:14px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battlefield .mobile-camera-overlay:not(.camera-expanded) .mobile-camera-toggle{width:30px!important;height:30px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveWaveBar{padding:2px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #battleActions>.action{min-height:30px!important;padding:3px 5px!important;font-size:11px!important}
+}
