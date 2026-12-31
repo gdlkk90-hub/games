@@ -161,14 +161,14 @@
   const b=node('button',label,nav,'action');b.type='button';b.setAttribute('aria-controls','codexBody');b.onclick=()=>select(key);tabs.set(key,b);
  }
  search.addEventListener('input',render);
- function open(){select('learn');if(!dialog.open)dialog.showModal()}
+ function open(section='learn'){select(typeof section==='string'&&tabs.has(section)?section:'learn');if(!dialog.open)dialog.showModal()}
  close.onclick=()=>dialog.close();
  for(const id of ['codexMenuOpen','codexBattleOpen','quickGuide','beginnerHelp']){
   const b=$(id);if(!b)continue;b.textContent=id==='codexBattleOpen'?'? Codex':id==='quickGuide'?'? Codex':'Codex';b.setAttribute('aria-haspopup','dialog');b.onclick=open;
  }
  // Dedicated reference buttons preserve their more descriptive labels.
  for(const button of document.querySelectorAll('[data-codex-open]')){
-  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','beginnerGuide');button.addEventListener('click',open);
+  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','beginnerGuide');button.addEventListener('click',()=>open(button.dataset.codexSection||'learn'));
  }
  select('learn');
 })();

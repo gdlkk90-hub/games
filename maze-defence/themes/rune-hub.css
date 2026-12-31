@@ -50,3 +50,24 @@ body.global-rune-reliquary #realmHallBackdrop::after{background:radial-gradient(
 .rune-source-biomes{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);font-size:12px;gap:7px 10px;margin:8px 0}.rune-source-biomes dt{color:#b2ded0;font-weight:600}.rune-source-biomes dd{margin:0;color:#d0cadd}
 .rune-find-hint{padding:10px 12px;border:1px solid #8aaea078;border-radius:7px;background:#162b2b77;margin:8px 0}.rune-find-hint h3{font-size:14px;margin:0 0 6px;color:#cde8d7}.rune-find-hint p{font-size:12px;line-height:1.5}
 @media(max-width:740px){#runeReliquaryHub{padding:14px 8px 24px}#runeReliquaryHub .rune-dash-crest{width:48px!important;height:48px!important}#runeReliquaryHub.rune-screen-open .rune-dash-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#runeReliquaryHub .rune-dash-tab[data-page="sources"]{grid-column:1/-1}.rune-source-grid,.rune-source-sites{grid-template-columns:1fr}.rune-source-card{padding:12px}}
+
+/* Five home destinations and a dedicated account dashboard. */
+.rune-hub-tools{grid-template-columns:repeat(5,minmax(0,1fr))}
+body.in-realm-home #realmToolbar :is(#progressOpen,#codexMenuOpen),body.in-player-dashboard #realmToolbar #progressOpen{display:none!important}
+body.in-player-dashboard #realmHallBackdrop{background:radial-gradient(ellipse at 50% 12%,#354259,#151d2b 55%,#080e17)!important}
+body.in-player-dashboard #realmHallBackdrop .realm-hall-panel{opacity:0!important}
+#playerDashboardHub{box-sizing:border-box;width:min(1020px,100%);margin:0 auto;padding:clamp(18px,4vh,46px) clamp(14px,4vw,32px) 34px;color:#e9e2d7;position:relative;z-index:1}
+#playerDashboardHub[hidden]{display:none!important}
+.pd-heading{display:flex;align-items:center;gap:18px;padding:20px;background:linear-gradient(130deg,#242d3c,#131b29);border:1px solid #ad946763;border-radius:12px;box-shadow:0 7px 24px #080b1266}
+.pd-heading img{width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 0 12px #d4b57c33)}
+.pd-heading>div{min-width:0;flex:1}.pd-heading h1{font:600 clamp(25px,4vw,38px)/1.1 Georgia,serif;color:#efcf91;margin:0 0 8px}.pd-heading p{margin:0 0 8px;color:#bfc9d9;font-size:13px}.pd-heading small{color:#bfc9d9;font-size:11px}.pd-xp{width:min(380px,100%);height:5px;border-radius:4px;background:#384252;overflow:hidden;margin:0 0 4px}.pd-xp span{display:block;height:100%;background:#d7b478;width:0}
+.pd-summary,.pd-realms{display:grid;gap:10px;margin:16px 0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pd-summary>div,.pd-realms>div{border:1px solid #74859b44;border-radius:8px;padding:15px;background:#1b2534;min-width:0}
+.pd-summary strong,.pd-realms strong{display:block;font:600 24px/1.2 Georgia,serif;color:#e6c58b}.pd-summary small,.pd-realms small{display:block;color:#aebacc;margin-top:4px;font-size:12px;line-height:1.4}
+.pd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0 24px}
+.pd-grid button{display:flex;align-items:center;text-align:left;gap:14px;min-height:84px;min-width:0;border:1px solid #8691a34d;border-radius:8px;padding:14px;background:linear-gradient(150deg,#222d3d,#171e2b);color:#e2c5f7;cursor:pointer}
+.pd-grid button:hover,.pd-grid button:focus-visible{border-color:currentColor;outline:2px solid currentColor;outline-offset:1px}
+.pd-grid button img,.pd-symbol{width:38px;height:38px;object-fit:contain;flex:none;text-align:center;font:32px/38px Georgia,serif}.pd-grid button strong{display:block;font:600 19px/1.2 Georgia,serif}.pd-grid button small{display:block;color:#b2becd;font:12px/1.4 system-ui;margin-top:4px}
+#pdProfile,#pdRecords{color:#bfd3eb}#pdMastery{color:#a5d8b4}#pdAchievementOpen{color:#ebc981}
+#playerDashboardHub h2{font:600 22px Georgia,serif;color:#e6c58b;margin:0 0 12px}.pd-realms{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.pd-realms span{color:#a8d2b1;font-weight:600}.pd-realms>div:nth-child(2) span{color:#c8a4f0}.pd-realms>div:nth-child(3) span{color:#aad6ee}.pd-realms>div:nth-child(4) span{color:#e6c58b}.pd-realms strong{margin-top:12px}.pd-note{color:#aebacc;font-size:12px}
+@media(max-width:600px){.rune-hub-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.pd-heading{gap:9px;padding:12px;flex-wrap:wrap}.pd-heading img{width:48px;height:48px}.pd-heading>div{flex-basis:60%}.pd-summary{gap:5px}.pd-summary>div{padding:9px 6px}.pd-summary strong{font-size:18px}.pd-summary small{font-size:10px}.pd-grid{gap:7px}.pd-grid button{flex-direction:column;align-items:flex-start;gap:7px;padding:10px;min-height:100px}.pd-grid button strong{font-size:16px}.pd-grid button small{font-size:11px}}
