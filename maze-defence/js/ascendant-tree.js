@@ -58,14 +58,18 @@ const ascendant = (() => {
   for(let i=0;i<q.length;i++)for(const v of adj.get(q[i])||[])if(all.has(v)&&!seen.has(v)){seen.add(v);q.push(v)}
   seen.delete('root');return seen;
  }
+ function cost(k){return nodes.get(k)?.type==='active'?7:1}
+ function spent(ids){return ids.reduce((sum,k)=>sum+cost(k),0)}
  function valid(ids,budget=60){
-  if(ids.length>budget||new Set(ids).size!==ids.length||ids.some(k=>k==='root'||!nodes.has(k)))return false;
+  if(spent(ids)>budget||new Set(ids).size!==ids.length||ids.some(k=>k==='root'||!nodes.has(k)))return false;
   if(reachable(ids).size!==ids.length)return false;
   return ids.every(k=>{const n=nodes.get(k);return n.type!=='active'||ids.filter(v=>nodes.get(v)?.domain===n.domain&&nodes.get(v)?.type!=='active').length>=10});
  }
  function clean(raw,budget=60){
-  const list=Array.isArray(raw?.nodes)?[...new Set(raw.nodes.filter(k=>k!=='root'&&nodes.has(k)))].slice(0,budget):[];
+  const list=Array.isArray(raw?.nodes)?[...new Set(raw.nodes.filter(k=>k!=='root'&&nodes.has(k)))]:[];
   let ids=list;
+  // Repricing existing builds: preserve ordinary passives; refund the latest capstones first.
+  while(spent(ids)>budget){const last=ids.findLastIndex(k=>nodes.get(k)?.type==='active');ids.splice(last>=0?last:ids.length-1,1);}
   for(let i=0;i<101;i++){
    const seen=reachable(ids),next=ids.filter(k=>seen.has(k)&&(nodes.get(k).type!=='active'||ids.filter(v=>nodes.get(v)?.domain===nodes.get(k).domain&&nodes.get(v)?.type!=='active').length>=10));
    if(next.length===ids.length)break;ids=next;
@@ -74,10 +78,10 @@ const ascendant = (() => {
   return {nodes:ids,slots:Array.isArray(raw?.slots)?[...new Set(raw.slots.filter(k=>unlocked.has(k)))].slice(0,2):[]};
  }
  function canAdd(ids,key,budget){
-  return key!=='root'&&nodes.has(key)&&!ids.includes(key)&&ids.length<budget&&adj.get(key).some(k=>k==='root'||ids.includes(k))&&valid([...ids,key],budget);
+  return key!=='root'&&nodes.has(key)&&!ids.includes(key)&&spent(ids)+cost(key)<=budget&&adj.get(key).some(k=>k==='root'||ids.includes(k))&&valid([...ids,key],budget);
  }
  function bonuses(ids){const out={};for(const k of ids)for(const [m,v] of nodes.get(k)?.effects||[])out[m]=(out[m]||0)+v;return out}
- return {domains,abilities,metric,nodes,edges,adj,valid,clean,canAdd,bonuses};
+ return {domains,abilities,metric,nodes,edges,adj,cost,spent,valid,clean,canAdd,bonuses};
 })();
 const ascBaseLevel=playerLevel;
 playerLevel=function(p){return Math.max(1,Math.min(60,ascBaseLevel(p)))};
@@ -89,6 +93,7 @@ function ascSave(p,raw){
  if(!lobbyVisible||!ascendant.valid(raw.nodes,playerLevel(p)))return false;
  p.ascendant=ascendant.clean(raw,playerLevel(p));
  try{localStorage.setItem(profileLocalKey,JSON.stringify(p))}catch{alert('Unable to save skill points on this device.');return false}
+ if(typeof document!=='undefined')document.dispatchEvent(new Event('aetheris-progress-changed'));
  clearTimeout(ascSyncTimer);ascSyncTimer=setTimeout(()=>{if(typeof casualQueue==='function')casualQueue(null)},300);
  return true;
 }
@@ -96,9 +101,9 @@ function ascMake(tag,txt,parent,cls){return profileNode(tag,txt,parent,cls)}
 function ascButton(root,label,fn,disabled=false){const b=profileAction(root,label,fn);b.disabled=!!disabled;return b}
 function ascDescription(n){if(n.desc)return n.desc;if(n.id==='root')return 'Free starting point. Allocate connected nodes in any direction.';return (n.effects||[]).map(([k,v])=>'+'+(Math.round(v*1000)/10)+'% '+ascendant.metric[k]).join(' · ')}
 function ascRender(root){
- const p=ascProfile(),a=p.ascendant,budget=playerLevel(p),owned=new Set(a.nodes),unspent=budget-a.nodes.length;
+ const p=ascProfile(),a=p.ascendant,budget=playerLevel(p),owned=new Set(a.nodes),unspent=budget-ascendant.spent(a.nodes);
  const shell=ascMake('section',null,root,'asc-shell');const top=ascMake('div',null,shell,'asc-top');
- const title=ascMake('div',null,top);ascMake('h3','Ascendant Tree',title);ascMake('p','Level '+budget+' / 60 · '+a.nodes.length+' / 100 nodes allocated',title);
+ const title=ascMake('div',null,top);ascMake('h3','Ascendant Tree',title);ascMake('p','Level '+budget+' / 60 · '+ascendant.spent(a.nodes)+' / '+budget+' points spent · '+a.nodes.length+' / 100 nodes',title);
  ascMake('strong',unspent+' available',top,'asc-points');
  const xp=playerXP(p),lo=100*(budget-1)**2,hi=100*budget**2;const bar=ascMake('div',null,shell,'asc-xp');ascMake('span',null,bar).style.width=(budget===60?100:Math.max(0,Math.min(100,(xp-lo)/(hi-lo)*100)))+'%';
  ascMake('small',budget===60?'Maximum account level reached':xp.toLocaleString()+' / '+hi.toLocaleString()+' EXP · 1 skill point per level',shell);
@@ -132,15 +137,15 @@ function ascRender(root){
   const n=ascendant.nodes.get(ascSelected)||ascendant.nodes.get('root'),has=owned.has(n.id),available=ascendant.canAdd(a.nodes,n.id,budget);
   detail.replaceChildren();const h=ascMake('div',null,detail,'asc-detail-head');ascMake('strong',n.name,h).style.color=n.color;ascMake('small',n.domainName||'Shared origin',h);
   ascMake('p',ascDescription(n),detail);
-  if(n.type==='active')ascMake('small','Requires 10 other allocated nodes in '+n.domainName+' and a connected path. Cooldown '+ascendant.abilities[n.ability][2]+' combat seconds.',detail);
+  if(n.type==='active')ascMake('small','Costs 7 skill points. Requires 10 other allocated nodes in '+n.domainName+' and a connected path. Cooldown '+ascendant.abilities[n.ability][2]+' combat seconds.',detail);
   if(n.id!=='root'){
    let b=ascMake('div',null,detail,'asc-tools');
    if(has){
     const next=a.nodes.filter(k=>k!==n.id);
-    ascButton(b,'Refund point',()=>{if(ascSave(p,{nodes:next,slots:a.slots}))refresh()},!lobbyVisible||!ascendant.valid(next,budget));
+    ascButton(b,'Refund '+ascendant.cost(n.id)+' '+(ascendant.cost(n.id)===1?'point':'points'),()=>{if(ascSave(p,{nodes:next,slots:a.slots}))refresh()},!lobbyVisible||!ascendant.valid(next,budget));
     if(n.ability){const equipped=a.slots.includes(n.ability);ascButton(b,equipped?'Unequip ability':'Equip ability',()=>{const slots=equipped?a.slots.filter(k=>k!==n.ability):[...a.slots,n.ability];if(ascSave(p,{nodes:a.nodes,slots}))refresh()},!lobbyVisible||!equipped&&a.slots.length>=2)}
     if(!ascendant.valid(next,budget))ascMake('small','Refund dependent skills first.',detail);
-   }else {ascButton(b,'Allocate · 1 point',()=>{if(ascSave(p,{nodes:[...a.nodes,n.id],slots:a.slots}))refresh()},!lobbyVisible||!available);if(!available)ascMake('small',unspent===0?'No unspent points.':'Connect from an allocated node and meet any prerequisites.',detail)}
+   }else {ascButton(b,'Allocate · '+ascendant.cost(n.id)+' '+(ascendant.cost(n.id)===1?'point':'points'),()=>{if(ascSave(p,{nodes:[...a.nodes,n.id],slots:a.slots}))refresh()},!lobbyVisible||!available);if(!available)ascMake('small',unspent<ascendant.cost(n.id)?'Not enough skill points.':'Connect from an allocated node and meet any prerequisites.',detail)}
   }
   if(!lobbyVisible)ascMake('small','Skills can only be changed from the main menu.',detail);
  }
@@ -151,6 +156,7 @@ function ascRender(root){
  const bonus=ascMake('div',null,shell,'asc-summary');ascMake('h4','Allocated bonuses',bonus);
  const list=Object.entries(ascendant.bonuses(a.nodes));if(!list.length)ascMake('small','Allocate a skill to gain a battle bonus.',bonus);
  for(const [k,v] of list)ascMake('span',ascendant.metric[k]+' +'+(Math.round(v*1000)/10)+'%',bonus);
+ ascMake('small','Passive nodes cost 1 point. Active abilities cost 7 points each; existing over-budget capstones are refunded automatically.',shell);
  ascMake('small','Available in eligible solo Aetheris and Abyssal battles. Disabled in multiplayer, scheduled descents, fixed challenges and sandbox. Skill-enhanced runs are excluded from global rankings.',shell);
 }
 const ascPriorGo=profileGo,ascPriorRender=profileRender,ascPriorInit=initPlayerProfile,ascPriorHero=profileHero;
