@@ -124,7 +124,7 @@ function expBeaconChain(m,modules=expedition.modules){const chain=[],seen=new Se
 function expAdjacent(i){const [x,z]=expXY(i);return expDirs.map(d=>{const [dx,dz]=expDelta[d];return (x+dx)>=-EXP_MID&&(x+dx)<=EXP_MAX&&(z+dz)>=-EXP_MID&&(z+dz)<=EXP_MAX?expIndex(x+dx,z+dz):-1})}
 // Short concave notches are landscaped, never annexed as free playable land.
 function expScenicFill(owned){
- const scenic=new Set(),visualOwned=new Set(owned);if(owned.size<=3721)return {scenic,visualOwned};
+ const scenic=new Set(),visualOwned=new Set(owned);if(owned.size<=1681)return {scenic,visualOwned};
  const pts=[...owned].map(expXY),minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minZ=Math.min(...pts.map(p=>p[1])),maxZ=Math.max(...pts.map(p=>p[1]));
  const valid=(x,z)=>(x)>=-EXP_MID&&(x)<=EXP_MAX&&(z)>=-EXP_MID&&(z)<=EXP_MAX,search=(x,z,dx,dz)=>{for(let k=1;k<=6;k++){const a=x+k*dx,b=z+k*dz;if(!valid(a,b))break;if(owned.has(expIndex(a,b)))return k}return 99};
  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
@@ -216,7 +216,7 @@ function expCreateModule(m){
  const naturalData=expNaturalTerrain(m,owned,reserved,blocked,spawns,beacon);
  return {...m,biome:m.biome||'highland',owned,reserved,blocked,water,bridges,ruins,spawns,riverAxis,bridgeCenters,landmarkAt,beacon,...naturalData};
 }
-function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-30,z:-30,w:61,h:61,rotation:0,landmark:null,used:new Set()})}
+function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-20,z:-20,w:41,h:41,rotation:0,landmark:null,used:new Set()})}
 const expedition={forming:null,modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
 function expLayout(occupied=null){
  const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),natural=new Map(),cells=new Map(),beacons=new Map(),lanes=[],rim=new Map(),caveTiles=new Set(),spawns=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
