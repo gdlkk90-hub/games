@@ -233,7 +233,7 @@ function expRouteHud(){
 }
 const expBaseHud=hud;hud=function(){expBaseHud();expRouteHud();expUpdateShop()};
 function initExpedition(){
- $('battleKicker').textContent=expPlaytest?'EXPEDITION · ENGINE PLAYTEST':'EXPEDITION · ENDLESS FRONTIER';$('battleRealmTitle').textContent='Aetheris Expedition';
+ $('battleKicker').textContent=expPlaytest?'EXPEDITION · ENGINE PLAYTEST':'AVENTARA · THE ENDLESS FRONTIER';$('battleRealmTitle').textContent=expPlaytest?'Aetheris Expedition':'Aventara';
  const dialog=$('expeditionDialog');$('expeditionRouteStat').onclick=()=>{$('expeditionRoutesDialog').showModal();expRouteHud()};$('expeditionRoutesClose').onclick=()=>$('expeditionRoutesDialog').close();$('expeditionOpen').onclick=()=>{if(expedition.pending){expeditionFit(true);return}expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
  $('expeditionBuy').onclick=()=>{if(expBuy()){dialog.close();expeditionFit(true);expSyncPlacementMarkers()}};$('expeditionCancel').onclick=()=>{expRefundPending();dialog.close()};
  $('expeditionRotate').onclick=()=>{const p=expedition.pending;if(!p)return;const step=expRotationStep(p);if(step===1)[p.w,p.h]=[p.h,p.w];p.rotation=(p.rotation+step)%4;expChoose();expeditionFit(true);expUpdateShop()};
@@ -241,7 +241,7 @@ function initExpedition(){
  $('expeditionOpen').title='Open the territory shop and placement controls';
  expInstallRunePanel();
  $('mapSelect').disabled=true;$('modeSelect').disabled=true;$('difficultySelect').disabled=true;$('optionsOpen').hidden=true;
- const leave=()=>{if(over||!wave&&!grid.some(Boolean)||confirm('Return to main menu? Your current Expedition will end.'))location.href='index.html'};
+ const leave=()=>{if(over||!wave&&!grid.some(Boolean)||confirm('Return to main menu? Your current Aventara run will end.'))location.href='index.html'};
  $('mainMenu').onclick=leave;
  $('resultExitMain').onclick=leave;
  $('resultChangeMain').hidden=true;

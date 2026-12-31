@@ -281,7 +281,7 @@ function expLayout(occupied=null){
  const voidTiles=new Set();for(let i=0;i<EXP_ATLAS**2;i++)if(!owned.has(i)){voidTiles.add(i);blocked.add(i);reserved.add(i)}
  const buildable=new Set([...owned].filter(i=>!reserved.has(i)&&!blocked.has(i)));
  expedition.owned=owned;expedition.cells=cells;expedition.landscape={seamTiles,rim,outer,actualOuter,near,scenic,visualOwned,visualOuter,caveRim,caveTiles,spawns,water,bridges,ruins,natural,blocked,reserved,buildable,beacons,climate:new Map()};
- return {name:'Expedition',size:EXP_ATLAS,central:true,objective:'Home Keep',shortObjective:'KEEP',objectiveTile:keep,lanes,reserved,blocked,buildable,water,bridges,voidTiles,ruins,natural,beacons,hint:'Defend the manor. Blessings every 5 waves; territory shop opens after wave 30.',description:'Expanding island · '+owned.size+' tiles',routeHeading:'Entrances'};
+ return {name:'Aventara',size:EXP_ATLAS,central:true,objective:'Home Keep',shortObjective:'KEEP',objectiveTile:keep,lanes,reserved,blocked,buildable,water,bridges,voidTiles,ruins,natural,beacons,hint:'Defend the manor. Blessings every 5 waves; territory shop opens after wave 30.',description:'Expanding island · '+owned.size+' tiles',routeHeading:'Entrances'};
 }
 registerMap('expedition',EXP_ATLAS,expLayout);
 // Every shared edge is genuine connected land, not a hidden module barrier.

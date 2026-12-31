@@ -92,8 +92,11 @@ body.in-realm-home #realmToolbar{justify-content:flex-start!important}
 @media(max-width:600px){#realmToolbar .account-bar .account-bar-actions button#accountOpen.action{min-width:100px!important;padding:8px 12px!important;font-size:14px!important}}
 
 /* Expedition heraldry and directly accessible account sign-out. */
-#realmMainMenu #realmExpedition{--realm:#a3dbb0;--glow:#5ab982;color:var(--realm);text-decoration:none}
-#realmMainMenu #realmExpedition .realm-entry-art img{filter:drop-shadow(0 0 8px #75d9a95c)}
+#realmMainMenu #realmExpedition{--realm:#48d89c;--glow:#139b67;color:var(--realm);text-decoration:none}
+#realmMainMenu #realmExpedition .realm-entry-art img{filter:drop-shadow(0 0 8px #34d39980)}
+#realmMainMenu #realmExpedition .realm-sigil{color:#48d89c;opacity:.75}
+#realmMainMenu #realmExpedition .realm-entry-name{color:#56e4a8;text-shadow:0 2px 7px #052b1d,0 0 12px #10a36c55}
+#realmMainMenu #realmExpedition:is(:hover,:focus-visible,:active) .realm-sigil{opacity:1;filter:drop-shadow(0 0 5px #19b879)}
 #realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action[hidden]{display:none!important}
 #realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action:not([hidden]){
  display:inline-flex!important;align-items:center!important;justify-content:center!important;
