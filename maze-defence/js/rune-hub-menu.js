@@ -1,3 +1,4 @@
+function dashboardProgressStats(p,level){const spent=typeof ascendant==='undefined'?0:ascendant.spent(ascendant.clean(p.ascendant,level).nodes);const mastery=masteryFamilies.reduce((sum,k)=>sum+playerMasteryLevel(p,k),0);return {points:spent+' / '+level,mastery:mastery+' / '+masteryFamilies.length*10}}
 document.addEventListener('DOMContentLoaded',()=>{
  const d=document;
  d.getElementById('hubLeaderboardOpen').onclick=()=>d.getElementById('leaderboardMenu').click();
@@ -10,7 +11,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function refresh(){if(hub.hidden)return;
   if(typeof profileLocalInit!=='function'||typeof abyssProfile==='undefined')return;
   const p=profileLocalInit(), ach=profileLocalProgress(p), level=playerLevel(p), xp=playerXP(p), low=100*(level-1)**2, high=100*level**2, percent=level>=60?100:Math.min(100,Math.max(0,100*(xp-low)/(high-low)));
-  playerProgressNormalize(p);set('pdIdentity','Level '+level+' · '+p.title);set('pdXP',level>=60?fmt(xp)+' XP · Max level':fmt(xp)+' / '+fmt(high)+' XP · Next level');set('pdSkillPoints',Math.max(0,level-(typeof ascendant!=='undefined'?ascendant.spent(ascendant.clean(p.ascendant,level).nodes):0)));set('pdMasteryRewards',masteryFamilies.filter(k=>playerMasteryLevel(p,k)>=10&&!masteryRewardClaimed(k)).length);const bar=get('pdXPBar');bar.firstElementChild.style.width=percent+'%';bar.setAttribute('aria-valuenow',String(Math.round(percent)));
+  playerProgressNormalize(p);set('pdIdentity','Level '+level+' · '+p.title);set('pdXP',level>=60?fmt(xp)+' XP · Max level':fmt(xp)+' / '+fmt(high)+' XP · Next level');const overall=dashboardProgressStats(p,level);set('pdAscendantPoints',overall.points);set('pdMasteryLevels',overall.mastery);const bar=get('pdXPBar');bar.firstElementChild.style.width=percent+'%';bar.setAttribute('aria-valuenow',String(Math.round(percent)));
   set('pdRunes',new Set([...(p.types||[]),...abyssProfile.runes.map(runeTypeKey)]).size+' / '+abyssTypeCount());
   set('pdWords',new Set(p.words||[]).size);set('pdAchievements',ach.filter(a=>a.unlocked_at).length+' / '+profileCatalog.length);
   set('pdExpedition',fmt(expeditionBest()));set('pdAbyss',fmt(Math.max(num(p.stats.deepest_wave),...(abyssProfile.runs||[]).map(r=>num(r.depth)))));
@@ -67,7 +68,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   label.textContent=items.length===1?items[0].kind==='skills'?'Skill points':items[0].kind==='runes'?'Runes':'Mastery':'Progress';
   badge.textContent=String(items.length===1?items[0].count:items.length);
   const next=items.map(x=>x.kind+':'+x.count).join('|');if(next!==signature){signature=next;if(dialog.open)renderList()}
-  const pointSummary=document.getElementById('pdSkillPoints'),masterySummary=document.getElementById('pdMasteryRewards');if(pointSummary)pointSummary.textContent=String(points);if(masterySummary)masterySummary.textContent=String(mastery);
+  const pointSummary=document.getElementById('pdAscendantPoints'),masterySummary=document.getElementById('pdMasteryLevels'),overall=dashboardProgressStats(p,level);if(pointSummary)pointSummary.textContent=overall.points;if(masterySummary)masterySummary.textContent=overall.mastery;
  }
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(refresh)}
  button.onclick=()=>{refresh();renderList();dialog.showModal()};
