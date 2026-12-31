@@ -27,13 +27,16 @@ const masteryExtraStyles={
 function masteryStyleAllowed(level,style){return style===''||(['a','b'].includes(style)&&level>=3)||(style==='c'&&level>=5)}
 function masteryStyleOptions(k,level){return [['','Standard'],['a',masteryStyles[k][0]],['b',masteryStyles[k][1]],['c',masteryExtraStyles[k][0]+(level<5?' · Lv.5':'')]]}
 function masteryCosmeticAllowed(level,style){return style===''||(style==='silver'&&level>=7)||(style==='gold'&&level>=10)}
+const masteryRewardOdds=Object.freeze([10,25,40,20,5]);
+function masteryRewardOddsText(){return abyssRarities.map((rarity,i)=>rarity+' '+masteryRewardOdds[i]+'%').join(' · ')}
+function masteryRewardRarity(rng=Math.random){let roll=Math.max(0,Math.min(1-Number.EPSILON,rng()))*100;for(let i=0;i<masteryRewardOdds.length;i++){if(roll<masteryRewardOdds[i])return abyssRarities[i];roll-=masteryRewardOdds[i]}return abyssRarities.at(-1)}
 function masteryRewardClaimed(k){return (abyssProfile.masteryClaims||[]).includes(k)}
 function masteryClaimReward(k,rng=Math.random){
  if(!masteryFamilies.includes(k)||playerMasteryLevel(profileLocalRead(),k)<10||masteryRewardClaimed(k)||!runeArchetypes[k]?.length)return null;
  // A stale browser tab cannot claim an already-persisted receipt again.
  try{const stored=JSON.parse(localStorage.getItem(abyssKey)||'{}');if(Array.isArray(stored.masteryClaims)&&stored.masteryClaims.includes(k))return null}catch{return null}
- const tier=abyssProfile.unlocked,odds=abyssOdds(300,tier),drops=[];
- for(let i=0;i<2;i++){let roll=Math.max(0,Math.min(1-Number.EPSILON,rng()))*100,rank=0;for(let j=0;j<odds.length;j++){if(odds[j]<=0)continue;rank=j;if(roll<odds[j])break;roll-=odds[j]}const ar=runeArchetypes[k][Math.min(runeArchetypes[k].length-1,Math.floor(rng()*runeArchetypes[k].length))];const r=runeTargeted(k,abyssRarities[rank],ar.id,rng);if(!r)return null;r.source='mastery';drops.push(r)}
+ const drops=[];
+ for(let i=0;i<2;i++){const rarity=masteryRewardRarity(rng),ar=runeArchetypes[k][Math.min(runeArchetypes[k].length-1,Math.floor(rng()*runeArchetypes[k].length))];const r=runeTargeted(k,rarity,ar.id,rng);if(!r)return null;r.source='mastery';drops.push(r)}
  // Save both runes and the receipt in a single local-storage transaction; no auto-salvage.
  if(!progressMutate(()=>{abyssProfile.masteryClaims??=[];abyssProfile.masteryClaims.push(k);abyssProfile.runes.push(...drops)}))return null;
  if(typeof profileObserveLocal==='function')profileObserveLocal();if(typeof casualQueue==='function')casualQueue(null);return drops
