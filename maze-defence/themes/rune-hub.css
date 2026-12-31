@@ -191,3 +191,21 @@ body.in-lobby #realmToolbar .account-bar .account-bar-actions button#accountQuic
 #hubSettingsDialog .hub-settings-status{font-size:12px;color:#e2c7a4;margin:0}
 #hubSettingsDialog .hub-settings-status:empty{display:none}
 @media(max-width:600px){#realmMainMenu .rune-hub-tools{grid-template-columns:repeat(6,minmax(0,1fr))!important}#realmMainMenu .rune-hub-tools>button{grid-column:span 2!important;font-size:11px!important;min-height:66px!important}#realmMainMenu .rune-hub-tools>button:nth-child(n+4){grid-column:span 3!important}}
+
+/* Size text-bearing header controls by content, not the legacy 40px icon rule. */
+#realmToolbar .account-bar-actions #globalRuneOpen.action{box-sizing:border-box!important;width:max-content!important;min-width:max-content!important;max-width:none!important;flex:0 0 auto!important;overflow:visible!important}
+#realmToolbar .account-bar-actions #globalRuneOpen.action::before,#realmToolbar .account-bar-actions #globalRuneOpen.action::after{content:none!important;display:none!important}
+#realmToolbar #globalRuneOpen>span,#realmToolbar #globalRuneOpen>.realm-profile-status{flex:none;white-space:nowrap!important}
+#realmToolbar #globalRuneOpen.signed-in>.realm-profile-status{display:block;flex:0 0 7px}
+#realmToolbar .account-bar-actions #progressionNotice.action{width:max-content!important;max-width:none!important;flex:0 0 auto!important}
+#realmToolbar:has(#runeHubBack[hidden]):has(#realmBackRow[hidden]) .realm-header-nav{display:none!important}
+#realmToolbar:has(#runeHubBack[hidden]):has(#realmBackRow[hidden]) .account-bar{flex:1 1 100%!important;width:100%!important}
+#realmToolbar:has(#runeHubBack[hidden]):has(#realmBackRow[hidden]) .account-bar-actions{flex:1 1 100%!important;width:100%!important}
+#realmToolbar:has(#runeHubBack[hidden]):has(#realmBackRow[hidden]) .account-bar-actions #globalRuneOpen.action{order:-1;margin-right:auto!important}
+@media(max-width:360px){
+ body.in-lobby #realmToolbar:not([hidden]){padding-inline:8px!important;gap:4px!important}
+ #realmToolbar .account-bar-actions{gap:4px!important}
+ #realmToolbar .account-bar-actions #globalRuneOpen.action{padding:0 7px!important;gap:4px!important}
+ #realmToolbar .account-bar-actions #progressionNotice.action{padding:0 5px!important;gap:3px!important}
+ #realmToolbar #runeHubBack:not([hidden]),#realmToolbar #realmHome{padding:0 6px!important;font-size:11px!important}
+}
