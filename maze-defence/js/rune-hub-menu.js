@@ -14,8 +14,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  function expeditionBest(){try{const records=JSON.parse(localStorage.getItem('expedition-live:maze-battle-records-v1')||'[]');return Array.isArray(records)?Math.max(0,...records.filter(r=>r&&r.map==='expedition'&&r.mode!=='sandbox').map(r=>num(r.wave))):0}catch{return 0}}
  function refresh(){if(hub.hidden)return;
   if(typeof profileLocalInit!=='function'||typeof abyssProfile==='undefined')return;
-  const p=profileLocalInit(), ach=profileLocalProgress(p), level=playerLevel(p), xp=playerXP(p), low=100*(level-1)**2, high=100*level**2, percent=Math.min(100,Math.max(0,100*(xp-low)/(high-low)));
-  playerProgressNormalize(p);set('pdIdentity','Level '+level+' · '+p.title);set('pdXP',fmt(xp)+' / '+fmt(high)+' XP · Next level');const bar=get('pdXPBar');bar.firstElementChild.style.width=percent+'%';bar.setAttribute('aria-valuenow',String(Math.round(percent)));
+  const p=profileLocalInit(), ach=profileLocalProgress(p), level=playerLevel(p), xp=playerXP(p), low=100*(level-1)**2, high=100*level**2, percent=level>=60?100:Math.min(100,Math.max(0,100*(xp-low)/(high-low)));
+  playerProgressNormalize(p);set('pdIdentity','Level '+level+' · '+p.title);set('pdXP',level>=60?fmt(xp)+' XP · Max level':fmt(xp)+' / '+fmt(high)+' XP · Next level');if(get('pdSkills'))get('pdSkills').querySelector('small').textContent=Math.max(0,level-(p.ascendant?.nodes?.length||0))+' skill points available';const bar=get('pdXPBar');bar.firstElementChild.style.width=percent+'%';bar.setAttribute('aria-valuenow',String(Math.round(percent)));
   set('pdRunes',new Set([...(p.types||[]),...abyssProfile.runes.map(runeTypeKey)]).size+' / '+abyssTypeCount());
   set('pdWords',new Set(p.words||[]).size);set('pdAchievements',ach.filter(a=>a.unlocked_at).length+' / '+profileCatalog.length);
   set('pdExpedition',fmt(expeditionBest()));set('pdAbyss',fmt(Math.max(num(p.stats.deepest_wave),...(abyssProfile.runs||[]).map(r=>num(r.depth)))));
@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   set('pdStatus',get('accountBarStatus').textContent+' · Local progression');
  }
  function journal(tab='overview',heading){get('progressOpen').click();const dialog=get('playerProfileDialog');if(!dialog.open)return;dialog.querySelector('[data-profile-tab="'+tab+'"]')?.click();if(heading)requestAnimationFrame(()=>{const h=[...get('playerProfileBody').querySelectorAll('h2,h3')].find(x=>x.textContent.startsWith(heading));h?.scrollIntoView({block:'start'})})}
- get('pdAccount').onclick=()=>accountUser?journal('account'):get('accountOpen').click();get('pdProfile').onclick=()=>journal('overview');get('pdMastery').onclick=()=>journal('mastery');get('pdAchievementOpen').onclick=()=>journal('achievements');get('pdRecords').onclick=()=>journal('history');
+ get('pdAccount').onclick=()=>accountUser?journal('account'):get('accountOpen').click();get('pdProfile').onclick=()=>journal('overview');get('pdMastery').onclick=()=>journal('mastery');if(typeof ascRender==='function'){const skills=get('pdMastery').cloneNode(true);skills.id='pdSkills';skills.querySelector('.pd-symbol').textContent='✧';skills.querySelector('strong').textContent='Ascendant Tree';skills.querySelector('small').textContent='Passive skills & active abilities';skills.onclick=()=>journal('ascendant');get('pdProfile').after(skills)}get('pdAchievementOpen').onclick=()=>journal('achievements');get('pdRecords').onclick=()=>journal('history');
  for(const id of ['playerProfileDialog','accountDialog'])get(id).addEventListener('close',refresh);
  new MutationObserver(refresh).observe(hub,{attributes:true,attributeFilter:['hidden']});new MutationObserver(refresh).observe(get('accountBarStatus'),{childList:true,characterData:true,subtree:true});window.addEventListener('focus',refresh);refresh();
 });
