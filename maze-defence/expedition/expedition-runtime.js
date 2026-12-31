@@ -1,4 +1,5 @@
-// Loaded only in the Expedition playtest after the main game's normal modules.
+// Shared Expedition runtime: production and the isolated playtest.
+const expPlaytest=location.pathname.endsWith('/expedition-playtest.html');
 function expeditionApplyLayout(preserve=true){
  const current=mapLayouts[mapId],next=expLayout(preserve?grid:null);lanes.splice(0,lanes.length,...next.lanes);
  for(const [k,v] of Object.entries(next))if(k!=='lanes')current[k]=v;
@@ -79,8 +80,19 @@ function expAttach(){
 }
 function expRefundPending(){if(!expedition.pending)return;const p=expedition.pending;gold+=p.price;expedition.offer={...p};expedition.pending=null;expedition.selected=null;expeditionFit();hud()}
 const expStartWave=startWave;startWave=function(...args){if(expedition.pending){say('Attach or cancel the purchased territory first.',true);return}if(expForming()){say('Your new territory is still rising.',true);return}return expStartWave(...args)};
-canRushWave=()=>false;
-const expOriginalRewards=finishWaveRewards;finishWaveRewards=function(){const r=expOriginalRewards(),mine=expedition.modules.filter(m=>m.landmark?.id==='mine').length*50;if(mine){gold+=mine;r.total+=mine;r.income+=mine;recordRewards(mine,mine)}if(wave%5===0)lives=Math.min(20,lives+expedition.modules.filter(m=>['fountain','oasis'].includes(m.landmark?.id)).length);if(wave%10===0)expedition.offer=null;return r};
+const expBaseCanRush=canRushWave;
+function expRushMilestone(n){return n>=30&&n%10===0}
+canRushWave=()=>!expedition.pending&&!expForming()&&!expRushMilestone(wave)&&expBaseCanRush();
+const expOriginalRewards=finishWaveRewards;
+finishWaveRewards=function(){
+ const first=rushFrom||wave,last=wave,r=expOriginalRewards();
+ const mine=expedition.modules.filter(m=>m.landmark?.id==='mine').length*50*(last-first+1);
+ if(mine){gold+=mine;r.total+=mine;r.income+=mine;recordRewards(mine,mine)}
+ const milestones=Math.floor(last/5)-Math.floor((first-1)/5);
+ if(milestones)lives=Math.min(20,lives+milestones*expedition.modules.filter(m=>['fountain','oasis'].includes(m.landmark?.id)).length);
+ if(Math.floor(last/10)>Math.floor((first-1)/10))expedition.offer=null;
+ return r;
+};
 const expOriginalStats=stats;
 function expDiscoveryStats(d,t,l){
  if(!l)return d;
@@ -110,7 +122,7 @@ function expGrantFortress(m){
 function expTileCostWrap(fn){return function(i,...args){const prior=expCostTile;expCostTile=i;try{return fn(i,...args)}finally{expCostTile=prior}}}
 buildCore=expTileCostWrap(buildCore);placeSelected=expTileCostWrap(placeSelected);convertWallCore=expTileCostWrap(convertWallCore);
 function expeditionBounty(e){return lanes[e.lane]?.expAltar?1.2:1}
-function expTestWave(){if(active||pendingBlessing||over||expedition.pending||expForming())return;if(!expedition.sandbox&&wave!==0)return;expedition.sandbox=true;wave=Math.max(30,(Math.floor(wave/10)+1)*10);gold+=wave===30?3850:2000;expedition.offer=null;hud();preview();say('Playtest milestone: wave '+wave+' cleared. Try the territory shop.')}
+function expTestWave(){if(!expPlaytest||active||pendingBlessing||over||expedition.pending||expForming())return;if(!expedition.sandbox&&wave!==0)return;expedition.sandbox=true;wave=Math.max(30,(Math.floor(wave/10)+1)*10);gold+=wave===30?3850:2000;expedition.offer=null;hud();preview();say('Playtest milestone: wave '+wave+' cleared. Try the territory shop.')}
 function expUpdateShop(){
  const button=$('expeditionOpen'),info=$('expeditionInfo');if(!button)return;expEnsureOffer();
  const p=expedition.pending,o=expedition.offer,available=expCanBuy(),opts=p?expChoose():[],chosen=opts.find(q=>q.id===expedition.selected),same=chosen?opts.filter(q=>expFootprint(q)===expFootprint(chosen)):[];
@@ -132,9 +144,11 @@ function expUpdateShop(){
  }
  expSyncPlacementMarkers();
 
- $('expeditionJump').hidden=active||pendingBlessing||over||!!p||(!expedition.sandbox&&wave!==0);$('expeditionJump').textContent=expedition.sandbox?'Test next +10 waves':'Test wave 30';
+ $('expeditionJump').hidden=!expPlaytest||active||pendingBlessing||over||!!p||(!expedition.sandbox&&wave!==0);$('expeditionJump').disabled=!expPlaytest;$('expeditionJump').textContent=expedition.sandbox?'Test next +10 waves':'Test wave 30';
  if(p||expForming())$('start').disabled=true;
- $('rush').hidden=true;$('rush').disabled=true;
+ $('rush').hidden=false;
+ $('rush').disabled=!canRushWave();
+ $('rush').title=active&&expRushMilestone(wave)?'Clear this territory milestone before sending another wave.':'Send the next wave now. Earlier enemies remain.';
 }
 // Placement lives on the battlefield. Ghosts are world anchored, while accessible
 // controls keep a consistent tap target at every camera zoom.
@@ -215,16 +229,20 @@ function expRouteHud(){
 }
 const expBaseHud=hud;hud=function(){expBaseHud();expRouteHud();expUpdateShop()};
 function initExpedition(){
- $('battleKicker').textContent='EXPEDITION · ENGINE PLAYTEST';$('battleRealmTitle').textContent='Aetheris Expedition';
+ $('battleKicker').textContent=expPlaytest?'EXPEDITION · ENGINE PLAYTEST':'EXPEDITION · ENDLESS FRONTIER';$('battleRealmTitle').textContent='Aetheris Expedition';
  const dialog=$('expeditionDialog');$('expeditionRouteStat').onclick=()=>{$('expeditionRoutesDialog').showModal();expRouteHud()};$('expeditionRoutesClose').onclick=()=>$('expeditionRoutesDialog').close();$('expeditionOpen').onclick=()=>{if(expedition.pending){expeditionFit(true);return}expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
  $('expeditionBuy').onclick=()=>{if(expBuy()){dialog.close();expeditionFit(true);expSyncPlacementMarkers()}};$('expeditionCancel').onclick=()=>{expRefundPending();dialog.close()};
  $('expeditionRotate').onclick=()=>{const p=expedition.pending;if(!p)return;const step=expRotationStep(p);if(step===1)[p.w,p.h]=[p.h,p.w];p.rotation=(p.rotation+step)%4;expChoose();expeditionFit(true);expUpdateShop()};
  $('expeditionJump').onclick=()=>{expTestWave();expUpdateShop()};
  $('expeditionOpen').title='Open the territory shop and placement controls';
  $('mapSelect').disabled=true;$('modeSelect').disabled=true;$('difficultySelect').disabled=true;$('optionsOpen').hidden=true;
- $('mainMenu').onclick=()=>{if(!wave&&!grid.some(Boolean)||confirm('Leave this temporary Expedition battle?'))location.href='../test1.html'};
+ const leave=()=>{if(over||!wave&&!grid.some(Boolean)||confirm('Return to main menu? Your current Expedition will end.'))location.href=expPlaytest?'../test1.html':'index.html'};
+ $('mainMenu').onclick=leave;
+ $('resultExitMain').onclick=leave;
+ $('resultChangeMain').hidden=true;
+ $('resultReplayMain').onclick=()=>{$('battleResults').close();reset()};
  $('runSaveExit').hidden=true;
  expRouteHud();expUpdateShop();expeditionFit();
 }
-// Test-only local result storage; cloud submission and progression are disabled.
-casualQueue=()=>false;accountRankAuto=()=>{};accountRankEligible=()=>false;
+// Atlas checkpoints and account rankings require a separate format; keep existing modes safe.
+runSaveEligible=()=>false;casualQueue=()=>false;accountRankAuto=()=>{};accountRankEligible=()=>false;

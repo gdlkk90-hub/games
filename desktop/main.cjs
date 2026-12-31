@@ -5,7 +5,7 @@ const {startLocalServer}=require('./server.cjs');
 
 const smoke=process.argv.includes('--smoke-test');
 const GAME_PATH='/games/maze-defence/index.html';
-const EXPEDITION_PATH='/games/maze-defence/expedition-playtest.html?v=9';
+const EXPEDITION_PATH='/games/maze-defence/expedition.html?v=1';
 let win=null,local=null,smokeTimer=null;
 const webEntry='https://gdlkk90-hub.github.io/games/maze-defence/';
 const externalHosts=new Set(['gdlkk90-hub.github.io','github.com','discord.com','www.discord.com','mdknntielanpgoozwlpm.supabase.co']);
@@ -34,7 +34,7 @@ function setupMenu(){
  const template=[
   {label:'Game',submenu:[
    {label:'Main menu',click:()=>navigate(GAME_PATH)},
-   {label:'Expedition playtest',click:()=>navigate(EXPEDITION_PATH)},
+   {label:'Expedition',click:()=>navigate(EXPEDITION_PATH)},
    {type:'separator'},
    {label:'Open browser edition',click:()=>openExternal(webEntry)},
    {type:'separator'},{role:'quit',label:'Exit Aetheris'}

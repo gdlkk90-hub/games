@@ -35,7 +35,7 @@ test('stage preserves web source, includes required assets, rewrites CDN depende
  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
  const cdn='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
  const html='<script type="importmap">{"imports":{"three":"'+cdn+'"}}</script>';
- put(source,'maze-defence/index.html',html);put(source,'maze-defence/expedition-playtest.html',html);
+ put(source,'maze-defence/index.html',html);put(source,'maze-defence/expedition-playtest.html',html);put(source,'maze-defence/expedition.html',html);
  put(source,'maze-defence/js/renderer.js',"import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js')");
  put(source,'maze-defence/assets/branding/aetheris-crest.webp','crest');
  put(source,'maze-defence/expedition/expedition-runtime.js',"location.href='../test1.html'");
@@ -43,7 +43,7 @@ test('stage preserves web source, includes required assets, rewrites CDN depende
  put(source,'maze-defence/multiplayer/peer.js',"const x='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'");
  put(source,'assets/shared-model.glb','shared');put(source,'guild-manager/index.html','unrelated');
  for(const file of ['three/build/three.module.js','three/examples/jsm/loaders/GLTFLoader.js','three/examples/jsm/utils/SkeletonUtils.js','three/LICENSE','@supabase/supabase-js/dist/umd/supabase.js','peerjs/dist/peerjs.min.js'])put(deps,file);
- const result=stage({source,dest,deps});assert.equal(result.patched,6);assert.equal(result.remaining.length,0);
+ const result=stage({source,dest,deps});assert.equal(result.patched,7);assert.equal(result.remaining.length,0);
  assert.equal(fs.readFileSync(path.join(source,'maze-defence/index.html'),'utf8'),html);
  assert.match(fs.readFileSync(path.join(dest,'maze-defence/index.html'),'utf8'),/\/games\/vendor\/three/);
  assert.match(fs.readFileSync(path.join(dest,'maze-defence/js/renderer.js'),'utf8'),/\/games\/vendor\/three\/examples\/jsm/);

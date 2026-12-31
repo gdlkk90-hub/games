@@ -51,7 +51,7 @@ function stage({source=repo,dest=target,deps=nodeModules}={}){
   const dir=path.join(deps,pkg),license=fs.readdirSync(dir).find(n=>/^licen[cs]e(?:\.|$)/i.test(n));
   if(license)copy(path.join(dir,license),path.join(vendor,name));
  }
- for(const relative of ['maze-defence/index.html','maze-defence/expedition-playtest.html','maze-defence/js/renderer.js',
+ for(const relative of ['maze-defence/index.html','maze-defence/expedition.html','maze-defence/expedition-playtest.html','maze-defence/js/renderer.js',
   'maze-defence/assets/branding/aetheris-crest.webp','vendor/three/build/three.module.js',
   'vendor/three/examples/jsm/loaders/GLTFLoader.js','vendor/three/examples/jsm/utils/SkeletonUtils.js','vendor/supabase.js','vendor/peerjs.min.js']){
   if(!fs.existsSync(path.join(dest,relative)))throw new Error('Incomplete desktop game: '+relative);
