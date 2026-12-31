@@ -129,3 +129,21 @@ body.in-abyss #playerProfileDialog,body.abyss-battle #playerProfileDialog{--jour
 @media(max-width:550px){#playerProfileDialog{width:calc(100% - 12px)}#playerProfileDialog .profile-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}#playerProfileDialog .profile-tabs button{flex-direction:column;min-height:44px;font-size:10px;gap:3px}#playerProfileDialog .profile-hero{padding:11px;gap:11px}#playerProfileDialog .profile-portrait{width:65px;height:65px;flex-basis:65px}#playerProfileDialog .profile-mastery-grid{grid-template-columns:1fr}#playerProfileDialog .profile-identity h3{font-size:20px}}
 
 #playerProfileDialog .profile-top-metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:17px}#playerProfileDialog .profile-top-metrics .profile-stat{justify-content:center;text-align:center;padding:9px 4px}#playerProfileDialog .profile-top-metrics .profile-stat b{font-size:clamp(14px,3.5vw,21px)}#playerProfileDialog .profile-extra-stats{margin:10px 0 16px;border:1px solid var(--journal-line);padding:9px;border-radius:8px}#playerProfileDialog .profile-extra-stats>summary{cursor:pointer;color:var(--journal-accent);font-size:13px;margin-bottom:5px}
+/* Mastery rewards and rank presentation */
+#playerProfileDialog .mastery-milestone-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0 15px}
+#playerProfileDialog .mastery-milestone-overview>div{padding:9px 7px;background:#211f2a;border:1px solid #67583f;border-radius:7px;text-align:center;min-width:0}
+#playerProfileDialog .mastery-milestone-overview b,#playerProfileDialog .mastery-milestone-overview strong,#playerProfileDialog .mastery-milestone-overview small{display:block;overflow-wrap:anywhere}
+#playerProfileDialog .mastery-milestone-overview b{font-size:17px;color:var(--journal-accent)}
+#playerProfileDialog .mastery-milestone-overview strong{font-size:12px;margin:4px 0}
+#playerProfileDialog .mastery-milestone-overview small{font-size:10px;line-height:1.35}
+#playerProfileDialog .profile-mastery-card[data-rank=veteran]{border-color:#8ab4cf}
+#playerProfileDialog .profile-mastery-card[data-rank=masterwork]{border-color:#ddb36b;box-shadow:inset 0 0 16px #e8ba5540}
+#playerProfileDialog .mastery-marks{display:flex;gap:5px;margin:8px 0;flex-wrap:wrap}
+#playerProfileDialog .mastery-marks span{padding:3px 6px;background:#13141a;color:#a8a3a4;border:1px solid #56505a;border-radius:5px;font-size:10px}
+#playerProfileDialog .mastery-marks span[data-earned=true]{color:#f2d7a3;border-color:#93784e;background:#4c3b24}
+#playerProfileDialog .mastery-cosmetic-label{display:grid;gap:4px;margin-top:10px;font-size:11px;color:var(--journal-muted)}
+#playerProfileDialog .mastery-reward{border-top:1px solid var(--journal-line);margin-top:10px;padding-top:8px}
+#playerProfileDialog .mastery-reward .action{width:100%;min-height:34px;color:var(--journal-accent);background:#292135;border-color:#a18655}
+#playerProfileDialog .mastery-reward .action:disabled{opacity:.5}
+#playerProfileDialog .mastery-reward-result{color:#b2e3bd}
+@media(max-width:550px){#playerProfileDialog .mastery-milestone-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
