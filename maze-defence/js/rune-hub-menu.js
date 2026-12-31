@@ -19,9 +19,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   set('pdStatus',get('accountBarStatus').textContent+' · Local progression');
  }
  function journal(tab='overview',heading){get('progressOpen').click();const dialog=get('playerProfileDialog');if(!dialog.open)return;dialog.querySelector('[data-profile-tab="'+tab+'"]')?.click();if(heading)requestAnimationFrame(()=>{const h=[...get('playerProfileBody').querySelectorAll('h2,h3')].find(x=>x.textContent.startsWith(heading));h?.scrollIntoView({block:'start'})})}
- get('pdAccount').onclick=()=>accountUser?journal('account'):get('accountOpen').click();get('pdProfile').onclick=()=>journal('overview');get('hubMasteryOpen').onclick=()=>journal('mastery');get('hubSkillsOpen').onclick=()=>journal('ascendant');get('pdAchievementOpen').onclick=()=>journal('achievements');get('pdRecords').onclick=()=>journal('history');
+ function refreshHeader(){const signed=!!accountUser,button=get('globalRuneOpen');button.classList.toggle('signed-in',signed);button.querySelector('.realm-profile-status').textContent=signed?'':'Guest';button.setAttribute('aria-label',signed?'Open player profile and account settings':'Open guest profile and sign in');get('pdAccount').textContent=signed?'Account settings':'Log in / Create account'}
+ get('pdAccount').onclick=()=>typeof window.openAetherisAccount==='function'?window.openAetherisAccount('login'):get('accountOpen').click();get('pdProfile').onclick=()=>journal('overview');get('hubMasteryOpen').onclick=()=>journal('mastery');get('hubSkillsOpen').onclick=()=>journal('ascendant');get('pdAchievementOpen').onclick=()=>journal('achievements');get('pdRecords').onclick=()=>journal('history');
  for(const id of ['playerProfileDialog','accountDialog'])get(id).addEventListener('close',refresh);
- new MutationObserver(refresh).observe(hub,{attributes:true,attributeFilter:['hidden']});new MutationObserver(refresh).observe(get('accountBarStatus'),{childList:true,characterData:true,subtree:true});window.addEventListener('focus',refresh);refresh();
+ new MutationObserver(refresh).observe(hub,{attributes:true,attributeFilter:['hidden']});new MutationObserver(()=>{refreshHeader();refresh()}).observe(get('accountBarStatus'),{childList:true,characterData:true,subtree:true});window.addEventListener('focus',()=>{refreshHeader();refresh()});refreshHeader();refresh();
 });
 // Only actionable reminders: spare skill points, fillable rune slots, unclaimed Masterwork rewards.
 function progressionNoticeModel(points,runes,equipped,masteryReady,rarityLimit){
