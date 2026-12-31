@@ -1,0 +1,56 @@
+name: Publish Aetheris Installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/aetheris-installer-preview.yml'
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: aetheris-installer-preview
+  cancel-in-progress: false
+jobs:
+  installer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SOURCE_RUN: '52895464517'
+      SOURCE_COMMIT: 'f9d5db1218f9828c3d74e86c2bfa0526defadc3e'
+      RELEASE_TAG: 'aetheris-pc-v0.1.0'
+    steps:
+      - name: Verify the successful Windows build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view "$SOURCE_RUN" --repo "$GH_REPO" --json conclusion --jq .conclusion)" = success
+          test "$(gh run view "$SOURCE_RUN" --repo "$GH_REPO" --json headSha --jq .headSha)" = "$SOURCE_COMMIT"
+      - name: Extract only the tested installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/aetheris-build" "$RUNNER_TEMP/aetheris-release"
+          gh run download "$SOURCE_RUN" --repo "$GH_REPO" --name Aetheris-TD-Windows-x64 --dir "$RUNNER_TEMP/aetheris-build"
+          mapfile -d '' installers < <(find "$RUNNER_TEMP/aetheris-build" -type f -iname 'Aetheris-Setup.exe' -print0)
+          test "${#installers[@]}" -eq 1
+          cp "${installers[0]}" "$RUNNER_TEMP/aetheris-release/Aetheris-Setup.exe"
+          test "$(head -c 2 "$RUNNER_TEMP/aetheris-release/Aetheris-Setup.exe")" = MZ
+          sha256sum "$RUNNER_TEMP/aetheris-release/Aetheris-Setup.exe"
+          ls -lh "$RUNNER_TEMP/aetheris-release/Aetheris-Setup.exe"
+      - name: Publish the installer as a direct EXE download
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$RELEASE_TAG" --repo "$GH_REPO" >/dev/null 2>&1; then
+            # Do not overwrite an existing released binary.
+            test "$(gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json assets --jq '[.assets[] | select(.name=="Aetheris-Setup.exe")] | length')" -eq 1
+          else
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/aetheris-release/Aetheris-Setup.exe" \
+              --repo "$GH_REPO" --target "$SOURCE_COMMIT" --prerelease --latest=false \
+              --title 'Aetheris TD Windows Installer v0.1.0 (Playtest)' \
+              --notes 'Windows x64 installer only. This is the unchanged installer from the successful Windows Electron build, including its packaged executable smoke test. It is an unsigned development playtest; no automatic updater is enabled.'
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GH_REPO" --json url,assets
