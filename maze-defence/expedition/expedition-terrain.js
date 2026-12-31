@@ -71,21 +71,77 @@ function beaconModel(g,m){
  const gem=new T.Mesh(geometry('crystal'),glow);gem.position.y=.76;gem.scale.set(.30,.48,.30);gem.rotation.y=Math.PI/4;b.add(gem);
  for(let j=0;j<4;j++){const a=j*Math.PI/2;part(b,'box',0xe6d59f,Math.cos(a)*.37,.15,Math.sin(a)*.37,.11,.11,.11)}
 }
+function climatePine(g,x,z,y,s,cold){
+ tree(g,x,z,y,s,'highland');if(cold>.28)for(let j=0;j<3;j++){const w=[.72,.55,.37][j]*s;part(g,'bough',0xe5f2ed,x,y+(.67+j*.285)*s,z,w,.30*s,w,rand(x,z,27)*5)}
+}
+function climateRim(g,x,z,y,q,r,outer=true){
+ const ox=(rand(x,z,37)-.5)*.24,oz=(rand(x,z,38)-.5)*.24,s=.7+r*.47;
+ if(q.cold>.61){
+  if(r>.57){const h=.45+r*.75;part(g,'crystal',0xb3dce9,x+ox,y+h*.48,z+oz,.34,h,.36,r*4);rock(g,x-.19,z+.13,y,.36,0xe8f4f6)}
+  else if(r>.33)climatePine(g,x+ox,z+oz,y,s*.83,q.cold);else rock(g,x,z,y,.55+r*.3,0xd5e7ec);
+ }else if(q.mountain>.49&&outer){
+  if(r>.35){const h=.72+r*1.45;part(g,'rock',q.stone[1],x+ox,y+h*.43,z+oz,.73+r*.4,h,.78+r*.32,r*6);part(g,'rock',q.cold>.23?0xe3f1ed:q.stone[0],x+ox*.6,y+h*.79,z+oz*.7,.48+r*.18,h*.55,.51,r*3)}
+  else climatePine(g,x+ox,z+oz,y,s*.77,q.cold);
+ }else if(q.arid>.60){
+  if(r>.79)palm(g,x+ox,z+oz,y,s*.77);else if(r>.27){rock(g,x,z,y,.55+r*.36,q.stone[0]);if(r>.55)part(g,'cyl',0x66814d,x+.24,y+.18,z+.18,.08,.36,.08)}
+ }else if(q.dry>.52){
+  if(r>.60)tree(g,x+ox,z+oz,y,s*.85,'autumn');else if(r>.23){rock(g,x-.15,z+.08,y,.4+r*.32,q.stone[0]);shrub(g,x+.20,z-.13,y,.65)}
+ }else{
+  const cluster=.5+.5*Math.sin(x*.67+z*.47)*Math.cos(z*.51-x*.36);
+  if(r>.30+.22*(1-cluster))climatePine(g,x+ox,z+oz,y,s,q.cold);
+  else if(r>.20){rock(g,x-.16,z+.09,y,.36+r*.36,q.stone[0]);shrub(g,x+.21,z-.19,y,.72)}
+  else if(rand(x,z,44)>.45)shrub(g,x-.18,z+.16,y,.65);
+ }
+}
+// Tiny noncolliding debris uses each climate's actual tones rather than green grass on snow.
+function customDressing(parent,m,C,layout){
+ const half=(C-1)/2,[cx,cz]=center(m),parts=[];
+ for(const i of layout.buildable){const x=i%C-half,z=Math.floor(i/C)-half,wx=cx+x,wz=cz+z,r=rand(wx,wz,51),q=expClimateAt(wx,wz,m);if(r<.26)continue;
+  parts.push({i,x:x+(rand(wx,wz,52)-.5)*.45,z:z+(rand(wx,wz,53)-.5)*.45,h:.027+r*.045,w:.17+r*.27,c:expMixColor(expGroundColor(wx,wz,m),q.stone[0],.23+r*.24)});
+ }
+ const mesh=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.95}),parts.length),o=new T.Object3D();mesh.receiveShadow=true;parent.add(mesh);
+ for(let j=0;j<parts.length;j++)mesh.setColorAt(j,new T.Color(parts[j].c));if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
+ function sync(occupied,_,paths){const trail=new Set(paths.flat());for(let j=0;j<parts.length;j++){const p=parts[j],show=!occupied[p.i]&&!trail.has(p.i);o.position.set(p.x,p.h/2,p.z);o.scale.set(show?p.w:0,show?p.h:0,show?p.w*.85:0);o.updateMatrix();mesh.setMatrixAt(j,o.matrix)}mesh.instanceMatrix.needsUpdate=true}
+ sync([],layout,[]);return {sync};
+}
+// Lightweight instanced columns assemble from the connecting edge in a bouncy wave.
+function beginRise(g,m,cells){
+ const finished=[...g.children];for(const o of finished)o.visible=false;
+ const rise=new T.Group();rise.name='Territory blocks assembling';g.add(rise);
+ const stone=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.94}),cells.length),surface=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.88}),cells.length);
+ stone.receiveShadow=surface.receiveShadow=true;stone.castShadow=true;rise.add(stone,surface);
+ for(let j=0;j<cells.length;j++){stone.setColorAt(j,new T.Color(cells[j].stone));surface.setColorAt(j,new T.Color(cells[j].color))}
+ stone.instanceColor.needsUpdate=surface.instanceColor.needsUpdate=true;stone.frustumCulled=surface.frustumCulled=false;
+ g.userData.anim={start:expedition.forming?.id===m.id?expedition.forming.start:performance.now(),m,cells,finished,rise,stone,surface,dummy:new T.Object3D()};
+ tickRise(g,performance.now());
+}
+function tickRise(g,now){
+ const a=g.userData.anim;if(!a)return;
+ let complete=true;const o=a.dummy;
+ for(let j=0;j<a.cells.length;j++){
+  const c=a.cells[j],t=expRiseProgress(a.m,c.x,c.z,a.start,now);if(t<1)complete=false;
+  const k=t-1,ease=1+2.1*k*k*k+1.1*k*k,dy=-2.4*(1-ease),scale=t===0?.001:.76+.24*Math.min(1,ease);
+  o.position.set(c.x,(c.river?-.99:-.76)+dy,c.z);o.scale.set(scale,1.40*scale,scale);o.updateMatrix();a.stone.setMatrixAt(j,o.matrix);
+  o.position.set(c.x,(c.river?-.35:-.13)+dy,c.z);o.scale.set(scale,.26*scale,scale);o.updateMatrix();a.surface.setMatrixAt(j,o.matrix);
+ }
+ a.stone.instanceMatrix.needsUpdate=a.surface.instanceMatrix.needsUpdate=true;
+ if(complete){for(const c of a.finished)c.visible=true;a.rise.removeFromParent();a.stone.dispose();a.surface.dispose();a.stone.material.dispose();a.surface.material.dispose();delete g.userData.anim}
+}
 function populateModule(m,animate=false){
  const land=expedition.landscape,g=new T.Group();state.modules.push(m);moduleGroups.set(m.id,g);terrain.add(g);
  const [cx,cz]=center(m),core=m.id==='core',theme=Kit.theme('triad'),sandTheme=Kit.theme('desert'),C=Math.max(m.w,m.h),soil=new T.Color(theme.soil),ground=new T.Color(theme.stone[1]).multiplyScalar(.77);
- const blend=(x,z)=>expDesertBlend(x,z,m);
+ const risingCells=[];
  // Identical rock strata meet exactly. Only exposed sides receive a cliff face.
  box(g,ground,cx,-.97,cz,m.w,1.09,m.h);box(g,soil,cx,-.37,cz,m.w,.22,m.h);
  const surface=new T.InstancedMesh(geometry('box'),new T.MeshStandardMaterial({color:0xffffff,roughness:.92}),m.w*m.h),dummy=new T.Object3D(),keys=[];surface.receiveShadow=true;surface.userData={keys,module:m.id};let n=0;
  const scenery=new T.Group();scenery.name='Combined island perimeter';g.add(scenery);
  for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++){
-  const i=expIndex(x,z),k=key(x,z),desert=blend(x,z),river=land.water.has(i),bridge=land.bridges.has(i),r=rand(x,z,3);
+  const i=expIndex(x,z),k=key(x,z),q=expClimateAt(x,z,m),river=land.water.has(i),bridge=land.bridges.has(i),r=rand(x,z,3);
   keys[n]=k;state.owned.add(k);state.cells.set(k,m.id);
   // A world-coordinate meadow palette continues across every seam, with rare dune transitions.
-  const color=river?new T.Color(0x279fbd).multiplyScalar(.86+.25*rand(x,z,14)):Kit.tileColor(T,'triad',x,z,1,61).lerp(new T.Color(0x9dbd62),.19).lerp(Kit.tileColor(T,'desert',x,z,1,61),desert).multiplyScalar(.975+.05*rand(x,z,14));
+  const color=river?new T.Color(expMixColor(0x279fbd,0x9bd6e7,q.cold)).multiplyScalar(.86+.25*rand(x,z,14)):new T.Color(expGroundColor(x,z,m)).multiplyScalar(.975+.05*rand(x,z,14));risingCells.push({x,z,river,color:color.getHex(),stone:q.stone[1]});
   dummy.position.set(x,river?-.35:-.13,z);dummy.scale.set(1,.26,1);dummy.updateMatrix();surface.setMatrixAt(n,dummy.matrix);surface.setColorAt(n,color);n++;
-  for(const d of dirs){const [dx,dz]=delta[d];if(land.visualOwned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;const shade=ground.clone().multiplyScalar(.85+rand(x,z,41+dirs.indexOf(d))*.18);box(g,shade,x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1)}
+  for(const d of dirs){const [dx,dz]=delta[d];if(land.visualOwned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;const shade=new T.Color(q.stone[1]).multiplyScalar(.67+rand(x,z,41+dirs.indexOf(d))*.18);box(g,shade,x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1)}
   if(river){
    if(!bridge){if(r>.24)box(g,0x91d9df,x+(r-.5)*.5,-.214,z+(rand(x,z,15)-.5)*.5,.10+r*.30,.009,.045);if(r>.78)box(g,0xc2f0e5,x-.23,-.21,z+.2,.12,.012,.035)}
    continue;
@@ -93,15 +149,11 @@ function populateModule(m,animate=false){
   const caveBack=land.caveRim.has(i),levels=land.caveRim.get(i)||land.rim.get(i);
   if(levels){
    // Low irregular terraces follow the union's coastline rather than module boundaries.
-   const h=levels*.19,side=new T.Color(theme.stone[1]).lerp(soil,.72).lerp(new T.Color(sandTheme.soil),desert),top=new T.Color(theme.rim[1]).lerp(new T.Color(theme.rim[0]),.17+.31*r).lerp(new T.Color(sandTheme.rim[1]),desert);
-   for(let l=0;l<levels;l++){const inset=l===0?0:.03*l;box(scenery,side.clone().multiplyScalar(.92+r*.13+l*.035),x,(l+.5)*.19,z,1-inset,.19,1-inset)}
+   const step=.19*q.height,h=levels*step,side=new T.Color(q.stone[1]).lerp(new T.Color(q.soil),.58),top=new T.Color(q.rim[1]).lerp(new T.Color(q.rim[0]),.17+.31*r);
+   for(let l=0;l<levels;l++){const inset=l===0?0:.03*l;box(scenery,side.clone().multiplyScalar(.92+r*.13+l*.035),x,(l+.5)*step,z,1-inset,step,1-inset)}
    box(scenery,top,x,h-.012,z,1-.03*(levels-1),.045,1-.03*(levels-1));
-   const cluster=.5+.5*Math.sin(x*.67+z*.47)*Math.cos(z*.51-x*.36),ox=(rand(x,z,37)-.5)*.24,oz=(rand(x,z,38)-.5)*.24;
-   if(caveBack){rock(scenery,x+.12,z-.07,h*.75,.58,theme.stone[0]);if(r>.52)shrub(scenery,x-.22,z+.19,h,.65)}
-   else if(desert>.72){if(r>.69)palm(scenery,x+ox,z+oz,h,.70+r*.17);else if(r>.32)rock(scenery,x,z,h,.37+r*.32,sandTheme.stone[0])}
-   else if(r>.32+.23*(1-cluster))tree(scenery,x+ox,z+oz,h,.74+r*.48,'highland');
-   else if(r>.20){rock(scenery,x-.16,z+.09,h,.36+r*.36,theme.stone[0]);shrub(scenery,x+.21,z-.19,h,.72)}
-   else if(rand(x,z,44)>.45)shrub(scenery,x-.18,z+.16,h,.65);
+   if(caveBack)rock(scenery,x+.12,z-.07,h*.75,.58,q.stone[0]);
+   else climateRim(scenery,x,z,h,q,r,land.outer.has(i));
   }else if(land.caveTiles.has(i)){
    // Weathered stone ground identifies the actual cave footprint; all ordinary meadow remains buildable.
    box(scenery,new T.Color(color).lerp(new T.Color(0x9e9882),.57),x,.012,z,.985,.028,.985);
@@ -111,26 +163,26 @@ function populateModule(m,animate=false){
  }
  g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
  for(const a of m.bridgeCenters||[]){const x=m.riverAxis==='z'?cx+a:cx,z=m.riverAxis==='z'?cz:cz+a;if(land.bridges.has(expIndex(x,z)))stoneBridge(g,x,z,m.riverAxis)}
- for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*(s.embedded?.30:.02),z+dz*(s.embedded?.30:.02),s.d,blend(x,z)>.75)}
+ for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*(s.embedded?.30:.02),z+dz*(s.embedded?.30:.02),s.d,expClimateAt(x,z,m).arid>.58)}
  if(core)castle(g,0,0);else if(Number.isInteger(m.beacon))beaconModel(g,m);
  if(m.landmark){const [x,z]=m.landmarkAt||poiPosition(m);landmarkModel(g,m,x,z)}
  batchLandscape(scenery);
  // No masonry connector aprons: meadow detail follows the new buildable seam.
  const detail=new T.Group();detail.position.set(cx,0,cz);g.add(detail);const buildable=new Set(),half=(C-1)/2;
  for(let z=m.z;z<m.z+m.h;z++)for(let x=m.x;x<m.x+m.w;x++)if(land.buildable.has(expIndex(x,z)))buildable.add((z-cz+half)*C+x-cx+half);
- const layout={buildable,runes:new Set()};m.dressing=Kit.fieldDressing(T,{parent:detail,id:'triad',C,S:1,layout});m.detailLayout=layout;m.detailC=C;
+ const layout={buildable,runes:new Set()};m.dressing=['highland','valley'].includes(m.biome)?Kit.fieldDressing(T,{parent:detail,id:'triad',C,S:1,layout}):customDressing(detail,m,C,layout);m.detailLayout=layout;m.detailC=C;
  Kit.batchMasonry(T,g);
- if(animate){g.position.y=-1.4;g.userData.anim={start:performance.now()}}
+ if(animate)beginRise(g,m,risingCells);
 }
 // Non-playable, wooded terrain softens concave joins and makes them visually continuous.
 function populateScenic(){
  const L=expedition.landscape;if(!L.scenic.size)return;
  const g=new T.Group();g.name='Natural coastline infill — scenery only';terrain.add(g);
  const theme=Kit.theme('triad'),soil=new T.Color(theme.soil),ground=new T.Color(theme.stone[1]).multiplyScalar(.77);
- for(const i of L.scenic){const [x,z]=expXY(i),r=rand(x,z,3),outer=L.visualOuter.has(i),near=expAdjacent(i).some(n=>L.visualOuter.has(n)),h=outer?.27+r*.25:near?.17+r*.16:.04+r*.14;
+ for(const i of L.scenic){const [x,z]=expXY(i),r=rand(x,z,3),m=expAdjacent(i).map(n=>expedition.cells.get(n)).find(Boolean),q=expClimateAt(x,z,m),outer=L.visualOuter.has(i),near=expAdjacent(i).some(n=>L.visualOuter.has(n)),h=outer?.27+r*.25:near?.17+r*.16:.04+r*.14;
   box(g,ground,x,-.97,z,1,1.09,1);box(g,soil,x,-.37,z,1,.22,1);
   box(g,new T.Color(theme.soil).lerp(new T.Color(theme.stone[1]),.31),x,-.13+h/2,z,1,.26+h,1);
-  const grass=Kit.tileColor(T,'triad',x,z,1,61).lerp(new T.Color(theme.rim[1]),.25);box(g,grass,x,h-.015,z,1,.05,1);
+  const grass=new T.Color(expGroundColor(x,z,m)).lerp(new T.Color(q.rim[1]),.25);box(g,grass,x,h-.015,z,1,.05,1);
   for(const d of dirs){const [dx,dz]=delta[d];if(L.visualOwned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;box(g,ground.clone().multiplyScalar(.9+r*.12),x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1);if(r>.47)rock(g,x+dx*.35,z+dz*.35,-.03,.48,theme.stone[1])}
   if(r>.27)tree(g,x+(rand(x,z,12)-.5)*.24,z+(rand(x,z,13)-.5)*.24,h,.64+r*.48,'highland');
   else{rock(g,x-.13,z+.10,h,.46+r*.42,theme.stone[0]);shrub(g,x+.24,z-.17,h,.7)}
@@ -151,9 +203,9 @@ function populateScenic(){
  function refreshGhost(){const p=expedition.pending,opts=p?expOptions():[],q=opts.find(v=>v.id===expedition.selected),sig=expedition.revision+'|'+opts.map(v=>[v.id,v.w,v.h].join(':')).join('|')+'|'+(q?.id||'');if(sig===ghostSignature)return;ghostSignature=sig;for(const o of [...overlay.children]){o.removeFromParent();o.geometry?.dispose();o.material?.dispose()}
   // Only compatible full edges are highlighted; gold marks the selected attachment.
   if(q)for(const candidate of opts){const {m,d}=candidate,[x,z]=expPort(m,d),[dx,dz]=delta[d],length=expEdgeLength(m,d),selected=candidate.id===q.id,color=selected?0xf6dfa0:0x7fd8bd,thickness=selected?.18:.10;const g=new T.Mesh(new T.BoxGeometry(expHorizontalEdge(d)?length:thickness,.075,expHorizontalEdge(d)?thickness:length),new T.MeshBasicMaterial({color}));g.position.set(x+dx*.5,.15,z+dz*.5);overlay.add(g)}
-  for(const candidate of opts){const [x,z]=expCenter(candidate),selected=candidate.id===q?.id,g=new T.Mesh(new T.BoxGeometry(candidate.w,.08,candidate.h),new T.MeshBasicMaterial({color:selected?0x9bddb0:0x97d3dd,transparent:true,opacity:selected?.24:.10,depthWrite:false}));g.position.set(x,.035,z);overlay.add(g);const edges=new T.LineSegments(new T.EdgesGeometry(g.geometry),new T.LineBasicMaterial({color:selected?0xf6dfa0:0x8bd6ce,transparent:true,opacity:selected?1:.7}));edges.position.copy(g.position);overlay.add(edges)}
+  for(const candidate of opts){const [x,z]=expCenter(candidate),selected=candidate.id===q?.id,g=new T.Mesh(new T.BoxGeometry(candidate.w,.08,candidate.h),new T.MeshBasicMaterial({color:expBiomes[candidate.biome||expChooseBiome(candidate,p.biomeSeed||0)||'highland'].color,transparent:true,opacity:selected?.30:.14,depthWrite:false}));g.position.set(x,.035,z);overlay.add(g);const edges=new T.LineSegments(new T.EdgesGeometry(g.geometry),new T.LineBasicMaterial({color:selected?0xf6dfa0:0x8bd6ce,transparent:true,opacity:selected?1:.7}));edges.position.copy(g.position);overlay.add(edges)}
  }
- return ()=>{if(revision!==expedition.revision)rebuild();refreshGhost();const now=performance.now();for(const g of moduleGroups.values())if(g.userData.anim){const t=clamp((now-g.userData.anim.start)/800,0,1);g.position.y=-1.4*Math.pow(1-t,3);if(t===1)delete g.userData.anim}
+ return ()=>{if(revision!==expedition.revision)rebuild();refreshGhost();const now=performance.now();for(const g of moduleGroups.values())if(g.userData.anim)tickRise(g,now);
   if(now-lastCheck<120)return;lastCheck=now;const activeTiles=[];grid.forEach((t,i)=>{if(t)activeTiles.push(i)});const sig=activeTiles.join(',')+'|'+JSON.stringify(routes||[]);if(sig===signature)return;signature=sig;
   for(const m of state.modules){if(!m.dressing)continue;const [cx,cz]=center(m),n=m.detailC,half=(n-1)/2,toLocal=i=>{const [x,z]=expXY(i);return (z-cz+half)*n+x-cx+half},occupied=Array(n*n).fill(false),own=expedition.modules.find(q=>q.id===m.id);if(!own)continue;for(const i of activeTiles)if(own.owned.has(i))occupied[toLocal(i)]=true;const paths=(routes||[]).map(r=>r.filter(i=>own.owned.has(i)).map(toLocal));m.dressing.sync(occupied,m.detailLayout,paths)}
  };

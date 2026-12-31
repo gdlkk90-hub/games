@@ -19,18 +19,54 @@ function expCandidate(m,d,w,h){
 }
 function expIntersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.z<b.z+b.h&&a.z+a.h>b.z}
 function expFits(p,modules){return !!p&&p.x>=-EXP_MID&&p.z>=-EXP_MID&&p.x+p.w-1<=EXP_MID&&p.z+p.h-1<=EXP_MID&&!modules.some(n=>expIntersects(p,n))}
-function expPlacements(w,h,modules=expedition.modules){const out=[],seen=new Set();for(const m of modules)for(const d of expDirs){if(m.used.has(d))continue;const p=expCandidate(m,d,w,h);if(!expFits(p,modules))continue;const footprint=p.x+','+p.z;if(seen.has(footprint))continue;seen.add(footprint);out.push({...p,m,d,id:m.id+':'+d})}return out}
+function expPlacements(w,h,modules=expedition.modules){const out=[],seen=new Set();for(const m of modules)for(const d of expDirs){if(m.used.has(d))continue;const p=expCandidate(m,d,w,h);if(!expFits(p,modules))continue;const biomes=expBiomeChoices(p,modules);if(!biomes.length)continue;const footprint=p.x+','+p.z;if(seen.has(footprint))continue;seen.add(footprint);out.push({...p,m,d,biomes,id:m.id+':'+d})}return out}
 // Draw from viable dimensions so every shop offer has a complete matching edge.
 function expCompatibleSizes(modules=expedition.modules){
  const choices=new Map();
  for(const m of modules)for(const d of expDirs){
   if(m.used.has(d))continue;
-  for(const depth of expSizes){const w=expHorizontalEdge(d)?m.w:depth,h=expHorizontalEdge(d)?depth:m.h;if(expFits(expCandidate(m,d,w,h),modules))choices.set(w+'×'+h,{w,h})}
+  for(const depth of expSizes){const w=expHorizontalEdge(d)?m.w:depth,h=expHorizontalEdge(d)?depth:m.h;const p=expCandidate(m,d,w,h);if(expFits(p,modules)&&expBiomeChoices(p,modules).length)choices.set(w+'×'+h,{w,h})}
  }
  return [...choices.values()];
 }
 // Layout and biome are independent: all ordinary acquisitions belong to the same highland.
-const expBiomeChance=.06;
+// Climate follows geography and adjacent regions, not an independent random filter.
+const expBiomes={
+ highland:{name:'Green Highlands',ground:[0x50813f,0x9dbd62],rim:[0x426e3d,0x91af58],stone:[0x9faeab,0x536e73],soil:0x757354,height:1,color:0x91bd72,neighbors:['highland','valley','dryland','mountain']},
+ valley:{name:'River Valley',ground:[0x477d44,0x9bc970],rim:[0x367143,0x82b66c],stone:[0x9cad98,0x647c70],soil:0x77734c,height:.72,color:0x73bd8a,neighbors:['valley','highland','dryland','mountain']},
+ dryland:{name:'Golden Foothills',ground:[0x8e8b48,0xc4b56b],rim:[0x888444,0xbdb26a],stone:[0xb3ab88,0x826f53],soil:0x9d8353,height:.85,color:0xc3b36c,neighbors:['dryland','highland','valley','desert']},
+ desert:{name:'Sunscorched Dunes',ground:[0xc19a63,0xe4bd7c],rim:[0xb98d50,0xe1b571],stone:[0xc69a68,0x98704e],soil:0xa47549,height:.85,color:0xe2b474,neighbors:['desert','dryland']},
+ mountain:{name:'Stonepeak Range',ground:[0x627d55,0x9ba77e],rim:[0x536750,0x87987a],stone:[0xa5ada6,0x596573],soil:0x777c72,height:1.8,color:0x9baaad,neighbors:['mountain','highland','valley','alpine']},
+ alpine:{name:'Alpine Snowline',ground:[0xa0bab1,0xdce8e4],rim:[0xa6baba,0xe4f0ee],stone:[0xa8b8c5,0x657987],soil:0x83939e,height:1.55,color:0xc3e0e4,neighbors:['alpine','mountain','ice']},
+ ice:{name:'Frozen Expanse',ground:[0xc0dbe4,0xf4fbfa],rim:[0xaed3e3,0xecf9ff],stone:[0xb7d6e6,0x6d8ea6],soil:0x92b6c9,height:1.2,color:0xc2ecfa,neighbors:['ice','alpine']}
+};
+function expTouches(a,b){return (a.x+a.w===b.x||b.x+b.w===a.x)&&a.z<b.z+b.h&&a.z+a.h>b.z||(a.z+a.h===b.z||b.z+b.h===a.z)&&a.x<b.x+b.w&&a.x+a.w>b.x}
+function expBiomeChoices(p,modules=expedition.modules){if(!p)return [];const adjacent=modules.filter(m=>expTouches(p,m));return Object.keys(expBiomes).filter(id=>adjacent.every(m=>expBiomes[m.biome||'highland'].neighbors.includes(id)))}
+function expChooseBiome(p,seed=0){
+ const choices=p.biomes||expBiomeChoices(p);if(!choices.length)return null;
+ const parent=p.m.biome||'highland',cold=['mountain','alpine','ice'],warm=['dryland','desert'];
+ const weights=choices.map(b=>(b===parent?3.2:2.0)*(p.d==='N'&&cold.includes(b)?2.5:p.d==='S'&&warm.includes(b)?2.5:1)*(b==='valley'&&(p.d==='E'||p.d==='W')?1.5:1));
+ let r=expRand(p.x,p.z,seed*83.3+91)*weights.reduce((a,b)=>a+b,0);
+ for(let i=0;i<choices.length;i++){r-=weights[i];if(r<=0)return choices[i]}return choices.at(-1);
+}
+function expMixColor(a,b,t){const c=k=>Math.round(((a>>k)&255)*(1-t)+((b>>k)&255)*t);return c(16)*65536+c(8)*256+c(0)}
+function expClimateAt(x,z,m){
+ const i=expIndex(x,z),cache=expedition.landscape?.climate;if(cache?.has(i))return cache.get(i);
+ const base=m?.biome||'highland',weights=new Map();let total=0;
+ for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){
+  const k=Math.abs(x+a)<=EXP_MID&&Math.abs(z+b)<=EXP_MID?expIndex(x+a,z+b):-1,id=expedition.cells.get(k)?.biome||base,w=(4-Math.abs(a))*(4-Math.abs(b));weights.set(id,(weights.get(id)||0)+w);total+=w;
+ }
+ const mix=select=>{let r=0,g=0,b=0;for(const [id,w] of weights){const c=select(expBiomes[id]);r+=((c>>16)&255)*w;g+=((c>>8)&255)*w;b+=(c&255)*w}return Math.round(r/total)*65536+Math.round(g/total)*256+Math.round(b/total)};
+ const share=ids=>[...weights].reduce((n,[id,w])=>n+(ids.includes(id)?w:0),0)/total,dominant=[...weights].sort((a,b)=>b[1]-a[1])[0][0];
+ const q={dominant,ground:[mix(t=>t.ground[0]),mix(t=>t.ground[1])],rim:[mix(t=>t.rim[0]),mix(t=>t.rim[1])],stone:[mix(t=>t.stone[0]),mix(t=>t.stone[1])],soil:mix(t=>t.soil),height:[...weights].reduce((n,[id,w])=>n+expBiomes[id].height*w,0)/total,cold:share(['alpine','ice']),dry:share(['dryland','desert']),arid:share(['desert']),mountain:share(['mountain','alpine'])};
+ cache?.set(i,q);return q;
+}
+function expGroundColor(x,z,m){const q=expClimateAt(x,z,m),p=expClamp(.52+.22*Math.sin(x*.43+z*.19)+.17*Math.cos(z*.41-x*.23)+.06*Math.sin(x*1.2-z*1.1),0,1);return expMixColor(q.ground[0],q.ground[1],p)}
+const EXP_FORM_MS=1450;
+function expRiseProgress(m,x,z,start,now){const dist=m.parentDir==='N'?m.z+m.h-1-z:m.parentDir==='S'?z-m.z:m.parentDir==='E'?x-m.x:m.x+m.w-1-x,span=Math.max(1,(expHorizontalEdge(m.parentDir)?m.h:m.w)-1),delay=dist/span*780+expRand(x,z,135)*110;return expClamp((now-start-delay)/520,0,1)}
+function expForming(){return !!expedition.forming&&performance.now()-expedition.forming.start<EXP_FORM_MS}
+function expBeaconChain(m,modules=expedition.modules){const chain=[],seen=new Set();for(let p=m;p&&p.id!=='core'&&!seen.has(p.id);p=modules.find(q=>q.id===p.parentId)){seen.add(p.id);if(Number.isInteger(p.beacon))chain.push({i:p.beacon,id:p.id})}return chain}
+
 function expAdjacent(i){const [x,z]=expXY(i);return expDirs.map(d=>{const [dx,dz]=expDelta[d];return Math.abs(x+dx)<=EXP_MID&&Math.abs(z+dz)<=EXP_MID?expIndex(x+dx,z+dz):-1})}
 // Short concave notches are landscaped, never annexed as free playable land.
 function expScenicFill(owned){
@@ -79,7 +115,7 @@ function expCreateModule(m){
  return {...m,biome:m.biome||'highland',owned,reserved,blocked,water,bridges,ruins,spawns,riverAxis,bridgeCenters,landmarkAt,beacon};
 }
 function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-10,z:-10,w:21,h:21,rotation:0,landmark:null,used:new Set()})}
-const expedition={modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
+const expedition={forming:null,modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
 function expLayout(occupied=null){
  const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),cells=new Map(),beacons=new Map(),lanes=[],rim=new Map(),caveTiles=new Set(),spawns=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
  for(const m of expedition.modules){if(Number.isInteger(m.beacon))beacons.set(m.beacon,m);for(const i of m.owned){owned.add(i);cells.set(i,m)}for(const i of m.blocked)blocked.add(i);for(const i of m.reserved)reserved.add(i);for(const i of m.water)water.add(i);for(const i of m.bridges)bridges.add(i);for(const i of m.ruins)ruins.add(i)}
@@ -103,7 +139,7 @@ function expLayout(occupied=null){
   // Reserve and block the back of the entrance hill, leaving the centre and inward mouth free.
   if(embedded){const [x,z]=expXY(entry),[dx,dz]=expDelta[d];for(let a=-1;a<=1;a++){const n=expIndex(x+dx+a*dz,z+dz+a*dx);if(c.foot.includes(n)&&!occupied?.[n]){caveRim.set(n,a===0?4:3);blocked.add(n);reserved.add(n)}}}
   spawns.push({i:entry,d,owner:m.id,module:c.m.id,altar:!!s.altar,embedded});
-  lanes.push({...mapLane(entry,keep,colors[lanes.length%colors.length],m.type.name+' '+expNames[d]+' entrance','Home Keep',m.id+' '+j,'KEEP',d,{N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d]),moduleId:m.id,beacon:m.beacon,expAltar:!!s.altar});
+  lanes.push({...mapLane(entry,keep,colors[lanes.length%colors.length],m.type.name+' '+expNames[d]+' entrance','Home Keep',m.id+' '+j,'KEEP',d,{N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d]),moduleId:m.id,beacon:m.beacon,beacons:expBeaconChain(m).map(q=>q.i),beaconIds:expBeaconChain(m).map(q=>q.id),expAltar:!!s.altar});
  }
  for(const i of owned){if(reserved.has(i)||blocked.has(i)||occupied?.[i])continue;const [x,z]=expXY(i),r=expRand(x,z,3),ridge=.5+.33*Math.sin(x*.42+z*.31)+.19*Math.cos(z*.57-x*.18);let levels=0;if(outer.has(i))levels=1+Math.floor(expClamp(ridge,0,1)*3.1);else if(near.has(i)&&ridge>.71&&r>.42)levels=1;if(levels){rim.set(i,levels);blocked.add(i);reserved.add(i)}}
  // Scenery is never allowed to strand an actual entrance or beacon. A narrow
@@ -122,12 +158,16 @@ function expLayout(occupied=null){
  }
  const voidTiles=new Set();for(let i=0;i<EXP_ATLAS**2;i++)if(!owned.has(i)){voidTiles.add(i);blocked.add(i);reserved.add(i)}
  const buildable=new Set([...owned].filter(i=>!reserved.has(i)&&!blocked.has(i)));
- expedition.owned=owned;expedition.cells=cells;expedition.landscape={rim,outer,actualOuter,near,scenic,visualOwned,visualOuter,caveRim,caveTiles,spawns,water,bridges,ruins,blocked,reserved,buildable,beacons};
+ expedition.owned=owned;expedition.cells=cells;expedition.landscape={rim,outer,actualOuter,near,scenic,visualOwned,visualOuter,caveRim,caveTiles,spawns,water,bridges,ruins,blocked,reserved,buildable,beacons,climate:new Map()};
  return {name:'Expedition',size:EXP_ATLAS,central:true,objective:'Home Keep',shortObjective:'KEEP',objectiveTile:keep,lanes,reserved,blocked,buildable,water,bridges,voidTiles,ruins,beacons,hint:'Defend the manor. Blessings every 5 waves; territory shop opens after wave 30.',description:'Expanding island · '+owned.size+' tiles',routeHeading:'Entrances'};
 }
 registerMap('expedition',EXP_ATLAS,expLayout);
 // Every shared edge is genuine connected land, not a hidden module barrier.
 function expNeighbors(i){return expedition.owned.has(i)?expAdjacent(i).filter(n=>expedition.owned.has(n)):[]}
-// Rare desert discovery fades into grass along the module's edges; layout is independent.
-function expDesertBlend(x,z,m){if(m?.biome!=='desert')return 0;const edge=Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z);return expClamp((edge-.4+expRand(x,z,68)*.45)/3.7,0,1)}
-function expLinkModule(p,offer){if(!p||!expPlacements(p.w,p.h).some(q=>q.id===p.id&&q.x===p.x&&q.z===p.z))throw new Error('Territory needs a complete matching edge.');const m=expCreateModule({...offer,id:'M'+expedition.modules.length,x:p.x,z:p.z,w:p.w,h:p.h,used:new Set([expOpp[p.d]])});p.m.used.add(p.d);const a=expEdgeTiles(p.m,p.d),b=expEdgeTiles(m,expOpp[p.d]);for(let j=0;j<a.length;j++)expedition.links.add(expKey(a[j],b[j]));expedition.modules.push(m);return m}
+// Assign climate and the upstream beacon link when the chosen edge is committed.
+function expLinkModule(p,offer){
+ const q=p&&expPlacements(p.w,p.h).find(q=>q.id===p.id&&q.x===p.x&&q.z===p.z);if(!q)throw new Error('Territory needs a complete matching edge and compatible climate.');
+ const biome=q.biomes.includes(offer.biome)?offer.biome:expChooseBiome(q,offer.biomeSeed||0);
+ const m=expCreateModule({...offer,biome,parentId:q.m.id,parentDir:q.d,id:'M'+expedition.modules.length,x:q.x,z:q.z,w:q.w,h:q.h,used:new Set([expOpp[q.d]])});
+ q.m.used.add(q.d);const a=expEdgeTiles(q.m,q.d),b=expEdgeTiles(m,expOpp[q.d]);for(let j=0;j<a.length;j++)expedition.links.add(expKey(a[j],b[j]));expedition.modules.push(m);return m;
+}
