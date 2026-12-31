@@ -6,16 +6,17 @@ function expeditionApplyLayout(preserve=true){
  expedition.revision++;
 }
 function expeditionBounds(includePending=false){
- const p=includePending&&expedition.pending?expPlacements(expedition.pending.w,expedition.pending.h).find(q=>q.id===expedition.selected):null,ms=p?[...expedition.modules,p]:expedition.modules;
+ const choices=includePending&&expedition.pending?expOptions():[],ms=[...expedition.modules,...choices];
  return {minX:Math.min(...ms.map(m=>m.x))-.5,maxX:Math.max(...ms.map(m=>m.x+m.w))-.5,minZ:Math.min(...ms.map(m=>m.z))-.5,maxZ:Math.max(...ms.map(m=>m.z+m.h))-.5};
 }
 function expeditionFit(includePending=false,focus=null){
- const pending=includePending&&expedition.pending?expPlacements(expedition.pending.w,expedition.pending.h).find(q=>q.id===expedition.selected):null,ms=pending?[...expedition.modules,pending]:expedition.modules,overview=!!pending||battleCameraPreset==='overview';
+ const choices=includePending&&expedition.pending?expOptions():[],ms=[...expedition.modules,...choices],overview=choices.length>0||battleCameraPreset==='overview';
+ const placementInset=choices.length?Math.min(IH*.27,(($('expeditionPlacement')?.offsetHeight||76)+12)*IH/Math.max(1,canvas.getBoundingClientRect().height)):0,usableHeight=IH-placementInset;
  // Project actual module corners, not the enclosing rectangle's empty sky.
  if(view==='iso'){
   const corners=ms.flatMap(m=>[[m.x-.5,m.z-.5],[m.x+m.w-.5,m.z-.5],[m.x-.5,m.z+m.h-.5],[m.x+m.w-.5,m.z+m.h-.5]]),c=Math.cos(cam.yaw),sn=Math.sin(cam.yaw),v=Math.sin(cam.pitch),px=corners.map(([x,z])=>S*(x*c-z*sn)),py=corners.map(([x,z])=>S*(x*sn+z*c)*v);
-  const loX=Math.min(...px),hiX=Math.max(...px),loY=Math.min(...py)-S*2.5,hiY=Math.max(...py)+S*.8,fit=Math.max(.12,Math.min(IW/((hiX-loX)*SX),IH/((hiY-loY)*SX))*.93);
-  if(overview){cam.zoom=fit;cam.x=-(loX+hiX)*.5*SX*cam.zoom;cam.y=-(loY+hiY)*.5*SX*cam.zoom}
+  const loX=Math.min(...px),hiX=Math.max(...px),loY=Math.min(...py)-S*2.5,hiY=Math.max(...py)+S*.8,fit=Math.max(.12,Math.min(IW/((hiX-loX)*SX),usableHeight/((hiY-loY)*SX))*.93);
+  if(overview){cam.zoom=fit;cam.x=-(loX+hiX)*.5*SX*cam.zoom;cam.y=-(loY+hiY)*.5*SX*cam.zoom+placementInset*.5}
   else{
    // Near mode is anchored to a combat-sized region as the island grows. FIT remains a full overview.
    cam.zoom=Math.min(10,Math.max(fit*1.08,Math.min(IW/(S*SX*25),IH/(S*SX*15.5))));
@@ -23,7 +24,7 @@ function expeditionFit(includePending=false,focus=null){
   }
  }else{
   const b=expeditionBounds(includePending),x=(b.minX+b.maxX)*S/2,z=(b.minZ+b.maxZ)*S/2,w=(b.maxX-b.minX)*S,h=(b.maxZ-b.minZ)*S;
-  cam.zoom=Math.max(.2,Math.min(IW/(w*FS),IH/(h*FS))*.93);cam.x=-x*FS*cam.zoom;cam.y=-z*FS*cam.zoom;
+  cam.zoom=Math.max(.2,Math.min(IW/(w*FS),usableHeight/(h*FS))*.93);cam.x=-x*FS*cam.zoom;cam.y=-z*FS*cam.zoom+placementInset*.5;
  }hover=-1;cameraHUD();
 }
 const expBaseResetCamera=resetCamera;resetCamera=function(){expBaseResetCamera();expeditionFit(!!expedition.pending)};
@@ -39,9 +40,14 @@ reset=function(){expedition.modules=[expCore()];expedition.links.clear();expedit
 function expOptions(){const p=expedition.pending;return p?expPlacements(p.w,p.h):[]}
 function expChoose(){const ps=expOptions();if(!ps.some(p=>p.id===expedition.selected))expedition.selected=ps[0]?.id||null;return ps}
 function expCanBuy(){return !active&&!pendingBlessing&&!over&&!expedition.pending&&wave>=30&&Math.floor(wave/10)>expedition.slot}
-function expNewOffer(){for(let i=0;i<30;i++){const type=expPick(expTypes),w=expPick(expSizes),h=expPick(expSizes),price=Math.max(25,Math.round(type.price*(w*h/225)*Math.pow(1.18,expedition.purchases)/25)*25);if(expPlacements(w,h).length||expPlacements(h,w).length)return {type,w,h,price,rotation:0,landmark:null,biome:Math.random()<expBiomeChance?'desert':'highland'}}return null}
+function expNewOffer(){
+ const sizes=expCompatibleSizes();if(!sizes.length)return null;
+ const type=expPick(expTypes),{w,h}=expPick(sizes),price=Math.max(25,Math.round(type.price*(w*h/225)*Math.pow(1.18,expedition.purchases)/25)*25);
+ return {type,w,h,price,rotation:0,landmark:null,biome:Math.random()<expBiomeChance?'desert':'highland'};
+}
+function expRotationStep(p){return expPlacements(p.h,p.w).length?1:2}
 function expEnsureOffer(){if(expCanBuy()&&!expedition.offer)expedition.offer=expNewOffer()}
-function expBuy(){expEnsureOffer();const o=expedition.offer;if(!expCanBuy()||!o||gold<o.price)return false;gold-=o.price;expedition.pending={...o,landmark:o.landmarkRolled?o.landmark:Math.random()<.10?expPick(expLandmarks):null,landmarkRolled:true};expedition.offer=null;if(!expOptions().length)[expedition.pending.w,expedition.pending.h]=[expedition.pending.h,expedition.pending.w];expChoose();expeditionFit(true);hud();say(expedition.pending.landmark?'Rare discovery: '+expedition.pending.landmark.name+'! Choose a connector.':'Choose an open connector to attach your new territory.');return true}
+function expBuy(){expEnsureOffer();const o=expedition.offer;if(!expCanBuy()||!o||gold<o.price||!expPlacements(o.w,o.h).length&&!expPlacements(o.h,o.w).length)return false;gold-=o.price;expedition.pending={...o,landmark:o.landmarkRolled?o.landmark:Math.random()<.10?expPick(expLandmarks):null,landmarkRolled:true};expedition.offer=null;if(!expOptions().length){[expedition.pending.w,expedition.pending.h]=[expedition.pending.h,expedition.pending.w];expedition.pending.rotation=(expedition.pending.rotation+1)%4}expChoose();expeditionFit(true);hud();say(expedition.pending.landmark?'Rare discovery: '+expedition.pending.landmark.name+'! Choose a connector.':'Choose a matching edge to attach your new territory.');return true}
 function expAttach(){
  if(!expedition.pending||active||pendingBlessing||over)return false;
  const p=expOptions().find(p=>p.id===expedition.selected);if(!p)return false;
@@ -65,17 +71,58 @@ function expTestWave(){if(active||pendingBlessing||over||expedition.pending)retu
 function expUpdateShop(){
  const button=$('expeditionOpen'),info=$('expeditionInfo');if(!button)return;expEnsureOffer();
  const p=expedition.pending,o=expedition.offer,available=expCanBuy(),opts=p?expChoose():[];
- button.textContent='Territory · '+expedition.modules.length;button.dataset.ready=String(available||!!p);
- info.textContent=p?'Choose a connector for '+p.type.name+'.':wave<30?'Opens after wave 30.':active||pendingBlessing?'Available between waves, after blessings.':expedition.slot>=Math.floor(wave/10)?'Next purchase at wave '+((expedition.slot+1)*10)+'.':o?'One randomized module per 10-wave milestone.':'No compatible space remaining.';
+ button.textContent='Territory · '+expedition.modules.length;button.dataset.ready=String(available||!!p);button.hidden=!!p;
+ info.textContent=p?'Choose a matching edge for '+p.type.name+'.':wave<30?'Opens after wave 30.':active||pendingBlessing?'Available between waves, after blessings.':expedition.slot>=Math.floor(wave/10)?'Next purchase at wave '+((expedition.slot+1)*10)+'.':o?'One randomized module per 10-wave milestone. Offered dimensions match at least one open edge.':'No compatible space remaining.';
  $('expeditionLand').textContent=expedition.owned.size+' tiles • '+lanes.length+' entrances • '+expedition.landscape.beacons.size+' beacons';
  $('expeditionOffer').hidden=!!p;$('expeditionPlacement').hidden=!p;
  $('expeditionOfferName').textContent=o?o.type.name+' · '+o.w+' × '+o.h+(o.biome==='desert'?' · Rare desert discovery':''):'No offer';
  $('expeditionBuy').textContent=o?'Purchase · '+o.price+'G':'Purchase';$('expeditionBuy').disabled=!available||!o||gold<o.price;
- if(p){$('expeditionSelected').textContent=p.type.name+' · '+p.w+' × '+p.h+(p.biome==='desert'?' · Rare desert discovery':'')+(p.landmark?' · '+p.landmark.name+' — '+p.landmark.desc:'');const select=$('expeditionConnector'),sig=opts.map(q=>q.id).join(',');if(select.dataset.signature!==sig){select.replaceChildren(...opts.map(q=>new Option(q.m.type.name+' ('+q.m.id+') · '+expNames[q.d],q.id)));select.dataset.signature=sig}select.value=expedition.selected||'';$('expeditionAttach').disabled=!opts.length||active||pendingBlessing||over}
+ if(p){
+  $('expeditionSelected').textContent=p.type.name+' · '+p.w+' × '+p.h+(p.landmark?' · '+p.landmark.name:'');
+  $('expeditionRotate').textContent=expRotationStep(p)===1?'Rotate 90°':'Rotate 180°';
+  $('expeditionPlacementHint').textContent=opts.length?'Tap a highlighted territory to place it.':'No compatible edge. Refund or rotate.';
+ }
+ expSyncPlacementMarkers();
+
  $('expeditionJump').hidden=active||pendingBlessing||over||!!p||(!expedition.sandbox&&wave!==0);$('expeditionJump').textContent=expedition.sandbox?'Test next +10 waves':'Test wave 30';
  if(p)$('start').disabled=true;
  $('rush').hidden=true;$('rush').disabled=true;
 }
+// Placement lives on the battlefield. Ghosts are world anchored, while accessible
+// controls keep a consistent tap target at every camera zoom.
+let expMarkerSignature='',expMarkerOptions=[];
+function expPlaceCandidate(id){if(!expedition.pending||!expOptions().some(q=>q.id===id))return false;expedition.selected=id;return expAttach()}
+function expCandidateAt(wx,wy,opts=expOptions()){
+ const x=wx/S-EXP_MID-.5,z=wy/S-EXP_MID-.5;
+ const matches=opts.filter(q=>x>=q.x-.5&&x<=q.x+q.w-.5&&z>=q.z-.5&&z<=q.z+q.h-.5);
+ return matches.sort((a,b)=>{const [ax,az]=expCenter(a),[bx,bz]=expCenter(b);return Math.hypot(x-ax,z-az)-Math.hypot(x-bx,z-bz)||(a.id===expedition.selected?-1:1)})[0]||null;
+}
+function expPlacementPoint(q){
+ const [x,z]=expCenter(q),wx=WX+x*S,wy=WY+z*S;
+ const [u,v]=view==='iso'?P(wx,wy):[FX+wx*FS,FY+wy*FS];
+ return [IW/2+cam.x+(u-IW/2)*cam.zoom,IH/2+cam.y+(v-IH/2)*cam.zoom];
+}
+function expSyncPlacementMarkers(){
+ const layer=$('expeditionMarkers');if(!layer)return;
+ if(!expedition.pending){layer.hidden=true;if(expMarkerSignature){layer.replaceChildren();expMarkerSignature='';expMarkerOptions=[]}return}
+ const opts=expOptions(),sig=opts.map(q=>[q.id,q.x,q.z,q.w,q.h].join(':')).join('|');layer.hidden=false;
+ if(sig!==expMarkerSignature){expMarkerSignature=sig;expMarkerOptions=opts;
+  layer.replaceChildren(...opts.map(q=>{const b=document.createElement('button');b.type='button';b.className='expedition-marker';b.textContent='+';b.title='Attach to '+q.m.type.name+' · '+expNames[q.d];b.setAttribute('aria-label',b.title+' · '+q.w+' by '+q.h+' tiles');b.onpointerenter=()=>{if(expedition.pending)expedition.selected=q.id};b.onfocus=()=>{if(expedition.pending)expedition.selected=q.id};b.onclick=e=>{e.stopPropagation();expPlaceCandidate(q.id)};return b}));
+ }
+ const rect=canvas.getBoundingClientRect(),root=layer.getBoundingClientRect();
+ if(!(rect.width>0&&rect.height>0))return;
+ for(let i=0;i<expMarkerOptions.length;i++){
+  const q=expMarkerOptions[i],b=layer.children[i],[sx,sy]=expPlacementPoint(q),x=rect.left-root.left+sx/IW*rect.width,y=rect.top-root.top+sy/IH*rect.height;
+  b.hidden=x<16||y<16||x>root.width-16||y>root.height-16;b.style.left=x+'px';b.style.top=y+'px';b.classList.toggle('selected',q.id===expedition.selected);
+ }
+}
+const expBaseDraw=draw;draw=function(...args){const r=expBaseDraw(...args);expSyncPlacementMarkers();return r};
+const expBaseInteract=interact;interact=function(e){
+ if(!expedition.pending)return expBaseInteract(e);
+ const candidate=expCandidateAt(...ground(...pointer(e)));if(candidate)expPlaceCandidate(candidate.id);else say('Tap a highlighted territory, or rotate to another matching edge.',true);
+};
+const expBaseWallDraw=wallDrawActive;wallDrawActive=function(){return !expedition.pending&&expBaseWallDraw()};
+const expBaseWallStart=wallStrokeStart;wallStrokeStart=function(...args){return !expedition.pending&&expBaseWallStart(...args)};
 function expRouteHud(){
  const el=$('route'),n=lanes.length;if(!el)return;
  if(el.textContent!==String(n))el.textContent=String(n);
@@ -87,10 +134,9 @@ function expRouteHud(){
 const expBaseHud=hud;hud=function(){expBaseHud();expRouteHud();expUpdateShop()};
 function initExpedition(){
  $('battleKicker').textContent='EXPEDITION · ENGINE PLAYTEST';$('battleRealmTitle').textContent='Aetheris Expedition';
- const dialog=$('expeditionDialog');$('expeditionRouteStat').onclick=()=>{$('expeditionRoutesDialog').showModal();expRouteHud()};$('expeditionRoutesClose').onclick=()=>$('expeditionRoutesDialog').close();$('expeditionOpen').onclick=()=>{expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
- $('expeditionBuy').onclick=()=>{if(expBuy())dialog.close()};$('expeditionAttach').onclick=()=>{if(expAttach())dialog.close()};$('expeditionCancel').onclick=()=>{expRefundPending();dialog.close()};
- $('expeditionRotate').onclick=()=>{const p=expedition.pending;if(!p)return;[p.w,p.h]=[p.h,p.w];p.rotation=(p.rotation+1)%4;expChoose();expeditionFit(true);expUpdateShop()};
- $('expeditionConnector').onchange=e=>{expedition.selected=e.target.value;expeditionFit(true);expUpdateShop()};
+ const dialog=$('expeditionDialog');$('expeditionRouteStat').onclick=()=>{$('expeditionRoutesDialog').showModal();expRouteHud()};$('expeditionRoutesClose').onclick=()=>$('expeditionRoutesDialog').close();$('expeditionOpen').onclick=()=>{if(expedition.pending){expeditionFit(true);return}expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
+ $('expeditionBuy').onclick=()=>{if(expBuy()){dialog.close();expeditionFit(true);expSyncPlacementMarkers()}};$('expeditionCancel').onclick=()=>{expRefundPending();dialog.close()};
+ $('expeditionRotate').onclick=()=>{const p=expedition.pending;if(!p)return;const step=expRotationStep(p);if(step===1)[p.w,p.h]=[p.h,p.w];p.rotation=(p.rotation+step)%4;expChoose();expeditionFit(true);expUpdateShop()};
  $('expeditionJump').onclick=()=>{expTestWave();expUpdateShop()};
  $('expeditionOpen').title='Open the territory shop and placement controls';
  $('mapSelect').disabled=true;$('modeSelect').disabled=true;$('difficultySelect').disabled=true;$('optionsOpen').hidden=true;

@@ -9,9 +9,26 @@ const expRand=(x,z,s=0)=>{let q=Math.sin(x*127.1+z*311.7+s*91.3)*43758.5453;retu
 const expCenter=m=>[m.x+(m.w-1)/2,m.z+(m.h-1)/2];
 function expPort(m,d){const [x,z]=expCenter(m);return [d==='E'?m.x+m.w-1:d==='W'?m.x:x,d==='S'?m.z+m.h-1:d==='N'?m.z:z]}
 function expGates(m,d){const [x,z]=expPort(m,d);return [-1,0,1].map(k=>expIndex(x+(d==='N'||d==='S'?k:0),z+(d==='E'||d==='W'?k:0)))}
-function expCandidate(m,d,w,h){const [x,z]=expPort(m,d);return d==='N'?{x:x-(w-1)/2,z:z-h,w,h}:d==='S'?{x:x-(w-1)/2,z:z+1,w,h}:d==='E'?{x:x+1,z:z-(h-1)/2,w,h}:{x:x-w,z:z-(h-1)/2,w,h}}
+const expHorizontalEdge=d=>d==='N'||d==='S';
+const expEdgeLength=(m,d)=>expHorizontalEdge(d)?m.w:m.h;
+function expEdgeTiles(m,d){const [x,z]=expPort(m,d),half=(expEdgeLength(m,d)-1)/2;return Array.from({length:expEdgeLength(m,d)},(_,j)=>expIndex(x+(expHorizontalEdge(d)?j-half:0),z+(expHorizontalEdge(d)?0:j-half)))}
+// New land must match the complete connecting face, not just its middle three tiles.
+function expCandidate(m,d,w,h){
+ if(expHorizontalEdge(d)?w!==m.w:h!==m.h)return null;
+ return d==='N'?{x:m.x,z:m.z-h,w,h}:d==='S'?{x:m.x,z:m.z+m.h,w,h}:d==='E'?{x:m.x+m.w,z:m.z,w,h}:{x:m.x-w,z:m.z,w,h};
+}
 function expIntersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.z<b.z+b.h&&a.z+a.h>b.z}
-function expPlacements(w,h,modules=expedition.modules){const out=[];for(const m of modules)for(const d of expDirs){if(m.used.has(d))continue;const p=expCandidate(m,d,w,h);if(p.x<-EXP_MID||p.z<-EXP_MID||p.x+p.w-1>EXP_MID||p.z+p.h-1>EXP_MID||modules.some(n=>expIntersects(p,n)))continue;out.push({...p,m,d,id:m.id+':'+d})}return out}
+function expFits(p,modules){return !!p&&p.x>=-EXP_MID&&p.z>=-EXP_MID&&p.x+p.w-1<=EXP_MID&&p.z+p.h-1<=EXP_MID&&!modules.some(n=>expIntersects(p,n))}
+function expPlacements(w,h,modules=expedition.modules){const out=[],seen=new Set();for(const m of modules)for(const d of expDirs){if(m.used.has(d))continue;const p=expCandidate(m,d,w,h);if(!expFits(p,modules))continue;const footprint=p.x+','+p.z;if(seen.has(footprint))continue;seen.add(footprint);out.push({...p,m,d,id:m.id+':'+d})}return out}
+// Draw from viable dimensions so every shop offer has a complete matching edge.
+function expCompatibleSizes(modules=expedition.modules){
+ const choices=new Map();
+ for(const m of modules)for(const d of expDirs){
+  if(m.used.has(d))continue;
+  for(const depth of expSizes){const w=expHorizontalEdge(d)?m.w:depth,h=expHorizontalEdge(d)?depth:m.h;if(expFits(expCandidate(m,d,w,h),modules))choices.set(w+'×'+h,{w,h})}
+ }
+ return [...choices.values()];
+}
 // Layout and biome are independent: all ordinary acquisitions belong to the same highland.
 const expBiomeChance=.06;
 function expAdjacent(i){const [x,z]=expXY(i);return expDirs.map(d=>{const [dx,dz]=expDelta[d];return Math.abs(x+dx)<=EXP_MID&&Math.abs(z+dz)<=EXP_MID?expIndex(x+dx,z+dz):-1})}
@@ -112,4 +129,4 @@ registerMap('expedition',EXP_ATLAS,expLayout);
 function expNeighbors(i){return expedition.owned.has(i)?expAdjacent(i).filter(n=>expedition.owned.has(n)):[]}
 // Rare desert discovery fades into grass along the module's edges; layout is independent.
 function expDesertBlend(x,z,m){if(m?.biome!=='desert')return 0;const edge=Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z);return expClamp((edge-.4+expRand(x,z,68)*.45)/3.7,0,1)}
-function expLinkModule(p,offer){const m=expCreateModule({...offer,id:'M'+expedition.modules.length,x:p.x,z:p.z,w:p.w,h:p.h,used:new Set([expOpp[p.d]])});p.m.used.add(p.d);const a=expGates(p.m,p.d),b=expGates(m,expOpp[p.d]);for(let j=0;j<3;j++)expedition.links.add(expKey(a[j],b[j]));expedition.modules.push(m);return m}
+function expLinkModule(p,offer){if(!p||!expPlacements(p.w,p.h).some(q=>q.id===p.id&&q.x===p.x&&q.z===p.z))throw new Error('Territory needs a complete matching edge.');const m=expCreateModule({...offer,id:'M'+expedition.modules.length,x:p.x,z:p.z,w:p.w,h:p.h,used:new Set([expOpp[p.d]])});p.m.used.add(p.d);const a=expEdgeTiles(p.m,p.d),b=expEdgeTiles(m,expOpp[p.d]);for(let j=0;j<a.length;j++)expedition.links.add(expKey(a[j],b[j]));expedition.modules.push(m);return m}
