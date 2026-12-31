@@ -15,7 +15,7 @@
 *{box-sizing:border-box}body{margin:0;color:var(--pale);min-height:100vh;min-height:100svh;background:var(--night);isolation:isolate}button,a{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer}a{text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:4px}button:disabled{cursor:not-allowed}[hidden]{display:none!important}
 .scenery{position:fixed;inset:0;z-index:-3;overflow:hidden;pointer-events:none;background:#16212c}
 .landscape{position:absolute;inset:-1%;background:url("maze-defence/assets/ui/realm-landscapes/alpine-woodland.webp") center/cover no-repeat;transition:filter .5s ease,opacity .4s ease;filter:saturate(.92)}
-body[data-screen=multi] .landscape{background-image:url("maze-defence/assets/ui/realm-landscapes/alpine-aeternum.webp")}
+
 .scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#07111aee 0%,#0a1622d9 18%,#0b16227d 42%,#07111b12 70%),linear-gradient(0deg,#06101bd9,transparent 24%,transparent 75%,#06101bb3)}
 body[data-motion=on] .landscape{animation:breathe 35s ease-in-out infinite alternate}@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.045) translate(-.35%,.35%)}}
 .shell{width:min(100%,1720px);min-height:100svh;margin:auto;display:flex;flex-direction:column;position:relative}
@@ -56,10 +56,56 @@ dialog{width:min(460px,calc(100% - 28px));border:1px solid #c5aa714f;background:
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 .navitem svg{width:23px;height:23px;color:#d4c2a0;flex:none}.navitem[data-panel=mastery] svg{color:#a5d2b4}.navitem[data-panel=skills] svg{color:#c7b5f0}.profile svg,.icon-btn svg{width:19px;height:19px;flex:none}.notice-mark{width:19px;height:19px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;font:700 13px/1 system-ui;color:var(--gold)}
 @media(max-width:700px){.navitem svg{width:24px;height:24px}}
+
+/* Cinematic realm showcase — isolated to this preview. */
+:root{--gold:#d9bd83}
+.landscape{opacity:0;transition:opacity .65s ease;filter:saturate(.94)}
+.landscape[data-landscape=aetheris]{background-image:url("maze-defence/assets/ui/realm-landscapes/alpine-woodland.webp")}
+.landscape[data-landscape=abyss]{background-image:url("maze-defence/assets/ui/realm-landscapes/alpine-abyssal.webp")}
+.landscape[data-landscape=aventara]{background-image:url("maze-defence/assets/ui/realm-landscapes/woodland.webp");filter:saturate(.95) hue-rotate(13deg)}
+.landscape[data-landscape=aeternum]{background-image:url("maze-defence/assets/ui/realm-landscapes/alpine-aeternum.webp")}
+body[data-active-realm=aetheris] .landscape[data-landscape=aetheris],body[data-active-realm=abyss] .landscape[data-landscape=abyss],body[data-active-realm=aventara] .landscape[data-landscape=aventara],body[data-active-realm=aeternum] .landscape[data-landscape=aeternum]{opacity:1}
+.scenery:after{background:linear-gradient(90deg,#06101bec 0%,#081522b8 30%,#07111b4d 65%,#07111b59),linear-gradient(0deg,#06101bfc,transparent 35%,transparent 66%,#06101ba6)}
+.atmosphere{position:absolute;inset:0;opacity:.18;pointer-events:none;background:radial-gradient(ellipse at 73% 42%,#98c3df88,transparent 55%);mix-blend-mode:screen;transition:background .6s}
+body[data-active-realm=abyss] .atmosphere{background:radial-gradient(ellipse at 73% 42%,#ae61e0aa,transparent 55%)}
+body[data-active-realm=aventara] .atmosphere{background:radial-gradient(ellipse at 73% 42%,#69d7a4aa,transparent 55%)}
+body[data-active-realm=aeternum] .atmosphere{background:radial-gradient(ellipse at 73% 42%,#b5eaffaa,transparent 55%)}
+.main{gap:clamp(28px,5vw,84px);padding-inline:clamp(22px,5.5vw,100px)}
+body[data-screen=home] .maincopy{width:clamp(290px,31vw,420px)}
+body[data-screen=home] .title{font-size:clamp(44px,5.3vw,84px)}
+.realm-area{width:100%;max-width:1000px;min-width:0}
+.realm-head{margin-bottom:27px;justify-content:center}
+.realm-head h2{font-size:clamp(25px,2.8vw,36px);letter-spacing:.025em;color:#f6e1b5;text-shadow:0 2px 10px #000}
+.realm-list{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(8px,1.4vw,25px)}
+.realm-list.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px;margin:auto}
+.realm{--sigil:#8bc6ff;gap:11px;min-height:0}
+.realm.abyss{--sigil:#bf8dff}.realm.aventara{--sigil:#62d6a4}.realm.aeternum{--sigil:#b7e9ff}
+.realm small{color:#e9e7df;text-shadow:0 2px 8px #000}
+.realm strong{text-shadow:0 2px 9px #000}
+.seal{width:min(100%,186px);background:radial-gradient(circle at center,#111e2bc9 0%,#08131de6 60%,#172737b3 72%,transparent 73%);box-shadow:inset 0 0 36px #0008,0 7px 24px #0009;border:1px solid color-mix(in srgb,var(--sigil) 60%,transparent)}
+.seal:before{inset:7%;border:1px solid var(--sigil);opacity:.72;box-shadow:inset 0 0 10px color-mix(in srgb,var(--sigil) 30%,transparent)}
+.seal:after{inset:12%;opacity:.45;border-style:dashed}
+.seal img{width:59%;height:59%;filter:drop-shadow(0 3px 8px #000) drop-shadow(0 0 12px color-mix(in srgb,var(--sigil) 28%,transparent));z-index:1}
+.seal .orbit{position:absolute;inset:3%;display:block;border-radius:50%;border:1px solid transparent;border-block-start-color:var(--sigil);border-block-end-color:var(--sigil);opacity:.67;transform:rotate(-35deg);pointer-events:none}
+.seal .orbit:before,.seal .orbit:after{content:"";position:absolute;top:-3px;left:calc(50% - 3px);width:6px;height:6px;background:var(--sigil);transform:rotate(45deg);box-shadow:0 0 10px var(--sigil)}
+.seal .orbit:after{top:auto;bottom:-3px}
+body[data-motion=on] .realm[aria-pressed=true] .orbit,body[data-motion=on] .realm:hover .orbit{animation:sigil-spin 12s linear infinite}
+body[data-motion=on] .realm[aria-pressed=true] .seal img{animation:sigil-glow 3.8s ease-in-out infinite alternate}
+@keyframes sigil-spin{to{transform:rotate(325deg)}}@keyframes sigil-glow{to{filter:drop-shadow(0 3px 8px #000) drop-shadow(0 0 18px var(--sigil))}}
+.realm[aria-pressed=true] .seal{border-color:var(--sigil);box-shadow:inset 0 0 28px color-mix(in srgb,var(--sigil) 14%,transparent),0 0 30px color-mix(in srgb,var(--sigil) 35%,transparent),0 8px 20px #0008}
+.realm-detail{max-width:680px;text-align:center;margin:25px auto 0;padding-top:21px;min-height:120px}
+.realm-detail p{min-height:42px;margin:0 0 12px;font-size:14px}
+.enter{min-height:46px;min-width:180px;justify-content:center;align-items:center;background:linear-gradient(115deg,#e3c78c,#ac864f);box-shadow:0 3px 15px #0007}
+.enter:hover{background:#f1d69c}
+.play[aria-pressed=true]{border-color:var(--gold)}
+@media(max-width:1100px) and (min-width:701px){body[data-screen=home] .maincopy{width:min(350px,34vw)}.realm-list{grid-template-columns:repeat(2,minmax(0,1fr));max-width:490px;margin:auto;gap:13px 20px}.seal{width:min(100%,132px)}.realm-head{margin-bottom:13px}.realm-detail{margin-top:15px;padding-top:13px}.realm{gap:7px}.realm strong{font-size:21px}.realm small{font-size:11px}}
+@media(max-width:700px){.landscape[data-landscape=aetheris]{background-image:url("maze-defence/assets/ui/realm-landscapes/alpine-woodland-mobile.webp");background-position:center 42%}.scenery:after{background:linear-gradient(180deg,#06101cc4,#08131b37 24%,#08131b75 52%,#06101bf0 100%)}.main{gap:21px;padding-top:30px;justify-content:flex-start;min-height:0}.maincopy,body[data-screen=home] .maincopy{width:100%;max-width:440px}.title,body[data-screen=home] .title{font-size:clamp(42px,12vw,68px)}.realm-area{max-width:440px}.realm-head{justify-content:center;margin-bottom:15px}.realm-head h2{font-size:26px}.realm-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}.realm{gap:7px}.seal{width:min(100%,116px)}.realm strong{font-size:clamp(17px,5vw,22px)}.realm-detail{margin-top:14px;padding-top:14px;min-height:0}.realm-detail p{font-size:13px;min-height:0}.enter{min-height:46px}.menu{grid-template-columns:repeat(2,minmax(0,1fr))}.play{min-height:64px;padding:10px;gap:4px}.play strong{font-size:clamp(15px,4.4vw,20px)}.play small{font-size:10px}.play .arrow{font-size:18px}.footer{margin-top:auto;flex-wrap:wrap}.exit{grid-column:1/-1}.top{padding-top:0;min-height:calc(58px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);height:auto}}
+@media(max-height:580px) and (min-width:701px){.realm-list{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none;gap:6px}.realm-list.two{grid-template-columns:repeat(2,minmax(0,1fr))}.seal{width:min(100%,110px)}.realm-head{margin-bottom:8px}.realm-detail{margin-top:8px;padding-top:10px;min-height:0}.realm-detail p{min-height:0}.realm strong{font-size:17px}.realm small{font-size:10px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
-<body data-screen="home" data-motion="off">
-<div class="scenery" aria-hidden="true"><div class="landscape"></div></div>
+<body data-screen="home" data-motion="on" data-active-realm="aetheris">
+<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div class="atmosphere"></div></div>
 <div class="shell">
 <header class="top">
 <button class="brand" type="button" data-home aria-label="Main menu"><img src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><span>AETHERIS</span></button>
@@ -81,18 +127,18 @@ dialog{width:min(460px,calc(100% - 28px));border:1px solid #c5aa714f;background:
 <img class="crest-mark" src="maze-defence/assets/branding/aetheris-crest.webp" alt="">
 <h1 class="title">AETHERIS</h1><p class="subtitle">TOWER DEFENCE</p><div class="divider" aria-hidden="true"></div>
 <nav class="menu" aria-label="Play">
-<button type="button" class="play primary" data-screen-target="solo" aria-pressed="false"><span><strong>Singleplayer</strong><small>Aetheris · Abyssal · Aventara</small></span><span class="arrow" aria-hidden="true">›</span></button>
+<button type="button" class="play primary" data-screen-target="solo" aria-pressed="false"><span><strong>Singleplayer</strong><small>Aetheris · Abyssal</small></span><span class="arrow" aria-hidden="true">›</span></button>
 <button type="button" class="play" data-screen-target="multi" aria-pressed="false"><span><strong>Multiplayer</strong><small>Aeternum · Versus</small></span><span class="arrow" aria-hidden="true">›</span></button>
 <button type="button" class="exit" id="desktopExit" hidden>Exit Game</button>
 </nav>
 </section>
-<section class="realm-area" id="realmArea" hidden aria-labelledby="realmHeading">
-<div class="realm-head"><button class="back" type="button" data-home>‹ Back</button><h2 id="realmHeading"></h2></div>
+<section class="realm-area" id="realmArea" aria-labelledby="realmHeading">
+<div class="realm-head"><button class="back" type="button" data-home id="realmBack" hidden>‹ Back</button><h2 id="realmHeading">Choose your realm</h2></div>
 <div class="realm-list" id="realmList"></div>
-<div class="realm-detail" id="realmDetail"><p id="realmDescription"></p><a class="enter" href="#" id="enterRealm" hidden>Enter realm <span aria-hidden="true">›</span></a></div>
+<div class="realm-detail" id="realmDetail"><p id="realmDescription" aria-live="polite"></p><a class="enter" href="#" id="enterRealm" hidden>Enter realm <span aria-hidden="true">›</span></a></div>
 </section>
 </main>
-<footer class="footer"><span>V1.0 · Menu preview</span><div class="footer-links"><a href="?preview=menu">Previous preview</a><a href="maze-defence/">Live game</a></div><a href="maze-defence/card-foundry.html">Card Foundry</a></footer>
+<footer class="footer"><span>V1.0 · Cinematic preview</span><div class="footer-links"><a href="?preview=menu">Previous preview</a><a href="maze-defence/">Live game</a></div><a href="maze-defence/card-foundry.html">Card Foundry</a></footer>
 </div>
 <dialog id="panel" aria-labelledby="panelTitle"><div class="dialog-head"><h2 id="panelTitle"></h2><button class="close" type="button" id="closePanel">Close</button></div><div class="dialog-content" id="panelContent"></div></dialog>
 <script>
@@ -100,14 +146,16 @@ const $=id=>document.getElementById(id),assets='maze-defence/assets/branding/',l
 const realms={
  aetheris:{name:'Aetheris',type:'Classic maze defence',crest:'aetheris-crest.webp',desc:'Build your maze, choose a battlefield and defend the keep.',href:live+'?realm=aetheris&lobby=1'},
  abyss:{name:'Abyssal',type:'Endless Dungeon',crest:'abyss-purple-crest.webp',desc:'Descend through the ruins, discover runes and survive increasingly difficult waves.',href:live+'?realm=abyss&lobby=1'},
- aventara:{name:'Aventara',type:'The Endless Frontier',crest:'aventara-crest.webp',desc:'Expand your territory and capture resource camps at the edge of the frontier.',href:live+'expedition.html?v=1'},
+ aventara:{name:'Aventara',type:'The Endless Frontier',crest:'aventara-crest.webp',desc:'Expand your territory and capture resource camps at the edge of the frontier.',href:live+'expedition.html?v=20270101-emerald-crest'},
  aeternum:{name:'Aeternum',type:'Cooperative defence',crest:'aeternum-crest.svg',desc:'Unite with other players and defend the realm together.',href:live+'?realm=aeternum&lobby=1'},
  versus:{name:'Versus',type:'Unavailable',desc:'Competitive defence is not available yet.',disabled:true}
 };
-function showRealm(key){const r=realms[key];$('realmDescription').textContent=r.desc;const enter=$('enterRealm');enter.hidden=!!r.disabled;if(!r.disabled){enter.href=r.href;enter.firstChild.textContent='Enter '+r.name+' ';}document.querySelectorAll('.realm').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.realm===key)))}
-function screen(key){document.body.dataset.screen=key;$('realmArea').hidden=key==='home';document.querySelectorAll('[data-screen-target]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.screenTarget===key)));if(key==='home')return;
- const solo=key==='solo',keys=solo?['aetheris','abyss','aventara']:['aeternum','versus'];$('realmHeading').textContent=solo?'Singleplayer':'Multiplayer';$('realmList').replaceChildren();$('realmList').classList.toggle('two',!solo);
- for(const k of keys){const r=realms[k],b=document.createElement('button'),seal=document.createElement('span'),name=document.createElement('strong'),sub=document.createElement('small');b.type='button';b.className='realm '+k;b.dataset.realm=k;b.setAttribute('aria-pressed','false');seal.className='seal';if(r.crest){const img=document.createElement('img');img.src=assets+r.crest;img.alt='';seal.append(img)}else{const sword=document.createElement('span');sword.textContent='⚔';seal.append(sword)}name.textContent=r.name;sub.textContent=r.type;b.append(seal,name,sub);b.onclick=()=>showRealm(k);$('realmList').append(b)}showRealm(keys[0]);
+let selectedRealm='aetheris';
+function backdrop(key){document.body.dataset.activeRealm=key==='versus'?'aeternum':key;}
+function showRealm(key){selectedRealm=key;backdrop(key);const r=realms[key];$('realmDescription').textContent=r.desc;const enter=$('enterRealm');enter.hidden=!!r.disabled;if(!r.disabled){enter.href=r.href;enter.firstChild.textContent='Enter '+r.name+' ';}document.querySelectorAll('.realm').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.realm===key)))}
+function screen(key){document.body.dataset.screen=key;$('realmArea').hidden=false;$('realmBack').hidden=key==='home';document.querySelectorAll('[data-screen-target]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.screenTarget===key)));
+ const home=key==='home',solo=key==='solo',keys=home?['aetheris','abyss','aventara','aeternum']:solo?['aetheris','abyss']:['aeternum','versus'];$('realmHeading').textContent=home?'Choose your realm':solo?'Singleplayer':'Multiplayer';$('realmList').replaceChildren();$('realmList').classList.toggle('two',!home);
+ for(const k of keys){const r=realms[k],b=document.createElement('button'),seal=document.createElement('span'),name=document.createElement('strong'),sub=document.createElement('small');b.type='button';b.className='realm '+k;b.dataset.realm=k;b.setAttribute('aria-pressed','false');seal.className='seal';const orbit=document.createElement('span');orbit.className='orbit';orbit.setAttribute('aria-hidden','true');seal.append(orbit);if(r.crest){const img=document.createElement('img');img.src=assets+r.crest;img.alt='';seal.append(img)}else{const sword=document.createElement('span');sword.className='fallback-sigil';sword.textContent='⚔';seal.append(sword)}name.textContent=r.name;sub.textContent=r.type;b.append(seal,name,sub);b.onclick=()=>showRealm(k);b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')backdrop(k)});b.addEventListener('pointerleave',()=>backdrop(selectedRealm));b.addEventListener('focus',()=>backdrop(k));b.addEventListener('blur',()=>backdrop(selectedRealm));$('realmList').append(b)}showRealm(keys.includes(selectedRealm)?selectedRealm:keys[0]);
 }
 document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>screen('home'));document.querySelectorAll('[data-screen-target]').forEach(b=>b.onclick=()=>screen(b.dataset.screenTarget));
 const panels={runes:['Rune Reliquary','Owned runes, discoveries, Rune Words and crafting.',live+'?realm=reliquary&runePage=collection'],mastery:['Mastery','Tower mastery, progress and unclaimed rewards.',live+'?realm=dashboard'],skills:['Skill Tree','Allocate passive points and unlock active abilities.',live+'?realm=dashboard'],ranks:['Leaderboards','Compare verified battle records and rankings.',live],codex:['Codex','How to Play, towers, bestiary and mechanics.',live],profile:['Profile','Account, player dashboard, achievements and records.',live+'?realm=dashboard'],notifications:['Notifications','Live progression reminders will appear here when your account has unspent points, unused rune slots or unclaimed mastery rewards.',null]};
@@ -116,6 +164,8 @@ function addText(s){const p=document.createElement('p');p.textContent=s;content.
 function openPanel(id){content.replaceChildren();if(id==='settings'){$('panelTitle').textContent='Settings';const label=document.createElement('label'),check=document.createElement('input');label.append('Animate background');check.type='checkbox';check.checked=document.body.dataset.motion==='on';check.onchange=()=>document.body.dataset.motion=check.checked?'on':'off';label.append(check);content.append(label);if(document.fullscreenEnabled){const full=document.createElement('button');full.textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen';full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();full.textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'}catch{full.textContent='Fullscreen unavailable'}};content.append(full)}addText('Graphics and account settings remain in the live game.');}else{const [title,desc,href]=panels[id];$('panelTitle').textContent=title;addText(desc);if(href){const link=document.createElement('a');link.href=href;link.textContent='Open live game ›';content.append(link)}}dialog.showModal()}
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
 const desktop=window.aetherisDesktop;if(typeof desktop?.exitGame==='function'){$('desktopExit').hidden=false;$('desktopExit').onclick=()=>desktop.exitGame()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&document.body.dataset.screen!=='home')screen('home')});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.body.dataset.motion='off';
 screen('home');
 </script>
 </body>
