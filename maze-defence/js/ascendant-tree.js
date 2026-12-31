@@ -35,7 +35,7 @@ const ascendant = (() => {
   for(let r=0;r<7;r++)for(let l=0;l<2;l++){
    const angle=a+(l===0?-.22:.22),[x,y]=polar(angle,75+r*52);
    const active=r===6,entry=active?abilities[acts[l]]:skills[r*2+l];
-   add({id:id(d,r,l),name:entry[0],domain:key,domainName:name,color,x,y,type:active?'active':r===5?'keystone':r===2||r===4?'major':'minor',...(active?{ability:acts[l],desc:entry[1]}:{effects:[[entry[1],entry[2]]]})});
+   add({id:id(d,r,l),name:entry[0],domain:key,domainName:name,color,x,y,type:active?'active':r===5&&l===1?'keystone':r===4||r===5?'major':'minor',...(active?{ability:acts[l],desc:entry[1]}:{effects:[[entry[1],entry[2]]]})});
    link(r===0?'root':id(d,r-1,l),id(d,r,l));
    if(l===1&&[0,2,4,5].includes(r))link(id(d,r,0),id(d,r,1));
   }
@@ -50,7 +50,7 @@ const ascendant = (() => {
   if(tier===2&&![0,1,2,3].includes(d))continue;
   const next=(d+1)%6,r=[1,3,5][tier],a=-Math.PI/2+(d+.5)*Math.PI/3,[x,y]=polar(a,75+r*52);
   const [name,ef]=hybrids[d],key='bridge-'+tier+'-'+d;
-  add({id:key,name:(tier===0?'Lesser ':tier===2?'Greater ':'')+name,x,y,color:'#b6b1a1',type:'connection',domainName:domains[d][1]+' / '+domains[next][1],effects:ef.map(([m,v])=>[m,v*(tier===0?.5:tier===2?1.5:1)])});
+  add({id:key,name:(tier===0?'Lesser ':tier===2?'Greater ':'')+name,x,y,color:domains[d][2],colors:[domains[d][2],domains[next][2]],type:'connection',domainName:domains[d][1]+' / '+domains[next][1],effects:ef.map(([m,v])=>[m,v*(tier===0?.5:tier===2?1.5:1)])});
   link(id(d,r,1),key);link(key,id(next,r,0));
  }
  function reachable(ids){
@@ -100,6 +100,56 @@ function ascSave(p,raw){
 function ascMake(tag,txt,parent,cls){return profileNode(tag,txt,parent,cls)}
 function ascButton(root,label,fn,disabled=false){const b=profileAction(root,label,fn);b.disabled=!!disabled;return b}
 function ascDescription(n){if(n.desc)return n.desc;if(n.id==='root')return 'Free starting point. Allocate connected nodes in any direction.';return (n.effects||[]).map(([k,v])=>'+'+(Math.round(v*1000)/10)+'% '+ascendant.metric[k]).join(' · ')}
+// Small monochrome engravings are shared by travel stats. Notables and
+// keystones have their own silhouettes; active abilities use their own emblems.
+const ascTravelGlyphs={
+ physical:'<path d="M4 20 8 16 5 13 7 11 10 14 19 3 22 2 21 6 12 17 15 20 13 22 10 19 6 23z"/>',
+ damage:'<path d="m12 2 2.5 6.5L22 12l-7.5 3.5L12 22l-3.5-6.5L2 12l6.5-3.5z"/>',
+ magic:'<path d="m12 2 8 10-8 10-8-10zM4 12h16M12 2v20"/>',
+ speed:'<path d="m4 4 8 8-8 8m8-16 8 8-8 8"/>',
+ boss:'<path d="m3 7 5 5 4-8 4 8 5-5-2 13H5zM7 17h10"/>',
+ dot:'<path d="M12 2c3 5 7 9 7 13a7 7 0 1 1-14 0c0-4 4-8 7-13zM9 17c0 2 1 3 3 3"/>',
+ afflicted:'<path d="M4 12h4l3-8 3 16 3-8h3"/><circle cx="12" cy="12" r="10"/>',
+ control:'<path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3"/>',
+ range:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',
+ build:'<path d="M3 20h18V9H3zM3 14h18M9 9v5m6 0v6M7 3h10v6"/>',
+ upgrade:'<path d="M5 14 12 7 19 14M5 7l7-6 7 6M5 21h14"/>',
+ bounty:'<circle cx="12" cy="12" r="9"/><path d="M12 5v14m3-11h-4a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4H9"/>',
+ income:'<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v5c0 4 16 4 16 0V6M4 11v5c0 4 16 4 16 0v-5"/>',
+ start:'<path d="M3 10h18v11H3zM3 10V6l3-4h12l3 4v4M10 10v6h4v-6"/>'
+};
+const ascDistinctGlyphs={
+ 'war-4-0':'<path d="m3 19 9-9m0 0 9-7-7 9m-7 0 6 6M4 5l16 16m-5-1 5-5"/>',
+ 'war-4-1':'<path d="m12 2 8 5v10l-8 5-8-5V7zM8 12l4-4 4 4-4 4z"/>',
+ 'war-5-0':'<path d="M3 9 12 3l9 6v11H3zM8 20V9h8v11M12 9v11"/>',
+ 'war-5-1':'<path d="M12 2c1 6 6 7 6 12a6 6 0 0 1-12 0c0-4 4-6 6-12zM12 14l-3 5h6z"/>',
+ 'ele-4-0':'<path d="M5 21c-5-6 4-11 3-17 7 5 3 7 8 10 2-1 3-3 3-5 5 7 0 12-7 13z"/>',
+ 'ele-4-1':'<path d="m13 1-9 13h7l-1 9 10-13h-7z"/>',
+ 'ele-5-0':'<path d="m12 2 3 6 7 4-7 4-3 6-3-6-7-4 7-4zM9 8l6 8M15 8l-6 8"/>',
+ 'ele-5-1':'<path d="M3 10a9 9 0 1 1 6 11M5 16l4 5-6 1m9-16-3 7h6l-3 6"/>',
+ 'arc-4-0':'<path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0z"/><circle cx="12" cy="12" r="3"/>',
+ 'arc-4-1':'<path d="m12 2 7 10-7 10-7-10zM2 12h20M12 2v20"/>',
+ 'arc-5-0':'<path d="M12 2 3 19h18zM7 10l5 12 5-12M3 19l18-9M21 19 3 10"/>',
+ 'arc-5-1':'<path d="M3 19 20 2m-4 1 5 5M4 3l4 4m9 10 4 4"/><circle cx="12" cy="12" r="3"/>',
+ 'dom-4-0':'<path d="M3 21h18M5 21V6h3v4h3V6h3v4h3V6h2v15M10 21v-6h4v6"/>',
+ 'dom-4-1':'<path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6zM7 9h10M12 4v14"/>',
+ 'dom-5-0':'<path d="M3 3h18v18H3zM3 9h18M9 3v18m6-12v12m-6-6h12"/>',
+ 'dom-5-1':'<path d="M3 20h18M6 20V5h12v15M9 5V2h6v3m-5 15v-7h4v7"/>',
+ 'eng-4-0':'<path d="m3 19 12-12m-4-4 5-1 6 6-1 5-5-5-5 5-4-4z"/>',
+ 'eng-4-1':'<path d="M3 20 20 3l2 2L5 22zM7 16l3 3m1-7 3 3m1-7 3 3"/>',
+ 'eng-5-0':'<path d="M3 4h18v16H3zM7 8h5v5H7zM12 8l5 5m-5 3h5M7 16h2"/>',
+ 'eng-5-1':'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l3 3m10 10 3 3M4 20l3-3M17 7l3-3"/>',
+ 'pro-4-0':'<path d="M4 5h16v15H4zM4 9h16M8 13h8m-8 4h8"/>',
+ 'pro-4-1':'<path d="M3 19 9 13l4 3 8-12M15 4h6v6"/>',
+ 'pro-5-0':'<path d="M3 9 12 3l9 6zM5 10v8m5-8v8m4-8v8m5-8v8M3 21h18"/>',
+ 'pro-5-1':'<path d="M2 10 7 6l5 4 5-4 5 4-3 11H5zM12 10v11"/><circle cx="12" cy="4" r="2"/>'
+};
+function ascNodeGlyph(n){
+ if(n.ability)return ascAbilityIcons[n.ability]?.[1]||ascTravelGlyphs.magic;
+ if(n.type==='root')return '<path d="M12 2 22 12 12 22 2 12zM12 6v12M6 12h12"/>';
+ if(n.type==='connection')return '<path d="M10 8 7 5a4 4 0 0 0-6 6l5 5a4 4 0 0 0 6 0m2 0 3 3a4 4 0 0 0 6-6l-5-5a4 4 0 0 0-6 0M8 16l8-8"/>';
+ return ascDistinctGlyphs[n.id]||ascTravelGlyphs[n.effects?.[0]?.[0]]||ascTravelGlyphs.damage;
+}
 function ascRender(root){
  const p=ascProfile(),a=p.ascendant,budget=playerLevel(p),owned=new Set(a.nodes),unspent=budget-ascendant.spent(a.nodes);
  const shell=ascMake('section',null,root,'asc-shell');const top=ascMake('div',null,shell,'asc-top');
@@ -113,21 +163,34 @@ function ascRender(root){
  function svg(tag,attrs,parent){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(parent)parent.append(e);return e}
  const board=svg('svg',{viewBox:'0 0 960 960',role:'group','aria-label':'Interconnected Ascendant skill tree'},scroller);
  let detail, nodeEls=new Map();
+ const defs=svg('defs',{},board);
+ function medallion(g,n,has,available,r,gradientPrefix='asc-node'){
+  const color=n.colors||[n.color,n.color],id=gradientPrefix+'-'+n.id,localDefs=gradientPrefix==='asc-preview'?svg('defs',{},g):defs;
+  let fill='#17191d';
+  if(has){
+   const gradient=svg('linearGradient',{id,x1:'0%',y1:'0%',x2:'100%',y2:'100%'},localDefs);
+   svg('stop',{offset:'0%','stop-color':color[0],'stop-opacity':.85},gradient);
+   svg('stop',{offset:'100%','stop-color':color[1],'stop-opacity':.38},gradient);
+   fill='url(#'+id+')';
+  }
+  svg('circle',{r,class:'asc-node-frame',fill,stroke:has?'#dfdfdf':available?'#9a9da6':'#555963','stroke-width':has?2:available?1.8:1.1},g);
+  if(['major','keystone','active','root'].includes(n.type))svg('circle',{r:r-2.6,fill:'none',stroke:has?'#ffffff9c':'#797c83','stroke-width':n.type==='keystone'?1.4:.85},g);
+  const s=r*.73,icon=svg('g',{transform:'translate('+(-s)+' '+(-s)+') scale('+(s/12)+')',class:'asc-node-glyph',fill:'none',stroke:has?'#fff':available?'#e1e2e5':'#a6a7ad','stroke-width':2.05,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'},g);
+  icon.innerHTML=ascNodeGlyph(n);
+ }
  function dimensions(){board.style.width=Math.round(780*ascZoom)+'px';board.style.maxWidth='none'}
  function center(){scroller.scrollLeft=(scroller.scrollWidth-scroller.clientWidth)/2;scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)/2}
  function zoom(delta){const fx=(scroller.scrollLeft+scroller.clientWidth/2)/scroller.scrollWidth,fy=(scroller.scrollTop+scroller.clientHeight/2)/scroller.scrollHeight;ascZoom=Math.max(.65,Math.min(1.8,ascZoom+delta));dimensions();scroller.scrollLeft=fx*scroller.scrollWidth-scroller.clientWidth/2;scroller.scrollTop=fy*scroller.scrollHeight-scroller.clientHeight/2}
  ascButton(tools,'−',()=>zoom(-.15));ascButton(tools,'+',()=>zoom(.15));ascButton(tools,'Centre',center);
  ascButton(tools,'Refund all',()=>{if(confirm('Refund all skill points and unequip both abilities?')&&ascSave(p,{nodes:[],slots:[]}))profileRender()},!lobbyVisible||!a.nodes.length);
  for(const r of [125,230,335,425])svg('circle',{cx:480,cy:480,r,fill:'none',stroke:'#363345','stroke-dasharray':'3 9'},board);
- for(const [u,v] of ascendant.edges){const x=ascendant.nodes.get(u),y=ascendant.nodes.get(v),lit=(u==='root'||owned.has(u))&&(v==='root'||owned.has(v));svg('line',{x1:x.x,y1:x.y,x2:y.x,y2:y.y,stroke:lit?'#dbbf78':'#51485d','stroke-width':lit?3:1.5,'stroke-opacity':lit?1:.68},board)}
+ for(const [u,v] of ascendant.edges){const x=ascendant.nodes.get(u),y=ascendant.nodes.get(v),lit=(u==='root'||owned.has(u))&&(v==='root'||owned.has(v));svg('line',{x1:x.x,y1:x.y,x2:y.x,y2:y.y,stroke:lit?(y.type==='connection'?x.color:y.color):'#52545b','stroke-width':lit?3:1.5,'stroke-opacity':lit?1:.62},board)}
  ascendant.domains.forEach(([,name,color],i)=>{const angle=-Math.PI/2+i*Math.PI/3;const t=svg('text',{x:480+Math.cos(angle)*448,y:480+Math.sin(angle)*448,fill:color,'font-size':16,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},board);t.textContent=name.toUpperCase()});
  for(const n of ascendant.nodes.values()){
-  const has=owned.has(n.id)||n.id==='root',available=ascendant.canAdd(a.nodes,n.id,budget),r=n.type==='active'?14:n.type==='keystone'?11:n.type==='major'?10:n.type==='root'?24:8;
-  const g=svg('g',{transform:'translate('+n.x+' '+n.y+')',tabindex:0,role:'button','aria-label':n.name+', '+(has?'allocated':available?'available':'locked')+' — '+ascDescription(n),class:'asc-node'},board);nodeEls.set(n.id,g);
+  const has=owned.has(n.id)||n.id==='root',available=ascendant.canAdd(a.nodes,n.id,budget),r=n.type==='active'?17:n.type==='keystone'?15:n.type==='major'?12:n.type==='root'?24:n.type==='connection'?10:9;
+  const g=svg('g',{transform:'translate('+n.x+' '+n.y+')',tabindex:0,role:'button','aria-label':n.name+', '+(has?'allocated':available?'available':'locked')+' — '+ascDescription(n),class:'asc-node','data-allocated':String(has),'data-available':String(available),'data-kind':n.type},board);nodeEls.set(n.id,g);
   svg('circle',{r:Math.max(17,r+5),fill:'transparent'},g);
-  const attrs={fill:has?n.color:'#1e1a29',stroke:has?'#f5e4b9':n.color,'stroke-width':has?2.5:available?2:1.2,opacity:has||available?1:.62};
-  if(n.type==='active'||n.type==='root')svg('path',{d:'M0 '+(-r)+' L'+r+' 0 L0 '+r+' L'+(-r)+' 0 Z',...attrs},g);
-  else svg('circle',{r,...attrs},g);
+  medallion(g,n,has,available,r);
   const tooltip=svg('title',{},g);tooltip.textContent=n.name+' · '+ascDescription(n);
   const choose=()=>{ascSelected=n.id;showDetail()};g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose()}});
  }
@@ -135,7 +198,7 @@ function ascRender(root){
  function showDetail(){
   for(const [k,g] of nodeEls)g.classList.toggle('selected',k===ascSelected);
   const n=ascendant.nodes.get(ascSelected)||ascendant.nodes.get('root'),has=owned.has(n.id),available=ascendant.canAdd(a.nodes,n.id,budget);
-  detail.replaceChildren();const h=ascMake('div',null,detail,'asc-detail-head');const title=ascMake('span',null,h,'asc-detail-title');if(n.ability)title.append(ascAbilityArt(n.ability,'asc-detail-art'));ascMake('strong',n.name,title).style.color=n.color;ascMake('small',n.domainName||'Shared origin',h);
+  detail.replaceChildren();const h=ascMake('div',null,detail,'asc-detail-head');const title=ascMake('span',null,h,'asc-detail-title');const preview=svg('svg',{viewBox:'-25 -25 50 50',class:'asc-node-preview','aria-hidden':'true'},title);const pg=svg('g',{},preview);medallion(pg,n,has||n.id==='root',available,22,'asc-preview');ascMake('strong',n.name,title).style.color=has||n.id==='root'?n.color:'#e2e2e5';ascMake('small',(n.domainName||'Shared origin')+' · '+({minor:'Travel',major:'Notable',keystone:'Keystone',connection:'Connection',active:'Active',root:'Origin'}[n.type]),h);
   ascMake('p',ascDescription(n),detail);
   if(n.type==='active')ascMake('small','Costs 7 skill points. Requires 10 other allocated nodes in '+n.domainName+' and a connected path. Cooldown '+ascendant.abilities[n.ability][2]+' combat seconds.',detail);
   if(n.id!=='root'){

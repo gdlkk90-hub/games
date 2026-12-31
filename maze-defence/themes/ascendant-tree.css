@@ -63,3 +63,11 @@
 .asc-skill-art::after{border-radius:50%}
 .asc-detail-title .asc-detail-art{border-radius:50%}
 @media(max-width:650px){.asc-skill-art{width:24px;height:24px;flex-basis:24px}}
+
+/* Tree engravings: monochrome until allocated; active pathways carry their domain hue. */
+.asc-scroll{background:radial-gradient(ellipse at center,#22252b 0,#15171b 57%,#0e1013 100%);border-color:#444750;scrollbar-color:#656971 #17191b}
+.asc-node:hover,.asc-node:focus-visible,.asc-node.selected{filter:drop-shadow(0 0 4px #c1c4cd80)}
+.asc-node[data-allocated=true]{filter:drop-shadow(0 0 3px #ffffff40)}
+.asc-node.selected .asc-node-frame,.asc-node:focus-visible .asc-node-frame{stroke:#fff;stroke-width:2.6px}
+.asc-node.selected .asc-node-glyph path,.asc-node.selected .asc-node-glyph circle:not([fill=transparent]){stroke-width:2.05;stroke:inherit}
+.asc-node-preview{width:44px;height:44px;flex:0 0 44px;overflow:visible}
