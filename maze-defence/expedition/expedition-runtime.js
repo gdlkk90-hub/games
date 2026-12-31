@@ -9,16 +9,29 @@ function expeditionBounds(includePending=false){
  const p=includePending&&expedition.pending?expPlacements(expedition.pending.w,expedition.pending.h).find(q=>q.id===expedition.selected):null,ms=p?[...expedition.modules,p]:expedition.modules;
  return {minX:Math.min(...ms.map(m=>m.x))-.5,maxX:Math.max(...ms.map(m=>m.x+m.w))-.5,minZ:Math.min(...ms.map(m=>m.z))-.5,maxZ:Math.max(...ms.map(m=>m.z+m.h))-.5};
 }
-function expeditionFit(includePending=false){
- const b=expeditionBounds(includePending),x=(b.minX+b.maxX)*S/2,z=(b.minZ+b.maxZ)*S/2,w=(b.maxX-b.minX)*S,h=(b.maxZ-b.minZ)*S;
- if(view==='iso'){const c=Math.abs(Math.cos(cam.yaw)),s=Math.abs(Math.sin(cam.yaw)),fullW=w*c+h*s,fullH=(w*s+h*c)*Math.sin(cam.pitch)+S*3;cam.zoom=Math.max(.2,Math.min(IW/(fullW*SX),IH/(fullH*SX))*.86);const p=P(WX+x,WY+z);cam.x=(IW/2-p[0])*cam.zoom;cam.y=(IH/2-p[1])*cam.zoom}
- else{cam.zoom=Math.max(.2,Math.min(IW/(w*FS),IH/(h*FS))*.86);cam.x=-x*FS*cam.zoom;cam.y=-z*FS*cam.zoom}hover=-1;cameraHUD();
+function expeditionFit(includePending=false,focus=null){
+ const pending=includePending&&expedition.pending?expPlacements(expedition.pending.w,expedition.pending.h).find(q=>q.id===expedition.selected):null,ms=pending?[...expedition.modules,pending]:expedition.modules,overview=!!pending||battleCameraPreset==='overview';
+ // Project actual module corners, not the enclosing rectangle's empty sky.
+ if(view==='iso'){
+  const corners=ms.flatMap(m=>[[m.x-.5,m.z-.5],[m.x+m.w-.5,m.z-.5],[m.x-.5,m.z+m.h-.5],[m.x+m.w-.5,m.z+m.h-.5]]),c=Math.cos(cam.yaw),sn=Math.sin(cam.yaw),v=Math.sin(cam.pitch),px=corners.map(([x,z])=>S*(x*c-z*sn)),py=corners.map(([x,z])=>S*(x*sn+z*c)*v);
+  const loX=Math.min(...px),hiX=Math.max(...px),loY=Math.min(...py)-S*2.5,hiY=Math.max(...py)+S*.8,fit=Math.max(.12,Math.min(IW/((hiX-loX)*SX),IH/((hiY-loY)*SX))*.93);
+  if(overview){cam.zoom=fit;cam.x=-(loX+hiX)*.5*SX*cam.zoom;cam.y=-(loY+hiY)*.5*SX*cam.zoom}
+  else{
+   // Near mode is anchored to a combat-sized region as the island grows. FIT remains a full overview.
+   cam.zoom=Math.min(10,Math.max(fit*1.08,Math.min(IW/(S*SX*25),IH/(S*SX*15.5))));
+   const q=focus||{x:0,z:0},p=P(WX+q.x*S,WY+q.z*S);cam.x=(IW/2-p[0])*cam.zoom;cam.y=(IH/2-p[1])*cam.zoom+S*SX*cam.zoom*.50;
+  }
+ }else{
+  const b=expeditionBounds(includePending),x=(b.minX+b.maxX)*S/2,z=(b.minZ+b.maxZ)*S/2,w=(b.maxX-b.minX)*S,h=(b.maxZ-b.minZ)*S;
+  cam.zoom=Math.max(.2,Math.min(IW/(w*FS),IH/(h*FS))*.93);cam.x=-x*FS*cam.zoom;cam.y=-z*FS*cam.zoom;
+ }hover=-1;cameraHUD();
 }
-const expBaseResetCamera=resetCamera;resetCamera=function(){expBaseResetCamera();expeditionFit(!!expedition.pending);if(view==='iso'&&battleCameraPreset==='close'){cam.zoom*=1.25;cam.x*=1.25;cam.y*=1.25;cameraHUD()}};
+const expBaseResetCamera=resetCamera;resetCamera=function(){expBaseResetCamera();expeditionFit(!!expedition.pending)};
+const expResizeBase=resizeBattleViewport;resizeBattleViewport=function(...args){const did=expResizeBase(...args);if(did&&(battleCameraPreset==='overview'||expedition.pending||view==='flat'))expeditionFit(!!expedition.pending);return did};
 neighbors=expNeighbors;
 routePassable=function(i,goal,start){return i>=0&&i<C*R&&expedition.owned.has(i)&&!mapLayouts[mapId].blocked.has(i)&&(!grid[i]||!!defs[grid[i].type]?.trap)};
 const expOriginalRestriction=buildTileRestriction;
-buildTileRestriction=function(i){return !expedition.owned.has(i)?'Unclaimed sky — attach a terrain module first.':expOriginalRestriction(i)};
+buildTileRestriction=function(i){return !expedition.owned.has(i)?(expedition.landscape?.scenic.has(i)?'Woodland coastline — claim a territory here before building.':'Unclaimed sky — attach a terrain module first.'):expOriginalRestriction(i)};
 function expeditionPortsReachable(){for(const m of expedition.modules)for(const d of expDirs){if(!findRoute({entry:expGates(m,d)[1],exit:castleCenter}))return false}return true}
 const expBasePlan=planLiveRoutes;planLiveRoutes=function(tile){const result=expBasePlan(tile);if(!result)return null;if(!expeditionPortsReachable()){lastRouteFailure='Keep all expansion connectors linked to the Home Keep.';return null}return result};
 const expOriginalReset=reset;
@@ -36,7 +49,7 @@ function expAttach(){
  expeditionApplyLayout();const updated=findRoutes();
  if(!updated||!expeditionPortsReachable()){expedition.modules.pop();p.m.used.delete(p.d);expedition.links=oldLinks;expeditionApplyLayout();say('The new territory would block a route. Try a different connector.',true);hud();return false}
  routes=updated;expedition.slot=Math.floor(wave/10);expedition.purchases++;expedition.pending=null;expedition.selected=null;undoHistory.length=0;redoHistory.length=0;
- if(m.landmark?.id==='treasury')gold+=150+Math.floor(Math.random()*151);recalcSupport();updateMapUI();expeditionFit();hud();preview();say(m.type.name+' attached · '+m.w+' × '+m.h+(m.landmark?' · '+m.landmark.name:''));return true
+ if(m.landmark?.id==='treasury')gold+=150+Math.floor(Math.random()*151);recalcSupport();updateMapUI();const [fx,fz]=expCenter(m),[gx,gz]=expPort(p.m,p.d);expeditionFit(false,{x:(fx+gx)*.5,z:(fz+gz)*.5});hud();preview();say(m.type.name+' attached · '+m.w+' × '+m.h+(m.landmark?' · '+m.landmark.name:''));return true
 }
 function expRefundPending(){if(!expedition.pending)return;const p=expedition.pending;gold+=p.price;expedition.offer={...p};expedition.pending=null;expedition.selected=null;expeditionFit();hud()}
 const expStartWave=startWave;startWave=function(...args){if(expedition.pending){say('Attach or cancel the purchased territory first.',true);return}return expStartWave(...args)};
@@ -63,10 +76,18 @@ function expUpdateShop(){
  if(p)$('start').disabled=true;
  $('rush').hidden=true;$('rush').disabled=true;
 }
-const expBaseHud=hud;hud=function(){expBaseHud();expUpdateShop()};
+function expRouteHud(){
+ const el=$('route'),n=lanes.length;if(!el)return;
+ if(el.textContent!==String(n))el.textContent=String(n);
+ const b=$('expeditionRouteStat');if(b)b.setAttribute('aria-label',n+(n===1?' entrance':' entrances')+' — view route distances');
+ const dlg=$('expeditionRoutesDialog');if(!dlg?.open)return;
+ const rows=$('expeditionRoutesList'),sig=lanes.map((l,j)=>l.spawn+':'+(routes[j]?.length||0)).join('|');if(rows.dataset.signature===sig)return;rows.dataset.signature=sig;
+ rows.replaceChildren(...lanes.map((l,j)=>{const row=document.createElement('li'),label=document.createElement('span'),distance=document.createElement('strong');label.textContent=l.spawn||'Entrance '+(j+1);label.style.setProperty('--lane-color',l.color||'#d9bd83');distance.textContent=routes[j]?Math.max(0,routes[j].length-1)+' tiles':'No route';row.append(label,distance);return row}));
+}
+const expBaseHud=hud;hud=function(){expBaseHud();expRouteHud();expUpdateShop()};
 function initExpedition(){
  $('battleKicker').textContent='EXPEDITION · ENGINE PLAYTEST';$('battleRealmTitle').textContent='Aetheris Expedition';
- const dialog=$('expeditionDialog');$('expeditionOpen').onclick=()=>{expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
+ const dialog=$('expeditionDialog');$('expeditionRouteStat').onclick=()=>{$('expeditionRoutesDialog').showModal();expRouteHud()};$('expeditionRoutesClose').onclick=()=>$('expeditionRoutesDialog').close();$('expeditionOpen').onclick=()=>{expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
  $('expeditionBuy').onclick=()=>{if(expBuy())dialog.close()};$('expeditionAttach').onclick=()=>{if(expAttach())dialog.close()};$('expeditionCancel').onclick=()=>{expRefundPending();dialog.close()};
  $('expeditionRotate').onclick=()=>{const p=expedition.pending;if(!p)return;[p.w,p.h]=[p.h,p.w];p.rotation=(p.rotation+1)%4;expChoose();expeditionFit(true);expUpdateShop()};
  $('expeditionConnector').onchange=e=>{expedition.selected=e.target.value;expeditionFit(true);expUpdateShop()};
@@ -75,7 +96,7 @@ function initExpedition(){
  $('mapSelect').disabled=true;$('modeSelect').disabled=true;$('difficultySelect').disabled=true;$('optionsOpen').hidden=true;
  $('mainMenu').onclick=()=>{if(!wave&&!grid.some(Boolean)||confirm('Leave this temporary Expedition battle?'))location.href='../test1.html'};
  $('runSaveExit').hidden=true;
- expUpdateShop();expeditionFit();
+ expRouteHud();expUpdateShop();expeditionFit();
 }
 // Test-only local result storage; cloud submission and progression are disabled.
 casualQueue=()=>false;accountRankAuto=()=>{};accountRankEligible=()=>false;

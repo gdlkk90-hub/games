@@ -74,19 +74,20 @@ function populateModule(m,animate=false){
   // A world-coordinate meadow palette continues across every seam, with rare dune transitions.
   const color=river?new T.Color(0x279fbd).multiplyScalar(.86+.25*rand(x,z,14)):Kit.tileColor(T,'triad',x,z,1,61).lerp(new T.Color(0x9dbd62),.19).lerp(Kit.tileColor(T,'desert',x,z,1,61),desert).multiplyScalar(.975+.05*rand(x,z,14));
   dummy.position.set(x,river?-.35:-.13,z);dummy.scale.set(1,.26,1);dummy.updateMatrix();surface.setMatrixAt(n,dummy.matrix);surface.setColorAt(n,color);n++;
-  for(const d of dirs){const [dx,dz]=delta[d];if(expedition.owned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;const shade=ground.clone().multiplyScalar(.85+rand(x,z,41+dirs.indexOf(d))*.18);box(g,shade,x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1)}
+  for(const d of dirs){const [dx,dz]=delta[d];if(land.visualOwned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;const shade=ground.clone().multiplyScalar(.85+rand(x,z,41+dirs.indexOf(d))*.18);box(g,shade,x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1)}
   if(river){
    if(!bridge){if(r>.24)box(g,0x91d9df,x+(r-.5)*.5,-.214,z+(rand(x,z,15)-.5)*.5,.10+r*.30,.009,.045);if(r>.78)box(g,0xc2f0e5,x-.23,-.21,z+.2,.12,.012,.035)}
    continue;
   }
-  const levels=land.rim.get(i);
+  const caveBack=land.caveRim.has(i),levels=land.caveRim.get(i)||land.rim.get(i);
   if(levels){
    // Low irregular terraces follow the union's coastline rather than module boundaries.
    const h=levels*.19,side=new T.Color(theme.stone[1]).lerp(soil,.72).lerp(new T.Color(sandTheme.soil),desert),top=new T.Color(theme.rim[1]).lerp(new T.Color(theme.rim[0]),.17+.31*r).lerp(new T.Color(sandTheme.rim[1]),desert);
    for(let l=0;l<levels;l++){const inset=l===0?0:.03*l;box(scenery,side.clone().multiplyScalar(.92+r*.13+l*.035),x,(l+.5)*.19,z,1-inset,.19,1-inset)}
    box(scenery,top,x,h-.012,z,1-.03*(levels-1),.045,1-.03*(levels-1));
    const cluster=.5+.5*Math.sin(x*.67+z*.47)*Math.cos(z*.51-x*.36),ox=(rand(x,z,37)-.5)*.24,oz=(rand(x,z,38)-.5)*.24;
-   if(desert>.72){if(r>.69)palm(scenery,x+ox,z+oz,h,.70+r*.17);else if(r>.32)rock(scenery,x,z,h,.37+r*.32,sandTheme.stone[0])}
+   if(caveBack){rock(scenery,x+.12,z-.07,h*.75,.58,theme.stone[0]);if(r>.52)shrub(scenery,x-.22,z+.19,h,.65)}
+   else if(desert>.72){if(r>.69)palm(scenery,x+ox,z+oz,h,.70+r*.17);else if(r>.32)rock(scenery,x,z,h,.37+r*.32,sandTheme.stone[0])}
    else if(r>.32+.23*(1-cluster))tree(scenery,x+ox,z+oz,h,.74+r*.48,'highland');
    else if(r>.20){rock(scenery,x-.16,z+.09,h,.36+r*.36,theme.stone[0]);shrub(scenery,x+.21,z-.19,h,.72)}
    else if(rand(x,z,44)>.45)shrub(scenery,x-.18,z+.16,h,.65);
@@ -96,7 +97,7 @@ function populateModule(m,animate=false){
  }
  g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
  for(const a of m.bridgeCenters||[]){const x=m.riverAxis==='z'?cx+a:cx,z=m.riverAxis==='z'?cz:cz+a;if(land.bridges.has(expIndex(x,z)))stoneBridge(g,x,z,m.riverAxis)}
- for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*.26,z+dz*.26,s.d,blend(x,z)>.75)}
+ for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*(s.embedded?.30:.02),z+dz*(s.embedded?.30:.02),s.d,blend(x,z)>.75)}
  if(core)castle(g,0,0);
  if(m.landmark){const [x,z]=m.landmarkAt||poiPosition(m);landmarkModel(g,m,x,z)}
  batchLandscape(scenery);
@@ -107,6 +108,22 @@ function populateModule(m,animate=false){
  Kit.batchMasonry(T,g);
  if(animate){g.position.y=-1.4;g.userData.anim={start:performance.now()}}
 }
+// Non-playable, wooded terrain softens concave joins and makes them visually continuous.
+function populateScenic(){
+ const L=expedition.landscape;if(!L.scenic.size)return;
+ const g=new T.Group();g.name='Natural coastline infill — scenery only';terrain.add(g);
+ const theme=Kit.theme('triad'),soil=new T.Color(theme.soil),ground=new T.Color(theme.stone[1]).multiplyScalar(.77);
+ for(const i of L.scenic){const [x,z]=expXY(i),r=rand(x,z,3),outer=L.visualOuter.has(i),near=expAdjacent(i).some(n=>L.visualOuter.has(n)),h=outer?.27+r*.25:near?.17+r*.16:.04+r*.14;
+  box(g,ground,x,-.97,z,1,1.09,1);box(g,soil,x,-.37,z,1,.22,1);
+  box(g,new T.Color(theme.soil).lerp(new T.Color(theme.stone[1]),.31),x,-.13+h/2,z,1,.26+h,1);
+  const grass=Kit.tileColor(T,'triad',x,z,1,61).lerp(new T.Color(theme.rim[1]),.25);box(g,grass,x,h-.015,z,1,.05,1);
+  for(const d of dirs){const [dx,dz]=delta[d];if(L.visualOwned.has(expAdjacent(i)[dirs.indexOf(d)]))continue;box(g,ground.clone().multiplyScalar(.9+r*.12),x+dx*.496,-.97,z+dz*.496,dx?.022:1,1.08,dz?.022:1);if(r>.47)rock(g,x+dx*.35,z+dz*.35,-.03,.48,theme.stone[1])}
+  if(r>.27)tree(g,x+(rand(x,z,12)-.5)*.24,z+(rand(x,z,13)-.5)*.24,h,.64+r*.48,'highland');
+  else{rock(g,x-.13,z+.10,h,.46+r*.42,theme.stone[0]);shrub(g,x+.24,z-.17,h,.7)}
+  if(rand(x,z,66)>.67)shrub(g,x+.22,z+.2,h,.57);
+ }
+ batchLandscape(g);
+}
  let revision=-1,core=null,lastCheck=-Infinity,signature='',ghostSignature='';
  function rebuild(){
   const oldIds=new Set(moduleGroups.keys()),reset=core!==expedition.modules[0];if(reset)oldIds.clear();
@@ -114,6 +131,7 @@ function populateModule(m,animate=false){
   for(const o of terrain.children)o.traverse(q=>{if(q.isInstancedMesh)q.dispose()});
   terrain.clear();state.owned.clear();state.blocked.clear();state.reserved.clear();state.spawns.length=0;state.spawnOrigins.clear();state.modules.length=0;state.cells.clear();moduleGroups.clear();tileObjects.length=0;core=expedition.modules[0];
   for(const m of expedition.modules)populateModule({...m},!reset&&!oldIds.has(m.id));
+  populateScenic();
   revision=expedition.revision;signature='';
  }
  function refreshGhost(){const p=expedition.pending,q=p&&expOptions().find(v=>v.id===expedition.selected),sig=expedition.revision+'|'+(q?[q.id,q.w,q.h].join(':'):'');if(sig===ghostSignature)return;ghostSignature=sig;for(const o of [...overlay.children]){o.removeFromParent();o.geometry?.dispose();o.material?.dispose()}
