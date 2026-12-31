@@ -1,0 +1,63 @@
+name: Aetheris Windows Desktop
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'desktop/**'
+      - '.github/workflows/aetheris-desktop.yml'
+permissions:
+  contents: read
+concurrency:
+  group: aetheris-windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout game and desktop source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+          lfs: true
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install desktop toolchain
+        working-directory: desktop
+        run: npm install --no-audit --no-fund
+      - name: Test local asset server
+        working-directory: desktop
+        run: npm test
+      - name: Bundle game and offline libraries
+        working-directory: desktop
+        run: npm run stage
+      - name: Smoke test Electron game screens
+        working-directory: desktop
+        run: npm run smoke
+      - name: Make Windows installer and portable ZIP
+        working-directory: desktop
+        run: npm run make:staged
+      - name: Smoke test the packaged executable
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem desktop/out -Filter Aetheris.exe -Recurse -File | Select-Object -First 1
+          if (!$exe) { throw "Packaged Aetheris.exe not found" }
+          $out = Join-Path $env:RUNNER_TEMP 'aetheris-smoke-out.txt'
+          $err = Join-Path $env:RUNNER_TEMP 'aetheris-smoke-err.txt'
+          $proc = Start-Process -FilePath $exe.FullName -ArgumentList '--smoke-test' -Wait -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          Get-Content $out,$err -ErrorAction SilentlyContinue
+          if ($proc.ExitCode -ne 0) { throw "Packaged smoke test exited with $($proc.ExitCode)" }
+      - name: Publish Windows playtest artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Aetheris-TD-Windows-x64
+          path: |
+            desktop/out/make/**/*.exe
+            desktop/out/make/**/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30

@@ -1,0 +1,55 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const os=require('node:os');
+const path=require('node:path');
+const http=require('node:http');
+const {startLocalServer,resolvePath,byteRange}=require('../server.cjs');
+const {stage,patchText}=require('../scripts/stage.cjs');
+function put(root,file,contents='test'){const p=path.join(root,file);fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,contents);}
+function raw(origin,pathname,headers={},method='GET'){return new Promise((resolve,reject)=>{const r=http.request(origin,{path:pathname,method,headers},res=>{const chunks=[];res.on('data',c=>chunks.push(c));res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}));});r.on('error',reject);r.end();});}
+test('private HTTP asset server: files, MIME, ranges, directory, host and path security',async t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'aetheris-server-'));
+ put(root,'maze-defence/index.html','<h1>Aetheris</h1>');
+ put(root,'maze-defence/assets/tower.glb',Buffer.from([0,1,2,3,4,5,6,7,8,9]));
+ put(root,'maze-defence/js/game.js','const x=1');
+ put(root,'vendor/three/build/three.module.js','export const REVISION="170"');
+ const local=await startLocalServer(root,0);
+ t.after(()=>{local.server.close();local.server.closeAllConnections();fs.rmSync(root,{recursive:true,force:true});});
+ const {origin}=local;
+ const page=await raw(origin,'/games/maze-defence/');assert.equal(page.status,200);assert.equal(page.body.toString(),'<h1>Aetheris</h1>');
+ const js=await raw(origin,'/games/maze-defence/js/game.js?v=9');assert.match(js.headers['content-type'],/javascript/);assert.equal(js.body.toString(),'const x=1');
+ const model=await raw(origin,'/games/maze-defence/assets/tower.glb',{Range:'bytes=2-5'});assert.equal(model.status,206);assert.equal(model.headers['content-range'],'bytes 2-5/10');assert.deepEqual([...model.body],[2,3,4,5]);
+ const suffix=await raw(origin,'/games/maze-defence/assets/tower.glb',{Range:'bytes=-2'});assert.deepEqual([...suffix.body],[8,9]);
+ const head=await raw(origin,'/games/maze-defence/assets/tower.glb',{},'HEAD');assert.equal(head.status,200);assert.equal(head.headers['content-length'],'10');assert.equal(head.body.length,0);
+ assert.equal((await raw(origin,'/games/maze-defence/assets/tower.glb',{Range:'bytes=99-'})).status,416);
+ assert.equal((await raw(origin,'/games/missing.js')).status,404);
+ assert.equal((await raw(origin,'/games/maze-defence/js/game.js',{Host:'attacker.example'})).status,403);
+ for(const p of ['/games/../private','/games/%2e%2e/private','/games/%5c..%5cprivate','/games/C%3a/windows','/games/.git/config','/games/%00','http://example.com/games/maze-defence/index.html'])assert.equal((await raw(origin,p)).status,403,p);
+ assert.equal((await raw(origin,'/games/maze-defence/index.html',{},'POST')).status,405);
+ assert.equal((await raw(origin,'/games/')).status,302);
+ assert.equal(byteRange('bytes=3-',10).end,9);
+});
+test('stage preserves web source, includes required assets, rewrites CDN dependencies and desktop return',t=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'aetheris-stage-')),source=path.join(root,'source'),dest=path.join(root,'staged'),deps=path.join(root,'deps');
+ t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+ const cdn='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+ const html='<script type="importmap">{"imports":{"three":"'+cdn+'"}}</script>';
+ put(source,'maze-defence/index.html',html);put(source,'maze-defence/expedition-playtest.html',html);
+ put(source,'maze-defence/js/renderer.js',"import('https://esm.sh/three@0.160.1/examples/jsm/loaders/GLTFLoader.js')");
+ put(source,'maze-defence/assets/branding/aetheris-crest.webp','crest');
+ put(source,'maze-defence/expedition/expedition-runtime.js',"location.href='../test1.html'");
+ put(source,'maze-defence/js/account.js',"const x='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js'");
+ put(source,'maze-defence/multiplayer/peer.js',"const x='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'");
+ put(source,'assets/shared-model.glb','shared');put(source,'guild-manager/index.html','unrelated');
+ for(const file of ['three/build/three.module.js','three/examples/jsm/loaders/GLTFLoader.js','three/examples/jsm/utils/SkeletonUtils.js','three/LICENSE','@supabase/supabase-js/dist/umd/supabase.js','peerjs/dist/peerjs.min.js'])put(deps,file);
+ const result=stage({source,dest,deps});assert.equal(result.patched,6);assert.equal(result.remaining.length,0);
+ assert.equal(fs.readFileSync(path.join(source,'maze-defence/index.html'),'utf8'),html);
+ assert.match(fs.readFileSync(path.join(dest,'maze-defence/index.html'),'utf8'),/\/games\/vendor\/three/);
+ assert.match(fs.readFileSync(path.join(dest,'maze-defence/js/renderer.js'),'utf8'),/\/games\/vendor\/three\/examples\/jsm/);
+ assert.equal(fs.readFileSync(path.join(dest,'maze-defence/expedition/expedition-runtime.js'),'utf8'),"location.href='index.html'");
+ assert(fs.existsSync(path.join(dest,'assets/shared-model.glb')));
+ assert(!fs.existsSync(path.join(dest,'guild-manager')));
+ assert(fs.existsSync(path.join(dest,'vendor/supabase.js')));assert(fs.existsSync(path.join(dest,'vendor/peerjs.min.js')));
+ assert.throws(()=>stage({source,dest:root,deps}),/Unsafe/);
+});

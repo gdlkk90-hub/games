@@ -1,0 +1,68 @@
+{
+  "name": "aetheris",
+  "productName": "Aetheris TD",
+  "version": "0.1.0",
+  "description": "Aetheris Tower Defence Windows desktop playtest",
+  "author": "Aetheris TD",
+  "private": true,
+  "main": "main.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "stage": "node scripts/stage.cjs",
+    "test": "node --test test/*.test.cjs",
+    "start": "npm run stage && electron .",
+    "smoke": "electron . --smoke-test",
+    "package": "npm run stage && electron-forge package --platform=win32 --arch=x64",
+    "make": "npm run stage && electron-forge make --platform=win32 --arch=x64",
+    "make:staged": "electron-forge make --platform=win32 --arch=x64"
+  },
+  "dependencies": {
+    "electron-squirrel-startup": "1.0.1"
+  },
+  "devDependencies": {
+    "@electron-forge/cli": "8.1.2",
+    "@electron-forge/maker-squirrel": "8.1.2",
+    "@electron-forge/maker-zip": "8.1.2",
+    "electron": "45.8.3",
+    "three": "0.170.0",
+    "@supabase/supabase-js": "2.49.4",
+    "peerjs": "1.5.5"
+  },
+  "config": {
+    "forge": {
+      "packagerConfig": {
+        "asar": true,
+        "executableName": "Aetheris",
+        "icon": "icons/aetheris.ico",
+        "ignore": [
+          "^/scripts($|/)",
+          "^/test($|/)",
+          "^/out($|/)",
+          "^/.gitignore$",
+          "^/README.md$",
+          "^/windows-build.yml$"
+        ]
+      },
+      "makers": [
+        {
+          "name": "@electron-forge/maker-squirrel",
+          "config": {
+            "name": "aetheris",
+            "setupExe": "Aetheris-Setup.exe",
+            "setupIcon": "icons/aetheris.ico",
+            "noMsi": true,
+            "exe": "Aetheris.exe"
+          }
+        },
+        {
+          "name": "@electron-forge/maker-zip",
+          "platforms": [
+            "win32"
+          ]
+        }
+      ]
+    }
+  }
+}
