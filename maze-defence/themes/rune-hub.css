@@ -130,3 +130,11 @@ body.in-realm-home #realmToolbar{justify-content:flex-start!important}
 #runeReliquaryHub .recipe-missing .recipe-availability{color:#d1a7a7!important}
 
 #realmStartupStatus{margin:8px auto;text-align:center;color:#f1dfb9;font-size:12px}#realmStartupStatus[hidden]{display:none!important}
+
+/* Shared account progression is available directly from the main menu. */
+#realmMainMenu .rune-hub-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+#realmMainMenu .hub-progress-icon{width:26px;height:26px;flex:none}
+#realmMainMenu .hub-progression{color:#d5b4ff;border-color:#ae83d76b}
+#realmMainMenu #hubMasteryOpen{color:#a5d8b4;border-color:#74a98a65}#realmMainMenu #hubSkillsOpen{color:#c9b8fa;border-color:#a18ed96b}
+@media(min-width:601px){#realmMainMenu .rune-hub-tools{grid-template-columns:repeat(20,minmax(0,1fr))}#realmMainMenu .rune-hub-tools>button{grid-column:span 4}#realmMainMenu .rune-hub-tools>button:nth-child(n+6){grid-column:span 5}}
+@media(max-width:600px){#realmMainMenu .hub-progress-icon{width:22px;height:22px}#realmMainMenu .rune-hub-tools>button{min-width:0;min-height:64px;padding:7px 3px;line-height:1.2}}

@@ -1,6 +1,7 @@
 document.addEventListener('DOMContentLoaded',()=>{
  const d=document;
  d.getElementById('hubLeaderboardOpen').onclick=()=>d.getElementById('leaderboardMenu').click();
+ for(const [source,target] of [['hubReliquaryOpen','pdReliquary'],['hubRunewordsOpen','pdRunewords'],['hubMasteryOpen','pdMastery'],['hubSkillsOpen','pdSkills']])d.getElementById(source).onclick=()=>d.getElementById(target)?.click();
  const settings=d.createElement('dialog');settings.id='hubSettingsDialog';settings.innerHTML='<header><h2>Graphics settings</h2><button class="action" type="button">Close</button></header>';d.body.append(settings);const graphics=d.getElementById('graphicsOptions'),marker=d.createComment('graphics settings home');let prior=false;settings.querySelector('button').onclick=()=>settings.close();d.getElementById('hubSettingsOpen').onclick=()=>{graphics.before(marker);prior=graphics.open;graphics.open=true;settings.append(graphics);settings.showModal()};settings.addEventListener('close',()=>{marker.replaceWith(graphics);graphics.open=prior});
 });
 document.addEventListener('DOMContentLoaded',()=>{
