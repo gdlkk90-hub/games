@@ -13,7 +13,21 @@
 .asc-detail-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.asc-detail p{font-size:13px;margin:0}
 .asc-equipped{grid-template-columns:1fr 1fr}.asc-equipped h4{grid-column:1/-1}.asc-slot{display:flex;flex-direction:column;gap:5px;border:1px solid #4a3b52;border-radius:6px;padding:8px;min-width:0}.asc-slot button{font-size:11px;align-self:start}
 .asc-summary{display:flex;flex-wrap:wrap;gap:5px}.asc-summary h4{width:100%}.asc-summary span{background:#30283b;border:1px solid #4f405b;padding:3px 7px;border-radius:5px;font-size:11px}
-.asc-battle-abilities{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding:4px 0}.asc-battle-abilities[hidden]{display:none!important}.asc-battle-abilities button{color:#f0d9a7!important;border-color:#95794a!important;min-height:34px;font-size:12px}.asc-battle-abilities button:disabled{opacity:.58}
+/* Compact skill controls: dark sector shrinks clockwise from twelve o'clock. */
+#battleActions .asc-battle-abilities{grid-column:1/-1;flex:0 0 100%;display:flex;gap:5px;justify-content:center;align-items:center;min-width:0;padding:0;margin:0}
+#battleActions .asc-battle-abilities[hidden]{display:none!important}
+#gameShell #battleActions .asc-skill-button{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:0 1 auto;max-width:50%;min-width:0;width:auto;min-height:27px;height:27px;padding:0 8px;border:1px solid #987d50;border-radius:5px;color:#f3dcad;background:linear-gradient(180deg,#403329,#27212a);font:650 11px/1.1 system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:none;touch-action:manipulation}
+#gameShell #battleActions .asc-skill-button::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:conic-gradient(from 0deg at 50% 50%,transparent 0deg var(--asc-sweep,360deg),rgba(5,5,12,.76) var(--asc-sweep,360deg) 360deg);opacity:0}
+#gameShell #battleActions .asc-skill-button[data-cooling=true]::before{opacity:1}
+#gameShell #battleActions .asc-skill-button[data-ready=false]{color:#c5b8a5;border-color:#5e5550;cursor:default}
+#gameShell #battleActions .asc-skill-button[data-running=true]{border-color:#d0ae6e;box-shadow:inset 0 0 0 1px #aa8e5b66}
+#gameShell #battleActions .asc-skill-button[data-ready=true]:hover,#gameShell #battleActions .asc-skill-button:focus-visible{border-color:#f4d698;outline:1px solid #f4d698;outline-offset:1px}
+.asc-skill-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.asc-skill-timer{font-size:10px;color:#eee3d0;font-variant-numeric:tabular-nums;position:relative;line-height:1}
+.asc-skill-timer[hidden],.asc-ability-tooltip[hidden]{display:none!important}
+.asc-ability-tooltip{position:fixed;z-index:10000;pointer-events:none;display:grid;gap:4px;width:max-content;max-width:min(240px,calc(100vw - 16px));padding:8px 10px;border:1px solid #95794a;border-radius:7px;background:#211c28;color:#e6dcca;box-shadow:0 5px 20px #000b;font:12px/1.35 system-ui,sans-serif}
+.asc-ability-tooltip strong{color:#f2d298}.asc-ability-tooltip small{color:#b8ac9a;font-size:11px}
+@media(max-width:650px){#gameShell #battleActions .asc-skill-button{min-height:30px;height:30px;padding:0 7px;font-size:11px}#battleActions .asc-battle-abilities{gap:4px}}
 @media(max-width:650px){#playerProfileDialog .profile-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.asc-scroll{height:43vh;min-height:200px}.asc-top h3{font-size:17px}.asc-points{padding:5px 7px;font-size:11px}.asc-slot{font-size:12px}}
 /* Compact account-adjacent progression reminders; full details live in a dialog. */
 #realmToolbar .account-bar-actions #progressionNotice.action{position:relative;display:inline-flex!important;align-items:center;justify-content:center;gap:5px;flex:0 0 auto;width:auto!important;min-width:42px!important;min-height:42px!important;padding:6px 8px!important;border:1px solid #96794b!important;border-radius:8px!important;background:linear-gradient(145deg,#443723,#211c20)!important;color:#ffe1a8!important;font:600 12px/1.1 system-ui,sans-serif!important;white-space:nowrap}
