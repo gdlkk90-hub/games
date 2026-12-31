@@ -71,3 +71,22 @@ body.in-player-dashboard #realmHallBackdrop .realm-hall-panel{opacity:0!importan
 #pdProfile,#pdRecords{color:#bfd3eb}#pdMastery{color:#a5d8b4}#pdAchievementOpen{color:#ebc981}
 #playerDashboardHub h2{font:600 22px Georgia,serif;color:#e6c58b;margin:0 0 12px}.pd-realms{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.pd-realms span{color:#a8d2b1;font-weight:600}.pd-realms>div:nth-child(2) span{color:#c8a4f0}.pd-realms>div:nth-child(3) span{color:#aad6ee}.pd-realms>div:nth-child(4) span{color:#e6c58b}.pd-realms strong{margin-top:12px}.pd-note{color:#aebacc;font-size:12px}
 @media(max-width:600px){.rune-hub-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.pd-heading{gap:9px;padding:12px;flex-wrap:wrap}.pd-heading img{width:48px;height:48px}.pd-heading>div{flex-basis:60%}.pd-summary{gap:5px}.pd-summary>div{padding:9px 6px}.pd-summary strong{font-size:18px}.pd-summary small{font-size:10px}.pd-grid{gap:7px}.pd-grid button{flex-direction:column;align-items:flex-start;gap:7px;padding:10px;min-height:100px}.pd-grid button strong{font-size:16px}.pd-grid button small{font-size:11px}}
+
+/* One prominent account action; Codex and Progress are reached from the main menu. */
+#realmToolbar .account-bar-actions :is(#codexMenuOpen,#progressOpen){display:none!important}
+body.in-realm-home #realmToolbar{justify-content:flex-start!important}
+#realmToolbar .account-bar .account-bar-actions{width:auto!important;display:flex!important;align-items:center!important}
+#realmToolbar .account-bar .account-bar-actions button#accountOpen.action{
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;
+ width:auto!important;min-width:108px!important;height:auto!important;min-height:44px!important;
+ padding:8px 14px!important;font:700 14px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;
+ color:#fff0ca!important;background:linear-gradient(145deg,#504128,#24231f)!important;
+ border:1px solid #c5a566!important;border-radius:7px!important;box-shadow:0 3px 12px #0006,inset 0 1px #e4c38122!important;
+ text-shadow:0 1px 2px #0009;
+}
+#realmToolbar .account-bar .account-bar-actions button#accountOpen.action::before{flex:none;width:19px;height:19px;background:currentColor}
+#realmToolbar .account-bar .account-bar-actions button#accountOpen.action.signed-in{padding-right:22px!important}
+#realmToolbar .account-bar .account-bar-actions button#accountOpen.action.signed-in::after{right:8px;top:9px}
+#realmToolbar .account-bar .account-bar-actions button#accountOpen.action:hover{background:linear-gradient(145deg,#665332,#303028)!important;border-color:#f2d095!important}
+#realmToolbar .account-bar .account-bar-actions button#accountOpen.action:focus-visible{outline:2px solid #f4d996!important;outline-offset:3px!important}
+@media(max-width:600px){#realmToolbar .account-bar .account-bar-actions button#accountOpen.action{min-width:100px!important;padding:8px 12px!important;font-size:14px!important}}
