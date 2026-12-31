@@ -18,9 +18,35 @@ html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu[data-category="mu
 .rune-hub-tools button{background:linear-gradient(145deg,#222934,#141c29);border:1px solid #9a876451;border-radius:8px;color:#e5d0a6;min-height:78px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font:600 12px/1.2 system-ui;cursor:pointer;padding:8px 4px}
 .rune-hub-tools button:first-child{color:#d5b4ff;border-color:#af85d97c}.rune-hub-tools button:hover,.rune-hub-tools button:focus-visible{outline:2px solid currentColor;outline-offset:2px}.rune-hub-tools img{width:26px;height:26px;object-fit:contain}.hub-tool-icon{font:26px/1 Georgia,serif}
 .hub-secondary-links{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:11px;color:#c4c5c9}.hub-secondary-links a{color:#d9c8a6}.hub-secondary-links small{font-size:10px;opacity:.7}
-body.global-rune-reliquary #abyssHub>.lobby-brand,body.global-rune-reliquary #abyssHub>.menu-intro,body.global-rune-reliquary #abyssHub>.main-menu-grid,body.global-rune-reliquary #abyssScheduledMenu{display:none!important}
+
 .rune-hub-guide{color:#cdbbdf;padding:8px 12px;font-size:12px;line-height:1.5;background:#221b2d;border:1px solid #9c77c855;border-radius:6px}
 #hubSettingsDialog{width:min(520px,92vw);max-height:90dvh;color:#e9dfcb;background:#151d27;border:1px solid #887b61;border-radius:10px;padding:20px}#hubSettingsDialog::backdrop{background:#060b14ba}#hubSettingsDialog header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}#hubSettingsDialog h2{margin:0}#hubSettingsDialog #graphicsOptions{display:grid!important;gap:10px}
 @media(max-width:600px){.rune-hub-gates{gap:10px}.rune-gateway{padding:13px!important;min-height:200px!important}.rune-gateway strong{font-size:clamp(16px,4.5vw,25px)}.rune-gateway small{font-size:10px}.rune-gateway:after{display:none}.rune-hub-tools{gap:6px}.rune-hub-tools button{min-height:70px;font-size:10px}.rune-hub-tools img{width:22px;height:22px}.hub-tool-icon{font-size:23px}html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu:not([hidden]){padding-top:24px!important}#realmMainMenu .realm-main-heading{margin-bottom:18px!important}}
 @media(max-height:550px) and (orientation:landscape){#realmMainMenu .rune-gateway{min-height:155px}.rune-hub-tools button{min-height:55px}html.cinematic-menu body.in-lobby.in-realm-home #realmMainMenu:not([hidden]){padding-top:12px!important}}
 @media(prefers-reduced-motion:reduce){#realmMainMenu .rune-gateway{transition:none;transform:none!important}}
+/* Standalone global Reliquary. It shares controls and save data, not the realm container. */
+body.global-rune-reliquary #realmHallBackdrop{background:radial-gradient(ellipse at 50% 12%,#554660,#181f32 50%,#0a1018 100%)!important}
+body.global-rune-reliquary #realmHallBackdrop .realm-hall-panel{opacity:0!important}
+body.global-rune-reliquary #realmHallBackdrop::after{background:radial-gradient(ellipse at 52% 4%,#7c5aa233,transparent 53%),linear-gradient(180deg,#12192022,#090e16a0)!important}
+#runeReliquaryHub{box-sizing:border-box;width:min(1600px,100%);max-width:none!important;margin:auto;padding:24px clamp(12px,2.5vw,34px) 36px;background:transparent;min-height:100dvh;color:#eee6f6}
+#runeReliquaryHub[hidden],#runeReliquaryHub [hidden]{display:none!important}
+#runeReliquaryHub.rune-screen-open .rune-dash-header{background:radial-gradient(ellipse at 80% 10%,#76629d55,transparent 58%),linear-gradient(120deg,#1e263a,#282139 65%,#171c2d)!important;border-color:#a696c7!important;box-shadow:0 8px 30px #070c1580,inset 0 0 0 2px #ceb8f01a!important}
+#runeReliquaryHub.rune-screen-open .rune-dash-header:after{content:none!important}
+#runeReliquaryHub .rune-dash-crest{filter:drop-shadow(0 0 12px #c4a0ff88);width:72px!important;height:72px!important;object-fit:contain}
+#runeReliquaryHub.rune-screen-open .rune-dash-tabs{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0!important}
+#runeReliquaryHub .rune-dash-tab{min-height:44px!important}
+#runeReliquaryHub .rune-dash-tab[data-page="sources"]{color:#d5e6ee;border-color:#74b7b89d}
+#runeReliquaryHub .rune-dash-tab[data-page="sources"][aria-pressed=true]{color:#f3fffd;border-color:#addbd6;background:#24464a}
+.rune-hub-status:empty{display:none}.rune-hub-status{font-size:12px;color:#c9e7cc}
+.reliquary-shortcut{min-height:65px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:5px;border-color:#a98ac8!important;color:#e5cef9!important;padding:10px 14px!important}
+.reliquary-shortcut small{font-size:11px;color:#c8b7d9}
+.rune-source-pane h2{font:700 24px/1.2 Georgia,serif;margin:0 0 8px}.rune-source-pane h3{margin:19px 0 8px;font:600 17px/1.3 Georgia,serif!important}
+.rune-source-grid,.rune-source-sites{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rune-source-card,.rune-source-site{min-width:0;padding:15px;background:linear-gradient(140deg,#292c47,#171b29);border:1px solid #8b79a87d;border-radius:7px}
+.rune-source-card h3{margin-top:0!important}.rune-source-card p{margin:8px 0 12px}.rune-source-card strong{font-size:12px;line-height:1.5;display:block;color:#dbc4f5}
+.rune-source-card.source-expedition{background:linear-gradient(140deg,#253f36,#172820);border-color:#7fae8b99}.source-expedition h3{color:#bcdeb7!important}.rune-source-card .action{display:inline-block;text-decoration:none;margin-top:12px}
+.rune-source-site{position:relative;padding:12px}.rune-source-site strong{display:block;padding-right:46px;font-size:13px}.rune-source-site small{position:absolute;top:12px;right:12px;color:#c8adf3;font-size:11px}.rune-source-site p{margin:8px 0 0}
+.rune-source-table-wrap{max-width:100%;overflow-x:auto}.rune-source-table{width:100%;border-collapse:collapse;text-align:left;font-size:12px;color:#ddd9e6}.rune-source-table th,.rune-source-table td{padding:8px;border-bottom:1px solid #8d76aa3b;vertical-align:top}.rune-source-table thead{background:#29243a;color:#eee0fb}
+.rune-source-biomes{display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);font-size:12px;gap:7px 10px;margin:8px 0}.rune-source-biomes dt{color:#b2ded0;font-weight:600}.rune-source-biomes dd{margin:0;color:#d0cadd}
+.rune-find-hint{padding:10px 12px;border:1px solid #8aaea078;border-radius:7px;background:#162b2b77;margin:8px 0}.rune-find-hint h3{font-size:14px;margin:0 0 6px;color:#cde8d7}.rune-find-hint p{font-size:12px;line-height:1.5}
+@media(max-width:740px){#runeReliquaryHub{padding:14px 8px 24px}#runeReliquaryHub .rune-dash-crest{width:48px!important;height:48px!important}#runeReliquaryHub.rune-screen-open .rune-dash-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}#runeReliquaryHub .rune-dash-tab[data-page="sources"]{grid-column:1/-1}.rune-source-grid,.rune-source-sites{grid-template-columns:1fr}.rune-source-card{padding:12px}}
