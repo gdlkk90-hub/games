@@ -1,1 +1,17 @@
 .account-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;color:#b9ac94;font-size:12px}.account-dialog{width:min(420px,calc(100% - 28px));max-height:85vh;overflow:auto;color:#e9ddc6;background:#211e22;border:1px solid #a78a55;border-radius:12px;padding:18px}.account-dialog::backdrop{background:#000a}.account-dialog [hidden]{display:none!important}.account-head{display:flex;align-items:center;justify-content:space-between}.account-head h2{margin:0;color:#e7c98b;font-size:20px}.account-dialog form,.account-dialog section{display:grid;gap:9px}.account-dialog label{display:grid;gap:5px;font-size:13px}.account-dialog input{width:100%;box-sizing:border-box;padding:10px;border:1px solid #716047;border-radius:6px;background:#151317;color:#f0e5d0;font:inherit}.account-dialog p{font-size:13px;line-height:1.4}.account-note{color:#bdb09c}.account-dialog #accountStatus{color:#e4bb77;min-height:1em}.account-dialog button{white-space:normal}
+/* Structured login choices — guest stays local; Discord uses the configured OAuth provider. */
+#accountDialog{width:min(470px,calc(100% - 24px));max-height:88dvh;box-sizing:border-box}
+#accountDialog .account-alternatives{display:grid;gap:9px}
+#accountDialog .account-alternatives button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 8px;border-radius:8px;text-align:center}
+#accountDialog .account-alternatives button strong{font:700 15px/1.2 system-ui,sans-serif}
+#accountDialog .account-alternatives button small{font:400 11px/1.3 system-ui,sans-serif;opacity:.93}
+#accountDialog .account-guest-choice{background:linear-gradient(140deg,#423a2b,#24241e)!important;color:#f4dfb5!important;border:1px solid #ad9565!important}
+#accountDialog .account-discord-choice{background:#5865f2!important;color:#fff!important;border:1px solid #8b94ff!important}
+#accountDialog .account-discord-choice:disabled{background:#252b4a!important;border-color:#626b9d!important;color:#c9cee9!important;opacity:.85!important;cursor:not-allowed}
+#accountDialog .account-divider{display:flex;align-items:center;justify-content:center;gap:10px;color:#bfb5a5;font-size:12px;margin:6px 0}
+#accountDialog .account-divider:before,#accountDialog .account-divider:after{content:"";height:1px;background:#88755b66;flex:1}
+#accountDialog #accountForm .account-import{display:flex;align-items:flex-start;gap:8px;font-size:11px;line-height:1.45}
+#accountDialog #accountForm .account-import input{width:auto;flex:none;margin-top:3px}
+#accountDialog #accountForm .action{min-height:39px}
+#accountDialog #accountStatus:empty{display:none}
+#accountDialog #accountGuest>.account-note{margin:5px 0 0;font-size:11px}
