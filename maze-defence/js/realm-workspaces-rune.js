@@ -2,7 +2,7 @@
 function initRealmWorkspaces(){
  if(!lobbyVisible)return;
  const definitions=[
- ['gameLobby',[['quickLobby','Quick Play'],['expeditionLobby','Expedition'],['customLobby','Skirmish'],['challengeMenu','Challenges'],['savedRunMenu','Continue'],['leaderboardMenu','Leaderboard']]],
+ ['gameLobby',[['quickLobby','Quick Play'],['customLobby','Skirmish'],['challengeMenu','Challenges'],['savedRunMenu','Continue'],['leaderboardMenu','Leaderboard']]],
  ['aeternumHub',[['skirmishLobby','Create Room'],['aeternumJoinRoom','Join Room'],['aeternumRuneMenu','Rune Reliquary'],['coopMedalMenu','Co-op Medals'],['coopResumeMenu','Continue Session'],['aeternumDailyWorkspace','Daily Descent'],['aeternumWeeklyWorkspace','Weekly Descent']]]
  ];
  for(const [id,items] of definitions){
