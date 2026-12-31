@@ -135,7 +135,7 @@ function ascRender(root){
  function showDetail(){
   for(const [k,g] of nodeEls)g.classList.toggle('selected',k===ascSelected);
   const n=ascendant.nodes.get(ascSelected)||ascendant.nodes.get('root'),has=owned.has(n.id),available=ascendant.canAdd(a.nodes,n.id,budget);
-  detail.replaceChildren();const h=ascMake('div',null,detail,'asc-detail-head');ascMake('strong',n.name,h).style.color=n.color;ascMake('small',n.domainName||'Shared origin',h);
+  detail.replaceChildren();const h=ascMake('div',null,detail,'asc-detail-head');const title=ascMake('span',null,h,'asc-detail-title');if(n.ability)title.append(ascAbilityArt(n.ability,'asc-detail-art'));ascMake('strong',n.name,title).style.color=n.color;ascMake('small',n.domainName||'Shared origin',h);
   ascMake('p',ascDescription(n),detail);
   if(n.type==='active')ascMake('small','Costs 7 skill points. Requires 10 other allocated nodes in '+n.domainName+' and a connected path. Cooldown '+ascendant.abilities[n.ability][2]+' combat seconds.',detail);
   if(n.id!=='root'){
@@ -152,7 +152,7 @@ function ascRender(root){
  function refresh(){ascScrollPos=[scroller.scrollLeft,scroller.scrollTop];profileRender()}
  dimensions();showDetail();requestAnimationFrame(()=>{if(ascScrollPos){[scroller.scrollLeft,scroller.scrollTop]=ascScrollPos;ascScrollPos=null}else center()});
  const equip=ascMake('div',null,shell,'asc-equipped');ascMake('h4','Active abilities · '+a.slots.length+'/2',equip);
- for(let i=0;i<2;i++){const k=a.slots[i],slot=ascMake('div',null,equip,'asc-slot');ascMake('strong',k?ascendant.abilities[k][0]:'Empty slot',slot);if(k){ascMake('small',ascendant.abilities[k][1],slot);ascButton(slot,'Unequip',()=>{if(ascSave(p,{nodes:a.nodes,slots:a.slots.filter(v=>v!==k)}))refresh()},!lobbyVisible)}}
+ for(let i=0;i<2;i++){const k=a.slots[i],slot=ascMake('div',null,equip,'asc-slot');const title=ascMake('span',null,slot,'asc-detail-title');if(k)title.append(ascAbilityArt(k,'asc-detail-art'));ascMake('strong',k?ascendant.abilities[k][0]:'Empty slot',title);if(k){ascMake('small',ascendant.abilities[k][1],slot);ascButton(slot,'Unequip',()=>{if(ascSave(p,{nodes:a.nodes,slots:a.slots.filter(v=>v!==k)}))refresh()},!lobbyVisible)}}
  const bonus=ascMake('div',null,shell,'asc-summary');ascMake('h4','Allocated bonuses',bonus);
  const list=Object.entries(ascendant.bonuses(a.nodes));if(!list.length)ascMake('small','Allocate a skill to gain a battle bonus.',bonus);
  for(const [k,v] of list)ascMake('span',ascendant.metric[k]+' +'+(Math.round(v*1000)/10)+'%',bonus);
@@ -252,7 +252,7 @@ function ascShowTip(button){
  t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
  t.style.top=Math.max(8,r.top>=h+12?r.top-h-7:Math.min(window.innerHeight-h-8,r.bottom+7))+'px';
 }
-// Small original line icons, one per ability. Domain colours make pairs recognisable.
+// Lightweight fallback emblems remain available if the illustrated skill atlas is not loaded.
 const ascAbilityIcons={
  warcry:['#e4ab79','<path d="M3 10v4h4l11 5V5L7 10H3zm4 4 2 6h3l-2-5m10-5 2-2m-2 6 2 2"/>'],
  execution:['#e4ab79','<path d="m5 19 3-3m-4-3 7 7M8 16 18 3l3 0 0 3L8 16m-3 3-2 2"/>'],
@@ -271,9 +271,17 @@ function ascAbilityIcon(k){
  const spec=ascAbilityIcons[k],svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
  svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','asc-skill-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('fill','none');svg.setAttribute('stroke',spec?.[0]||'currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.innerHTML=spec?.[1]||'<circle cx="12" cy="12" r="8"/>';return svg;
 }
+// Sprite order corresponds to the illustrated 4 × 3 blessing-card-style atlas.
+const ascArtOrder=['warcry','execution','storm','overload','surge','awakening','barrier','prison','overdrive','rapid','golden','tribute'];
+function ascAbilityArt(k,cls=''){
+ const art=document.createElement('span');art.className='asc-skill-art'+(cls?' '+cls:'');art.setAttribute('aria-hidden','true');
+ const i=ascArtOrder.indexOf(k);
+ if(i>=0){art.dataset.art='true';art.style.setProperty('--asc-art-x',((i%4)*100/3)+'%');art.style.setProperty('--asc-art-y',(Math.floor(i/4)*50)+'%')}
+ art.append(ascAbilityIcon(k));return art;
+}
 function ascMakeBattleButton(k){
  const btn=document.createElement('button'),name=document.createElement('span'),timer=document.createElement('span');
- btn.type='button';btn.className='asc-skill-button';btn.dataset.skill=k;name.className='asc-skill-name';name.textContent=ascendant.abilities[k][0];timer.className='asc-skill-timer';timer.hidden=true;timer.setAttribute('aria-hidden','true');btn.append(ascAbilityIcon(k),name,timer);
+ btn.type='button';btn.className='asc-skill-button';btn.dataset.skill=k;name.className='asc-skill-name';name.textContent=ascendant.abilities[k][0];timer.className='asc-skill-timer';timer.hidden=true;timer.setAttribute('aria-hidden','true');btn.append(ascAbilityArt(k),name,timer);
  let hold=0,held=false,startX=0,startY=0;
  const clearHold=()=>{if(hold)clearTimeout(hold);hold=0};
  btn.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')ascShowTip(btn)});

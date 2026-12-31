@@ -43,3 +43,23 @@
 .progression-notice-row:hover,.progression-notice-row:focus-visible{border-color:#dfbc7a;outline:0}.progression-notice-row-count{display:grid;place-items:center;min-height:32px;font-weight:bold;border-radius:7px;color:#ebce97;background:#413347;border:1px solid #6d5479}
 .progression-notice-row strong,.progression-notice-row small{display:block}.progression-notice-row strong{font-size:13px;margin-bottom:4px}.progression-notice-row small{font-size:11px;line-height:1.35;color:#b9adbf}.progression-notice-arrow{color:#c6ab75;font-size:22px}
 @media(max-width:600px){#realmToolbar .account-bar-actions #progressionNotice.action{padding:5px 6px!important;min-height:38px!important;gap:3px}.progression-notice-label{display:none}.progression-notice-mark{width:15px;height:15px}.progression-notice-count{min-width:16px;height:16px;padding:0 3px;font-size:11px}}
+
+/* Illustrated ability emblems, styled after Aetheris' original blessing cards. */
+.asc-skill-art{position:relative;isolation:isolate;display:inline-grid;place-items:center;flex:0 0 22px;width:22px;height:22px;overflow:hidden;border-radius:3px;background:#17182a;pointer-events:none}
+.asc-skill-art[data-art=true]::before{content:'';position:absolute;inset:0;z-index:1;background-image:url('../assets/ascendant/skill-atlas.webp?v=20261231-card-art');background-size:400% 300%;background-position:var(--asc-art-x) var(--asc-art-y);background-repeat:no-repeat}
+.asc-skill-art::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none}
+.asc-skill-button[data-cooling=true] .asc-skill-art::after{background:conic-gradient(from 0deg,transparent 0deg var(--asc-sweep,360deg),rgba(5,5,12,.83) var(--asc-sweep,360deg) 360deg)}
+.asc-skill-button[data-running=true] .asc-skill-art{box-shadow:0 0 5px #e0bd75}
+#gameShell #battleActions .asc-skill-button{min-height:30px;height:30px;padding-left:4px;padding-right:7px}
+.asc-detail-title{display:flex;align-items:center;gap:7px;min-width:0}
+.asc-detail-title .asc-detail-art{width:38px;height:38px;flex-basis:38px;border-radius:5px}
+.asc-detail-title .asc-detail-art .asc-skill-icon{width:23px;height:23px}
+@media(max-width:650px){#gameShell #battleActions .asc-skill-button{min-height:30px;height:30px;padding-left:4px;padding-right:6px}.asc-skill-art{width:22px;height:22px;flex-basis:22px}}
+
+/* Circular medallions echo the passive-tree nodes and radial cooldown.
+   Slightly enlarge each tile to hide the old square card-edge corners. */
+.asc-skill-art{width:24px;height:24px;flex-basis:24px;border-radius:50%;border:1px solid #b8bdcd;box-sizing:border-box;box-shadow:0 0 0 1px #0b1021,inset 0 0 0 1px #5a6476}
+.asc-skill-art[data-art=true]::before{inset:-8%;border-radius:50%}
+.asc-skill-art::after{border-radius:50%}
+.asc-detail-title .asc-detail-art{border-radius:50%}
+@media(max-width:650px){.asc-skill-art{width:24px;height:24px;flex-basis:24px}}
