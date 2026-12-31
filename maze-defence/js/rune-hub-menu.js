@@ -2,7 +2,20 @@ function dashboardProgressStats(p,level){const spent=typeof ascendant==='undefin
 document.addEventListener('DOMContentLoaded',()=>{
  const d=document;
  d.getElementById('hubLeaderboardOpen').onclick=()=>d.getElementById('leaderboardMenu').click();
- const settings=d.createElement('dialog');settings.id='hubSettingsDialog';settings.innerHTML='<header><h2>Graphics settings</h2><button class="action" type="button">Close</button></header>';d.body.append(settings);const graphics=d.getElementById('graphicsOptions'),marker=d.createComment('graphics settings home');let prior=false;settings.querySelector('button').onclick=()=>settings.close();d.getElementById('hubSettingsOpen').onclick=()=>{graphics.before(marker);prior=graphics.open;graphics.open=true;settings.append(graphics);settings.showModal()};settings.addEventListener('close',()=>{marker.replaceWith(graphics);graphics.open=prior});
+ const settings=d.createElement('dialog');settings.id='hubSettingsDialog';settings.setAttribute('aria-labelledby','hubSettingsTitle');
+ settings.innerHTML='<header><h2 id="hubSettingsTitle">Settings</h2><button class="action" type="button" data-settings-close>Close</button></header><div class="hub-settings-actions"><button type="button" class="action" data-settings-fullscreen hidden>Fullscreen</button><button type="button" class="action hub-settings-exit" data-settings-exit hidden>Exit Game</button><p class="hub-settings-status" role="status"></p></div>';
+ d.body.append(settings);
+ const graphics=d.getElementById('graphicsOptions'),marker=d.createComment('graphics settings home'),actions=settings.querySelector('.hub-settings-actions');
+ const full=settings.querySelector('[data-settings-fullscreen]'),exit=settings.querySelector('[data-settings-exit]'),status=settings.querySelector('.hub-settings-status');let prior=false;
+ const updateFull=()=>{full.textContent=d.fullscreenElement?'Exit fullscreen':'Enter fullscreen';full.setAttribute('aria-pressed',String(!!d.fullscreenElement))};
+ full.hidden=!(d.fullscreenEnabled&&d.documentElement.requestFullscreen&&d.exitFullscreen);
+ full.onclick=async()=>{status.textContent='';try{if(d.fullscreenElement)await d.exitFullscreen();else await d.documentElement.requestFullscreen()}catch{status.textContent='Fullscreen is unavailable on this device.'}updateFull()};
+ d.addEventListener('fullscreenchange',updateFull);updateFull();
+ const desktop=window.aetherisDesktop;exit.hidden=typeof desktop?.exitGame!=='function';
+ exit.onclick=async()=>{exit.disabled=true;status.textContent='';try{await desktop.exitGame()}catch{status.textContent='Unable to exit. Use the desktop window close button.'}finally{exit.disabled=false}};
+ settings.querySelector('[data-settings-close]').onclick=()=>settings.close();
+ d.getElementById('hubSettingsOpen').onclick=()=>{if(settings.open)return;status.textContent='';graphics.before(marker);prior=graphics.open;graphics.open=true;settings.insertBefore(graphics,actions);settings.showModal()};
+ settings.addEventListener('close',()=>{marker.replaceWith(graphics);graphics.open=prior});
 });
 document.addEventListener('DOMContentLoaded',()=>{
  const d=document, get=id=>d.getElementById(id), hub=get('playerDashboardHub');if(!hub)return;

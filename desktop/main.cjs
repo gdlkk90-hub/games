@@ -1,6 +1,6 @@
 const path=require('node:path');
 const fs=require('node:fs');
-const { app, BrowserWindow, Menu, dialog, shell, session }=require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, session, ipcMain }=require('electron');
 const {startLocalServer}=require('./server.cjs');
 
 const smoke=process.argv.includes('--smoke-test');
@@ -54,12 +54,20 @@ function setupSecurity(){
  ses.setPermissionRequestHandler((wc,permission,cb,details)=>cb(allowed.has(permission)&&isLocal(details?.requestingUrl||wc?.getURL())));
  ses.setPermissionCheckHandler((wc,permission,requestingOrigin)=>allowed.has(permission)&&(isLocal(wc?.getURL())||requestingOrigin===local.origin));
 }
+// Expose only the desktop exit action, with main-frame/origin checks and native confirmation.
+ipcMain.handle('aetheris:exit-game',async event=>{
+ if(!win||win.isDestroyed()||event.sender!==win.webContents||event.senderFrame!==win.webContents.mainFrame||!isLocal(event.senderFrame?.url))return false;
+ const url=new URL(event.senderFrame.url);
+ if(!['/games/maze-defence/','/games/maze-defence/index.html'].includes(url.pathname))return false;
+ const result=await dialog.showMessageBox(win,{type:'question',title:'Exit Aetheris',message:'Exit the game?',detail:'Any unsaved progress may be lost.',buttons:['Stay here','Exit Game'],defaultId:0,cancelId:0});
+ if(result.response===1){app.quit();return true}return false;
+});
 function createWindow(){
  win=new BrowserWindow({
   title:'Aetheris TD',width:1440,height:900,minWidth:800,minHeight:540,show:false,
   backgroundColor:'#0b1017',icon:path.join(__dirname,'icons','aetheris.ico'),
   autoHideMenuBar:false,
-  webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}
+  webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false,webviewTag:false}
  });
  win.webContents.setWindowOpenHandler(({url})=>{if(isLocal(url))win.loadURL(url).catch(console.error);else openExternal(url);return {action:'deny'};});
  win.webContents.on('will-navigate',(event,url)=>{if(!isLocal(url)){event.preventDefault();openExternal(url);}});
@@ -81,9 +89,9 @@ async function validatePage(target,expectExpedition=false){
   const loader=await import('/games/vendor/three/examples/jsm/loaders/GLTFLoader.js');
   const crest=await fetch('/games/maze-defence/assets/branding/aetheris-crest.webp');
   const required=Boolean(document.getElementById('board'))&&Boolean(document.getElementById('realmMainMenu'));
-  return {title:document.title,three:three.REVISION,loader:typeof loader.GLTFLoader,crest:crest.ok,required,expedition:!!document.getElementById('expeditionMarkers')};
+  return {title:document.title,three:three.REVISION,loader:typeof loader.GLTFLoader,crest:crest.ok,required,expedition:!!document.getElementById('expeditionMarkers'),desktopExit:typeof window.aetherisDesktop?.exitGame==='function',headerSettings:!!document.querySelector('#realmToolbar #hubSettingsOpen'),shortcuts:document.querySelectorAll('#realmMainMenu .rune-hub-tools > button').length};
  })()`,true);
- if(result.three!=='170'||result.loader!=='function'||!result.crest||!result.required||result.expedition!==expectExpedition)throw Error('Unexpected game smoke result: '+JSON.stringify(result));
+ if(result.three!=='170'||result.loader!=='function'||!result.crest||!result.required||result.expedition!==expectExpedition||!result.desktopExit||(!expectExpedition&&(!result.headerSettings||result.shortcuts!==5)))throw Error('Unexpected game smoke result: '+JSON.stringify(result));
  console.log('DESKTOP SMOKE PASS',target,result);
 }
 async function boot(){
