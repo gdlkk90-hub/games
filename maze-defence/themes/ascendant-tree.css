@@ -71,3 +71,12 @@
 .asc-node.selected .asc-node-frame,.asc-node:focus-visible .asc-node-frame{stroke:#fff;stroke-width:2.6px}
 .asc-node.selected .asc-node-glyph path,.asc-node.selected .asc-node-glyph circle:not([fill=transparent]){stroke-width:2.05;stroke:inherit}
 .asc-node-preview{width:44px;height:44px;flex:0 0 44px;overflow:visible}
+
+/* Illustrated 3D medallions: engraved art stays as a fallback if an atlas fails. */
+.asc-node-picture{pointer-events:none;image-rendering:auto}
+.asc-art-locked{filter:grayscale(1) brightness(.58) contrast(.95)}
+.asc-art-available{filter:grayscale(1) brightness(.91) contrast(1.03)}
+.asc-art-allocated{filter:saturate(1.14) brightness(1.04)}
+.asc-node[data-allocated=true]{filter:drop-shadow(0 0 3px var(--asc-domain-color,#cbba88))}
+.asc-node.selected .asc-node-art-rim,.asc-node:focus-visible .asc-node-art-rim{stroke:#fff;stroke-width:2.1}
+.asc-node-preview .asc-art-locked{filter:grayscale(1) brightness(.8)}

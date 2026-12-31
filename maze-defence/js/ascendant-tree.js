@@ -150,6 +150,18 @@ function ascNodeGlyph(n){
  if(n.type==='connection')return '<path d="M10 8 7 5a4 4 0 0 0-6 6l5 5a4 4 0 0 0 6 0m2 0 3 3a4 4 0 0 0 6-6l-5-5a4 4 0 0 0-6 0M8 16l8-8"/>';
  return ascDistinctGlyphs[n.id]||ascTravelGlyphs[n.effects?.[0]?.[0]]||ascTravelGlyphs.damage;
 }
+// Compact atlas art matches the illustrated Aetheris blessing cards.
+// Shared stat nodes repeat their pictogram; each notable and keystone has its own tile.
+const ascStatArtOrder=['physical','damage','magic','speed','boss','dot','afflicted','control','range','build','upgrade','bounty','income','start','connection','root'];
+function ascNodeArt(n){
+ if(n.ability)return {path:'skill-atlas.webp',cols:4,rows:3,index:ascArtOrder.indexOf(n.ability),zoom:1.16};
+ if(n.type==='major'||n.type==='keystone'){
+  const d=ascendant.domains.findIndex(v=>v[0]===n.domain),parts=n.id.split('-'),r=Number(parts[1]),l=Number(parts[2]);
+  return {path:'notable-atlas.webp',cols:4,rows:6,index:d*4+(r-4)*2+l,zoom:1.03};
+ }
+ const stat=n.type==='root'||n.type==='connection'?n.type:n.effects?.[0]?.[0];
+ return {path:'travel-atlas.webp',cols:4,rows:4,index:Math.max(0,ascStatArtOrder.indexOf(stat)),zoom:1.03};
+}
 function ascRender(root){
  const p=ascProfile(),a=p.ascendant,budget=playerLevel(p),owned=new Set(a.nodes),unspent=budget-ascendant.spent(a.nodes);
  const shell=ascMake('section',null,root,'asc-shell');const top=ascMake('div',null,shell,'asc-top');
@@ -174,9 +186,19 @@ function ascRender(root){
    fill='url(#'+id+')';
   }
   svg('circle',{r,class:'asc-node-frame',fill,stroke:has?'#dfdfdf':available?'#9a9da6':'#555963','stroke-width':has?2:available?1.8:1.1},g);
-  if(['major','keystone','active','root'].includes(n.type))svg('circle',{r:r-2.6,fill:'none',stroke:has?'#ffffff9c':'#797c83','stroke-width':n.type==='keystone'?1.4:.85},g);
+
   const s=r*.73,icon=svg('g',{transform:'translate('+(-s)+' '+(-s)+') scale('+(s/12)+')',class:'asc-node-glyph',fill:'none',stroke:has?'#fff':available?'#e1e2e5':'#a6a7ad','stroke-width':2.05,'stroke-linecap':'round','stroke-linejoin':'round','pointer-events':'none'},g);
   icon.innerHTML=ascNodeGlyph(n);
+  const art=ascNodeArt(n),clipId=id+'-art-clip',inner=r-1.5;
+  if(art.index>=0){
+   const clip=svg('clipPath',{id:clipId,'clipPathUnits':'userSpaceOnUse'},localDefs);svg('circle',{r:inner},clip);
+   const size=inner*2*art.zoom,ix=art.index%art.cols,iy=Math.floor(art.index/art.cols);
+   const clipped=svg('g',{'clip-path':'url(#'+clipId+')','pointer-events':'none'},g);
+   svg('image',{class:'asc-node-picture '+(has?'asc-art-allocated':available?'asc-art-available':'asc-art-locked'),href:'assets/ascendant/'+art.path+'?v=20261231-illustrated-tree',x:-size/2-ix*size,y:-size/2-iy*size,width:size*art.cols,height:size*art.rows,preserveAspectRatio:'none'},clipped);
+   if(has)svg('circle',{r:inner,fill:'url(#'+id+')',opacity:.12,'pointer-events':'none'},clipped);
+  }
+  svg('circle',{r:r-.65,fill:'none',stroke:has?n.color:available?'#c4c5c7':'#666970','stroke-width':has?2.1:available?1.35:.9,class:'asc-node-art-rim','pointer-events':'none'},g);
+  if(['major','keystone','active','root'].includes(n.type))svg('circle',{r:r+2.1,fill:'none',stroke:has?n.color:'#62656a','stroke-width':n.type==='keystone'?1.7:1.05,'pointer-events':'none'},g);
  }
  function dimensions(){board.style.width=Math.round(780*ascZoom)+'px';board.style.maxWidth='none'}
  function center(){scroller.scrollLeft=(scroller.scrollWidth-scroller.clientWidth)/2;scroller.scrollTop=(scroller.scrollHeight-scroller.clientHeight)/2}
@@ -187,8 +209,8 @@ function ascRender(root){
  for(const [u,v] of ascendant.edges){const x=ascendant.nodes.get(u),y=ascendant.nodes.get(v),lit=(u==='root'||owned.has(u))&&(v==='root'||owned.has(v));svg('line',{x1:x.x,y1:x.y,x2:y.x,y2:y.y,stroke:lit?(y.type==='connection'?x.color:y.color):'#52545b','stroke-width':lit?3:1.5,'stroke-opacity':lit?1:.62},board)}
  ascendant.domains.forEach(([,name,color],i)=>{const angle=-Math.PI/2+i*Math.PI/3;const t=svg('text',{x:480+Math.cos(angle)*448,y:480+Math.sin(angle)*448,fill:color,'font-size':16,'font-weight':700,'text-anchor':'middle','dominant-baseline':'middle'},board);t.textContent=name.toUpperCase()});
  for(const n of ascendant.nodes.values()){
-  const has=owned.has(n.id)||n.id==='root',available=ascendant.canAdd(a.nodes,n.id,budget),r=n.type==='active'?17:n.type==='keystone'?15:n.type==='major'?12:n.type==='root'?24:n.type==='connection'?10:9;
-  const g=svg('g',{transform:'translate('+n.x+' '+n.y+')',tabindex:0,role:'button','aria-label':n.name+', '+(has?'allocated':available?'available':'locked')+' — '+ascDescription(n),class:'asc-node','data-allocated':String(has),'data-available':String(available),'data-kind':n.type},board);nodeEls.set(n.id,g);
+  const has=owned.has(n.id)||n.id==='root',available=ascendant.canAdd(a.nodes,n.id,budget),r=n.type==='active'?18:n.type==='keystone'?16:n.type==='major'?13:n.type==='root'?24:n.type==='connection'?11:10;
+  const g=svg('g',{transform:'translate('+n.x+' '+n.y+')',tabindex:0,role:'button','aria-label':n.name+', '+(has?'allocated':available?'available':'locked')+' — '+ascDescription(n),class:'asc-node','data-allocated':String(has),'data-available':String(available),'data-kind':n.type},board);nodeEls.set(n.id,g);g.style.setProperty('--asc-domain-color',n.color);
   svg('circle',{r:Math.max(17,r+5),fill:'transparent'},g);
   medallion(g,n,has,available,r);
   const tooltip=svg('title',{},g);tooltip.textContent=n.name+' · '+ascDescription(n);
