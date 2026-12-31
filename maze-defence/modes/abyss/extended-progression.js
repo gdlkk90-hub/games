@@ -27,8 +27,8 @@ const masteryExtraStyles={
 function masteryStyleAllowed(level,style){return style===''||(['a','b'].includes(style)&&level>=3)||(style==='c'&&level>=5)}
 function masteryStyleOptions(k,level){return [['','Standard'],['a',masteryStyles[k][0]],['b',masteryStyles[k][1]],['c',masteryExtraStyles[k][0]+(level<5?' · Lv.5':'')]]}
 function masteryCosmeticAllowed(level,style){return style===''||(style==='silver'&&level>=7)||(style==='gold'&&level>=10)}
-const masteryRewardOdds=Object.freeze([10,25,40,20,5]);
-function masteryRewardOddsText(){return abyssRarities.map((rarity,i)=>rarity+' '+masteryRewardOdds[i]+'%').join(' · ')}
+const masteryRewardOdds=Object.freeze([0,0,65,30,5]);
+function masteryRewardOddsText(){return abyssRarities.flatMap((rarity,i)=>masteryRewardOdds[i]?[rarity+' '+masteryRewardOdds[i]+'%']:[]).join(' · ')}
 function masteryRewardRarity(rng=Math.random){let roll=Math.max(0,Math.min(1-Number.EPSILON,rng()))*100;for(let i=0;i<masteryRewardOdds.length;i++){if(roll<masteryRewardOdds[i])return abyssRarities[i];roll-=masteryRewardOdds[i]}return abyssRarities.at(-1)}
 function masteryRewardClaimed(k){return (abyssProfile.masteryClaims||[]).includes(k)}
 function masteryClaimReward(k,rng=Math.random){
