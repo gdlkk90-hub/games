@@ -58,11 +58,11 @@ body.in-lobby #realmHallBackdrop .realm-hall-gold {
   opacity: 1;
 }
 body.in-lobby #realmHallBackdrop .realm-hall-purple {
-  background-image: url('../assets/ui/realm-landscapes/alpine-abyssal.webp');
+  background-image: none;
   filter: none;
 }
 body.in-lobby #realmHallBackdrop .realm-hall-blue {
-  background-image: url('../assets/ui/realm-landscapes/alpine-aeternum.webp');
+  background-image: none;
   filter: none;
 }
 body.in-lobby.in-abyss #realmHallBackdrop .realm-hall-purple,
@@ -342,18 +342,27 @@ body.in-lobby :is(#gameLobby,#abyssHub,#aeternumHub) .menu-intro {
   body.in-lobby #realmHallBackdrop .realm-ambient-canvas { display: none !important; }
 }
 
-/* The HD assets retain the original crop/aspect ratio, so waterfall,
-   crystal and snowfall overlays stay aligned. Smaller screens retain the
-   lightweight original backgrounds. High-resolution screens preferentially
-   load the matching HD artwork rather than stretching the standard file. */
-@media (min-width: 1440px), (min-height: 1000px), (min-resolution: 2dppx) and (min-width: 700px) {
+/* Use a lighter, same-composition image on phones. Inactive realm art is
+   requested only when the realm is opened or previewed. */
+body.in-lobby:is(.in-abyss,.in-realm-home[data-realm-preview="abyss"]) #realmHallBackdrop .realm-hall-purple {
+  background-image: url('../assets/ui/realm-landscapes/alpine-abyssal.webp');
+}
+body.in-lobby:is(.in-aeternum,.in-realm-home[data-realm-preview="aeternum"]) #realmHallBackdrop .realm-hall-blue {
+  background-image: url('../assets/ui/realm-landscapes/alpine-aeternum.webp');
+}
+@media (max-width: 799px) {
+  body.in-lobby #realmHallBackdrop .realm-hall-gold {
+    background-image: url('../assets/ui/realm-landscapes/alpine-woodland-mobile.webp');
+  }
+}
+@media (min-width: 1440px) {
   body.in-lobby #realmHallBackdrop .realm-hall-gold {
     background-image: url('../assets/ui/realm-landscapes/alpine-woodland-hd.webp');
   }
-  body.in-lobby #realmHallBackdrop .realm-hall-purple {
+  body.in-lobby:is(.in-abyss,.in-realm-home[data-realm-preview="abyss"]) #realmHallBackdrop .realm-hall-purple {
     background-image: url('../assets/ui/realm-landscapes/alpine-abyssal-hd.webp');
   }
-  body.in-lobby #realmHallBackdrop .realm-hall-blue {
+  body.in-lobby:is(.in-aeternum,.in-realm-home[data-realm-preview="aeternum"]) #realmHallBackdrop .realm-hall-blue {
     background-image: url('../assets/ui/realm-landscapes/alpine-aeternum-hd.webp');
   }
 }

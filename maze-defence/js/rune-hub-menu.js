@@ -1,10 +1,5 @@
 document.addEventListener('DOMContentLoaded',()=>{
- const d=document,menu=d.getElementById('realmMainMenu'),grid=menu?.querySelector('.realm-entry-grid'),title=d.getElementById('realmMainTitle'),kicker=menu.querySelector('.realm-main-kicker');if(!menu||!grid)return;
- const gates=d.createElement('nav');gates.className='rune-hub-gates';gates.setAttribute('aria-label','Choose how to play');
- const back=d.createElement('button');back.type='button';back.id='runeHubBack';back.className='action';back.textContent='‹ Back';back.hidden=true;
- function select(key){if(key)menu.dataset.category=key;else delete menu.dataset.category;title.textContent=key==='solo'?'Singleplayer':key==='multi'?'Multiplayer':'AETHERIS';kicker.textContent='TOWER DEFENCE';back.hidden=!key;gates.hidden=!!key}
- for(const [key,name,desc] of [['solo','Singleplayer','Aetheris · Abyssal · Expedition'],['multi','Multiplayer','Aeternum · Versus']]){const b=d.createElement('button');b.type='button';b.className='rune-gateway';b.dataset.kind=key;const label=d.createElement('strong'),sub=d.createElement('small');label.textContent=name;sub.textContent=desc;b.append(label,sub);b.onclick=()=>select(key);gates.append(b)}
- grid.before(gates,back);back.onclick=()=>select('');select('');d.getElementById('realmHome')?.addEventListener('click',()=>select(''));new MutationObserver(()=>{if(!menu.hidden)select('')}).observe(menu,{attributes:true,attributeFilter:['hidden']});
+ const d=document;
  d.getElementById('hubLeaderboardOpen').onclick=()=>d.getElementById('leaderboardMenu').click();
  const settings=d.createElement('dialog');settings.id='hubSettingsDialog';settings.innerHTML='<header><h2>Graphics settings</h2><button class="action" type="button">Close</button></header>';d.body.append(settings);const graphics=d.getElementById('graphicsOptions'),marker=d.createComment('graphics settings home');let prior=false;settings.querySelector('button').onclick=()=>settings.close();d.getElementById('hubSettingsOpen').onclick=()=>{graphics.before(marker);prior=graphics.open;graphics.open=true;settings.append(graphics);settings.showModal()};settings.addEventListener('close',()=>{marker.replaceWith(graphics);graphics.open=prior});
 });
