@@ -81,6 +81,20 @@ function expLayout(occupied=null){
   lanes.push({...mapLane(entry,keep,colors[lanes.length%colors.length],m.type.name+' '+expNames[d]+' entrance','Home Keep',m.id+' '+j,'KEEP',d,{N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d]),moduleId:m.id,expAltar:!!s.altar});
  }
  for(const i of owned){if(reserved.has(i)||blocked.has(i)||occupied?.[i])continue;const [x,z]=expXY(i),r=expRand(x,z,3),ridge=.5+.33*Math.sin(x*.42+z*.31)+.19*Math.cos(z*.57-x*.18);let levels=0;if(outer.has(i))levels=1+Math.floor(expClamp(ridge,0,1)*3.1);else if(near.has(i)&&ridge>.71&&r>.42)levels=1;if(levels){rim.set(i,levels);blocked.add(i);reserved.add(i)}}
+ // Scenery is never allowed to strand an entrance or an expansion port. A narrow
+ // cave shoulder can be omitted if a player-built maze needs that space.
+ const goals=[...spawns.map(s=>s.i),...expedition.modules.flatMap(m=>expDirs.map(d=>expGates(m,d)[1]))];
+ const isOpen=i=>owned.has(i)&&!blocked.has(i)&&!occupied?.[i];
+ function allLinked(){const q=[keep],seen=new Set(q);for(let j=0;j<q.length;j++)for(const n of expAdjacent(q[j]))if(isOpen(n)&&!seen.has(n)){seen.add(n);q.push(n)}return goals.every(n=>seen.has(n))}
+ if(!allLinked()){
+  // Flatten only decorative cave back tiles; keep them reserved, not buildable.
+  for(const i of caveRim.keys())blocked.delete(i);caveRim.clear();
+  if(!allLinked()){
+   // A newly selected entrance may need a little more shoulder room.
+   // This affects only the decorative perimeter, never rivers, ruins or existing towers.
+   for(const i of rim.keys())if(near.has(i)){blocked.delete(i);rim.delete(i);reserved.delete(i)}
+  }
+ }
  const voidTiles=new Set();for(let i=0;i<EXP_ATLAS**2;i++)if(!owned.has(i)){voidTiles.add(i);blocked.add(i);reserved.add(i)}
  const buildable=new Set([...owned].filter(i=>!reserved.has(i)&&!blocked.has(i)));
  expedition.owned=owned;expedition.cells=cells;expedition.landscape={rim,outer,actualOuter,near,scenic,visualOwned,visualOuter,caveRim,spawns,water,bridges,ruins,blocked,reserved,buildable};
