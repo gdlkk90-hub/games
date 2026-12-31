@@ -68,7 +68,7 @@ body.in-player-dashboard #realmHallBackdrop .realm-hall-panel{opacity:0!importan
 .pd-grid button{display:flex;align-items:center;text-align:left;gap:14px;min-height:84px;min-width:0;border:1px solid #8691a34d;border-radius:8px;padding:14px;background:linear-gradient(150deg,#222d3d,#171e2b);color:#e2c5f7;cursor:pointer}
 .pd-grid button:hover,.pd-grid button:focus-visible{border-color:currentColor;outline:2px solid currentColor;outline-offset:1px}
 .pd-grid button img,.pd-symbol{width:38px;height:38px;object-fit:contain;flex:none;text-align:center;font:32px/38px Georgia,serif}.pd-grid button strong{display:block;font:600 19px/1.2 Georgia,serif}.pd-grid button small{display:block;color:#b2becd;font:12px/1.4 system-ui;margin-top:4px}
-#pdProfile,#pdRecords{color:#bfd3eb}#pdMastery{color:#a5d8b4}#pdAchievementOpen{color:#ebc981}
+#pdProfile,#pdRecords{color:#bfd3eb}#pdAchievementOpen{color:#ebc981}
 #playerDashboardHub h2{font:600 22px Georgia,serif;color:#e6c58b;margin:0 0 12px}.pd-realms{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}.pd-realms span{color:#a8d2b1;font-weight:600}.pd-realms>div:nth-child(2) span{color:#c8a4f0}.pd-realms>div:nth-child(3) span{color:#aad6ee}.pd-realms>div:nth-child(4) span{color:#e6c58b}.pd-realms strong{margin-top:12px}.pd-note{color:#aebacc;font-size:12px}
 @media(max-width:600px){.rune-hub-tools{grid-template-columns:repeat(3,minmax(0,1fr))}.pd-heading{gap:9px;padding:12px;flex-wrap:wrap}.pd-heading img{width:48px;height:48px}.pd-heading>div{flex-basis:60%}.pd-summary{gap:5px}.pd-summary>div{padding:9px 6px}.pd-summary strong{font-size:18px}.pd-summary small{font-size:10px}.pd-grid{gap:7px}.pd-grid button{flex-direction:column;align-items:flex-start;gap:7px;padding:10px;min-height:100px}.pd-grid button strong{font-size:16px}.pd-grid button small{font-size:11px}}
 
@@ -138,3 +138,10 @@ body.in-realm-home #realmToolbar{justify-content:flex-start!important}
 #realmMainMenu #hubMasteryOpen{color:#a5d8b4;border-color:#74a98a65}#realmMainMenu #hubSkillsOpen{color:#c9b8fa;border-color:#a18ed96b}
 @media(min-width:601px){#realmMainMenu .rune-hub-tools{grid-template-columns:repeat(20,minmax(0,1fr))}#realmMainMenu .rune-hub-tools>button{grid-column:span 4}#realmMainMenu .rune-hub-tools>button:nth-child(n+6){grid-column:span 5}}
 @media(max-width:600px){#realmMainMenu .hub-progress-icon{width:22px;height:22px}#realmMainMenu .rune-hub-tools>button{min-width:0;min-height:64px;padding:7px 3px;line-height:1.2}}
+
+/* Player overview: statistics, not duplicate progression navigation. */
+#playerDashboardHub .pd-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+#playerDashboardHub .pd-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#playerDashboardHub .pd-grid button{min-height:76px;gap:10px;padding:12px}
+#playerDashboardHub .pd-grid button strong{font-size:17px}
+@media(max-width:600px){#playerDashboardHub .pd-summary{grid-template-columns:repeat(6,minmax(0,1fr))}#playerDashboardHub .pd-summary>div{grid-column:span 2}#playerDashboardHub .pd-summary>div:nth-child(n+4){grid-column:span 3}#playerDashboardHub .pd-grid{grid-template-columns:1fr;gap:7px;margin:12px 0 18px}#playerDashboardHub .pd-grid button{flex-direction:row;align-items:center;min-height:60px;padding:9px 12px;gap:10px}#playerDashboardHub .pd-grid button strong{font-size:16px}#playerDashboardHub .pd-grid button small{margin-top:2px}}
