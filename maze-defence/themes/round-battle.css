@@ -279,3 +279,14 @@ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock
 html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:not(:has(#buildDock:not([hidden]),#inspect:not([hidden])))>.field-hud:not(.mobile-tools-open){grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important}
 html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:not(:has(#buildDock:not([hidden]),#inspect:not([hidden])))>.field-hud button[data-rb-label]{min-height:42px!important}
 }
+
+/* Landscape contextual build panel: preserve existing cancel and build handlers. */
+@media(orientation:landscape){
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>.field-hud{display:flex!important;justify-content:flex-end!important;flex:0 0 auto!important;padding:2px 4px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>.field-hud>:not(#fieldClose){display:none!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>.field-hud>#fieldClose{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:32px!important;width:auto!important;padding:2px 8px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>.field-hud>#fieldClose::before{width:24px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>.field-hud>#fieldClose::after{font-size:11px!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>#beginnerDockSlot{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
+html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden])) #buildDock .dock-list:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;overflow:visible!important;max-height:none!important}
+}
