@@ -252,9 +252,28 @@ function ascShowTip(button){
  t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
  t.style.top=Math.max(8,r.top>=h+12?r.top-h-7:Math.min(window.innerHeight-h-8,r.bottom+7))+'px';
 }
+// Small original line icons, one per ability. Domain colours make pairs recognisable.
+const ascAbilityIcons={
+ warcry:['#e4ab79','<path d="M3 10v4h4l11 5V5L7 10H3zm4 4 2 6h3l-2-5m10-5 2-2m-2 6 2 2"/>'],
+ execution:['#e4ab79','<path d="m5 19 3-3m-4-3 7 7M8 16 18 3l3 0 0 3L8 16m-3 3-2 2"/>'],
+ storm:['#ed9b74','<path d="M5 15a4 4 0 0 1 1-8 6 6 0 0 1 11-1 4.5 4.5 0 0 1 2 9m-7-3-4 5h4l-2 5 7-8h-5z"/>'],
+ overload:['#ed9b74','<path d="M12 3c1 5 5 5 5 10 0 1 2-1 2-3 3 5 1 11-7 11S2 15 5 9c0 3 2 5 3 3 1-3 0-5 4-9z"/><path d="M12 15c-4 4-1 6 0 6s4-2 0-6z"/>'],
+ surge:['#c0a1f5','<path d="M12 2 14 9 21 12 14 14 12 22 10 14 3 12 10 9zM4 3l2 3m14-3-2 3M4 21l2-3m14 3-2-3"/>'],
+ awakening:['#c0a1f5','<path d="m12 2 8 10-8 10L4 12zM12 7v10m-4-8 4 3 4-3m-8 6 4-3 4 3"/>'],
+ barrier:['#91c0fa','<path d="m12 3 8 3v6c0 4-3 7-8 10-5-3-8-6-8-10V6zM12 8v9m-4-5h8"/>'],
+ prison:['#91c0fa','<path d="M6 3h12M6 21h12M8 3v4l4 5-4 5v4m8-18v4l-4 5 4 5v4M9 18h6"/>'],
+ overdrive:['#8bddc8','<path d="m9 3-.6 2.5-2 .9-2.3-1.2-2 3.5 2 1.4v3.8l-2 1.4 2 3.5 2.3-1.2 2 .9L9 21h6l.6-2.5 2-.9 2.3 1.2 2-3.5-2-1.4v-3.8l2-1.4-2-3.5-2.3 1.2-2-.9L15 3z"/><circle cx="12" cy="12" r="3"/>'],
+ rapid:['#8bddc8','<path d="m3 21 9-10m-4-4 5-5 8 7-3 3-3-3-3 3-4-4zM3 6h3M2 10h3"/>'],
+ golden:['#ecd089','<circle cx="12" cy="12" r="6"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2M14 8h-3a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-3m2-9v10"/>'],
+ tribute:['#ecd089','<path d="m3 7 4 4 5-7 5 7 4-4-2 11H5zM5 21h14"/>']
+};
+function ascAbilityIcon(k){
+ const spec=ascAbilityIcons[k],svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','asc-skill-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');svg.setAttribute('fill','none');svg.setAttribute('stroke',spec?.[0]||'currentColor');svg.setAttribute('stroke-width','1.8');svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');svg.innerHTML=spec?.[1]||'<circle cx="12" cy="12" r="8"/>';return svg;
+}
 function ascMakeBattleButton(k){
  const btn=document.createElement('button'),name=document.createElement('span'),timer=document.createElement('span');
- btn.type='button';btn.className='asc-skill-button';btn.dataset.skill=k;name.className='asc-skill-name';name.textContent=ascendant.abilities[k][0];timer.className='asc-skill-timer';timer.hidden=true;timer.setAttribute('aria-hidden','true');btn.append(name,timer);
+ btn.type='button';btn.className='asc-skill-button';btn.dataset.skill=k;name.className='asc-skill-name';name.textContent=ascendant.abilities[k][0];timer.className='asc-skill-timer';timer.hidden=true;timer.setAttribute('aria-hidden','true');btn.append(ascAbilityIcon(k),name,timer);
  let hold=0,held=false,startX=0,startY=0;
  const clearHold=()=>{if(hold)clearTimeout(hold);hold=0};
  btn.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')ascShowTip(btn)});
