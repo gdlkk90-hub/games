@@ -95,3 +95,37 @@ body.in-abyss #playerProfileDialog,body.abyss-battle #playerProfileDialog{--jour
 
 #resultPublishScore[hidden]{display:none!important}
 #resultPublishStatus:empty{display:none}
+
+/* Unified player profile: actual device progress, with account settings and mastery. */
+#playerProfileDialog{width:min(760px,calc(100% - 24px));--journal-accent:#e9cc92}
+#playerProfileDialog .profile-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+#playerProfileDialog .profile-hero{display:flex;align-items:center;gap:16px;padding:18px;margin:3px 0 15px;background:radial-gradient(ellipse at 0 0,#5d492d70,transparent 70%),linear-gradient(125deg,#242328,#17191f);border:1px solid #6f5b3f;border-radius:12px;--emblem:#d9b875}
+#playerProfileDialog .profile-hero[data-emblem=ice]{--emblem:#91d7ef}#playerProfileDialog .profile-hero[data-emblem=violet]{--emblem:#bf9aeb}#playerProfileDialog .profile-hero[data-emblem=crimson]{--emblem:#e28c8c}
+#playerProfileDialog .profile-portrait{flex:0 0 90px;width:90px;height:90px;border:2px solid var(--emblem);border-radius:14px;background:radial-gradient(#413b35,#151820);box-shadow:0 0 15px color-mix(in srgb,var(--emblem),transparent 70%);display:grid;place-items:center}
+#playerProfileDialog .profile-portrait img{width:85%;height:85%;object-fit:contain}
+#playerProfileDialog .profile-identity{min-width:0;flex:1}
+#playerProfileDialog .profile-identity h3{margin:0;color:#f5e8cd;font:700 clamp(20px,4.5vw,28px)/1.15 Georgia,serif;overflow-wrap:anywhere}
+#playerProfileDialog .profile-identity p{margin:4px 0;color:var(--emblem)}
+#playerProfileDialog .profile-identity-tag{display:inline-block;background:#131820;border:1px solid #53605a;padding:3px 7px;border-radius:4px;color:#a9d7c3}
+#playerProfileDialog .profile-hero .profile-progress{height:7px;margin:10px 0 3px}
+#playerProfileDialog .profile-hero .profile-progress span{background:var(--emblem)}
+#playerProfileDialog .profile-realm-card{display:flex;align-items:center;gap:12px;margin:6px 0;padding:12px;border-radius:8px;background:var(--journal-panel);border-left:3px solid var(--realm-color)}
+#playerProfileDialog .profile-realm-card[data-realm=aetheris]{--realm-color:#81a9ec}#playerProfileDialog .profile-realm-card[data-realm=abyss]{--realm-color:#c19bea}#playerProfileDialog .profile-realm-card[data-realm=aeternum]{--realm-color:#8ccfed}#playerProfileDialog .profile-realm-card[data-realm=expedition]{--realm-color:#83c7a0}
+#playerProfileDialog .profile-realm-icon{display:grid;place-items:center;width:37px;height:37px;flex:0 0 37px;border:1px solid color-mix(in srgb,var(--realm-color),transparent 45%);border-radius:8px;color:var(--realm-color);font-size:22px;background:#13161e}
+#playerProfileDialog .profile-realm-card b,#playerProfileDialog .profile-realm-card small{display:block;overflow-wrap:anywhere}
+#playerProfileDialog .profile-realm-card b{font-size:15px;color:var(--realm-color);margin-bottom:3px}
+#playerProfileDialog .profile-mastery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#playerProfileDialog .profile-mastery-card{min-width:0;background:var(--journal-panel);border:1px solid var(--journal-line);border-radius:9px;padding:12px}
+#playerProfileDialog .profile-mastery-card[data-unlocked=true]{border-color:#9c8253}
+#playerProfileDialog .profile-mastery-head{display:flex;align-items:start;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#playerProfileDialog .profile-mastery-head strong{font-size:12px;color:var(--journal-accent);white-space:nowrap}
+#playerProfileDialog .profile-mastery-card small{display:block;margin:5px 0}
+#playerProfileDialog .profile-mastery-card select,#playerProfileDialog .profile-setting select{width:100%;min-width:0;min-height:38px;background:#151419;color:#e9dabd;border:1px solid var(--journal-line);border-radius:6px;padding:5px;font:inherit;color-scheme:dark}
+#playerProfileDialog .profile-mastery-card select:disabled{opacity:.55}
+#playerProfileDialog .profile-setting{display:grid;grid-template-columns:minmax(92px,1fr) 2fr;gap:12px;align-items:center;padding:8px 0;font-size:13px}
+#playerProfileDialog .profile-cosmetic{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:12px}
+#playerProfileDialog .profile-cosmetic input{width:17px;height:17px;accent-color:#cba866;flex:none}
+#playerProfileDialog .profile-subnav{margin:4px 0 10px}
+@media(max-width:550px){#playerProfileDialog{width:calc(100% - 12px)}#playerProfileDialog .profile-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}#playerProfileDialog .profile-tabs button{flex-direction:column;min-height:44px;font-size:10px;gap:3px}#playerProfileDialog .profile-hero{padding:11px;gap:11px}#playerProfileDialog .profile-portrait{width:65px;height:65px;flex-basis:65px}#playerProfileDialog .profile-mastery-grid{grid-template-columns:1fr}#playerProfileDialog .profile-identity h3{font-size:20px}}
+
+#playerProfileDialog .profile-top-metrics{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:17px}#playerProfileDialog .profile-top-metrics .profile-stat{justify-content:center;text-align:center;padding:9px 4px}#playerProfileDialog .profile-top-metrics .profile-stat b{font-size:clamp(14px,3.5vw,21px)}#playerProfileDialog .profile-extra-stats{margin:10px 0 16px;border:1px solid var(--journal-line);padding:9px;border-radius:8px}#playerProfileDialog .profile-extra-stats>summary{cursor:pointer;color:var(--journal-accent);font-size:13px;margin-bottom:5px}
