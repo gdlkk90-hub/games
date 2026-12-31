@@ -32,9 +32,21 @@ const expResizeBase=resizeBattleViewport;resizeBattleViewport=function(...args){
 neighbors=expNeighbors;
 routePassable=function(i,goal,start){return i>=0&&i<C*R&&expedition.owned.has(i)&&!mapLayouts[mapId].blocked.has(i)&&(!grid[i]||!!defs[grid[i].type]?.trap)};
 const expOriginalRestriction=buildTileRestriction;
-buildTileRestriction=function(i){if(expedition.landscape?.beacons.has(i))return 'Rally beacon — enemies must pass here. Keep clear.';return !expedition.owned.has(i)?(expedition.landscape?.scenic.has(i)?'Woodland coastline — claim a territory here before building.':'Unclaimed sky — attach a terrain module first.'):expOriginalRestriction(i)};
-function expeditionPortsReachable(){for(const m of expedition.modules)for(const d of expDirs){if(!findRoute({entry:expGates(m,d)[1],exit:castleCenter}))return false}return true}
-const expBasePlan=planLiveRoutes;planLiveRoutes=function(tile){const result=expBasePlan(tile);if(!result)return null;if(!expeditionPortsReachable()){lastRouteFailure='Keep all expansion connectors linked to the Home Keep.';return null}return result};
+buildTileRestriction=function(i){
+ if(!Number.isInteger(i)||i<0||i>=C*R)return 'Select a tile on the battlefield.';
+ if(!expedition.owned.has(i))return expedition.landscape?.scenic.has(i)?'Woodland coastline — claim territory before building.':'Unclaimed sky — attach territory first.';
+ if(canBuildTile(i))return '';
+ const land=expedition.landscape,m=expedition.cells.get(i);
+ if(land.beacons.has(i))return 'Rally beacon — enemies must pass through it.';
+ if(land.caveTiles.has(i))return 'Cave entrance — keep the rocky approach clear.';
+ if(land.bridges.has(i))return 'Bridge — keep the crossing clear.';
+ if(land.water.has(i))return 'Water — cannot build here.';
+ if(land.rim.has(i))return 'Raised terrain — cannot build on this slope.';
+ if(land.ruins.has(i))return 'Ancient ruins — permanent obstacle.';
+ if(m?.id==='core'&&m.reserved.has(i))return 'Home Keep courtyard — cannot build here.';
+ if(m?.landmark&&m.reserved.has(i))return m.landmark.name+' — protected landmark.';
+ return expOriginalRestriction(i);
+};
 const expOriginalReset=reset;
 reset=function(){expedition.modules=[expCore()];expedition.links.clear();expedition.offer=null;expedition.pending=null;expedition.selected=null;expedition.slot=-1;expedition.purchases=0;expedition.sandbox=false;expeditionApplyLayout(false);expOriginalReset();gold=650;lives=20;recordInitial();expeditionFit();hud()};
 function expOptions(){const p=expedition.pending;return p?expPlacements(p.w,p.h):[]}
@@ -51,9 +63,14 @@ function expBuy(){expEnsureOffer();const o=expedition.offer;if(!expCanBuy()||!o|
 function expAttach(){
  if(!expedition.pending||active||pendingBlessing||over)return false;
  const p=expOptions().find(p=>p.id===expedition.selected);if(!p)return false;
- const oldLinks=new Set(expedition.links),m=expLinkModule(p,expedition.pending);
- expeditionApplyLayout();const updated=findRoutes();
- if(!updated||!expeditionPortsReachable()){expedition.modules.pop();p.m.used.delete(p.d);expedition.links=oldLinks;expeditionApplyLayout();say('The new territory would block a route. Try a different connector.',true);hud();return false}
+ // Snapshot the exact current terrain and lanes so rejected expansions never leave stale paths.
+ const oldLinks=new Set(expedition.links),oldLayout={...mapLayouts[mapId],lanes:lanes.slice()},oldLand=expedition.landscape,oldOwned=expedition.owned,oldCells=expedition.cells,m=expLinkModule(p,expedition.pending);
+ expeditionApplyLayout();const updated=findRoutes(),expected=expedition.modules.reduce((n,q)=>n+q.spawns.length,0);
+ if(!updated||lanes.length!==expected||!Number.isInteger(m.beacon)){
+  expedition.modules.pop();p.m.used.delete(p.d);expedition.links=oldLinks;
+  expedition.landscape=oldLand;expedition.owned=oldOwned;expedition.cells=oldCells;lanes.splice(0,lanes.length,...oldLayout.lanes);Object.assign(mapLayouts[mapId],oldLayout,{lanes});endpoints.clear();for(const i of oldLayout.reserved)endpoints.add(i);expedition.revision++;
+  say('No route through the new territory. Try another edge, or refund and clear an opening in your walls.',true);hud();return false
+ }
  routes=updated;expedition.slot=Math.floor(wave/10);expedition.purchases++;expedition.pending=null;expedition.selected=null;undoHistory.length=0;redoHistory.length=0;
  if(m.landmark?.id==='treasury')gold+=150+Math.floor(Math.random()*151);recalcSupport();updateMapUI();const [fx,fz]=expCenter(m),[gx,gz]=expPort(p.m,p.d);expeditionFit(false,{x:(fx+gx)*.5,z:(fz+gz)*.5});hud();preview();say(m.type.name+' attached · '+m.w+' × '+m.h+' · Beacon placed'+(m.landmark?' · '+m.landmark.name:''));return true
 }
@@ -123,6 +140,40 @@ const expBaseInteract=interact;interact=function(e){
 };
 const expBaseWallDraw=wallDrawActive;wallDrawActive=function(){return !expedition.pending&&expBaseWallDraw()};
 const expBaseWallStart=wallStrokeStart;wallStrokeStart=function(...args){return !expedition.pending&&expBaseWallStart(...args)};
+// The base wall gesture only says "blocked or unaffordable". Report the precise reason.
+const expBaseWallMove=wallStrokeMove,expBaseWallEnd=wallStrokeEnd;
+let expDeniedTile=-1,expDeniedUntil=0;
+function expWallCost(i){const prior=expCostTile;expCostTile=i;try{return buildCost('wall')}finally{expCostTile=prior}}
+const expBaseParcelMarker=drawParcelMarker;drawParcelMarker=function(){
+ expBaseParcelMarker();if(expedition.pending||expDeniedTile<0||performance.now()>expDeniedUntil)return;
+ const [x,y]=center(expDeniedTile);if(view==='flat'){ctx.strokeStyle='#f27878';ctx.lineWidth=3;ctx.strokeRect(x-S/2+2,y-S/2+2,S-4,S-4)}else poly(square(x,y,S-4,S-4,4),null,'#f27878',3);
+};
+wallStrokeMove=function(e){
+ if(mpGuest())return expBaseWallMove(e);
+ const s=wallStroke;if(!s||s.id!==e.pointerId)return false;if(s.suspended||expedition.pending||!wallStrokeAllowed())return true;
+ const i=tile(e,true);if(i<0){s.last=-1;return true}
+ let changed=false;
+ for(const j of wallTiles(s.last<0?i:s.last,i,C)){
+  if(s.visited.has(j))continue;s.visited.add(j);if(grid[j]?.type==='wall')continue;
+  let reason='';
+  if(!canBuildTile(j))reason=buildTileRestriction(j);
+  else if(grid[j])reason='A structure already occupies this tile.';
+  else if(!canBuildKind('wall'))reason='Wall construction is restricted.';
+  else if(gold<expWallCost(j))reason='Not enough gold.';
+  else{lastRouteFailure='';if(build(j,'wall')){s.built++;changed=true;continue}reason=lastRouteFailure||'This wall cannot be built right now.'}
+  expDeniedTile=j;expDeniedUntil=performance.now()+1600;s.skipped++;if(!s.expReasons)s.expReasons=new Map();s.expReasons.set(reason,(s.expReasons.get(reason)||0)+1);
+ }
+ s.last=i;hover=i;if(changed)hud();return true;
+};
+wallStrokeEnd=function(e,cancel=false){
+ const s=wallStroke,result=expBaseWallEnd(e,cancel);
+ if(result&&s?.expReasons?.size&&!mpGuest()){
+  const [reason,count]=[...s.expReasons].sort((a,b)=>b[1]-a[1])[0];
+  say(s.built+' wall'+(s.built===1?'':'s')+' built · '+s.skipped+' skipped: '+reason+(s.expReasons.size>1?' (additional restrictions)':''),!s.built);
+ }
+ return result;
+};
+
 function expRouteHud(){
  const el=$('route'),n=lanes.length;if(!el)return;
  if(el.textContent!==String(n))el.textContent=String(n);

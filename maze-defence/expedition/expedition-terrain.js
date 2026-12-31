@@ -102,6 +102,9 @@ function populateModule(m,animate=false){
    else if(r>.32+.23*(1-cluster))tree(scenery,x+ox,z+oz,h,.74+r*.48,'highland');
    else if(r>.20){rock(scenery,x-.16,z+.09,h,.36+r*.36,theme.stone[0]);shrub(scenery,x+.21,z-.19,h,.72)}
    else if(rand(x,z,44)>.45)shrub(scenery,x-.18,z+.16,h,.65);
+  }else if(land.caveTiles.has(i)){
+   // Weathered stone ground identifies the actual cave footprint; all ordinary meadow remains buildable.
+   box(scenery,new T.Color(color).lerp(new T.Color(0x9e9882),.57),x,.012,z,.985,.028,.985);
   }else if(land.ruins.has(i)){
    box(g,theme.stone[1],x,.10,z,.96,.20,.62);box(g,theme.stone[0],x,.32,z,.91,.27,.40);for(let j=0;j<2;j++)box(g,j?theme.stone[0]:theme.stone[1],x+(j-.5)*.44,.54,z,.41,.24,.35);if(r>.78)box(g,theme.stone[0],x,.83,z,.39,.54,.39)
   }

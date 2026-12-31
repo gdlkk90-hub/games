@@ -15,8 +15,7 @@ findRoute=function(lane){
 planLiveRoutes=function(tile){
  lastRouteFailure='';
  const next=lanes.map(findRoute),blocked=lanes.filter((l,i)=>!next[i]);
- if(blocked.length){lastRouteFailure='Blocked: leave a route from each entrance through its beacon to Home Keep.';return null}
- if(!expeditionPortsReachable()){lastRouteFailure='Keep all expansion connectors linked to Home Keep.';return null}
+ if(blocked.length){lastRouteFailure='This would cut the route from '+(blocked[0].spawn||'an entrance')+' '+(Number.isInteger(blocked[0].beacon)?'via its beacon ':'')+'to Home Keep.';return null}
  const changes=[];
  if(active)for(const e of enemies){
   if(e.flying||e.hp<=0||e.leaked)continue;
