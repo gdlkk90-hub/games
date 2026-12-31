@@ -167,3 +167,9 @@ body.in-lobby #realmToolbar:not([hidden]){box-sizing:border-box!important;displa
 @media(max-width:600px){body.in-lobby #realmToolbar:not([hidden]){padding:7px 12px!important;min-height:50px!important}#realmToolbar #realmBreadcrumb{display:none}#realmToolbar .account-bar-actions #globalRuneOpen.action{font-size:12px!important;padding:0 9px!important}#realmToolbar .progression-notice-label{display:none}#realmMainMenu .rune-hub-tools{gap:6px}#realmMainMenu .rune-hub-tools>button{min-height:62px!important;font-size:10px!important;padding:6px 3px!important;gap:5px!important;overflow-wrap:normal}#realmMainMenu .rune-hub-tools img,#realmMainMenu .hub-progress-icon{width:21px;height:21px}#realmMainMenu .hub-tool-icon{font-size:21px}#realmMainMenu .realm-main-heading{margin-bottom:16px!important}}
 
 body.in-lobby #realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action:not([hidden]),body.in-lobby #realmToolbar .account-bar .account-bar-actions button#accountOpen.action{display:none!important}
+
+/* Keep logout with account management inside the Profile overview. */
+#playerDashboardHub .pd-heading .pd-account-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 0 auto;flex-wrap:wrap;min-width:0}
+#playerDashboardHub .pd-account-actions .action{min-height:38px;white-space:nowrap;padding:7px 11px;font:600 12px/1.2 system-ui,sans-serif}
+#playerDashboardHub #accountQuickLogout{border-color:#af838361;background:#261e27;color:#e4c2c2}#playerDashboardHub #accountQuickLogout:hover{border-color:#dfa2a2;background:#3b2730}#playerDashboardHub #accountQuickLogout[hidden]{display:none!important}
+@media(max-width:600px){#playerDashboardHub .pd-heading .pd-account-actions{flex:1 0 100%;justify-content:flex-end;gap:6px}#playerDashboardHub .pd-account-actions .action{min-height:36px;font-size:12px}}
