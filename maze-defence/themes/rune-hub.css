@@ -90,3 +90,18 @@ body.in-realm-home #realmToolbar{justify-content:flex-start!important}
 #realmToolbar .account-bar .account-bar-actions button#accountOpen.action:hover{background:linear-gradient(145deg,#665332,#303028)!important;border-color:#f2d095!important}
 #realmToolbar .account-bar .account-bar-actions button#accountOpen.action:focus-visible{outline:2px solid #f4d996!important;outline-offset:3px!important}
 @media(max-width:600px){#realmToolbar .account-bar .account-bar-actions button#accountOpen.action{min-width:100px!important;padding:8px 12px!important;font-size:14px!important}}
+
+/* Expedition heraldry and directly accessible account sign-out. */
+#realmExpedition{--realm:#a3dbb0;--glow:#5ab982;color:#bce8bd!important}
+#realmExpedition .realm-entry-art img{filter:drop-shadow(0 0 12px #75d9a95c)}
+#realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action[hidden]{display:none!important}
+#realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action:not([hidden]){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:76px!important;min-height:44px!important;height:auto!important;padding:8px 13px!important;
+ color:#e5d7bd!important;background:#151b25e8!important;border:1px solid #a08a6278!important;border-radius:7px!important;
+ font:600 13px/1.2 system-ui,sans-serif!important;white-space:nowrap!important;box-shadow:0 2px 9px #0004!important;margin-left:7px;
+}
+#realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action::before{content:none!important}
+#realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action:hover{background:#342d29!important;border-color:#e2bb82!important}
+#realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action:disabled{opacity:.55;cursor:wait}
+@media(max-width:450px){#realmToolbar .account-bar .account-bar-actions button#accountQuickLogout.action:not([hidden]){min-width:64px!important;padding:8px 9px!important;margin-left:5px;font-size:12px!important}#realmToolbar .account-bar .account-bar-actions button#accountOpen.action.signed-in{min-width:0!important;padding-left:9px!important;gap:5px!important;font-size:13px!important}}
