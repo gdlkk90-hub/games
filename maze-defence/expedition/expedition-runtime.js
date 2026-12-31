@@ -31,7 +31,7 @@ const expResizeBase=resizeBattleViewport;resizeBattleViewport=function(...args){
 neighbors=expNeighbors;
 routePassable=function(i,goal,start){return i>=0&&i<C*R&&expedition.owned.has(i)&&!mapLayouts[mapId].blocked.has(i)&&(!grid[i]||!!defs[grid[i].type]?.trap)};
 const expOriginalRestriction=buildTileRestriction;
-buildTileRestriction=function(i){return !expedition.owned.has(i)?(expedition.landscape?.scenic.has(i)?'Woodland coastline — claim a territory here before building.':'Unclaimed sky — attach a terrain module first.'):expOriginalRestriction(i)};
+buildTileRestriction=function(i){if(expedition.landscape?.beacons.has(i))return 'Rally beacon — enemies must pass here. Keep clear.';return !expedition.owned.has(i)?(expedition.landscape?.scenic.has(i)?'Woodland coastline — claim a territory here before building.':'Unclaimed sky — attach a terrain module first.'):expOriginalRestriction(i)};
 function expeditionPortsReachable(){for(const m of expedition.modules)for(const d of expDirs){if(!findRoute({entry:expGates(m,d)[1],exit:castleCenter}))return false}return true}
 const expBasePlan=planLiveRoutes;planLiveRoutes=function(tile){const result=expBasePlan(tile);if(!result)return null;if(!expeditionPortsReachable()){lastRouteFailure='Keep all expansion connectors linked to the Home Keep.';return null}return result};
 const expOriginalReset=reset;
@@ -49,7 +49,7 @@ function expAttach(){
  expeditionApplyLayout();const updated=findRoutes();
  if(!updated||!expeditionPortsReachable()){expedition.modules.pop();p.m.used.delete(p.d);expedition.links=oldLinks;expeditionApplyLayout();say('The new territory would block a route. Try a different connector.',true);hud();return false}
  routes=updated;expedition.slot=Math.floor(wave/10);expedition.purchases++;expedition.pending=null;expedition.selected=null;undoHistory.length=0;redoHistory.length=0;
- if(m.landmark?.id==='treasury')gold+=150+Math.floor(Math.random()*151);recalcSupport();updateMapUI();const [fx,fz]=expCenter(m),[gx,gz]=expPort(p.m,p.d);expeditionFit(false,{x:(fx+gx)*.5,z:(fz+gz)*.5});hud();preview();say(m.type.name+' attached · '+m.w+' × '+m.h+(m.landmark?' · '+m.landmark.name:''));return true
+ if(m.landmark?.id==='treasury')gold+=150+Math.floor(Math.random()*151);recalcSupport();updateMapUI();const [fx,fz]=expCenter(m),[gx,gz]=expPort(p.m,p.d);expeditionFit(false,{x:(fx+gx)*.5,z:(fz+gz)*.5});hud();preview();say(m.type.name+' attached · '+m.w+' × '+m.h+' · Beacon placed'+(m.landmark?' · '+m.landmark.name:''));return true
 }
 function expRefundPending(){if(!expedition.pending)return;const p=expedition.pending;gold+=p.price;expedition.offer={...p};expedition.pending=null;expedition.selected=null;expeditionFit();hud()}
 const expStartWave=startWave;startWave=function(...args){if(expedition.pending){say('Attach or cancel the purchased territory first.',true);return}return expStartWave(...args)};
@@ -67,7 +67,7 @@ function expUpdateShop(){
  const p=expedition.pending,o=expedition.offer,available=expCanBuy(),opts=p?expChoose():[];
  button.textContent='Territory · '+expedition.modules.length;button.dataset.ready=String(available||!!p);
  info.textContent=p?'Choose a connector for '+p.type.name+'.':wave<30?'Opens after wave 30.':active||pendingBlessing?'Available between waves, after blessings.':expedition.slot>=Math.floor(wave/10)?'Next purchase at wave '+((expedition.slot+1)*10)+'.':o?'One randomized module per 10-wave milestone.':'No compatible space remaining.';
- $('expeditionLand').textContent=expedition.owned.size+' tiles • '+lanes.length+' entrances';
+ $('expeditionLand').textContent=expedition.owned.size+' tiles • '+lanes.length+' entrances • '+expedition.landscape.beacons.size+' beacons';
  $('expeditionOffer').hidden=!!p;$('expeditionPlacement').hidden=!p;
  $('expeditionOfferName').textContent=o?o.type.name+' · '+o.w+' × '+o.h+(o.biome==='desert'?' · Rare desert discovery':''):'No offer';
  $('expeditionBuy').textContent=o?'Purchase · '+o.price+'G':'Purchase';$('expeditionBuy').disabled=!available||!o||gold<o.price;
@@ -82,7 +82,7 @@ function expRouteHud(){
  const b=$('expeditionRouteStat');if(b)b.setAttribute('aria-label',n+(n===1?' entrance':' entrances')+' — view route distances');
  const dlg=$('expeditionRoutesDialog');if(!dlg?.open)return;
  const rows=$('expeditionRoutesList'),sig=lanes.map((l,j)=>l.spawn+':'+(routes[j]?.length||0)).join('|');if(rows.dataset.signature===sig)return;rows.dataset.signature=sig;
- rows.replaceChildren(...lanes.map((l,j)=>{const row=document.createElement('li'),label=document.createElement('span'),distance=document.createElement('strong');label.textContent=l.spawn||'Entrance '+(j+1);label.style.setProperty('--lane-color',l.color||'#d9bd83');distance.textContent=routes[j]?Math.max(0,routes[j].length-1)+' tiles':'No route';row.append(label,distance);return row}));
+ rows.replaceChildren(...lanes.map((l,j)=>{const row=document.createElement('li'),label=document.createElement('span'),distance=document.createElement('strong');label.textContent=(l.spawn||'Entrance '+(j+1))+(Number.isInteger(l.beacon)?' → Beacon '+l.moduleId+' → Keep':' → Keep');label.style.setProperty('--lane-color',l.color||'#d9bd83');distance.textContent=routes[j]?Math.max(0,routes[j].length-1)+' tiles':'No route';row.append(label,distance);return row}));
 }
 const expBaseHud=hud;hud=function(){expBaseHud();expRouteHud();expUpdateShop()};
 function initExpedition(){

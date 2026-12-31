@@ -60,6 +60,17 @@ else if(l==='fountain'){part(g,'cyl',0xc5c8bd,x,.23,z,1.72,.38,1.72);part(g,'cyl
 else if(l==='obelisk'){box(g,0x858d83,x,.52,z,.66,.9,.66);part(g,'crystal',0xb18af4,x,1.28,z,.62,1.06,.62)}
 else if(l==='treasury'){box(g,0x6c4731,x,.45,z,1.3,.65,.82);box(g,0xc79b39,x,.8,z,1.4,.14,.9);for(let j=0;j<5;j++)part(g,'rock',0xefc84e,x+(j%3-1)*.32,.2,z+.7+(j%2)*.25,.24,.23,.24)}
 else{for(const a of [-.74,.74])for(const b of [-.74,.74]){box(g,0xa9acaa,x+a,.35,z+b,.3,.65,.3);box(g,0xd0d1c5,x+a,.72,z+b,.4,.1,.4)}box(g,l==='altar'?0x6b427b:0xb8b4a5,x,.38,z,1.03,.58,.83);part(g,'crystal',l==='altar'?0xa65de1:0xe8c172,x,.96,z,.55,.8,.55)}}
+// Low-profile magic waypoint: enemies can cross the inlaid platform without clipping a pillar.
+function beaconModel(g,m){
+ const [x,z]=expXY(m.beacon),b=new T.Group();b.name='Rally beacon '+m.id;b.position.set(x,0,z);g.add(b);
+ const base=part(b,'cyl',0x53676a,0,.045,0,.94,.09,.94);base.receiveShadow=true;
+ part(b,'cyl',0xcab67e,0,.10,0,.78,.045,.78);
+ part(b,'cyl',0x344a51,0,.128,0,.67,.025,.67);
+ const glow=new T.MeshStandardMaterial({color:0x79efff,emissive:0x39c9ee,emissiveIntensity:1.1,roughness:.45});
+ const ring=new T.Mesh(new T.TorusGeometry(.28,.028,6,24),glow);ring.rotation.x=-Math.PI/2;ring.position.y=.15;b.add(ring);
+ const gem=new T.Mesh(geometry('crystal'),glow);gem.position.y=.76;gem.scale.set(.30,.48,.30);gem.rotation.y=Math.PI/4;b.add(gem);
+ for(let j=0;j<4;j++){const a=j*Math.PI/2;part(b,'box',0xe6d59f,Math.cos(a)*.37,.15,Math.sin(a)*.37,.11,.11,.11)}
+}
 function populateModule(m,animate=false){
  const land=expedition.landscape,g=new T.Group();state.modules.push(m);moduleGroups.set(m.id,g);terrain.add(g);
  const [cx,cz]=center(m),core=m.id==='core',theme=Kit.theme('triad'),sandTheme=Kit.theme('desert'),C=Math.max(m.w,m.h),soil=new T.Color(theme.soil),ground=new T.Color(theme.stone[1]).multiplyScalar(.77);
@@ -98,7 +109,7 @@ function populateModule(m,animate=false){
  g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
  for(const a of m.bridgeCenters||[]){const x=m.riverAxis==='z'?cx+a:cx,z=m.riverAxis==='z'?cz:cz+a;if(land.bridges.has(expIndex(x,z)))stoneBridge(g,x,z,m.riverAxis)}
  for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*(s.embedded?.30:.02),z+dz*(s.embedded?.30:.02),s.d,blend(x,z)>.75)}
- if(core)castle(g,0,0);
+ if(core)castle(g,0,0);else if(Number.isInteger(m.beacon))beaconModel(g,m);
  if(m.landmark){const [x,z]=m.landmarkAt||poiPosition(m);landmarkModel(g,m,x,z)}
  batchLandscape(scenery);
  // No masonry connector aprons: meadow detail follows the new buildable seam.
