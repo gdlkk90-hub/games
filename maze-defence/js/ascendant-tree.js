@@ -225,12 +225,67 @@ function ascCast(k){
  if(k==='tribute'){const gain=Math.min(300,80+wave*3);gold+=gain;if(battleRecord)battleRecord.income+=gain;economyJournalEntry('passive',wave,gain)}
  say(ability[0]+' activated.');hud();ascHUD();return true;
 }
+// Compact active-skill strip. Sweep starts fully shaded at twelve o'clock and clears clockwise.
+let ascAbilityTip=null,ascTipButton=null;
+function ascCooldownSweep(k){
+ const duration=ascendant.abilities[k][2],remaining=Math.max(0,(ascBattle.cooldowns[k]||0)-ascBattle.clock);
+ return Math.max(0,Math.min(360,360*(1-remaining/duration)));
+}
+function ascAbilityStatus(k){
+ const cd=ascCooldown(k),running=ascBuff(k);
+ if(k==='rapid'&&ascBattle.charges)return ascBattle.charges+' discounted purchases remaining'+(cd?' · '+cd+'s cooldown':'');
+ if(running)return Math.ceil(ascBattle.until[k]-ascBattle.clock)+'s active · '+cd+'s cooldown';
+ return cd?cd+'s cooldown':ascCanCast(k)?'Ready to activate':'Available when battle conditions are met';
+}
+function ascHideTip(){if(ascAbilityTip)ascAbilityTip.hidden=true;ascTipButton=null}
+function ascShowTip(button){
+ if(!button?.isConnected)return;
+ if(!ascAbilityTip){
+  const t=document.createElement('div');t.id='ascAbilityTooltip';t.className='asc-ability-tooltip';t.setAttribute('role','tooltip');t.hidden=true;
+  for(const tag of ['strong','span','small'])t.append(document.createElement(tag));document.body.append(t);ascAbilityTip=t;
+  document.addEventListener('pointerdown',e=>{if(ascTipButton&&!e.target.closest?.('.asc-skill-button'))ascHideTip()});
+  window.addEventListener('resize',ascHideTip);window.addEventListener('scroll',ascHideTip,true);
+ }
+ ascTipButton=button;const k=button.dataset.skill,[name,desc]=ascendant.abilities[k];const t=ascAbilityTip;
+ t.children[0].textContent=name;t.children[1].textContent=desc;t.children[2].textContent=ascAbilityStatus(k);t.hidden=false;
+ const r=button.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
+ t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+(r.width-w)/2))+'px';
+ t.style.top=Math.max(8,r.top>=h+12?r.top-h-7:Math.min(window.innerHeight-h-8,r.bottom+7))+'px';
+}
+function ascMakeBattleButton(k){
+ const btn=document.createElement('button'),name=document.createElement('span'),timer=document.createElement('span');
+ btn.type='button';btn.className='asc-skill-button';btn.dataset.skill=k;name.className='asc-skill-name';name.textContent=ascendant.abilities[k][0];timer.className='asc-skill-timer';timer.hidden=true;timer.setAttribute('aria-hidden','true');btn.append(name,timer);
+ let hold=0,held=false,startX=0,startY=0;
+ const clearHold=()=>{if(hold)clearTimeout(hold);hold=0};
+ btn.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')ascShowTip(btn)});
+ btn.addEventListener('pointerleave',e=>{clearHold();if(e.pointerType!=='touch'&&ascTipButton===btn)ascHideTip()});
+ btn.addEventListener('focus',()=>{if(btn.matches(':focus-visible'))ascShowTip(btn)});
+ btn.addEventListener('blur',()=>{if(ascTipButton===btn)ascHideTip()});
+ btn.addEventListener('keydown',e=>{if(e.key==='Escape')ascHideTip()});
+ btn.addEventListener('pointerdown',e=>{held=false;clearHold();if(e.pointerType==='touch'){startX=e.clientX;startY=e.clientY;hold=setTimeout(()=>{held=true;ascShowTip(btn)},450)}});
+ btn.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-startX,e.clientY-startY)>10)clearHold()});
+ btn.addEventListener('pointerup',clearHold);btn.addEventListener('pointercancel',clearHold);
+ btn.addEventListener('contextmenu',e=>{if(held||hold){e.preventDefault();clearHold();held=true;ascShowTip(btn)}});
+ btn.onclick=e=>{if(held){e.preventDefault();held=false;return}if(ascCanCast(k)){ascHideTip();ascCast(k)}};
+ return btn;
+}
 function ascHUD(){
- let row=$('ascBattleAbilities');if(!row){const anchor=$('battleActions');if(!anchor)return;row=document.createElement('div');row.id='ascBattleAbilities';row.className='asc-battle-abilities';anchor.insertAdjacentElement('afterend',row)}
+ let row=$('ascBattleAbilities');const anchor=$('battleActions');if(!anchor)return;
+ if(!row){row=document.createElement('div');row.id='ascBattleAbilities';row.className='asc-battle-abilities';row.setAttribute('role','group');row.setAttribute('aria-label','Equipped active abilities')}
+ // Keep the strip inside wave controls so it travels with the responsive battle dock.
+ if(row.parentNode!==anchor)anchor.append(row);
  row.hidden=!ascBattle.slots.length||!ascMode()||over===true;
- if(row.hidden)return;
- const signature=ascBattle.slots.join('|');if(row.dataset.slots!==signature){row.replaceChildren();row.dataset.slots=signature;for(const k of ascBattle.slots){const btn=document.createElement('button');btn.type='button';btn.className='action';btn.dataset.skill=k;btn.title=ascendant.abilities[k][1];btn.onclick=()=>ascCast(k);row.append(btn)}}
- for(const b of row.querySelectorAll('button')){const k=b.dataset.skill,cd=ascCooldown(k),running=ascBuff(k),extra=k==='rapid'&&ascBattle.charges?' · '+ascBattle.charges+' charges':running?' · '+Math.ceil(ascBattle.until[k]-ascBattle.clock)+'s active':cd?' · '+cd+'s':' · Ready';const label=ascendant.abilities[k][0]+extra;if(b.textContent!==label)b.textContent=label;b.disabled=!ascCanCast(k)}
+ if(row.hidden){ascHideTip();return}
+ const signature=ascBattle.slots.join('|');
+ if(row.dataset.slots!==signature){ascHideTip();row.replaceChildren(...ascBattle.slots.map(ascMakeBattleButton));row.dataset.slots=signature}
+ for(const b of row.querySelectorAll('button')){
+  const k=b.dataset.skill,cd=ascCooldown(k),running=ascBuff(k),ready=ascCanCast(k),timer=b.querySelector('.asc-skill-timer');
+  b.dataset.cooling=String(cd>0);b.dataset.running=String(running||k==='rapid'&&ascBattle.charges>0);b.dataset.ready=String(ready);
+  b.setAttribute('aria-disabled',String(!ready));b.setAttribute('aria-label',ascendant.abilities[k][0]+': '+ascendant.abilities[k][1]+' '+ascAbilityStatus(k));
+  b.style.setProperty('--asc-sweep',ascCooldownSweep(k).toFixed(2)+'deg');
+  const value=cd?cd+'s':k==='rapid'&&ascBattle.charges?'×'+ascBattle.charges:'';if(timer.textContent!==value)timer.textContent=value;timer.hidden=!value;
+  if(ascTipButton===b&&ascAbilityTip&&!ascAbilityTip.hidden)ascAbilityTip.children[2].textContent=ascAbilityStatus(k);
+ }
 }
 const ascPriorUpdate=update,ascPriorHUD=hud;
 update=function(dt){if(active&&ascBattle.nodes.length)ascBattle.clock+=dt;const r=ascPriorUpdate(dt);if(ascBattle.slots.length&&Math.floor(ascBattle.clock*4)!==ascHUDClock){ascHUDClock=Math.floor(ascBattle.clock*4);ascHUD()}return r};
