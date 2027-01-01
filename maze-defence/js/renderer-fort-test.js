@@ -379,7 +379,7 @@ async function loadFlameModular(T,loader,path,tier){
   // Match the 72-unit Test1 proportions in the existing simulation's tile units.
   // A dedicated visual body preserves the root/tile, weapon pivot and saved positions.
   function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001)return;
-   const factor=S*.94/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1.15:2.65),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
+   const factor=S*(t.type==='wall'?.94:2.82)/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1.15:2.65),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
    body.scale.set(factor,height,factor);body.position.set(-center.x*factor,-(bounds.min.y-origin.y)*height,-center.z*factor);body.updateWorldMatrix(true,true);return size.y*height;
   }
   function createTower(t,i){const root=new THREE.Group(),body=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(body);body.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
