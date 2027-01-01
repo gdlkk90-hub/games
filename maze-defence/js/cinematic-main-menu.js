@@ -36,9 +36,9 @@
   }
   function mount(){
     if(host||failed)return;
-    host=document.createElement('div');host.id='aetherisCinematicHost';
+    const early=document.getElementById('aetherisCinematicHost');host=early||document.createElement('div');host.id='aetherisCinematicHost';
     Object.assign(host.style,{position:'fixed',inset:'0',zIndex:'5000',background:'#080e16',display:'none'});
-    frame=document.createElement('iframe');frame.title='Aetheris main menu';frame.id='aetherisCinematicFrame';
+    frame=early?.querySelector('iframe')||document.createElement('iframe');frame.title='Aetheris main menu';frame.id='aetherisCinematicFrame';
     frame.setAttribute('allow','fullscreen');frame.setAttribute('allowfullscreen','');
     Object.assign(frame.style,{display:'block',width:'100%',height:'100%',border:'0',background:'#080e16'});
     // A true launch gets the title gate; returning from a realm or auth callback goes straight to the menu.
@@ -48,7 +48,8 @@
     else if(window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent)||params.get('intro')==='desktop')url.searchParams.set('intro','desktop');
     else if(params.get('intro')==='1'||params.get('intro')==='replay')url.searchParams.set('intro','1');
     frame.addEventListener('error',()=>fallback('frame load failed'));
-    host.append(frame);document.body.append(host);frame.src=url.href;everMounted=true;
+    if(!early){host.append(frame);document.body.append(host);frame.src=url.href;}everMounted=true;
+    if(early){const recover=()=>{try{if(frame?.contentDocument?.getElementById('startupIntro')&&frame.contentDocument.readyState!=='loading'){hello=true;clearTimeout(handshakeTimer);state();}}catch(_){}};frame.addEventListener('load',recover);recover();}
     handshakeTimer=setTimeout(()=>{if(!hello)fallback('menu did not initialise');},12000);
   }
   function sync(){
@@ -56,7 +57,7 @@
     if(failed)return;
     const wants=homeVisible();
     if(wants&&!host)mount();
-    if(!host)return;
+    if(!host){const early=get('aetherisCinematicHost');if(early&&!wants)early.style.display='none';return;}
     const shared=!wants&&document.body.classList.contains('in-lobby')&&['gameLobby','abyssHub','aeternumHub'].some(id=>{const el=get(id);return el&&!el.hidden&&getComputedStyle(el).display!=='none'});document.body.classList.toggle('cinematic-shared-scene',shared);visible=wants;host.style.display=wants||shared?'block':'none';host.style.zIndex=shared?'0':'5000';host.style.pointerEvents=shared?'none':'auto';frame.tabIndex=wants?0:-1;try{const doc=frame.contentDocument;doc?.body?.classList.toggle('realm-background-only',shared);const shell=doc?.querySelector('.shell');if(shell){if(shared)shell.style.setProperty('display','none','important');else shell.style.removeProperty('display')}}catch(_){}  
     document.body.classList.toggle('cinematic-front-active',wants);
     inertLegacy(wants);
