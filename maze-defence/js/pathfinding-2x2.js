@@ -43,8 +43,8 @@ function planLiveRoutes(tile){
 }
 function applyLiveRoutes(plan){routes=plan.next;for(const {e,path,progress} of plan.changes){e.path=path;e.progress=progress}}
 
-function blockAnchor(i){if(!Number.isInteger(i)||i<0||i>=C*R)return -1;return (Math.floor(Math.floor(i/C)/2)*2+1)*C+Math.floor((i%C)/2)*2+1}
-function blockCells(i){if(i<0||i>=C*R||blockAnchor(i)!==i)return [];const x=i%C-1,y=Math.floor(i/C)-1;if(x+2>C||y+2>R)return [];return Array.from({length:4},(_,j)=>(y+Math.floor(j/2))*C+x+j%2)}
+function blockAnchor(i){if(!Number.isInteger(i)||i<0||i>=C*R)return -1;return Math.floor(Math.floor(i/C)/2)*2*C+Math.floor((i%C)/2)*2}
+function blockCells(i){if(i<0||i>=C*R||blockAnchor(i)!==i)return [];const x=i%C,y=Math.floor(i/C);if(x+2>C||y+2>R)return [];return Array.from({length:4},(_,j)=>(y+Math.floor(j/2))*C+x+j%2)}
 function canBuildTile(i){const cells=blockCells(i);return cells.length===4&&cells.every(baseBuildTile)}
 function blockOccupant(i){const a=blockAnchor(i);return grid[i]||((a>=0&&blockCells(a).length===4)?grid[a]:null)}
-function structureCenter(i){const [x,y]=center(i);return [x,y]}
+function structureCenter(i){const [x,y]=center(i);return [x+S/2,y+S/2]}
