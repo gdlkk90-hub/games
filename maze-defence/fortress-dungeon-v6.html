@@ -38,6 +38,13 @@ footer{display:flex;flex-direction:column;gap:5px}
 <script src="assets/models/environment/biome-kit.js?v=20261227-crossing-caves"></script>
 <script src="assets/models/environment/test-scene.js?v=20261227-crossing-caves"></script>
 <script src="js/realm-battle-sky.js?v=20261230-polish-v5"></script>
+<!-- Standalone adapter for the original Aetheris wall geometry. These are
+     the main game's procedural registry dependencies; V6 only calls "wall". -->
+<script>
+const supportBuildings=Object.freeze({}),economyProceduralModels=Object.freeze({});
+function shade(c,f){return '#'+c.slice(1).match(/../g).map(x=>Math.max(0,Math.min(255,Math.round(parseInt(x,16)*f))).toString(16).padStart(2,'0')).join('')}
+</script>
+<script src="assets/models/tower/classic.js?v=20261218-economy-folders"></script>
 </head>
 <body>
 <header><div class="brand">AETHERIS<small>FORTRESS · 17 × 17</small></div>
@@ -95,8 +102,56 @@ function syncEnvironment(){const hidden=new Set([...grid.keys(),...route,start,e
 // and keep, without the former dungeon portals or any blocked extra tiles.
 for(const [i,c] of [[start,0x9aff8e],[end,0x8edbff]]){const [x,z]=pos(i),ring=new T.Mesh(new T.RingGeometry(S*.25,S*.33,28),new T.MeshBasicMaterial({color:c,transparent:true,opacity:.9,side:T.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.9,z);scene.add(ring)}
 const masonry=[0x45434d,0x53515b,0x605c65,0x393943].map(c=>mat(c)),cap=mat(0x89818a);
+// Use the actual main-game wall polygon model (stone courses, recessed
+// deck, crenellations and beveled plinth) at exactly one V6 cell.
+const wallFaces=towerGeometry('wall',1,0),wallPositions=[],wallColors=[];
+for(const f of wallFaces){const color=new T.Color(f.c);for(let j=1;j<f.v.length-1;j++)for(const idx of [0,j+1,j]){const [x,z,y]=f.v[idx];wallPositions.push(x,y,z);wallColors.push(color.r,color.g,color.b)}}
+const wallGeometry=new T.BufferGeometry();
+wallGeometry.setAttribute('position',new T.Float32BufferAttribute(wallPositions,3));
+wallGeometry.setAttribute('color',new T.Float32BufferAttribute(wallColors,3));
+wallGeometry.computeVertexNormals();wallGeometry.computeBoundingBox();
+const wallBounds=wallGeometry.boundingBox,wallSize=wallBounds.getSize(new T.Vector3());
+const wallMaterial=new T.MeshStandardMaterial({vertexColors:true,roughness:.86,metalness:.05,side:T.DoubleSide});
+const wallScale=(S-1.0)/Math.max(wallSize.x,wallSize.z),wallYScale=41.5/wallSize.y;
+function addWall(g){
+ const wall=new T.Mesh(wallGeometry,wallMaterial);wall.name='Aetheris crenellated stone wall';
+ wall.scale.set(wallScale,wallYScale,wallScale);wall.position.y=-wallBounds.min.y*wallYScale;
+ wall.castShadow=wall.receiveShadow=true;g.add(wall)
+}
+// Connections are cosmetic only. The broad walls already span almost one
+// tile; small stone bridge joints replace the former thin dungeon bars.
+const jointStone=mat(0x6a7069),jointDark=mat(0x414d4d),jointTrim=mat(0xa5a28d),jointGeometries=new Map();
+function jointBox(w,h,d,m,x,y,z,g){
+ const key=[w,h,d].join(':');if(!jointGeometries.has(key))jointGeometries.set(key,new T.BoxGeometry(w,h,d));
+ return mesh(jointGeometries.get(key),m,x,y,z,g)
+}
+
 function neighbors(i){return [i%N>0?i-1:-1,i%N<N-1?i+1:-1,i>=N?i-N:-1,i<N*(N-1)?i+N:-1].filter(v=>v>=0)}function path(){let q=[start],prev=new Map([[start,-1]]);for(let k=0;k<q.length;k++){let i=q[k];if(i===end){let a=[];while(i>=0){a.unshift(i);i=prev.get(i)}return a}for(let n of neighbors(i))if(!grid.has(n)&&!prev.has(n)){prev.set(n,i);q.push(n)}}return []}const guides=new T.Group();scene.add(guides);const guideMat=mat(0xffcc55,0x805016);function updatePath(){route=path();syncEnvironment();guides.clear();for(let j=1;j<route.length;j++){let[x,z]=pos(route[j-1]),[u,v]=pos(route[j]);let g=new T.Group();g.position.set((x+u)/2,1,(z+v)/2);g.rotation.y=Math.atan2(u-x,v-z);box(1.3,.5,S,guideMat,0,-.2,0,g);let arrow=new T.Group();for(let d of [-1,1]){let b=box(1.7,.8,9,guideMat,d*2.7,0,-2,arrow);b.rotation.y=-d*.65}g.add(arrow);g.userData.arrow=arrow;guides.add(g)}}
-const kinds=['wall','arrow','cannon','flamejet','ice','poison','shock','flame','antiair','blade','shackle','water','nature'];const colors={arrow:0xffdf99,cannon:0xff943a,ice:0x75dcff,poison:0x8aff4e,shock:0xb4a0ff,flame:0xffca42,flamejet:0xff672e,water:0x42baff,nature:0x8bff78};const links=new T.Group();scene.add(links);function rebuildLinks(){links.clear();for(let [i,t] of grid){if(t.kind!=='wall')continue;let[x,z]=pos(i);for(let n of neighbors(i)){let other=grid.get(n);if(!other||(other.kind==='wall'&&n<i))continue;let[u,v]=pos(n),len=other.kind==='wall'?S:S*.55,mx=other.kind==='wall'?(x+u)/2:x+(u-x)*.275,mz=other.kind==='wall'?(z+v)/2:z+(v-z)*.275;for(let row=0;row<3;row++){let count=other.kind==='wall'?3:2;for(let k=0;k<count;k++){let off=(k+.5)*len/count-len/2;box(x===u?12:len/count-.7,7.4,z===v?12:len/count-.7,masonry[(row+k)%4],mx+(x===u?0:off),4+row*8,mz+(z===v?0:off),links)}}box(x===u?16:len,4,z===v?16:len,cap,mx,26,mz,links)}}}function build(i,kind,free=false){if(i===start||i===end||grid.has(i))return;let cost=kind==='wall'?5:35;if(!free&&goldCount<cost)return;let[x,z]=pos(i),g=new T.Group();g.position.set(x,0,z);scene.add(g);let head;if(kind==='wall'){box(23,5,23,masonry[0],0,2.5,0,g);for(let j=0;j<4;j++)box(17,7.5,17,masonry[j],0,8+j*8,0,g);box(23,5,23,cap,0,36,0,g);box(19,3,19,masonry[2],0,40,0,g)}else{let m=factory(kind,1);m.updateMatrixWorld(true);let b=new T.Box3().setFromObject(m),size=b.getSize(new T.Vector3()),k=S*.88/Math.max(size.x,size.z,1);m.scale.multiplyScalar(k);m.scale.y*=1.3;m.updateMatrixWorld(true);b.setFromObject(m);m.position.y+=7-b.min.y;g.add(m);head=m.getObjectByName('Weapon_Head');box(43,4,43,masonry[0],0,2,0,g);box(40,3,40,cap,0,5.5,0,g);}grid.set(i,{g,kind,head,cool:0});if(!path().length){grid.delete(i);scene.remove(g);return}if(!free)goldCount-=cost;updatePath();rebuildLinks()}for(let z=3;z<13;z++){if(z!==11)build(z*N+6,z%3===0?'cannon':'wall',true);if(z!==4)build(z*N+10,z%3===0?'ice':'wall',true)}for(let x=7;x<10;x++)build(11*N+x,x===8?'shock':'wall',true);updatePath();
+const kinds=['wall','arrow','cannon','flamejet','ice','poison','shock','flame','antiair','blade','shackle','water','nature'];const colors={arrow:0xffdf99,cannon:0xff943a,ice:0x75dcff,poison:0x8aff4e,shock:0xb4a0ff,flame:0xffca42,flamejet:0xff672e,water:0x42baff,nature:0x8bff78};const links=new T.Group();scene.add(links);function rebuildLinks(){
+ links.clear();
+ for(const [i,t] of grid){
+  if(t.kind!=='wall')continue;
+  const [x,z]=pos(i);
+  for(const n of neighbors(i)){
+   const other=grid.get(n);
+   if(!other||(other.kind==='wall'&&n<i))continue;
+   const [u,v]=pos(n),isWall=other.kind==='wall';
+   const joint=new T.Group();joint.name=isWall?'Stone wall seam':'Wall-to-tower stone buttress';joint.userData.tiles=[i,n];
+   joint.rotation.y=Math.atan2(u-x,v-z);
+   joint.position.set(x,0,z);links.add(joint);
+   const wallEdge=S/2-.5,baseEnd=isWall?S-wallEdge:S-21.5,baseLen=baseEnd-wallEdge+1.0;
+   jointBox(isWall?43:30,2,baseLen,jointDark,0,1,(wallEdge+baseEnd)/2,joint);
+   const coreEdge=17*wallScale,coreEnd=isWall?S-coreEdge:32,span=coreEnd-coreEdge+.4,mid=(coreEnd+coreEdge)/2;
+   const width=isWall?30:20;
+   for(let row=0;row<3;row++){
+    jointBox(width-.5,5.5,span,jointStone,0,6+row*6,mid,joint);
+    jointBox(width+.2,.65,span,jointDark,0,9+row*6,mid,joint);
+   }
+   jointBox(width+1,2,span,jointTrim,0,23,mid,joint)
+  }
+ }
+}
+function build(i,kind,free=false){if(i===start||i===end||grid.has(i))return;let cost=kind==='wall'?5:35;if(!free&&goldCount<cost)return;let[x,z]=pos(i),g=new T.Group();g.position.set(x,0,z);scene.add(g);let head;if(kind==='wall'){addWall(g)}else{let m=factory(kind,1);m.updateMatrixWorld(true);let b=new T.Box3().setFromObject(m),size=b.getSize(new T.Vector3()),k=S*.88/Math.max(size.x,size.z,1);m.scale.multiplyScalar(k);m.scale.y*=1.3;m.updateMatrixWorld(true);b.setFromObject(m);m.position.y+=7-b.min.y;g.add(m);head=m.getObjectByName('Weapon_Head');box(43,4,43,masonry[0],0,2,0,g);box(40,3,40,cap,0,5.5,0,g);}grid.set(i,{g,kind,head,cool:0});if(!path().length){grid.delete(i);scene.remove(g);return}if(!free)goldCount-=cost;updatePath();rebuildLinks()}for(let z=3;z<13;z++){if(z!==11)build(z*N+6,z%3===0?'cannon':'wall',true);if(z!==4)build(z*N+10,z%3===0?'ice':'wall',true)}for(let x=7;x<10;x++)build(11*N+x,x===8?'shock':'wall',true);updatePath();
 const bar=document.querySelector('#build'),sellButton=document.querySelector('#sell');
 const towerNames={wall:'Wall',arrow:'Arrow',cannon:'Cannon',flamejet:'Flamethrower',ice:'Ice',poison:'Poison',shock:'Lightning',flame:'Sun',antiair:'Skyward',blade:'Blade',shackle:'Binding',water:'Water',nature:'Nature'};
 function choose(kind){choice=kind;for(const el of bar.children){const on=el.dataset.kind===kind;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}sellButton.classList.toggle('on',kind==='sell');sellButton.setAttribute('aria-pressed',String(kind==='sell'));document.querySelector('#msg').textContent=kind==='sell'?'Tap a wall or tower to sell':'Drag to pan · Pinch to zoom · Tap to build '+towerNames[kind]}
