@@ -299,6 +299,14 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
 .intro-crest-shell[data-ripple=true] .intro-crest-ripple{display:block}
 .intro-loader-name,.intro-loading-status{opacity:var(--opening-loader-copy,1)}
 
+
+/* Refracting water surface: CSS ripples are retained only as a compatibility fallback. */
+.intro-water-surface{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#startupIntro[data-surface=true] .intro-water-surface{display:block}
+#startupIntro[data-surface=true] .intro-dark,#startupIntro[data-surface=true] .intro-water,#startupIntro[data-surface=true] .intro-ripples{display:none}
+#startupIntro[data-surface=true] .intro-impact{box-shadow:0 0 22px #eccf8c30;background:radial-gradient(circle,#fffbe5 0%,#e9f6ffbd 15%,#f1d79165 27%,transparent 69%)}
+#startupIntro[data-surface=true] .intro-spark{background:#e8f4ff;box-shadow:0 0 6px #f0d299}
+
 </style>
 
 <script>
@@ -341,7 +349,7 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
 
 <div id="startupIntro" role="dialog" aria-modal="true" aria-label="Aetheris opening cinematic" data-phase="loading">
   <div class="intro-dark" aria-hidden="true"></div>
-  <div class="intro-water" aria-hidden="true"></div>
+  <div class="intro-water" aria-hidden="true"></div><canvas class="intro-water-surface" id="introWaterSurface" aria-hidden="true"></canvas>
   <div class="intro-loader">
     <div class="intro-crest-shell"><img id="introCrest" src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><canvas id="introCrestRipple" class="intro-crest-ripple" width="224" height="224" aria-hidden="true"></canvas></div>
     <div class="intro-loader-name">AETHERIS</div>
@@ -896,6 +904,97 @@ setScreen('home',false);
     cx.putImageData(result,0,0);crestShell.dataset.ripple='true';
   }
 
+
+  // Shallow water wavefront, projected onto a slightly tilted water plane.
+  // Refraction bends the existing artwork; there is no downloaded video or WebGL dependency.
+  const surfaceCanvas=document.getElementById('introWaterSurface');
+  let surface=null,surfaceArt=null,lastSurfaceFrame=-Infinity,surfaceFailed=false;
+  function prepareWaterSurface(art,vw,vh){
+    if(surfaceFailed||!surfaceCanvas||!art?.naturalWidth||vw<1||vh<1)return false;
+    try{
+      const ratio=Math.min(1,Math.sqrt(245000/(vw*vh)),900/Math.max(vw,vh));
+      const sw=Math.max(2,Math.round(vw*ratio)),sh=Math.max(2,Math.round(vh*ratio));
+      surfaceCanvas.width=sw;surfaceCanvas.height=sh;
+      const cx=surfaceCanvas.getContext('2d',{willReadFrequently:true});if(!cx)return false;
+      const tex=document.createElement('canvas');tex.width=sw;tex.height=sh;
+      const tc=tex.getContext('2d',{willReadFrequently:true});
+      const scene=document.querySelector('.scenery'),pos=getComputedStyle(scene).getPropertyValue('--scene-position').trim().split(/\s+/).map(parseFloat);
+      const scale=Math.max(sw/art.naturalWidth,sh/art.naturalHeight),aw=art.naturalWidth*scale,ah=art.naturalHeight*scale;
+      tc.drawImage(art,(sw-aw)*(Number.isFinite(pos[0])?pos[0]/100:.5),(sh-ah)*(Number.isFinite(pos[1])?pos[1]/100:.5),aw,ah);
+      // Match the preview's existing desktop/mobile image shading so refraction blends back seamlessly.
+      if(vw<=700){
+        const g=tc.createLinearGradient(0,0,0,sh);
+        [[0,'#060d1755'],[.18,'#060d1700'],[.39,'#07111c44'],[.63,'#07111cbf'],[1,'#060c16f6']].forEach(([v,c])=>g.addColorStop(v,c));tc.fillStyle=g;tc.fillRect(0,0,sw,sh);
+      }else{
+        const g=tc.createLinearGradient(0,0,sw,0);
+        [[0,'#06101cc9'],[.27,'#07152080'],[.51,'#09142128'],[.75,'#09142100'],[1,'#09142100']].forEach(([v,c])=>g.addColorStop(v,c));tc.fillStyle=g;tc.fillRect(0,0,sw,sh);
+        const v=tc.createLinearGradient(0,0,0,sh);
+        [[0,'#050d174a'],[.15,'#050d1700'],[.72,'#050d1700'],[1,'#050d17bf']].forEach(([p,c])=>v.addColorStop(p,c));tc.fillStyle=v;tc.fillRect(0,0,sw,sh);
+      }
+      const source=tc.getImageData(0,0,sw,sh).data,result=cx.createImageData(sw,sh);
+      const count=sw*sh,radii=new Uint16Array(count),dxs=new Float32Array(count),dys=new Float32Array(count),pool=new Uint8ClampedArray(count*3);
+      const ox=sw*.5,oy=sh*.53,aspect=vw>vh?.69:.78;
+      const far=Math.ceil(Math.hypot(Math.max(ox,sw-ox),Math.max(oy,sh-oy)/aspect))+3;
+      const spacing=Math.max(10,Math.min(sw,sh)*.083);
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+        const j=y*sw+x,dx=x-ox,dy=(y-oy)/aspect,r=Math.hypot(dx,dy),along=Math.min(far,Math.round(r));
+        radii[j]=along;dxs[j]=r>0?dx/r:0;dys[j]=r>0?dy/r*aspect:0;
+        // Dim, gently textured water before the impact. A reflected glimmer sits under the crest.
+        const glow=Math.exp(-Math.pow(dx/(sw*.37),2)-Math.pow(dy/(sh*.29),2));
+        const reflection=Math.exp(-Math.pow(dx/(sw*.12),2)-Math.pow((y-oy)/(sh*.085),2));
+        const texture=(Math.sin(y*.43+Math.sin(x*.037)*1.8)+Math.sin(y*.92+x*.017))*1.15*glow;
+        pool[j*3]=7+glow*12+reflection*14+texture;
+        pool[j*3+1]=12+glow*15+reflection*11+texture;
+        pool[j*3+2]=19+glow*18+reflection*6+texture;
+      }
+      surface={cx,sw,sh,vw,vh,source,result,radii,dxs,dys,pool,far,spacing,
+        displacement:new Float32Array(far+1),waterAlpha:new Float32Array(far+1),refraction:new Float32Array(far+1),lighting:new Float32Array(far+1)};
+      surfaceArt=art;lastSurfaceFrame=-Infinity;cover.dataset.surface='true';
+      renderWaterSurface(0,performance.now(),true);return true;
+    }catch(_){surfaceFailed=true;surface=null;cover.dataset.surface='false';return false;}
+  }
+  function renderWaterSurface(p,now,force=false){
+    if(!surface)return;
+    if(!force&&now-lastSurfaceFrame<32)return;
+    lastSurfaceFrame=now;
+    const {cx,sw,sh,source,result,radii,dxs,dys,pool,far,spacing,displacement,waterAlpha,refraction,lighting}=surface,d=result.data;
+    p=clamp(p);
+    const travel=p*(far+spacing*3.8),reveal=travel-spacing*.94,feather=spacing*1.28;
+    const energy=(.15+.85*smooth(p/.045))*(1-.42*p)*(1-smooth((p-.78)/.22));
+    const amplitude=Math.min(sw,sh)*.028;
+    // Solve the repeating outward wave profile just once per radial distance.
+    // This provides several successive crests, with a broad dark trough behind each.
+    for(let r=0;r<=far;r++){
+      const u=(r-travel)/spacing,packet=u>0?Math.exp(-u*u*1.5):Math.exp(u*.245);
+      const kickoff=smooth(travel/spacing*.9),wave=Math.sin(u*Math.PI*2)*packet*energy*kickoff;
+      const crest=Math.cos(u*Math.PI*2)*packet*energy*kickoff;
+      const uncovered=p>=1?1:smooth((reveal-r+feather*.5)/feather);
+      displacement[r]=wave*amplitude;
+      waterAlpha[r]=1-uncovered;
+      refraction[r]=Math.min(.94,packet*uncovered*energy*1.7*kickoff);
+      lighting[r]=crest;
+    }
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+      const j=y*sw+x,i=j*4,k=j*3,r=radii[j],a=waterAlpha[r],b=refraction[r]*(1-a),alpha=a+b;
+      if(alpha<.004){d[i]=d[i+1]=d[i+2]=d[i+3]=0;continue;}
+      const directional=.65+.35*(dxs[j]*.28-dys[j]*.82);
+      const light=lighting[r],spec=Math.max(0,light)*directional,shadow=Math.max(0,-light)*directional;
+      const reflected=smooth(p/.15)*(.025+.16*Math.abs(lighting[r]));
+      let pr=pool[k]+spec*82-shadow*8+source[i]*reflected,pg=pool[k+1]+spec*78-shadow*10+source[i+1]*reflected,pb=pool[k+2]+spec*72-shadow*12+source[i+2]*reflected;
+      let rr=0,gg=0,bb=0;
+      if(b>.001||a>.004&&Math.abs(lighting[r])>.045){
+        const amt=displacement[r],sx=clamp(x+dxs[j]*amt,0,sw-1.001),sy=clamp(y+dys[j]*amt,0,sh-1.001);
+        const x0=Math.floor(sx),y0=Math.floor(sy),tx=sx-x0,ty=sy-y0,s0=(y0*sw+x0)*4,s1=s0+4,s2=s0+sw*4,s3=s2+4;
+        const sample=k=>lerp(lerp(source[s0+k],source[s1+k],tx),lerp(source[s2+k],source[s3+k],tx),ty);
+        const tint=spec*29-shadow*21;
+        const sr=sample(0),sg=sample(1),sb=sample(2);rr=sr+tint;gg=sg+tint*.92;bb=sb+tint*.8;
+        pr+=(sr-source[i])*reflected;pg+=(sg-source[i+1])*reflected;pb+=(sb-source[i+2])*reflected;
+      }
+      d[i]=(pr*a+rr*b)/alpha;d[i+1]=(pg*a+gg*b)/alpha;d[i+2]=(pb*a+bb*b)/alpha;d[i+3]=alpha*255;
+    }
+    cx.putImageData(result,0,0);
+  }
+
   function complete(focus){
     if(finished)return;finished=true;cancelAnimationFrame(frameId);clearTimeout(loadTimer);clearTimeout(config.watchdog);
     delete root.dataset.intro;cover.hidden=true;shell.inert=false;shell.removeAttribute('aria-hidden');
@@ -908,13 +1007,13 @@ setScreen('home',false);
   skip.addEventListener('click',()=>complete(true));document.addEventListener('keydown',handleKey,true);
   function loadImage(url){
     return new Promise(resolve=>{
-      const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(true),()=>resolve(true));else resolve(true)};img.onerror=()=>resolve(false);img.src=url;
+      const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(img),()=>resolve(img));else resolve(img)};img.onerror=()=>resolve(false);img.src=url;
     });
   }
-  function play(){
+  function play(art){
     if(finished||!root.dataset.intro)return;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
-    status.textContent='Ready';prepareCrestRipple();
+    status.textContent='Ready';prepareCrestRipple();prepareWaterSurface(art,window.innerWidth,window.innerHeight);
     root.dataset.intro='playing';cover.dataset.phase='hold';
     let start=null;
     function tick(now){
@@ -924,7 +1023,7 @@ setScreen('home',false);
       const elapsed=now-start,t=clamp((elapsed-hold)/duration),w=window.innerWidth,h=window.innerHeight,min=Math.min(w,h);
       if(elapsed>=hold&&cover.dataset.phase==='hold')cover.dataset.phase='fall';
       const impact=.33,fallStart=.09,fall=clamp((t-fallStart)/(impact-fallStart)),reveal=clamp((t-impact)/(.85-impact));
-      const camera=smooth((t-impact)/(.60-impact)),menu=smooth((t-.69)/.28);
+      const camera=smooth((t-impact)/((surface?.sw ? .47:.60)-impact)),menu=smooth((t-.70)/.27);
       // The zoom is finished while the opening is still small, so no art edges can be exposed.
       const radius=t<.60?min*.22*smooth((t-impact)/(.60-impact)):lerp(min*.22,Math.hypot(w*.5,h*.53)+90,smooth((t-.60)/.25));
       const dropOpacity=t<fallStart?0:t<impact?smooth((t-fallStart)/.06):1-smooth((t-impact)/.034);
@@ -933,6 +1032,11 @@ setScreen('home',false);
       const loaderCopy=1-smooth((t-.20)/.18),crestProgress=clamp((t-impact)/.32);
       const wobble=t<impact?0:Math.sin(crestProgress*Math.PI*5)*Math.exp(-crestProgress*3.6)*.074;
       if(t>=impact&&t<impact+.32)rippleCrest(crestProgress,now);
+      if(surface&&surfaceArt){
+        if(surface.vw!==w||surface.vh!==h)prepareWaterSurface(surfaceArt,w,h);
+        const fluidProgress=clamp((t-impact)/(.92-impact));
+        if(t>=impact)renderWaterSurface(fluidProgress,now);
+      }
       if(t>=impact)cover.dataset.phase='impact';
       if(t>=.69&&root.dataset.intro!=='reveal')root.dataset.intro='reveal';
       vars(root,{'camera-scale':lerp(.95,1,camera),'camera-x':lerp(-min*.012,0,camera)+'px','menu':menu,'menu-y':lerp(10,0,menu)+'px'});
@@ -951,7 +1055,7 @@ setScreen('home',false);
       });
       sparks.forEach(({dot,angle,dist,delay})=>{
         const dt=t-impact-delay,p=clamp(dt/.22),a=dt<=0?0:(1-p)*Math.min(1,p*7);
-        const distance=dist*(1-(1-p)*(1-p)),x=Math.cos(angle)*distance,y=Math.sin(angle)*distance*.54-p*25;
+        const distance=dist*(1-(1-p)*(1-p)),x=Math.cos(angle)*distance,y=Math.sin(angle)*distance*.38-52*4*p*(1-p);
         dot.style.opacity=a;dot.style.transform='translate('+x+'px,'+y+'px) scale('+lerp(1,.15,p)+')';
       });
       if(t<1)frameId=requestAnimationFrame(tick);else complete(false);
@@ -962,7 +1066,7 @@ setScreen('home',false);
   Promise.all([
     loadImage('menu-test-assets/cinematic-aetheris-terraces.webp'),
     (crest?.decode?crest.decode().then(()=>true,()=>false):loadImage('maze-defence/assets/branding/aetheris-crest.webp'))
-  ]).then(([art])=>{if(finished)return;clearTimeout(loadTimer);if(art)play();else complete(false);}).catch(()=>complete(false));
+  ]).then(([art])=>{if(finished)return;clearTimeout(loadTimer);if(art)play(art);else complete(false);}).catch(()=>complete(false));
 })();
 
 </script>
