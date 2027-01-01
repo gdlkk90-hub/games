@@ -214,6 +214,18 @@ body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animati
 }
 @media(max-width:350px){.realm-detail p{min-height:4.5em}}
 @media(prefers-reduced-motion:reduce){.realm-surge,.ambient-particles{display:none}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Live 3D scene: one shared camera, existing artwork remains the fallback. */
+.menu3d{position:absolute;inset:0;visibility:hidden;background-color:#a7c5d7;background-image:linear-gradient(180deg,#f4e3c833,transparent 55%,#14241525);pointer-events:none;overflow:hidden}
+.menu3d canvas{display:block;width:100%;height:100%}
+body[data-menu3d=ready] .menu3d{visibility:visible}
+body[data-menu3d=ready] .landscape{visibility:hidden}
+body[data-menu3d=ready] .ambient-particles,body[data-menu3d=ready] .surge-fragments,body[data-menu3d=ready] .surge-fill,body[data-menu3d=ready] .surge-ring{display:none}
+body[data-menu3d=ready] .mist{opacity:.19}
+body[data-menu3d=ready] .scenery:after{background:linear-gradient(90deg,#06101cdb,#07152096 27%,#09142130 51%,transparent 75%),linear-gradient(0deg,#050d17c9,transparent 30%,transparent 85%,#050d174a)}
+body[data-menu3d=ready][data-screen=realms] .scenery:after{background:linear-gradient(180deg,#050b1478,transparent 23%,#06111c44 44%,#07111cc1 76%,#060c16f5),radial-gradient(ellipse at 50% 49%,#09142255 0%,transparent 70%)}
+@media(max-width:700px){body[data-menu3d=ready] .scenery:after{background:linear-gradient(180deg,#060d1755,transparent 18%,#07111c55 39%,#07111cbf 63%,#060c16f6)}body[data-menu3d=ready][data-screen=realms] .scenery:after{background:linear-gradient(180deg,#060d1780,transparent 18%,#07111c65 39%,#07111ccf 72%,#060c16f7)}}
+
 </style>
 </head>
 <body data-screen="home" data-motion="on" data-active-realm="aetheris">
@@ -250,7 +262,7 @@ body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animati
     <feMerge><feMergeNode in="winterLight"/><feMergeNode in="snow"/></feMerge>
   </filter>
 </defs></svg>
-<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
+<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div id="menu3d" class="menu3d" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
 <div class="shell">
 <header class="top">
 <button class="brand" type="button" data-home aria-label="Main menu"><img src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><span>AETHERIS</span></button>
@@ -349,7 +361,7 @@ function buildParticles(){
 const panels={runes:['Rune Reliquary','Owned runes, discoveries, Rune Words and crafting.',live+'?realm=reliquary&runePage=collection'],mastery:['Mastery','Tower mastery, progress and unclaimed rewards.',live+'?realm=dashboard'],skills:['Skill Tree','Allocate passive points and unlock active abilities.',live+'?realm=dashboard'],ranks:['Leaderboards','Compare verified battle records and rankings.',live],codex:['Codex','How to Play, towers, bestiary and mechanics.',live],profile:['Profile','Account, player dashboard, achievements and records.',live+'?realm=dashboard'],notifications:['Notifications','Live progression reminders will appear here when your account has unspent points, unused rune slots or unclaimed mastery rewards.',null]};
 const dialog=$('panel'),content=$('panelContent');$('closePanel').onclick=()=>dialog.close();
 function addText(s){const p=document.createElement('p');p.textContent=s;content.append(p)}
-function openPanel(id){content.replaceChildren();if(id==='settings'){$('panelTitle').textContent='Settings';const label=document.createElement('label'),check=document.createElement('input');label.append('Animate scenery and menu effects');check.type='checkbox';check.checked=document.body.dataset.motion==='on';check.onchange=()=>{document.body.dataset.motion=check.checked?'on':'off';if(!check.checked){cancelSurge();backdrop(document.body.dataset.screen==='home'?'aetheris':selectedRealm)}};label.append(check);content.append(label);if(document.fullscreenEnabled){const full=document.createElement('button');full.textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen';full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();full.textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'}catch{full.textContent='Fullscreen unavailable'}};content.append(full)}addText('Graphics and account settings remain in the live game.');}else{const [title,desc,href]=panels[id];$('panelTitle').textContent=title;addText(desc);if(href){const link=document.createElement('a');link.href=href;link.textContent='Open live game ›';content.append(link)}}dialog.showModal()}
+function openPanel(id){content.replaceChildren();if(id==='settings'){$('panelTitle').textContent='Settings';const label=document.createElement('label'),check=document.createElement('input');label.append('Animate scenery and menu effects');check.type='checkbox';check.checked=document.body.dataset.motion==='on';check.onchange=()=>{document.body.dataset.motion=check.checked?'on':'off';if(!check.checked){cancelSurge();backdrop(document.body.dataset.screen==='home'?'aetheris':selectedRealm)}};label.append(check);content.append(label);if(document.fullscreenEnabled){const full=document.createElement('button');full.textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen';full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();full.textContent=document.fullscreenElement?'Exit fullscreen':'Enter fullscreen'}catch{full.textContent='Fullscreen unavailable'}};content.append(full)}const background=document.createElement('button');const is3D=document.body.dataset.menu3d==='ready';background.textContent=is3D?'Use static background (reload)':'Try live 3D background (reload)';background.onclick=()=>{const next=new URL(location.href);next.searchParams.set('background',is3D?'static':'3d');try{localStorage.setItem('aetheris-preview-static',is3D?'1':'0')}catch{}location.assign(next)};content.append(background);addText('Graphics and account settings remain in the live game.');}else{const [title,desc,href]=panels[id];$('panelTitle').textContent=title;addText(desc);if(href){const link=document.createElement('a');link.href=href;link.textContent='Open live game ›';content.append(link)}}dialog.showModal()}
 document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>openPanel(b.dataset.panel));
 const desktop=window.aetherisDesktop;if(typeof desktop?.exitGame==='function'){$('desktopExit').hidden=false;$('desktopExit').onclick=()=>desktop.exitGame()}
 document.addEventListener('keydown',e=>{
@@ -366,6 +378,165 @@ buildRealms();
 buildParticles();
 buildSurge();
 setScreen('home',false);
+</script>
+<script type="module">
+/* Preview-only living diorama. Three.js version matches the existing game.
+   One fixed world; only materials, light, water and decorative effects evolve. */
+(async function livingMenu(){
+ const host=document.getElementById('menu3d'), body=document.body;
+ if(!host || new URL(location.href).searchParams.get('background')==='static')return;
+ const mobile=matchMedia('(max-width:700px), (pointer:coarse)').matches;
+ let staticPreference=false;
+ try{staticPreference=localStorage.getItem('aetheris-preview-static')==='1'}catch{}
+ const conserve=navigator.connection?.saveData || (navigator.deviceMemory && navigator.deviceMemory<3);
+ if(new URL(location.href).searchParams.get('background')!=='3d'&&(staticPreference||conserve))return;
+ let renderer,frame=0,observer,stopped=false;
+ function fallback(){stopped=true;cancelAnimationFrame(frame);observer?.disconnect();body.dataset.menu3d='fallback';try{renderer?.dispose()}catch{}}
+ try{
+ const T=await import('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js');
+ if(document.hidden)await new Promise(resolve=>{const resume=()=>{if(!document.hidden){document.removeEventListener('visibilitychange',resume);resolve()}};document.addEventListener('visibilitychange',resume)});
+ renderer=new T.WebGLRenderer({alpha:true,antialias:!mobile,powerPreference:'low-power'});
+ renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+ renderer.shadowMap.enabled=!mobile;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+ renderer.setClearColor(0,0);renderer.domElement.setAttribute('aria-hidden','true');host.replaceChildren(renderer.domElement);
+ renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback()},{once:true});
+ const scene=new T.Scene(), camera=new T.OrthographicCamera(-40,40,24,-24,.1,240);
+ scene.fog=new T.Fog(0xbac5b4,65,143);
+ const hemi=new T.HemisphereLight(0xf8e7ce,0x5b7054,1.8), sun=new T.DirectionalLight(0xffe1b4,2.75);
+ sun.position.set(-29,55,34);sun.target.position.set(6,0,-6);scene.add(hemi,sun,sun.target);
+ sun.castShadow=!mobile;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-38,right:38,top:38,bottom:-38,near:2,far:125});sun.shadow.normalBias=.075;
+ const root=new T.Group();scene.add(root);
+ const mkColor=x=>new T.Color(x);
+ const THEMES={
+ aetheris:{sky:0xa7c5d7,fog:0xc3d5cf,ambient:0xffecd0,groundLight:0x60764d,sun:0xffdfae,light:2.55,grass:0x698a42,cliff:0x7d7969,earth:0x645743,path:0xc0b497,leaf:0x3e702f,leaf2:0x689342,trunk:0x614733,stone:0xb6b5a1,roof:0x3f648e,flag:0x3c75be,gate:0x675139,trim:0xd9c796,water:0x37b6bd,falls:0x9fe3de,glow:0xffd27c},
+ abyss:{sky:0x342443,fog:0x493459,ambient:0xbd99ef,groundLight:0x352442,sun:0xcfb3f5,light:1.95,grass:0x4d335f,cliff:0x453754,earth:0x30243b,path:0x67526f,leaf:0x372442,leaf2:0x533364,trunk:0x42313e,stone:0x777084,roof:0x382658,flag:0x9d52e4,gate:0x34283c,trim:0xb295bc,water:0xa048cf,falls:0xd69aff,glow:0xd270ff},
+ aventara:{sky:0xb6dec7,fog:0xc8dcb5,ambient:0xf4ffdc,groundLight:0x609859,sun:0xffeac3,light:2.65,grass:0x88ac4c,cliff:0x889176,earth:0x698059,path:0xdbc9a0,leaf:0x32945b,leaf2:0x79cb5b,trunk:0x6c4e37,stone:0xb8c2a2,roof:0x31846d,flag:0x41b87d,gate:0x69543c,trim:0xe4d7a3,water:0x36cbc4,falls:0xb9f8e3,glow:0xa8efab},
+ aeternum:{sky:0x85a9c5,fog:0xc2ddea,ambient:0xd5efff,groundLight:0x71879d,sun:0xe6f5ff,light:2.25,grass:0xd2e6ec,cliff:0x8395a3,earth:0x6d8193,path:0xb8ccd9,leaf:0x90abb9,leaf2:0xe1f0f4,trunk:0x6a7b85,stone:0xb5c9d4,roof:0x94c4e2,flag:0x6abddc,gate:0x6b8598,trim:0xe1eff9,water:0x8dc7eb,falls:0xd1efff,glow:0xbde9ff}};
+ const keys=Object.keys(THEMES.aetheris).filter(k=>k!=='light');
+ for(const p of Object.values(THEMES))for(const k of keys)p[k]=mkColor(p[k]);
+ const current={};for(const k of keys)current[k]=THEMES.aetheris[k].clone();current.light=THEMES.aetheris.light;
+ let from={},destination='aetheris',since=performance.now(),duration=1,realmWeights={abyss:0,aventara:0,aeternum:0},fromWeights={...realmWeights},initialized=false;
+ let rng=0x7e641;function rand(){rng^=rng<<13;rng^=rng>>>17;rng^=rng<<5;return(rng>>>0)/4294967296}const range=(a,b)=>a+(b-a)*rand();
+ const mats=new Map(),groups=new Map(),animatedMaterials=[];
+ const geom={box:new T.BoxGeometry(1,1,1),trunk:new T.CylinderGeometry(.75,1,1,7),cone:new T.ConeGeometry(1,1,7),cone4:new T.ConeGeometry(1,1,4),cyl:new T.CylinderGeometry(1,1,1,12),crown:new T.IcosahedronGeometry(1,0),ball:new T.IcosahedronGeometry(1,1),crystal:new T.OctahedronGeometry(1,0),plane:new T.PlaneGeometry(1,1)};
+ const dummy=new T.Object3D(),tempColor=new T.Color();
+ function material(role,variation=1,extra={}){const key=role+':'+variation+':'+JSON.stringify(extra);if(!mats.has(key)){const m=new T.MeshStandardMaterial({color:current[role].clone().multiplyScalar(variation),roughness:.83,...extra});mats.set(key,m);animatedMaterials.push({m,role,variation})}return mats.get(key)}
+ function piece(kind,role,x,y,z,sx,sy,sz,ry=0,shade=1,rx=0,rz=0,extra={}){const m=material(role,1,extra),key=kind+':'+m.uuid;
+ let group=groups.get(key);if(!group){group={geometry:geom[kind],material:m,parts:[]};groups.set(key,group)}
+ dummy.position.set(x,y,z);dummy.rotation.set(rx,ry,rz);dummy.scale.set(sx,sy,sz);dummy.updateMatrix();
+ group.parts.push({matrix:dummy.matrix.clone(),shade})
+ }
+ function finishBatches(){for(const b of groups.values()){const mesh=new T.InstancedMesh(b.geometry,b.material,b.parts.length);let i=0;for(const p of b.parts){mesh.setMatrixAt(i,p.matrix);tempColor.setRGB(p.shade,p.shade,p.shade);mesh.setColorAt(i,tempColor);i++}mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;mesh.castShadow=b.material.roughness>=.5;mesh.receiveShadow=true;root.add(mesh)}}
+ const S=2.6,N=15;
+ const riverCenter=z=>S*Math.round((-4+2.8*Math.sin(z*.11)+.8*Math.sin(z*.27))/S);
+ const riverAt=(x,z)=>Math.abs(x-riverCenter(z))<S*1.51;
+ const waterHeight=z=>z<-S*5?2.0:z<S*1.5?.0:-1.8;
+ function roadAt(x,z){return (Math.abs(z-7.8)<S*.51&&x<14.4&&x>-30)||(Math.abs(x-13)<S*.51&&z>-5.5&&z<9.2)}
+ function plateau(x,z){if(x>=5.2&&x<=23.4&&z>=-23.4&&z<=10.4)return 2.8;if(roadAt(x,z))return 2.8;
+ const a=Math.sin(x*.115+z*.055)*.8+Math.cos(z*.17)*.75+Math.sin((x-z)*.26)*.32;
+ const d=Math.max(waterHeight(z)+1.55,1.0+Math.floor((a+1.08)*1.3)*1.05);
+ return Math.min(6.8,d)}
+ const cells=[],waterCells=[],trees=[],flowerPoints=[],crystalPoints=[],cracks=[];
+ for(let i=-N;i<=N;i++)for(let j=-N;j<=N;j++){
+  const x=i*S,z=j*S,w=riverAt(x,z),y=w?waterHeight(z):plateau(x,z),road=roadAt(x,z);
+  cells.push({x,z,y,w,road});
+  if(w){waterCells.push({x,z,y});piece('box','cliff',x,y-4.5,z,S,8.8,S,0,range(.66,.83));continue}
+  const h=y+7;piece('box','cliff',x,y-h/2-.16,z,S-.028,h,S-.028,0,range(.76,1.04));
+  piece('box',road?'path':'grass',x,y-.11,z,S-.055,.22,S-.055,0,range(.83,1.12));
+  if(road){for(let k=-1;k<=1;k++)piece('box','path',x+k*.80,y+.023,z,.76,.05,S-.12,0,range(.89,1.05));continue}
+  const insideCastle=x>4&&x<21&&z>-22&&z<-3;
+  const nearRoad=Math.abs(z-7.8)<3.3&&x<17||Math.abs(x-13)<3.1&&z>-4&&z<11;
+  if(insideCastle||nearRoad)continue;
+  const nearBank=Math.abs(x-riverCenter(z))<S*2.7;
+  const density=nearBank?.14:.23+.27*Math.sin(x*.092+z*.137)**2;
+  if(rand()<density){const tx=x+range(-.72,.72),tz=z+range(-.72,.72),h=range(1.7,3.8);trees.push({x:tx,y,z:tz,h});
+   piece('trunk','trunk',tx,y+h*.20,tz,h*.09,h*.40,h*.09,range(0,6.28),range(.8,1.05));
+   if(rand()<.76){for(let n=0;n<3;n++){const size=h*(.37-.065*n);piece('cone',n===2?'leaf2':'leaf',tx,y+h*(.49+n*.20),tz,size,h*.63,size,n*.6,range(.85,1.13));}}
+   else{piece('crown','leaf',tx,y+h*.70,tz,h*.34,h*.43,h*.33,range(0,6.28),.92);piece('crown','leaf2',tx+h*.15,y+h*.88,tz-h*.04,h*.24,h*.27,h*.24,range(0,6.28),1.05)}
+  }else if(rand()<.19){piece('crown','cliff',x+range(-.8,.8),y+.2,z+range(-.8,.8),range(.24,.53),range(.25,.5),range(.3,.62),range(0,6.28),range(.8,1.15))}
+  if(i%2===0&&j%2===0&&rand()<.63){flowerPoints.push({x:x+range(-.8,.8),y:y+.15,z:z+range(-.8,.8),s:range(.17,.31)});if(rand()<.5)crystalPoints.push({x:x+range(-.4,.4),y:y+.1,z:z+range(-.45,.45),s:range(.25,.73)})}
+  if((i+j)%3===0&&rand()<.55){let px=x-1.0,pz=z+range(-.7,.7);const pts=[new T.Vector3(px,y+.035,pz)];for(let q=0;q<4;q++){px+=range(.36,.58);pz+=range(-.38,.38);pts.push(new T.Vector3(px,y+.035,pz))}cracks.push(pts)}
+ }
+ // Terrace water is a continuous, animated surface; actual falls stay registered.
+ for(const c of waterCells){piece('box','water',c.x,c.y-.075,c.z,S+.016,.15,S+.016,0,range(.88,1.07),0,0,{roughness:.22,metalness:.15});
+  const next=waterHeight(c.z+S);if(next<c.y-.4){const h=c.y-next;piece('box','falls',c.x,c.y-h/2,c.z+S*.5,S+.012,h,.09,0,range(.87,1.08),0,0,{roughness:.36,metalness:.08});}}
+ // Bridge, paving and stone balustrades, using fixed tile alignment.
+ const bz=7.8,bx=riverCenter(bz),bw=S*4.0,by=2.8;
+ piece('box','stone',bx,by-.24,bz,bw,.56,2.95,0,.93);
+ for(let n=-4;n<=4;n++){piece('box','path',bx+n*bw/9,by+.07,bz,bw/9-.035,.12,2.86,0,range(.90,1.08))}
+ for(const side of [-1,1]){for(let n=-4;n<=4;n++)piece('box','stone',bx+n*bw/9,by+.44,bz+side*1.37,.23,.76,.24,0,.91);piece('box','trim',bx,by+.83,bz+side*1.37,bw,.16,.25,0,1);}
+ for(const d of [-.32,.32]){piece('box','stone',bx+bw*d,.15,bz,.92,4.7,1.9,0,.82);piece('box','stone',bx+bw*d,2.34,bz,1.28,.48,2.3)}
+ // Reuse the existing game's procedural castle through an isolated geometry kit.
+ const castle=new T.Group();castle.position.set(13,2.82,-5.2);castle.rotation.y=Math.PI;castle.scale.setScalar(.118);
+ function castleRole(c){if(typeof c!=='string')return 'flag';const rgb=mkColor(c);const col=c.toLowerCase();
+ if(/#(486983|566f89)/.test(col))return 'roof';if(rgb.b>rgb.r*1.18&&rgb.b>rgb.g*1.03)return 'flag';
+ if(rgb.r>rgb.g*1.23&&rgb.r>rgb.b*1.4)return 'gate';if(rgb.r<.14&&rgb.g<.15&&rgb.b<.16)return 'cliff';if(rgb.r>rgb.b*1.28&&rgb.r>.35)return 'trim';return 'stone'}
+ function castlePart(g,kind,x,z,y,w,h,d,c,rot=0){const role=castleRole(c);const m=new T.Mesh(geom[kind],material(role));m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=rot;m.userData.shade=(typeof c==='string'?range(.83,1.04):1);g.add(m);return m}
+ const box=(g,x,z,y,w,d,h,c)=>castlePart(g,'box',x,z,y+h/2,w,h,d,c);
+ function cylinderAt(g,x,z,y,r,h,c,top=r,n=12){return castlePart(g,'cyl',x,z,y+h/2,r,h,r,c)}
+ function stoneWall(g,x,z,y,w,d,h,c){box(g,x,z,y,w,d,h,c); // subtle stone course bands
+  for(let q=y+7;q<y+h-2;q+=9)box(g,x,z,q,w+.28,d+.28,.36,'#929580');
+ }
+ function crenels(g,x,z,y,w,d){const n=Math.max(2,Math.floor(w/7)),m=Math.max(2,Math.floor(d/7));for(let i=0;i<n;i++){const xx=x-w/2+(i+.5)*w/n;for(const zz of [z-d/2,z+d/2])box(g,xx,zz,y,3.2,3.5,4,'#b7b3a0')}for(let i=0;i<m;i++){const zz=z-d/2+(i+.5)*d/m;for(const xx of [x-w/2,x+w/2])box(g,xx,zz,y,3.5,3.2,4,'#b7b3a0')}}
+ function roof(g,x,z,y,r,h,c){castlePart(g,'cone4',x,z,y+h*.43,r,h,r,c,Math.PI/4)}
+ function turretKeep(g,x,z,r,h,c,pointed){cylinderAt(g,x,z,3,r,h-3,'#a9a491');cylinderAt(g,x,z,h-6,r*1.075,3,'#c5bca5');for(let i=0;i<8;i++){const a=i*Math.PI/4;box(g,x+Math.cos(a)*r*.92,z+Math.sin(a)*r*.92,h-2,3.2,3.3,5,'#c5bca5')}if(pointed)castlePart(g,'cone',x,z,h+r*.64,r*1.02,r*1.43,r*1.02,c);else cylinderAt(g,x,z,h-1,r*.75,2,c)}
+ function torchAt(g,x,z,y){box(g,x,z,y,1.1,1.1,6,'#725e43');castlePart(g,'crown',x,z,y+7.2,1.2,2,1.2,'#f5c98a')}
+ function banner(g,x,z,y,c){box(g,x,z,y,8,.65,11,c)}
+ try{if(typeof globalThis.buildCastle!=='function')await new Promise((resolve,reject)=>{const el=document.createElement('script');el.src='maze-defence/assets/models/buildings/castle.js';el.onload=resolve;el.onerror=reject;document.head.append(el)});globalThis.buildCastle({box,stoneWall,cylinderAt,torchAt,banner,turretKeep,roof,crenels},castle,{color:'#306dc3'},0)}
+ catch{stoneWall(castle,0,29,0,60,65,40,'#a9a491');crenels(castle,0,29,40,60,65);for(const x of [-27,27])turretKeep(castle,x,3,12,57,'#486983',true);roof(castle,0,30,46,20,26,'#486983')}
+ castle.updateMatrixWorld(true);
+ castle.traverse(m=>{if(!m.isMesh)return;const kind=Object.keys(geom).find(k=>geom[k]===m.geometry);const key=kind+':'+m.material.uuid;if(!groups.has(key))groups.set(key,{geometry:m.geometry,material:m.material,parts:[]});groups.get(key).parts.push({matrix:m.matrixWorld.clone(),shade:m.userData.shade||1})});
+ finishBatches();
+ // World-space effects stay on their original tiles. No full-screen wipe.
+ const fxGroup=new T.Group();root.add(fxGroup);
+ const crackPositions=[];for(const p of cracks)for(let i=1;i<p.length;i++)crackPositions.push(...p[i-1].toArray(),...p[i].toArray());
+ const crackGeo=new T.BufferGeometry();crackGeo.setAttribute('position',new T.Float32BufferAttribute(crackPositions,3));const crackMat=new T.LineBasicMaterial({color:0xd17bff,transparent:true,opacity:0,depthWrite:false});const veins=new T.LineSegments(crackGeo,crackMat);fxGroup.add(veins);
+ function growthBatch(points,kind,color){const m=new T.MeshStandardMaterial({color,roughness:.72,emissive:color,emissiveIntensity:.12});const mesh=new T.InstancedMesh(geom[kind],m,points.length);mesh.frustumCulled=false;fxGroup.add(mesh);return {mesh,points}}
+ const blooms=growthBatch(flowerPoints,'ball',0xffb9cb),crystals=growthBatch(crystalPoints,'crystal',0xb16eff);
+ const glazePoints=waterCells.filter((c,i)=>i%2===0).map(c=>({x:c.x,z:c.z,y:c.y+.026,s:1}));const iceGeo=new T.BufferGeometry(),icePos=[];for(const p of glazePoints){icePos.push(p.x-.75,p.y,p.z-.78,p.x+.27,p.y,p.z-.12,p.x+.27,p.y,p.z-.12,p.x+.65,p.y,p.z+.87,p.x+.27,p.y,p.z-.12,p.x-.15,p.y,p.z+.45)}iceGeo.setAttribute('position',new T.Float32BufferAttribute(icePos,3));const iceMat=new T.LineBasicMaterial({color:0xf3ffff,transparent:true,opacity:0,depthWrite:false});fxGroup.add(new T.LineSegments(iceGeo,iceMat));
+ function scaleGrowth(g,amount){g.mesh.visible=amount>.012;if(!g.mesh.visible)return;g.points.forEach((p,i)=>{dummy.position.set(p.x,p.y+p.s*amount*.45,p.z);dummy.rotation.set(0,i*.91,0);dummy.scale.set(p.s*amount,p.s*amount*(g===crystals?2.3:1),p.s*amount);dummy.updateMatrix();g.mesh.setMatrixAt(i,dummy.matrix)});g.mesh.instanceMatrix.needsUpdate=true}
+ const glintCount=mobile?45:84,glints=new T.BufferGeometry(),gp=new Float32Array(glintCount*3);const gpSeed=[];for(let i=0;i<glintCount;i++){const c=waterCells[(i*19)%waterCells.length];gpSeed.push({x:c.x+range(-1,1),y:c.y+.09,z:c.z+range(-1,1),phase:rand()*6.28});}glints.setAttribute('position',new T.BufferAttribute(gp,3));const shimmerMat=new T.PointsMaterial({color:0xedffff,size:.14,transparent:true,opacity:.56,depthWrite:false});const shimmer=new T.Points(glints,shimmerMat);shimmer.frustumCulled=false;root.add(shimmer);
+ const count=mobile?52:112,particleGeo=new T.BufferGeometry(),coords=new Float32Array(count*3),seeds=[];for(let i=0;i<count;i++){seeds.push({x:range(-34,34),z:range(-32,32),y:range(0,22),v:range(.35,1.25),phase:range(0,6.28)})}particleGeo.setAttribute('position',new T.BufferAttribute(coords,3));const particleMat=new T.PointsMaterial({color:0xffe0ad,size:mobile?.19:.16,transparent:true,opacity:.65,depthWrite:false,sizeAttenuation:true});const particles=new T.Points(particleGeo,particleMat);particles.frustumCulled=false;root.add(particles);
+ // A soft, ground-level magical ring triggered by the selected realm emblem.
+ const ringMat=new T.MeshBasicMaterial({color:0xffcc80,transparent:true,opacity:0,side:T.DoubleSide,depthWrite:false});const ring=new T.Mesh(new T.RingGeometry(.93,1.0,56),ringMat);ring.rotation.x=-Math.PI/2;ring.position.set(13,2.98,-5.2);ring.visible=false;root.add(ring);
+ function choose(key,animate=true){if(!THEMES[key])key='aetheris';if(key===destination&&initialized)return;for(const k of keys)from[k]=current[k].clone();from.light=current.light;fromWeights={...realmWeights};destination=key;since=performance.now();duration=animate?1450:1;initialized=true;}
+ function resize(){const w=host.clientWidth||innerWidth,h=host.clientHeight||innerHeight,aspect=w/Math.max(h,1),portrait=aspect<.8;
+  const cap=mobile?700000:1450000;renderer.setPixelRatio(Math.min(devicePixelRatio||1,mobile?1:1.35,Math.sqrt(cap/(w*h))));renderer.setSize(w,h,false);
+  const height=portrait?41:aspect>2?37:42,half=height/2;
+  camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
+  const tx=portrait?11:3.0,tz=portrait?-6:-1;
+  camera.position.set(tx+52,43,tz+65);camera.lookAt(tx,2.5,tz);camera.updateProjectionMatrix();renderer.shadowMap.needsUpdate=true;drawOnce();
+ }
+ let last=-Infinity,dirty=true;
+ function applyPalette(t){const target=THEMES[destination];for(const k of keys)current[k].copy(from[k]||current[k]).lerp(target[k],t);current.light=(from.light??target.light)+(target.light-(from.light??target.light))*t;
+  for(const k of Object.keys(realmWeights))realmWeights[k]=fromWeights[k]+((destination===k?1:0)-fromWeights[k])*t;
+  for(const {m,role,variation} of animatedMaterials)m.color.copy(current[role]).multiplyScalar(variation);
+  host.style.backgroundColor='#'+current.sky.getHexString();scene.fog.color.copy(current.fog);hemi.color.copy(current.ambient);hemi.groundColor.copy(current.groundLight);sun.color.copy(current.sun);sun.intensity=current.light;
+  crackMat.opacity=.78*realmWeights.abyss;veins.visible=crackMat.opacity>.01;iceMat.opacity=.62*realmWeights.aeternum;scaleGrowth(crystals,realmWeights.abyss);scaleGrowth(blooms,realmWeights.aventara);
+  shimmerMat.opacity=.52*(1-realmWeights.aeternum);particleMat.color.copy(current.glow);
+ }
+ function renderAt(now){const motion=body.dataset.motion==='on'&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const p=motion?Math.min(1,Math.max(0,(now-since)/duration)):1,e=p*p*(3-2*p);
+  if(dirty||p<1){applyPalette(e);dirty=p<1;}
+  const time=now*.001;
+  for(let i=0;i<glintCount;i++){const a=gpSeed[i];gp[i*3]=a.x+.18*Math.sin(time*1.1+a.phase);gp[i*3+1]=a.y;gp[i*3+2]=a.z+((time*.47+a.phase)%1.6)-.8}glints.attributes.position.needsUpdate=true;shimmer.visible=motion&&realmWeights.aeternum<.98;
+  for(let i=0;i<count;i++){const a=seeds[i],icy=realmWeights.aeternum,spring=realmWeights.aventara,corrupt=realmWeights.abyss;coords[i*3]=a.x+Math.sin(time*.45+a.phase)*(icy?1.5:1.1);coords[i*3+2]=a.z+Math.cos(time*.39+a.phase)*1.2;coords[i*3+1]=(icy+spring>.5?22-((time*(1+icy*.9)*a.v+a.y)%22):.8+(time*(.7+corrupt*.7)*a.v+a.y)%13)}
+  particleGeo.attributes.position.needsUpdate=true;particles.visible=motion;
+  ring.visible=motion&&p<.94&&duration>1;ring.scale.setScalar(.15+p*11);ringMat.color.copy(current.glow);ringMat.opacity=ring.visible?Math.sin(p*Math.PI)*.28:0;
+  renderer.render(scene,camera);
+ }
+ function drawOnce(){if(stopped||document.hidden)return;try{renderAt(performance.now())}catch(e){console.warn('Menu 3D unavailable',e);fallback()}}
+ function loop(now){frame=0;if(stopped||document.hidden)return;const enabled=body.dataset.motion==='on';if(now-last>=1000/(mobile?24:30)-2){last=now;drawOnce()}if(enabled&&!stopped)frame=requestAnimationFrame(loop);}
+ function wake(){if(stopped||document.hidden)return;dirty=true;if(!frame){drawOnce();if(body.dataset.motion==='on')frame=requestAnimationFrame(loop)}}
+ observer=new MutationObserver(records=>{if(records.some(r=>r.attributeName==='data-active-realm')){choose(body.dataset.activeRealm,body.dataset.motion==='on');dirty=true}if(records.some(r=>r.attributeName==='data-motion')&&body.dataset.motion==='off'){cancelAnimationFrame(frame);frame=0;dirty=true}wake()});
+ observer.observe(body,{attributes:true,attributeFilter:['data-active-realm','data-motion']});
+ window.addEventListener('resize',resize,{passive:true});document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0}else wake()});
+ choose(body.dataset.activeRealm,false);resize();if(stopped)return;body.dataset.menu3d='ready';wake();
+ // Allow the prototype to keep the previous still background for low-end use.
+ window.addEventListener('pagehide',()=>{cancelAnimationFrame(frame);frame=0},{passive:true});
+ }catch(e){console.warn('Living menu fallback',e);fallback()}
+})();
+
 </script>
 </body>
 </html>
