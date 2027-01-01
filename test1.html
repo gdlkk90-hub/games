@@ -230,6 +230,25 @@ body[data-active-realm=aetheris] .ambient-particles span{background:#ffda8b;box-
 body[data-active-realm=abyss] .scenery:before{opacity:.13}body[data-active-realm=abyss] .atmosphere{opacity:.07}
 body[data-active-realm=aeternum] .scenery:before{opacity:.12}body[data-active-realm=aeternum] .atmosphere{opacity:.09}
 
+
+/* Artwork-registered ambient motion: the scene camera and composition never move. */
+.art-fx{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;pointer-events:none;overflow:hidden;--water-bright:rgba(224,254,255,.82);--water-glow:rgba(141,232,255,.55);--water-speed:1.6s;--water-opacity:.56;--lamp-core:rgba(255,247,208,.95);--lamp-halo:rgba(255,178,54,.55)}
+body[data-active-realm=abyss] .art-fx{--water-bright:rgba(239,183,255,.92);--water-glow:rgba(183,65,255,.7);--water-opacity:.72}
+body[data-active-realm=aventara] .art-fx{--water-bright:rgba(220,255,240,.86);--water-glow:rgba(121,255,211,.55)}
+body[data-active-realm=aeternum] .art-fx{--water-bright:rgba(236,251,255,.65);--water-glow:rgba(175,221,255,.4);--water-speed:3.8s;--water-opacity:.37}
+.art-water{position:absolute;overflow:hidden;opacity:var(--water-opacity);mix-blend-mode:screen;transition:opacity .65s}
+.art-water-flow{position:absolute;top:0;left:var(--x);width:var(--w);height:var(--h);border-radius:45%;background:linear-gradient(180deg,transparent 0%,var(--water-glow) 28%,var(--water-bright) 66%,transparent 100%);filter:blur(.65px);animation:art-flow var(--water-speed) linear infinite;animation-delay:var(--delay)}
+.art-water-flow:nth-child(3n){animation-duration:calc(var(--water-speed)*1.34);opacity:.48}
+.art-water-flow:nth-child(4n){animation-duration:calc(var(--water-speed)*.76);opacity:.7}
+.art-water-spray{position:absolute;left:0;right:0;bottom:0;height:22%;background:radial-gradient(ellipse at 50% 95%,var(--water-glow),transparent 72%);filter:blur(3px);animation:art-spray 2.6s ease-in-out infinite alternate}
+.art-lantern{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,var(--lamp-core) 0%,rgba(255,218,122,.76) 14%,var(--lamp-halo) 30%,rgba(255,159,32,.14) 53%,transparent 73%);mix-blend-mode:screen;animation:art-lantern-flicker var(--life) ease-in-out var(--delay) infinite;opacity:.55}
+.art-lantern.window{--lamp-halo:rgba(255,182,59,.31)}
+@keyframes art-flow{0%{transform:translateY(-120%);opacity:0}13%{opacity:.72}78%{opacity:.8}100%{transform:translateY(var(--travel));opacity:0}}
+@keyframes art-spray{0%{opacity:.26;transform:scaleX(.86)}100%{opacity:.6;transform:scaleX(1.12)}}
+@keyframes art-lantern-flicker{0%,100%{opacity:.42;transform:translate(-50%,-50%) scale(.92)}19%{opacity:.68;transform:translate(-50%,-50%) scale(1.04)}36%{opacity:.48;transform:translate(-50%,-50%) scale(.96)}49%{opacity:.83;transform:translate(-50%,-50%) scale(1.07)}68%{opacity:.56;transform:translate(-50%,-50%) scale(.98)}86%{opacity:.72;transform:translate(-50%,-50%) scale(1.02)}}
+body[data-motion=off] .art-fx{display:none}
+@media(prefers-reduced-motion:reduce){.art-fx{display:none}}
+
 </style>
 </head>
 <body data-screen="home" data-motion="on" data-active-realm="aetheris">
@@ -247,7 +266,7 @@ body[data-active-realm=aeternum] .scenery:before{opacity:.12}body[data-active-re
     <feMerge><feMergeNode in="warm"/><feMergeNode in="spring"/></feMerge>
   </filter>
 </defs></svg>
-<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
+<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
 <div class="shell">
 <header class="top">
 <button class="brand" type="button" data-home aria-label="Main menu"><img src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><span>AETHERIS</span></button>
@@ -363,6 +382,66 @@ buildRealms();
 buildParticles();
 buildSurge();
 setScreen('home',false);
+</script>
+<script>
+
+/* Coordinates are in the shared 1672×941 artwork, not the viewport. */
+(function registerArtworkMotion(){
+  const scene=document.querySelector('.scenery'), fx=document.getElementById('artFx');
+  if(!scene||!fx)return;
+  const falls=[
+    {x:617,y:344,w:60,h:48,clip:'polygon(2% 8%,89% 0%,97% 13%,100% 94%,4% 100%)',count:9},
+    {x:805,y:526,w:90,h:65,clip:'polygon(0% 20%,89% 0%,94% 10%,99% 87%,10% 100%,0% 85%)',count:13},
+    {x:1218,y:724,w:143,h:102,clip:'polygon(0% 18%,83% 0%,92% 5%,100% 81%,90% 89%,18% 100%,0% 86%)',count:20}
+  ];
+  for(const fall of falls){
+    const wrap=document.createElement('div');
+    wrap.className='art-water';
+    Object.assign(wrap.style,{left:fall.x+'px',top:fall.y+'px',width:fall.w+'px',height:fall.h+'px',clipPath:fall.clip});
+    for(let i=0;i<fall.count;i++){
+      const streak=document.createElement('span');
+      streak.className='art-water-flow';
+      const x=(i+.35+(i%3)*.13)/fall.count*100;
+      streak.style.setProperty('--x',x.toFixed(2)+'%');
+      streak.style.setProperty('--w',(1.4+(i*7%5)*.7)+'px');
+      streak.style.setProperty('--h',Math.round(fall.h*(.38+(i*11%5)*.09))+'px');
+      streak.style.setProperty('--travel',Math.round(fall.h*1.13)+'px');
+      streak.style.setProperty('--delay',(-((i*37%19)/19)*3.2).toFixed(2)+'s');
+      wrap.appendChild(streak);
+    }
+    const spray=document.createElement('span');spray.className='art-water-spray';wrap.appendChild(spray);
+    fx.appendChild(wrap);
+  }
+  const lamps=[
+    [666,398,21,21],[694,408,19,20],[762,396,21,21],[788,408,20,22],[830,400,19,20],[860,410,20,20],[892,408,23,23],
+    [802,600,29,29],[980,558,30,30],[1014,584,29,29],[1096,526,25,26],[1172,504,25,27],[1192,532,28,28],[1280,504,28,28],
+    [1206,446,34,32],[1340,456,34,32],
+    [998,300,15,29,'window'],[1184,232,15,27,'window'],[1462,242,15,27,'window'],[1528,324,18,31,'window'],
+    [1160,326,13,19,'window'],[1344,290,12,17,'window'],[1390,292,13,18,'window']
+  ];
+  lamps.forEach(([x,y,w,h,kind],i)=>{
+    const light=document.createElement('span');
+    light.className='art-lantern'+(kind?' '+kind:'');
+    Object.assign(light.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+    light.style.setProperty('--life',(1.9+(i*13%11)*.21).toFixed(2)+'s');
+    light.style.setProperty('--delay',(-(i*17%23)*.17).toFixed(2)+'s');
+    fx.appendChild(light);
+  });
+  function align(){
+    const w=scene.clientWidth,h=scene.clientHeight;
+    if(!w||!h)return;
+    const scale=Math.max(w/1672,h/941);
+    const position=getComputedStyle(scene).getPropertyValue('--scene-position').trim().split(/\s+/).map(parseFloat);
+    const px=Number.isFinite(position[0])?position[0]/100:.5, py=Number.isFinite(position[1])?position[1]/100:.5;
+    fx.style.left=(w-1672*scale)*px+'px';
+    fx.style.top=(h-941*scale)*py+'px';
+    fx.style.transform='scale('+scale+')';
+  }
+  align();
+  if('ResizeObserver' in window)new ResizeObserver(align).observe(scene);
+  window.addEventListener('resize',align,{passive:true});
+})();
+
 </script>
 </body>
 </html>
