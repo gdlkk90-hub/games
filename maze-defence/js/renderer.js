@@ -376,17 +376,60 @@ async function loadFlameModular(T,loader,path,tier){
    if(!pending||pending.model||pending.failed){let copy=document.createElement('canvas');copy.width=w;copy.height=h;copy.getContext('2d').drawImage(out,0,0);previewCache.set(key,copy);}return out;
   }
 
-  // Match the 72-unit Test1 proportions in the existing simulation's tile units.
-  // A dedicated visual body preserves the root/tile, weapon pivot and saved positions.
-  function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001)return;
-   const factor=S/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1.25:1.95),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
+  // Fortress V6 proportions, in the authoritative map tile units. The
+  // simulation root, weapon pivot, all upgrade models and saved positions stay intact.
+  function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001||size.y<.001)return;
+   const wall=t.type==='wall',factor=S*(wall?47/48:.88)/Math.max(size.x,size.z),height=wall?(S*41.5/48)/size.y:factor*1.3,center=bounds.getCenter(new THREE.Vector3()).sub(origin);
    body.scale.set(factor,height,factor);body.position.set(-center.x*factor,-(bounds.min.y-origin.y)*height,-center.z*factor);body.updateWorldMatrix(true,true);return size.y*height;
+  }
+  // V6 wall-to-wall seams and wall-to-tower buttresses. Batch the stone
+  // courses so even large Bastions/Convergence grids use three draw calls.
+  // These never enter the picking group, collision grid or route calculations.
+  const fortressLinkGroup=new THREE.Group(),fortressLinkPools=new Map(),fortressLinkKinds=new Set(['wall','arrow','cannon','flamejet','flame','ice','poison','shock','antiair','blade','shackle','water','nature','burning']);
+  fortressLinkGroup.name='Fortress connected masonry';scene.add(fortressLinkGroup);
+  const fortressLinkUnit=S/48,fortressLinkMat={stone:mat('#6a7069'),dark:mat('#414d4d'),trim:mat('#a5a28d')},fortressDummy=new THREE.Object3D();
+  let fortressLinksDirty=true;
+  function syncFortressLinks(){
+   const batches={stone:[],dark:[],trim:[]},unit=fortressLinkUnit;
+   const wallWidth=47*unit,wallEdge=wallWidth/2,coreEdge=17*(47/43)*unit;
+   function part(kind,w,h,d,height,along,x,z,base,dx,dz){
+    fortressDummy.position.set(x+dx*along,base+height*unit,z+dz*along);fortressDummy.rotation.set(0,Math.atan2(dx,dz),0);fortressDummy.scale.set(w*unit,h*unit,d);fortressDummy.updateMatrix();batches[kind].push(fortressDummy.matrix.clone());
+   }
+   for(const [i,o] of towerObjects){
+    if(grid[i]?.type!=='wall'||o.popAt!==null)continue;
+    const col=i%C,row=Math.floor(i/C),{x,y:base,z}=o.root.position;
+    for(const n of [col>0?i-1:-1,col<C-1?i+1:-1,row>0?i-C:-1,row<R-1?i+C:-1]){
+     const other=grid[n],neighbour=towerObjects.get(n);if(!other||!neighbour||!fortressLinkKinds.has(other.type)||neighbour.popAt!==null)continue;
+     const isWall=other.type==='wall';if(isWall&&n<i)continue;
+     // Don't bridge height changes, cliffs or special traversable terrain.
+     if(Math.abs(neighbour.root.position.y-base)>unit*.5)continue;
+     const dx=(neighbour.root.position.x-x)/S,dz=(neighbour.root.position.z-z)/S;
+     if(Math.abs(Math.abs(dx)+Math.abs(dz)-1)>.001)continue;
+     const end=isWall?S-wallEdge:S-21.5*unit,baseLen=end-wallEdge+unit;
+     part('dark',isWall?43:30,2,baseLen,1,(wallEdge+end)/2,x,z,base,dx,dz);
+     const coreEnd=isWall?S-coreEdge:32*unit,span=coreEnd-coreEdge+.4*unit,mid=(coreEnd+coreEdge)/2,width=isWall?30:20;
+     for(let row=0;row<3;row++){
+      part('stone',width-.5,5.5,span,6+row*6,mid,x,z,base,dx,dz);
+      part('dark',width+.2,.65,span,9+row*6,mid,x,z,base,dx,dz);
+     }
+     part('trim',width+1,2,span,23,mid,x,z,base,dx,dz);
+    }
+   }
+   for(const [kind,matrices] of Object.entries(batches)){
+    let pool=fortressLinkPools.get(kind);
+    if(!matrices.length){if(pool){pool.count=0;pool.visible=false}continue}
+    if(!pool||pool.instanceMatrix.count<matrices.length){
+     if(pool){pool.removeFromParent();pool.dispose()}
+     pool=new THREE.InstancedMesh(unitBox,fortressLinkMat[kind],Math.max(16,2**Math.ceil(Math.log2(matrices.length))));pool.name='Fortress '+kind+' joins';pool.castShadow=pool.receiveShadow=true;pool.instanceMatrix.setUsage(THREE.DynamicDrawUsage);fortressLinkGroup.add(pool);fortressLinkPools.set(kind,pool);
+    }
+    pool.visible=true;pool.count=matrices.length;matrices.forEach((matrix,i)=>pool.setMatrixAt(i,matrix));pool.instanceMatrix.needsUpdate=true;pool.computeBoundingSphere();
+   }
   }
   function createTower(t,i){const root=new THREE.Group(),body=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(body);body.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
    else if(importedNames[t.type]||premiumKinds.has(t.type)){mountCrafted(body,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(body,base,i);addBuffers(moving,head,i)}
-   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}const modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);if(!defs[t.type].trap&&t.type!=='wall'){box(root,0,0,0,S*.96,S*.96,S*.055,'#737a80');box(root,0,0,S*.055,S*.88,S*.88,S*.025,'#a4a59a');body.position.y+=S*.08;}root.updateMatrixWorld(true);
+   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}let modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);if(!defs[t.type].trap&&t.type!=='wall'){box(root,0,0,0,S*43/48,S*43/48,S*4/48,'#45434d');box(root,0,0,S*4/48,S*40/48,S*40/48,S*3/48,'#89818a');body.position.y+=S*7/48;if(Number.isFinite(modelHeight))modelHeight+=S*7/48;}root.updateMatrixWorld(true);
    const pivot=root.worldToLocal(moving.getWorldPosition(new THREE.Vector3()));
    const muzzles=[],gems=[],cores=[];
    root.traverse(n=>{
@@ -436,10 +479,10 @@ async function loadFlameModular(T,loader,path,tier){
   let didSyncBattleTowers=false,lastTowerBoard=null;
   const reduceTowerMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function syncTowers(){
-    const ms=performance.now(),now=ms*.001,priorKeys=new Map(),sameBoard=lastTowerBoard===grid;
-    for(const [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!studioKinds.has(grid[i].type)&&!o.imported&&!!importedTower(grid[i])?.model)){priorKeys.set(i,o.key);towerGroup.remove(o.root);towerObjects.delete(i)}}
+    const ms=performance.now(),now=ms*.001,priorKeys=new Map(),sameBoard=lastTowerBoard===grid;if(!sameBoard)fortressLinksDirty=true;
+    for(const [i,o] of towerObjects){if(!grid[i]||o.key!==towerKey(grid[i])||(!studioKinds.has(grid[i].type)&&!o.imported&&!!importedTower(grid[i])?.model)){priorKeys.set(i,o.key);towerGroup.remove(o.root);towerObjects.delete(i);fortressLinksDirty=true}}
     grid.forEach((t,i)=>{
-      if(!t)return;if(!towerObjects.has(i)){const built=createTower(t,i),n=constructionVisualFor(t,i,ms);if(!reduceTowerMotion.matches&&!vsViewingOpponent()){if(n){built.popAt=n.born;built.popKind=n.kind;built.popDuration=n.duration}else if(didSyncBattleTowers&&sameBoard&&!active&&priorKeys.get(i)!==built.key){built.popAt=ms;built.popKind=priorKeys.has(i)?'upgrade':'build';built.popDuration=constructionDuration(built.popKind,t.type)}}if(built.popAt!==null&&!defs[t.type].trap&&t.type!=='wall')built.assembly=prepareTowerAssembly(built,n);towerObjects.set(i,built)}
+      if(!t)return;if(!towerObjects.has(i)){fortressLinksDirty=true;const built=createTower(t,i),n=constructionVisualFor(t,i,ms);if(!reduceTowerMotion.matches&&!vsViewingOpponent()){if(n){built.popAt=n.born;built.popKind=n.kind;built.popDuration=n.duration}else if(didSyncBattleTowers&&sameBoard&&!active&&priorKeys.get(i)!==built.key){built.popAt=ms;built.popKind=priorKeys.has(i)?'upgrade':'build';built.popDuration=constructionDuration(built.popKind,t.type)}}if(built.popAt!==null&&!defs[t.type].trap&&t.type!=='wall')built.assembly=prepareTowerAssembly(built,n);towerObjects.set(i,built)}
       const o=towerObjects.get(i),v=t.tier===3?2+(t.branch?1:0):(t.tier||1)-1,r=Math.max(0,Math.min(1,t.recoil||0)),phase=i*.73;
       const dt=o.visualTime?Math.min(.1,Math.max(0,now-o.visualTime)):0;o.visualTime=now;
       if(o.popAt!==null){const trap=!!defs[t.type].trap,p=Math.max(0,Math.min(1,(ms-o.popAt)/o.popDuration)),q=reduceTowerMotion.matches||(active&&r>0&&t.type!=='wall'&&!trap)?1:p,pose=battleConstructionPose(q,o.popKind,t.type);
@@ -450,7 +493,7 @@ async function loadFlameModular(T,loader,path,tier){
          o.body.position.set(o.restPosition.x*finish.x,o.restPosition.y*finish.y+S*finish.lift,o.restPosition.z*finish.x);
         }
         else if(trap)o.root.scale.set(pose.x,pose.y,pose.x);else{o.body.scale.set(o.restScale.x*pose.x,o.restScale.y*pose.y,o.restScale.z*pose.x);o.body.position.set(o.restPosition.x*pose.x,o.restPosition.y*pose.y+S*pose.lift,o.restPosition.z*pose.x)}
-        if(q>=1){if(o.assembly){releaseTowerAssembly(o.assembly);o.assembly=null}o.popAt=null;o.root.scale.set(1,1,1);o.body.scale.copy(o.restScale);o.body.position.copy(o.restPosition)}
+        if(q>=1){if(o.assembly){releaseTowerAssembly(o.assembly);o.assembly=null}o.popAt=null;fortressLinksDirty=true;o.root.scale.set(1,1,1);o.body.scale.copy(o.restScale);o.body.position.copy(o.restPosition)}
       }
       const anim=t.type==='market'||supportBuildings[t.type]?{recoil:0,idleSpeed:t.type==='clock'?.9:.5}:towerAnimation(t.type,t.tier||1,t.branch||0);
       const target=-(t.angle||0);
@@ -483,7 +526,7 @@ async function loadFlameModular(T,loader,path,tier){
       for(const {node,scale} of o.gems){node.rotation.y=now*.6;node.position.y=node.userData.studioFloatY+.055*Math.sin(now*2+phase)+.030*r;node.scale.copy(scale).multiplyScalar(1+.14*r)}
       for(const {node,scale} of o.cores){node.scale.copy(scale).multiplyScalar(1+.19*r)}
       if(arcaneKinds.has(t.type)){o.idle.rotation.y=now*anim.idleSpeed+phase;o.idle.position.y=['clock','blade','burning'].includes(t.type)?0:Math.sin(now*2+phase)*.65}
-    });didSyncBattleTowers=true;lastTowerBoard=grid;
+    });if(fortressLinksDirty){syncFortressLinks();fortressLinksDirty=false}didSyncBattleTowers=true;lastTowerBoard=grid;
   }
 const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
   // Preload first-wave assets without blocking multiplayer simulation.
