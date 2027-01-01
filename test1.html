@@ -307,6 +307,18 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
 #startupIntro[data-surface=true] .intro-impact{box-shadow:0 0 22px #eccf8c30;background:radial-gradient(circle,#fffbe5 0%,#e9f6ffbd 15%,#f1d79165 27%,transparent 69%)}
 #startupIntro[data-surface=true] .intro-spark{background:#e8f4ff;box-shadow:0 0 6px #f0d299}
 
+
+/* The title gate waits for a real player gesture; it is not a timed splash. */
+html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navitem{animation-play-state:paused!important}
+#startupIntro[data-phase=ready]{cursor:pointer}
+.intro-begin{pointer-events:auto;appearance:none;display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:44px;margin-top:-10px;padding:6px 15px;border:0;border-radius:4px;background:transparent;color:#f6e7c7;font-size:clamp(12px,2.6vmin,15px);font-weight:500;letter-spacing:.09em;text-shadow:0 0 13px #e6b66959;opacity:var(--opening-begin-opacity,1);transition:opacity .16s}
+.intro-begin::after{content:"›";font-size:19px;line-height:1;color:#d8b475}
+#startupIntro[data-phase=ready] .intro-begin{animation:intro-press-breathe 2.5s ease-in-out infinite}
+.intro-begin:disabled{pointer-events:none;cursor:default;animation:none!important}
+.intro-begin:hover{color:#fff9e8;text-shadow:0 0 18px #ebc66b9c}
+.intro-begin:focus-visible{outline:1px solid #d6bc83aa;outline-offset:3px}
+@keyframes intro-press-breathe{0%,100%{opacity:.64}50%{opacity:1}}
+
 </style>
 
 <script>
@@ -315,8 +327,6 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
     const query=new URLSearchParams(location.search),mode=query.get('intro');
     const forced=mode==='1'||mode==='replay'||mode==='desktop';
     if(mode==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-    let seen=false;try{seen=sessionStorage.getItem('aetheris-opening-v1')==='seen';}catch(_){}
-    if(seen&&!forced)return;
     window.__aetherisOpening={desktop:mode==='desktop'||!!window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent),forced};
     document.documentElement.dataset.intro='loading';
     // Never leave the menu blocked if the artwork, animation or script fails.
@@ -347,13 +357,14 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
 </defs></svg>
 <div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><canvas class="terrain-formation" id="terrainFormation" width="1672" height="941" aria-hidden="true"></canvas><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
 
-<div id="startupIntro" role="dialog" aria-modal="true" aria-label="Aetheris opening cinematic" data-phase="loading">
+<div id="startupIntro" role="dialog" aria-modal="true" aria-label="Aetheris title screen" tabindex="-1" data-phase="loading">
   <div class="intro-dark" aria-hidden="true"></div>
   <div class="intro-water" aria-hidden="true"></div><canvas class="intro-water-surface" id="introWaterSurface" aria-hidden="true"></canvas>
   <div class="intro-loader">
     <div class="intro-crest-shell"><img id="introCrest" src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><canvas id="introCrestRipple" class="intro-crest-ripple" width="224" height="224" aria-hidden="true"></canvas></div>
     <div class="intro-loader-name">AETHERIS</div>
     <div class="intro-loading-status" id="introStatus" role="status" aria-live="polite">Loading landscape…</div>
+    <button class="intro-begin" id="introBegin" type="button" hidden aria-label="Start Aetheris">Click or tap anywhere to begin</button>
   </div>
   <div class="intro-droplet" aria-hidden="true"></div>
   <div class="intro-impact" aria-hidden="true"></div>
@@ -852,15 +863,15 @@ setScreen('home',false);
 (function runAetherisOpening(){
   const config=window.__aetherisOpening,root=document.documentElement,cover=document.getElementById('startupIntro'),shell=document.querySelector('.shell');
   if(!config||!root.dataset.intro||!cover||!shell)return;
-  const skip=document.getElementById('introSkip'),status=document.getElementById('introStatus'),sparkHost=document.getElementById('introSparks');
+  const skip=document.getElementById('introSkip'),begin=document.getElementById('introBegin'),status=document.getElementById('introStatus'),sparkHost=document.getElementById('introSparks');
   const rings=[...cover.querySelectorAll('.intro-ring')],sparks=[];
-  const duration=config.desktop?4100:2450,hold=config.desktop?1550:1150;
+  const duration=config.desktop?4100:2450,hold=0;
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   const lerp=(a,b,t)=>a+(b-a)*t;
-  let finished=false,frameId=0,loadTimer=0;
+  let finished=false,frameId=0,loadTimer=0,titleReady=false,queuedStart=false,started=false,readyArt=null;
   const vars=(el,obj)=>Object.entries(obj).forEach(([name,value])=>el.style.setProperty('--opening-'+name,String(value)));
   shell.inert=true;shell.setAttribute('aria-hidden','true');
-  window.scrollTo(0,0);skip.focus({preventScroll:true});
+  window.scrollTo(0,0);cover.focus({preventScroll:true});
   for(let i=0;i<18;i++){
     const dot=document.createElement('span');dot.className='intro-spark';dot.style.setProperty('--spark-size',(2+(i*7%4))+'px');sparkHost.appendChild(dot);
     sparks.push({dot,angle:(i/18)*Math.PI*2+(i%3)*.07,dist:44+(i*31%82),delay:(i%5)*.017});
@@ -999,12 +1010,39 @@ setScreen('home',false);
     if(finished)return;finished=true;cancelAnimationFrame(frameId);clearTimeout(loadTimer);clearTimeout(config.watchdog);
     delete root.dataset.intro;cover.hidden=true;shell.inert=false;shell.removeAttribute('aria-hidden');
     for(const name of ['camera-scale','camera-x','menu','menu-y'])root.style.removeProperty('--opening-'+name);
-    try{sessionStorage.setItem('aetheris-opening-v1','seen');}catch(_){}
-    document.removeEventListener('keydown',handleKey,true);
-    if(focus||document.activeElement===skip)document.getElementById('playEntry')?.focus({preventScroll:true});
+    document.removeEventListener('keydown',handleKey,true);cover.removeEventListener('click',handleClick);
+    if(focus||document.activeElement===skip||document.activeElement===begin||document.activeElement===cover)document.getElementById('playEntry')?.focus({preventScroll:true});
   }
-  function handleKey(event){if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();complete(true);}}
-  skip.addEventListener('click',()=>complete(true));document.addEventListener('keydown',handleKey,true);
+
+  function showTitle(art){
+    if(finished||started||!root.dataset.intro)return;
+    // A slow or failed image must never trap the player at a loading screen.
+    if(art){readyArt=art;prepareWaterSurface(art,window.innerWidth,window.innerHeight);}
+    if(titleReady)return;
+    prepareCrestRipple();titleReady=true;clearTimeout(loadTimer);clearTimeout(config.watchdog);
+    root.dataset.intro='ready';cover.dataset.phase='ready';status.hidden=true;
+    begin.hidden=false;begin.textContent=matchMedia('(pointer: coarse)').matches?'Tap anywhere to begin':'Click anywhere to begin';
+    // The user may stay on this screen for as long as they like.
+    begin.focus({preventScroll:true});
+    if(queuedStart)requestStart();
+  }
+  function requestStart(){
+    if(finished||started)return;
+    if(!titleReady){queuedStart=true;status.textContent='Preparing landscape…';return;}
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(true);return;}
+    started=true;begin.disabled=true;begin.tabIndex=-1;cover.focus({preventScroll:true});
+    clearTimeout(config.watchdog);config.watchdog=setTimeout(()=>complete(true),duration+4000);
+    play(readyArt);
+  }
+  function handleClick(event){if(event.target===skip||skip.contains(event.target))return;event.stopPropagation();requestStart();}
+  function handleKey(event){
+    if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();complete(true);return;}
+    if(!started&&!event.repeat&&(event.key==='Enter'||event.key===' '||event.key==='Spacebar')&&document.activeElement!==skip){
+      event.preventDefault();event.stopImmediatePropagation();requestStart();
+    }
+  }
+  skip.addEventListener('click',event=>{event.stopPropagation();complete(true);});cover.addEventListener('click',handleClick);document.addEventListener('keydown',handleKey,true);
+
   function loadImage(url){
     return new Promise(resolve=>{
       const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(img),()=>resolve(img));else resolve(img)};img.onerror=()=>resolve(false);img.src=url;
@@ -1013,8 +1051,8 @@ setScreen('home',false);
   function play(art){
     if(finished||!root.dataset.intro)return;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
-    status.textContent='Ready';prepareCrestRipple();prepareWaterSurface(art,window.innerWidth,window.innerHeight);
-    root.dataset.intro='playing';cover.dataset.phase='hold';
+    if(art&&(!surface||surface.vw!==window.innerWidth||surface.vh!==window.innerHeight))prepareWaterSurface(art,window.innerWidth,window.innerHeight);
+    root.dataset.intro='playing';cover.dataset.phase='fall';
     let start=null;
     function tick(now){
       if(finished||!root.dataset.intro)return;
@@ -1041,7 +1079,7 @@ setScreen('home',false);
       if(t>=.69&&root.dataset.intro!=='reveal')root.dataset.intro='reveal';
       vars(root,{'camera-scale':lerp(.95,1,camera),'camera-x':lerp(-min*.012,0,camera)+'px','menu':menu,'menu-y':lerp(10,0,menu)+'px'});
       vars(cover,{
-        'loader':loader,'loader-scale':lerp(1,1.10,1-loader),'loader-copy':loaderCopy,'crest-x':1+wobble,'crest-y':1-wobble*.74,'water':(t<impact?smooth(t/.23)*.65:(1-reveal)*.56),
+        'loader':loader,'loader-scale':lerp(1,1.10,1-loader),'loader-copy':loaderCopy,'begin-opacity':1-smooth(t/.07),'crest-x':1+wobble,'crest-y':1-wobble*.74,'water':(t<impact?smooth(t/.23)*.65:(1-reveal)*.56),
         'drop-opacity':dropOpacity,'drop-y':(-Math.min(h*.52,420)*(1-fall*fall))+'px',
         'drop-xscale':lerp(.87,1.18,smooth((fall-.86)/.14)),'drop-yscale':lerp(1.22,.75,smooth((fall-.86)/.14)),
         'hole':Math.max(0,radius)+'px','feather':lerp(18,75,reveal)+'px',
@@ -1058,15 +1096,15 @@ setScreen('home',false);
         const distance=dist*(1-(1-p)*(1-p)),x=Math.cos(angle)*distance,y=Math.sin(angle)*distance*.38-52*4*p*(1-p);
         dot.style.opacity=a;dot.style.transform='translate('+x+'px,'+y+'px) scale('+lerp(1,.15,p)+')';
       });
-      if(t<1)frameId=requestAnimationFrame(tick);else complete(false);
+      if(t<1)frameId=requestAnimationFrame(tick);else complete(true);
     }
     frameId=requestAnimationFrame(tick);
   }
-  loadTimer=setTimeout(()=>complete(false),7000);
+  loadTimer=setTimeout(()=>showTitle(null),7000);
   Promise.all([
     loadImage('menu-test-assets/cinematic-aetheris-terraces.webp'),
     (crest?.decode?crest.decode().then(()=>true,()=>false):loadImage('maze-defence/assets/branding/aetheris-crest.webp'))
-  ]).then(([art])=>{if(finished)return;clearTimeout(loadTimer);if(art)play(art);else complete(false);}).catch(()=>complete(false));
+  ]).then(([art])=>{if(!finished)showTitle(art||null);}).catch(()=>showTitle(null));
 })();
 
 </script>
