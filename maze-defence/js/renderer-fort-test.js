@@ -40,9 +40,9 @@ async function initWebGL(){
     });
   }catch(error){console.warn('Decorative battle sky unavailable',error)}
   // Match the trial map lighting and scale its shadow volume to the actual board.
-  const ambient=new THREE.HemisphereLight(sceneProfile.ambient??(modernScene&&sceneId==='frontier'?0xfff4df:abyssActive()?0xd0cbe1:0xf1f4e7),sceneProfile.groundLight??(modernScene&&sceneId==='frontier'?0x66785a:abyssActive()?0x31263f:mapId==='bastions'&&!modernScene?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42),sceneId==='abyss'&&modernScene?1.48:sceneId==='frontier'&&modernScene?1.65:sceneId==='crossroads'&&modernScene?1.22:abyssActive()?1.28:1.45);scene.add(ambient);
+  const ambient=new THREE.HemisphereLight(sceneProfile.ambient??(modernScene&&sceneId==='frontier'?0xfff4df:abyssActive()?0xd0cbe1:0xf1f4e7),sceneProfile.groundLight??(modernScene&&sceneId==='frontier'?0x66785a:abyssActive()?0x31263f:mapId==='bastions'&&!modernScene?0xa58a6b:mapId==='convergence'?0x65546f:0x485b42),sceneId==='abyss'&&modernScene?1.48:sceneId==='frontier'&&modernScene?1.65:sceneId==='crossroads'&&modernScene?1.22:abyssActive()?1.28:1.45);ambient.intensity*=.78;scene.add(ambient);
   const lightScale=Math.max(C*S/80.6,1);
-  const sun=new THREE.DirectionalLight(sceneProfile.sunLight??(modernScene&&sceneId==='frontier'?0xffe5ba:abyssActive()?0xe7e1f3:0xfff3df),abyssActive()?2.15:modernScene&&sceneId==='frontier'?1.85:modernScene&&sceneId==='crossroads'?2.50:2.05);sun.position.set(-55*lightScale,95*lightScale,40*lightScale);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
+  const sun=new THREE.DirectionalLight(sceneProfile.sunLight??(modernScene&&sceneId==='frontier'?0xffe5ba:abyssActive()?0xe7e1f3:0xfff3df),abyssActive()?2.15:modernScene&&sceneId==='frontier'?1.85:modernScene&&sceneId==='crossroads'?2.50:2.05);sun.intensity*=1.12;sun.position.set(-55*lightScale,95*lightScale,40*lightScale);sun.castShadow=true;sun.shadow.mapSize.set(graphicsSettings().shadow||512,graphicsSettings().shadow||512);
   Object.assign(sun.shadow.camera,{left:-65*lightScale,right:65*lightScale,top:65*lightScale,bottom:-65*lightScale,near:1,far:220*lightScale});sun.shadow.normalBias=.08*S/2.6;sun.shadow.bias=0;sun.shadow.camera.updateProjectionMatrix();scene.add(sun,sun.target);
   const matCache=new Map(), towerCache=new Map(), poseCache=new Map(), towerObjects=new Map(), enemyObjects=new Map();
   const tileWidth=C*S,tileDepth=R*S;
@@ -379,14 +379,14 @@ async function loadFlameModular(T,loader,path,tier){
   // Match the 72-unit Test1 proportions in the existing simulation's tile units.
   // A dedicated visual body preserves the root/tile, weapon pivot and saved positions.
   function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001)return;
-   const factor=S*.94/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1.15:1.85),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
+   const factor=S*.94/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1.25:2.35),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
    body.scale.set(factor,height,factor);body.position.set(-center.x*factor,-(bounds.min.y-origin.y)*height,-center.z*factor);body.updateWorldMatrix(true,true);return size.y*height;
   }
   function createTower(t,i){const root=new THREE.Group(),body=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(body);body.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
    else if(importedNames[t.type]||premiumKinds.has(t.type)){mountCrafted(body,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(body,base,i);addBuffers(moving,head,i)}
-   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}if(!defs[t.type].trap&&t.type!=='wall'){moving.scale.x*=1.18;moving.scale.z*=1.18;}const modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);if(!defs[t.type].trap){body.position.y+=S*.345;}root.updateMatrixWorld(true);
+   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}if(!defs[t.type].trap&&t.type!=='wall'){moving.scale.x*=1.32;moving.scale.z*=1.32;moving.scale.y*=1.18;}const modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);if(!defs[t.type].trap){body.position.y+=S*.345;}root.updateMatrixWorld(true);
    const pivot=root.worldToLocal(moving.getWorldPosition(new THREE.Vector3()));
    const muzzles=[],gems=[],cores=[];
    root.traverse(n=>{
@@ -535,7 +535,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
     for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o);
       if(typeof enemyVisualMultiplier==='function'){
-       const scale=enemyVisualMultiplier(e)*(e.boss?2.1:1.85),squash=reduceTowerMotion.matches||typeof enemyVisualSquash!=='function'?0:enemyVisualSquash(e);
+       const scale=enemyVisualMultiplier(e)*(e.boss?2.4:2.25),squash=reduceTowerMotion.matches||typeof enemyVisualSquash!=='function'?0:enemyVisualSquash(e);
        const wide=scale*(1.035+squash*.55);
        o.root.scale.x*=wide;o.root.scale.z*=wide;o.root.scale.y*=scale*(1-squash);
       }}
@@ -576,7 +576,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     battleEffects((kind,x,y,z,sx,sy,sz,c,dx,dy,dz)=>{
       const pool=fxPools[kind];if(!pool||pool.n>=Math.max(8,Math.floor(pool.max*graphicsSettings().particles)))return;if(kind==='smoke'&&graphicsChoice==='low')return;
       fxDummy.position.set(x-WX,z+terrainHeight(x,y),y-WY);
-      fxDummy.scale.set(Math.max(.02,sx)*1.18,Math.max(.02,sy)*1.18,Math.max(.02,sz)*1.18);
+      fxDummy.scale.set(Math.max(.02,sx)*1.55,Math.max(.02,sy)*1.55,Math.max(.02,sz)*1.55);
       fxDirection.set(dx,dz,dy);if(fxDirection.lengthSq()<1e-8)fxDirection.set(0,1,0);
       fxDummy.quaternion.setFromUnitVectors(fxUp,fxDirection.normalize());fxDummy.updateMatrix();
       pool.mesh.setMatrixAt(pool.n,fxDummy.matrix);pool.mesh.setColorAt(pool.n,fxColor.set(c));pool.n++;
@@ -584,7 +584,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let pool of Object.values(fxPools)){const prior=pool.mesh.count;pool.mesh.count=pool.n;if(!prior&&!pool.n)continue;pool.mesh.instanceMatrix.needsUpdate=true;if(pool.mesh.instanceColor)pool.mesh.instanceColor.needsUpdate=true}
   }
 
-  function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
+  function applyGraphics(){const g=graphicsSettings();renderer.setPixelRatio(graphicsPixelRatio());renderer.setSize(IW,IH,false);renderer.shadowMap.enabled=!!g.shadow;sun.castShadow=!!g.shadow;const size=g.shadow||512;if(sun.shadow.mapSize.x!==size){sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.mapSize.set(size,size)}scene.traverse(o=>{if(o.isInstancedMesh&&o.userData.forestCount){const factor=o.userData.forestDetail==='far'?g.scenery:o.userData.forestDetail==='ground'?g.scenery*.35:1;o.count=Math.max(0,Math.floor(o.userData.forestCount*factor))}})}
   function render(){elementalClock.value=performance.now()*.001;craftedMaterials.bannerFabric.userData.waveTime.value=performance.now()*.001;terrain();syncTowers();syncEnemies();syncEffects();updateCamera();if(realmBattleSky){try{realmBattleSky.render(renderer,scene,camera,IW,IH,performance.now(),graphicsSettings().scenery);return}catch(error){console.warn('Decorative battle sky disabled',error);realmBattleSky=null}}renderer.render(scene,camera)}
   web3D={render,pick,pickEnemy,renderer,scene,camera,THREE,towerHeight(i){return towerObjects.get(i)?.modelHeight},preview:previewCrafted,createEnemyStudio,applyGraphics,resizeViewport(){const ratio=graphicsPixelRatio();if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);renderer.setSize(IW,IH,false);updateCamera()}};for(const type of ['flamejet','flame','shock'])for(const [tier,branch] of [[1,0],[2,0],[3,0],[3,1]])importedTower({type,tier,branch});applyGraphics();$('galleryGrid').textContent='';webGLFailed=false;syncBattleView();target.hidden=view!=='iso';status.textContent='WebGL 3D · The Fallen · Articulated enemies and combat effects';
   target.addEventListener('webglcontextlost',event=>{event.preventDefault();web3D=null;webGLFailed=true;syncBattleView();target.hidden=true;status.textContent='3D context lost — using the original renderer. Reload to retry.'});
