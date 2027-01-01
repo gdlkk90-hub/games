@@ -290,6 +290,15 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
 .intro-skip:hover,.intro-skip:focus-visible{border-color:#e7c47e;background:#19232a}
 @media(prefers-reduced-motion:reduce){html[data-intro] #startupIntro{display:none}html[data-intro] .shell{opacity:1;transform:none;pointer-events:auto}html[data-intro] .scenery{transform:none}}
 
+
+/* The falling Aether droplet strikes the center of the crest itself. */
+.intro-loader{--opening-crest-size:clamp(110px,19vmin,156px);top:53%;transform:translate(-50%,calc(var(--opening-crest-size)*-.5)) scale(var(--opening-loader-scale,1));transform-origin:50% calc(var(--opening-crest-size)*.5)}
+.intro-crest-shell{width:var(--opening-crest-size);transform:scale(var(--opening-crest-x,1),var(--opening-crest-y,1));transform-origin:center}
+.intro-crest-ripple{display:none;position:absolute;inset:18%;width:64%;height:64%;pointer-events:none;filter:drop-shadow(0 0 12px #d4a75b70)}
+.intro-crest-shell[data-ripple=true] img{visibility:hidden}
+.intro-crest-shell[data-ripple=true] .intro-crest-ripple{display:block}
+.intro-loader-name,.intro-loading-status{opacity:var(--opening-loader-copy,1)}
+
 </style>
 
 <script>
@@ -307,7 +316,7 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
       delete document.documentElement.dataset.intro;
       const shell=document.querySelector('.shell');if(shell){shell.inert=false;shell.removeAttribute('aria-hidden');}
       const cover=document.getElementById('startupIntro');if(cover)cover.hidden=true;
-    },12000);
+    },15500);
   }catch(_){}
 })();
 </script>
@@ -334,7 +343,7 @@ html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--op
   <div class="intro-dark" aria-hidden="true"></div>
   <div class="intro-water" aria-hidden="true"></div>
   <div class="intro-loader">
-    <div class="intro-crest-shell"><img id="introCrest" src="maze-defence/assets/branding/aetheris-crest.webp" alt=""></div>
+    <div class="intro-crest-shell"><img id="introCrest" src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><canvas id="introCrestRipple" class="intro-crest-ripple" width="224" height="224" aria-hidden="true"></canvas></div>
     <div class="intro-loader-name">AETHERIS</div>
     <div class="intro-loading-status" id="introStatus" role="status" aria-live="polite">Loading landscape…</div>
   </div>
@@ -837,7 +846,7 @@ setScreen('home',false);
   if(!config||!root.dataset.intro||!cover||!shell)return;
   const skip=document.getElementById('introSkip'),status=document.getElementById('introStatus'),sparkHost=document.getElementById('introSparks');
   const rings=[...cover.querySelectorAll('.intro-ring')],sparks=[];
-  const duration=config.desktop?4100:2450;
+  const duration=config.desktop?4100:2450,hold=config.desktop?1550:1150;
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
   const lerp=(a,b,t)=>a+(b-a)*t;
   let finished=false,frameId=0,loadTimer=0;
@@ -848,6 +857,45 @@ setScreen('home',false);
     const dot=document.createElement('span');dot.className='intro-spark';dot.style.setProperty('--spark-size',(2+(i*7%4))+'px');sparkHost.appendChild(dot);
     sparks.push({dot,angle:(i/18)*Math.PI*2+(i%3)*.07,dist:44+(i*31%82),delay:(i%5)*.017});
   }
+
+  // The image itself is displaced by concentric travelling waves (not merely overlaid rings).
+  const crest=document.getElementById('introCrest'),crestCanvas=document.getElementById('introCrestRipple'),crestShell=crest?.parentElement;
+  const crestSize=224;
+  let crestRipple=null,lastRippleFrame=-Infinity;
+  function prepareCrestRipple(){
+    if(!crest||!crestCanvas||!crest.naturalWidth||!crest.naturalHeight)return;
+    try{
+      const cx=crestCanvas.getContext('2d',{willReadFrequently:true});
+      if(!cx)return;
+      const scale=Math.min(crestSize/crest.naturalWidth,crestSize/crest.naturalHeight),w=crest.naturalWidth*scale,h=crest.naturalHeight*scale;
+      cx.clearRect(0,0,crestSize,crestSize);cx.drawImage(crest,(crestSize-w)/2,(crestSize-h)/2,w,h);
+      const source=cx.getImageData(0,0,crestSize,crestSize).data,result=cx.createImageData(crestSize,crestSize);
+      const radii=new Float32Array(crestSize*crestSize),nx=new Float32Array(radii.length),ny=new Float32Array(radii.length),center=(crestSize-1)/2;
+      for(let y=0;y<crestSize;y++)for(let x=0;x<crestSize;x++){
+        const i=y*crestSize+x,dx=x-center,dy=y-center,r=Math.hypot(dx,dy);
+        radii[i]=r;nx[i]=r>0?dx/r:0;ny[i]=r>0?dy/r:0;
+      }
+      crestRipple={cx,source,result,radii,nx,ny};
+    }catch(_){/* CSS crest pulse remains available if the image cannot be read. */}
+  }
+  function rippleCrest(progress,now){
+    if(!crestRipple||!crestShell)return;
+    if(now-lastRippleFrame<30)return;
+    lastRippleFrame=now;
+    const {cx,source,result,radii,nx,ny}=crestRipple,d=result.data;
+    // Two damped wavefronts travel from the exact point of impact out through the gold crest.
+    const front=progress*(crestSize*.92+42),energy=1-smooth((progress-.72)/.28);
+    for(let y=0;y<crestSize;y++)for(let x=0;x<crestSize;x++){
+      const i=y*crestSize+x,j=i*4,r=radii[i],u=r-front,v=u+37;
+      const wave=energy*(12.5*Math.sin(u*.26)*Math.exp(-u*u/520)+6.7*Math.sin(v*.245)*Math.exp(-v*v/410));
+      const sx=x+nx[i]*wave,sy=y+ny[i]*wave;
+      if(sx<0||sy<0||sx>=crestSize-1||sy>=crestSize-1){d[j]=d[j+1]=d[j+2]=d[j+3]=0;continue;}
+      const x0=Math.floor(sx),y0=Math.floor(sy),tx=sx-x0,ty=sy-y0,a=(y0*crestSize+x0)*4,b=a+4,c=a+crestSize*4,e=c+4;
+      for(let k=0;k<4;k++)d[j+k]=lerp(lerp(source[a+k],source[b+k],tx),lerp(source[c+k],source[e+k],tx),ty);
+    }
+    cx.putImageData(result,0,0);crestShell.dataset.ripple='true';
+  }
+
   function complete(focus){
     if(finished)return;finished=true;cancelAnimationFrame(frameId);clearTimeout(loadTimer);clearTimeout(config.watchdog);
     delete root.dataset.intro;cover.hidden=true;shell.inert=false;shell.removeAttribute('aria-hidden');
@@ -866,26 +914,30 @@ setScreen('home',false);
   function play(){
     if(finished||!root.dataset.intro)return;
     if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
-    status.textContent='Ready';
-    root.dataset.intro='playing';cover.dataset.phase='fall';
+    status.textContent='Ready';prepareCrestRipple();
+    root.dataset.intro='playing';cover.dataset.phase='hold';
     let start=null;
     function tick(now){
       if(finished||!root.dataset.intro)return;
       if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
       if(start===null)start=now;
-      const t=clamp((now-start)/duration),w=window.innerWidth,h=window.innerHeight,min=Math.min(w,h);
+      const elapsed=now-start,t=clamp((elapsed-hold)/duration),w=window.innerWidth,h=window.innerHeight,min=Math.min(w,h);
+      if(elapsed>=hold&&cover.dataset.phase==='hold')cover.dataset.phase='fall';
       const impact=.33,fallStart=.09,fall=clamp((t-fallStart)/(impact-fallStart)),reveal=clamp((t-impact)/(.85-impact));
       const camera=smooth((t-impact)/(.60-impact)),menu=smooth((t-.69)/.28);
       // The zoom is finished while the opening is still small, so no art edges can be exposed.
       const radius=t<.60?min*.22*smooth((t-impact)/(.60-impact)):lerp(min*.22,Math.hypot(w*.5,h*.53)+90,smooth((t-.60)/.25));
       const dropOpacity=t<fallStart?0:t<impact?smooth((t-fallStart)/.06):1-smooth((t-impact)/.034);
       const impactQ=clamp((t-impact)/.18);
-      const loader=1-smooth(t/.15);
+      const loader=1-smooth((t-impact-.035)/.28);
+      const loaderCopy=1-smooth((t-.20)/.18),crestProgress=clamp((t-impact)/.32);
+      const wobble=t<impact?0:Math.sin(crestProgress*Math.PI*5)*Math.exp(-crestProgress*3.6)*.074;
+      if(t>=impact&&t<impact+.32)rippleCrest(crestProgress,now);
       if(t>=impact)cover.dataset.phase='impact';
       if(t>=.69&&root.dataset.intro!=='reveal')root.dataset.intro='reveal';
       vars(root,{'camera-scale':lerp(.95,1,camera),'camera-x':lerp(-min*.012,0,camera)+'px','menu':menu,'menu-y':lerp(10,0,menu)+'px'});
       vars(cover,{
-        'loader':loader,'loader-scale':lerp(1,.93,1-loader),'water':(t<impact?smooth(t/.23)*.65:(1-reveal)*.56),
+        'loader':loader,'loader-scale':lerp(1,1.10,1-loader),'loader-copy':loaderCopy,'crest-x':1+wobble,'crest-y':1-wobble*.74,'water':(t<impact?smooth(t/.23)*.65:(1-reveal)*.56),
         'drop-opacity':dropOpacity,'drop-y':(-Math.min(h*.52,420)*(1-fall*fall))+'px',
         'drop-xscale':lerp(.87,1.18,smooth((fall-.86)/.14)),'drop-yscale':lerp(1.22,.75,smooth((fall-.86)/.14)),
         'hole':Math.max(0,radius)+'px','feather':lerp(18,75,reveal)+'px',
@@ -909,7 +961,7 @@ setScreen('home',false);
   loadTimer=setTimeout(()=>complete(false),7000);
   Promise.all([
     loadImage('menu-test-assets/cinematic-aetheris-terraces.webp'),
-    loadImage('maze-defence/assets/branding/aetheris-crest.webp')
+    (crest?.decode?crest.decode().then(()=>true,()=>false):loadImage('maze-defence/assets/branding/aetheris-crest.webp'))
   ]).then(([art])=>{if(finished)return;clearTimeout(loadTimer);if(art)play();else complete(false);}).catch(()=>complete(false));
 })();
 
