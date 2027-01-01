@@ -258,7 +258,60 @@ body[data-motion=off] .terrain-formation{visibility:hidden!important}
 /* The terrain itself is the transition. No free-floating lightning or full-screen sweep. */
 body[data-terrain-forming=true] .realm-surge[data-kind=abyss] .surge-fragments,body[data-terrain-forming=true] .realm-surge[data-kind=aeternum] .surge-fragments{display:none}
 
+
+/* One-time cinematic startup. Uses the very same background and crest as the menu. */
+#startupIntro{display:none}
+html[data-intro]{overflow:hidden}
+html[data-intro] #startupIntro{display:block;position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;touch-action:manipulation;color:#fff0cd}
+html[data-intro] .shell{opacity:var(--opening-menu,0);transform:translateY(var(--opening-menu-y,10px));pointer-events:none}
+html[data-intro=loading] .home-inner .title,html[data-intro=loading] .home-nav .navitem,html[data-intro=playing] .home-inner .title,html[data-intro=playing] .home-nav .navitem{animation-play-state:paused!important}
+html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--opening-camera-x,0px)) scale(var(--opening-camera-scale,1))}
+.intro-dark{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#16222a 0%,#0b141a 24%,#060c11 55%,#030609 100%);pointer-events:none}
+#startupIntro[data-phase=impact] .intro-dark{-webkit-mask-image:radial-gradient(circle at 50% 53%,transparent 0,transparent var(--opening-hole,0px),#000 calc(var(--opening-hole,0px) + var(--opening-feather,18px)));mask-image:radial-gradient(circle at 50% 53%,transparent 0,transparent var(--opening-hole,0px),#000 calc(var(--opening-hole,0px) + var(--opening-feather,18px)))}
+.intro-water{position:absolute;inset:0;opacity:var(--opening-water,0);pointer-events:none;background:radial-gradient(ellipse 37% 13% at 50% 53%,#c0a56215,transparent 75%),linear-gradient(180deg,transparent 49%,#d8bc6714 53%,transparent 58%);mix-blend-mode:screen}
+.intro-loader{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(var(--opening-loader-scale,1));display:grid;justify-items:center;gap:24px;opacity:var(--opening-loader,1);pointer-events:none;text-align:center;width:min(90vw,350px)}
+.intro-crest-shell{width:clamp(110px,19vmin,156px);aspect-ratio:1;position:relative;border:1px solid #bda26d65;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#a67b3038 0%,#1b201c80 39%,#061018 69%);box-shadow:0 0 42px #e9b65c15,inset 0 0 18px #d6b16b19}
+.intro-crest-shell:before,.intro-crest-shell:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.intro-crest-shell:before{inset:-8px;border:1px dashed #d2b17355;animation:intro-orbit 12s linear infinite}
+.intro-crest-shell:after{inset:-15px;border:1px solid transparent;border-top-color:#f5db9a;border-bottom-color:#d8ad6670;box-shadow:0 0 17px #eac47e10;animation:intro-orbit 2.9s linear infinite}
+@keyframes intro-orbit{to{transform:rotate(360deg)}}
+.intro-crest-shell img{width:64%;height:64%;object-fit:contain;filter:drop-shadow(0 0 12px #d4a75b70)}
+.intro-loader-name{font:500 clamp(20px,4vmin,29px)/1.2 Georgia,serif;letter-spacing:.26em;padding-left:.26em;color:#f4dba7;text-shadow:0 0 15px #a67c3a50}
+.intro-loading-status{margin-top:-13px;font-size:12px;letter-spacing:.13em;color:#e9dfcb9c}
+.intro-droplet{position:absolute;left:50%;top:53%;width:clamp(18px,3.8vmin,31px);height:clamp(18px,3.8vmin,31px);opacity:var(--opening-drop-opacity,0);transform:translate(-50%,calc(-50% + var(--opening-drop-y,-45vh))) scaleX(var(--opening-drop-xscale,.8)) scaleY(var(--opening-drop-yscale,1.15)) rotate(45deg);transform-origin:center;border-radius:5% 76% 76% 76%;background:radial-gradient(circle at 40% 36%,#fffce5 0%,#fff3c1 13%,#f6d77c 32%,#d4a34b 55%,#87501c 83%,#352011);box-shadow:0 0 14px #ffd66d,0 0 40px #d9a7457d,inset 0 0 6px #fef4c9;pointer-events:none}
+.intro-droplet:after{content:"";position:absolute;inset:22% 48% 47% 18%;border-radius:50%;background:#fffbd9b0;filter:blur(1px)}
+.intro-impact{position:absolute;left:50%;top:53%;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%) scale(var(--opening-impact-scale,0));opacity:var(--opening-impact,0);background:radial-gradient(circle,#fffbdc 0%,#ffda82a0 25%,#ecae3550 47%,transparent 73%);box-shadow:0 0 45px #edb75e35;pointer-events:none}
+.intro-ring{position:absolute;left:50%;top:53%;width:var(--opening-ring-size,200px);height:var(--opening-ring-size,200px);border-radius:50%;border:1px solid #ffe7aeaa;box-shadow:0 0 12px #ffd88360,inset 0 0 10px #ffe5a44a;transform:translate(-50%,-50%) scale(var(--opening-ring-scale,0));opacity:var(--opening-ring-opacity,0);pointer-events:none}
+.intro-ring:nth-of-type(2){border-color:#ffefd580}
+.intro-ring:nth-of-type(3){border-color:#d6ae6560;box-shadow:0 0 9px #d8ab5040}
+.intro-sparks{position:absolute;left:50%;top:53%;pointer-events:none}
+.intro-spark{position:absolute;width:var(--spark-size,3px);height:var(--spark-size,3px);border-radius:50%;background:#fff1b4;box-shadow:0 0 7px #ffd16c;opacity:0;transform:translate(-50%,-50%)}
+.intro-skip{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));border:1px solid #e7c47e42;border-radius:5px;background:#071019bc;padding:10px 15px;font-size:13px;color:#f2dfb7;min-height:44px;opacity:var(--opening-skip,1)}
+.intro-skip:hover,.intro-skip:focus-visible{border-color:#e7c47e;background:#19232a}
+@media(prefers-reduced-motion:reduce){html[data-intro] #startupIntro{display:none}html[data-intro] .shell{opacity:1;transform:none;pointer-events:auto}html[data-intro] .scenery{transform:none}}
+
 </style>
+
+<script>
+(function prepareAetherisOpening(){
+  try{
+    const query=new URLSearchParams(location.search),mode=query.get('intro');
+    const forced=mode==='1'||mode==='replay'||mode==='desktop';
+    if(mode==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    let seen=false;try{seen=sessionStorage.getItem('aetheris-opening-v1')==='seen';}catch(_){}
+    if(seen&&!forced)return;
+    window.__aetherisOpening={desktop:mode==='desktop'||!!window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent),forced};
+    document.documentElement.dataset.intro='loading';
+    // Never leave the menu blocked if the artwork, animation or script fails.
+    window.__aetherisOpening.watchdog=setTimeout(()=>{
+      delete document.documentElement.dataset.intro;
+      const shell=document.querySelector('.shell');if(shell){shell.inert=false;shell.removeAttribute('aria-hidden');}
+      const cover=document.getElementById('startupIntro');if(cover)cover.hidden=true;
+    },12000);
+  }catch(_){}
+})();
+</script>
+
 </head>
 <body data-screen="home" data-motion="on" data-active-realm="aetheris">
 <!-- Spring color/surface treatment; all backgrounds share the same framing. -->
@@ -276,6 +329,22 @@ body[data-terrain-forming=true] .realm-surge[data-kind=abyss] .surge-fragments,b
   </filter>
 </defs></svg>
 <div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><canvas class="terrain-formation" id="terrainFormation" width="1672" height="941" aria-hidden="true"></canvas><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
+
+<div id="startupIntro" role="dialog" aria-modal="true" aria-label="Aetheris opening cinematic" data-phase="loading">
+  <div class="intro-dark" aria-hidden="true"></div>
+  <div class="intro-water" aria-hidden="true"></div>
+  <div class="intro-loader">
+    <div class="intro-crest-shell"><img id="introCrest" src="maze-defence/assets/branding/aetheris-crest.webp" alt=""></div>
+    <div class="intro-loader-name">AETHERIS</div>
+    <div class="intro-loading-status" id="introStatus" role="status" aria-live="polite">Loading landscape…</div>
+  </div>
+  <div class="intro-droplet" aria-hidden="true"></div>
+  <div class="intro-impact" aria-hidden="true"></div>
+  <div class="intro-ripples" aria-hidden="true"><span class="intro-ring"></span><span class="intro-ring"></span><span class="intro-ring"></span></div>
+  <div class="intro-sparks" id="introSparks" aria-hidden="true"></div>
+  <button class="intro-skip" id="introSkip" type="button" aria-label="Skip opening cinematic">Skip intro ›</button>
+</div>
+
 <div class="shell">
 <header class="top">
 <button class="brand" type="button" data-home aria-label="Main menu"><img src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><span>AETHERIS</span></button>
@@ -610,6 +679,90 @@ setScreen('home',false);
     buildFields();images.aventara=springImage(images.aetheris);
     destination=document.body.dataset.activeRealm||'aetheris';levels=target(destination);ready=true;
   }).catch(()=>{/* The existing CSS crossfade remains a safe fallback. */});
+})();
+
+</script>
+<script>
+
+(function runAetherisOpening(){
+  const config=window.__aetherisOpening,root=document.documentElement,cover=document.getElementById('startupIntro'),shell=document.querySelector('.shell');
+  if(!config||!root.dataset.intro||!cover||!shell)return;
+  const skip=document.getElementById('introSkip'),status=document.getElementById('introStatus'),sparkHost=document.getElementById('introSparks');
+  const rings=[...cover.querySelectorAll('.intro-ring')],sparks=[];
+  const duration=config.desktop?4100:2450;
+  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  let finished=false,frameId=0,loadTimer=0;
+  const vars=(el,obj)=>Object.entries(obj).forEach(([name,value])=>el.style.setProperty('--opening-'+name,String(value)));
+  shell.inert=true;shell.setAttribute('aria-hidden','true');
+  window.scrollTo(0,0);skip.focus({preventScroll:true});
+  for(let i=0;i<18;i++){
+    const dot=document.createElement('span');dot.className='intro-spark';dot.style.setProperty('--spark-size',(2+(i*7%4))+'px');sparkHost.appendChild(dot);
+    sparks.push({dot,angle:(i/18)*Math.PI*2+(i%3)*.07,dist:44+(i*31%82),delay:(i%5)*.017});
+  }
+  function complete(focus){
+    if(finished)return;finished=true;cancelAnimationFrame(frameId);clearTimeout(loadTimer);clearTimeout(config.watchdog);
+    delete root.dataset.intro;cover.hidden=true;shell.inert=false;shell.removeAttribute('aria-hidden');
+    for(const name of ['camera-scale','camera-x','menu','menu-y'])root.style.removeProperty('--opening-'+name);
+    try{sessionStorage.setItem('aetheris-opening-v1','seen');}catch(_){}
+    document.removeEventListener('keydown',handleKey,true);
+    if(focus||document.activeElement===skip)document.getElementById('playEntry')?.focus({preventScroll:true});
+  }
+  function handleKey(event){if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();complete(true);}}
+  skip.addEventListener('click',()=>complete(true));document.addEventListener('keydown',handleKey,true);
+  function loadImage(url){
+    return new Promise(resolve=>{
+      const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(true),()=>resolve(true));else resolve(true)};img.onerror=()=>resolve(false);img.src=url;
+    });
+  }
+  function play(){
+    if(finished||!root.dataset.intro)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
+    status.textContent='Ready';
+    root.dataset.intro='playing';cover.dataset.phase='fall';
+    let start=null;
+    function tick(now){
+      if(finished||!root.dataset.intro)return;
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
+      if(start===null)start=now;
+      const t=clamp((now-start)/duration),w=window.innerWidth,h=window.innerHeight,min=Math.min(w,h);
+      const impact=.33,fallStart=.09,fall=clamp((t-fallStart)/(impact-fallStart)),reveal=clamp((t-impact)/(.85-impact));
+      const camera=smooth((t-impact)/(.60-impact)),menu=smooth((t-.69)/.28);
+      // The zoom is finished while the opening is still small, so no art edges can be exposed.
+      const radius=t<.60?min*.22*smooth((t-impact)/(.60-impact)):lerp(min*.22,Math.hypot(w*.5,h*.53)+90,smooth((t-.60)/.25));
+      const dropOpacity=t<fallStart?0:t<impact?smooth((t-fallStart)/.06):1-smooth((t-impact)/.034);
+      const impactQ=clamp((t-impact)/.18);
+      const loader=1-smooth(t/.15);
+      if(t>=impact)cover.dataset.phase='impact';
+      if(t>=.69&&root.dataset.intro!=='reveal')root.dataset.intro='reveal';
+      vars(root,{'camera-scale':lerp(.95,1,camera),'camera-x':lerp(-min*.012,0,camera)+'px','menu':menu,'menu-y':lerp(10,0,menu)+'px'});
+      vars(cover,{
+        'loader':loader,'loader-scale':lerp(1,.93,1-loader),'water':(t<impact?smooth(t/.23)*.65:(1-reveal)*.56),
+        'drop-opacity':dropOpacity,'drop-y':(-Math.min(h*.52,420)*(1-fall*fall))+'px',
+        'drop-xscale':lerp(.87,1.18,smooth((fall-.86)/.14)),'drop-yscale':lerp(1.22,.75,smooth((fall-.86)/.14)),
+        'hole':Math.max(0,radius)+'px','feather':lerp(18,75,reveal)+'px',
+        'impact':t<impact?0:(1-impactQ)*(1-impactQ)*.84,'impact-scale':lerp(.4,5,impactQ),'skip':1-smooth((t-.82)/.18)
+      });
+      const ringSize=Math.hypot(w,h)*1.18;
+      rings.forEach((ring,i)=>{
+        const dt=t-impact-i*.054,progress=clamp(dt/(.47+i*.035));
+        const alpha=dt<=0?0:Math.sin(Math.PI*progress)*(.82-i*.16);
+        vars(ring,{'ring-size':ringSize+'px','ring-scale':lerp(.013,1,smooth(progress)),'ring-opacity':alpha});
+      });
+      sparks.forEach(({dot,angle,dist,delay})=>{
+        const dt=t-impact-delay,p=clamp(dt/.22),a=dt<=0?0:(1-p)*Math.min(1,p*7);
+        const distance=dist*(1-(1-p)*(1-p)),x=Math.cos(angle)*distance,y=Math.sin(angle)*distance*.54-p*25;
+        dot.style.opacity=a;dot.style.transform='translate('+x+'px,'+y+'px) scale('+lerp(1,.15,p)+')';
+      });
+      if(t<1)frameId=requestAnimationFrame(tick);else complete(false);
+    }
+    frameId=requestAnimationFrame(tick);
+  }
+  loadTimer=setTimeout(()=>complete(false),7000);
+  Promise.all([
+    loadImage('menu-test-assets/cinematic-aetheris-terraces.webp'),
+    loadImage('maze-defence/assets/branding/aetheris-crest.webp')
+  ]).then(([art])=>{if(finished)return;clearTimeout(loadTimer);if(art)play();else complete(false);}).catch(()=>complete(false));
 })();
 
 </script>
