@@ -25,9 +25,9 @@ function verticalScale(){return SX*Math.sin(cam.pitch)}
 function heightScale(){return web3D&&view==='iso'?SX*Math.cos(cam.pitch):SX*.90*Math.cos(cam.pitch)/Math.cos(DEFAULT_PITCH)}
 function depth(x,y){return (x-WX)*Math.sin(cam.yaw)+(y-WY)*Math.cos(cam.yaw)}
 function P(x,y,z=0){let dx=x-WX,dy=y-WY;return [CX+SX*(dx*Math.cos(cam.yaw)-dy*Math.sin(cam.yaw)),CY+verticalScale()*depth(x,y)-(z+terrainHeight(x,y))*heightScale()]}
-const BATTLE_CLOSE_ZOOM=1.55;let battleCameraPreset="close";
+const BATTLE_CLOSE_ZOOM=2.5;let battleCameraPreset="close";
 function cameraHUD(){ $('camReadout').textContent=Math.round(cam.zoom*100)+'% zoom'+(view==='iso'?' · '+Math.round((((cam.yaw-DEFAULT_YAW)*180/Math.PI)%360+360)%360)+'° rotation · '+Math.round(cam.pitch*180/Math.PI)+'° tilt':'');for(const b of [$('camFit'),$('mobileCamFit')])if(b){const close=battleCameraPreset==='close';b.disabled=view!=='iso';b.textContent=b.id==='mobileCamFit'?(close?'FIT':'NEAR'):(close?'Fit island':'Closer view');b.title=close?'Fit the entire island':'Closer battle view';b.setAttribute('aria-label',b.title);}}
-let fortInitialCamera=true;function resetCamera(){if(view==='iso'&&fortInitialCamera){battleCameraPreset='close';fortInitialCamera=false;}Object.assign(cam,{x:0,y:0,zoom:view==='iso'&&battleCameraPreset==='close'?BATTLE_CLOSE_ZOOM*1.3:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH});hover=-1;cameraHUD()}
+let fortInitialCamera=true;function resetCamera(){if(view==='iso'&&fortInitialCamera){battleCameraPreset='close';fortInitialCamera=false;}Object.assign(cam,{x:0,y:0,zoom:view==='iso'&&battleCameraPreset==='close'?BATTLE_CLOSE_ZOOM:1,yaw:DEFAULT_YAW,pitch:DEFAULT_PITCH});hover=-1;cameraHUD()}
 function toggleBattleCameraPreset(){battleCameraPreset=battleCameraPreset==='close'?'overview':'close';resetCamera()}
 function pan(dx,dy){cam.x=clamp(cam.x+dx,-IW*cam.zoom,IW*cam.zoom);cam.y=clamp(cam.y+dy,-IH*cam.zoom,IH*cam.zoom);hover=-1}
 function orbit(dx,dy){if(view!=='iso')return;cam.yaw=(cam.yaw+dx)%(Math.PI*2);cam.pitch=clamp(cam.pitch+dy,.24,1.42);hover=-1;cameraHUD()}
