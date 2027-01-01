@@ -14,15 +14,18 @@
 :root{color-scheme:dark;--gold:#e0c68e;--pale:#f7edda;--muted:#c8c4ba;--line:#d7c39435;--realm:#85bbff;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html{min-height:100%}body{margin:0;min-height:100vh;min-height:100svh;color:var(--pale);background:#09141c;isolation:isolate}button,a{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer}a{text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:5px}button:disabled{cursor:not-allowed}[hidden]{display:none!important}
 body[data-active-realm=abyss]{--realm:#c194ff}body[data-active-realm=aventara]{--realm:#78e7b3}body[data-active-realm=aeternum]{--realm:#a9e4ff}
-.scenery{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#16212c;pointer-events:none}.landscape{position:absolute;inset:-.7%;background-size:cover;background-position:center;opacity:0;transition:opacity .65s ease;filter:saturate(.87)}
-.landscape[data-landscape=aetheris]{background-image:url("menu-test-assets/cinematic-aetheris-terraces.webp")}
-.landscape[data-landscape=abyss]{background-image:url("menu-test-assets/cinematic-abyss-corruption.webp")}
-.landscape[data-landscape=aventara]{background-image:url("menu-test-assets/cinematic-aventara-spring.webp");filter:saturate(.95) hue-rotate(12deg)}
-.landscape[data-landscape=aeternum]{background-image:url("menu-test-assets/cinematic-aeternum-winter.webp")}
+.scenery{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#16212c;pointer-events:none;--scene-position:50% 50%;--scene-art:url("menu-test-assets/cinematic-aetheris-terraces.webp")}.landscape{position:absolute;inset:0;background-image:var(--scene-art);background-size:cover;background-position:var(--scene-position);background-repeat:no-repeat;opacity:0;transition:opacity .82s ease;transform:none;animation:none;pointer-events:none}
+/* Identical camera framing for all realms; only color/light/surface treatment changes.
+   The unfiltered base stays opaque during fades, preventing a flash or black gap. */
+.landscape[data-landscape=aetheris]{opacity:1;filter:saturate(1)}
+.landscape[data-landscape=abyss]{filter:grayscale(.66) sepia(.28) hue-rotate(226deg) saturate(2.1) brightness(.73);filter:url(#abyss-grade)}
+.landscape[data-landscape=aventara]{filter:saturate(1.27) hue-rotate(-8deg) brightness(1.07);filter:url(#spring-grade)}
+.landscape[data-landscape=aeternum]{filter:saturate(.38) brightness(1.24) contrast(.92) sepia(.10) hue-rotate(168deg);filter:url(#winter-grade)}
+body[data-motion=off] .landscape{transition:none}
 body[data-active-realm=aetheris] .landscape[data-landscape=aetheris],body[data-active-realm=abyss] .landscape[data-landscape=abyss],body[data-active-realm=aventara] .landscape[data-landscape=aventara],body[data-active-realm=aeternum] .landscape[data-landscape=aeternum]{opacity:1}
 .scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#050b14bc,transparent 20%,#06111c21 33%,#07111cbf 63%,#060c16f7),radial-gradient(ellipse at 50% 49%,#0914226e 0%,transparent 70%);pointer-events:none}
 .atmosphere{position:absolute;inset:0;opacity:.18;pointer-events:none;background:radial-gradient(ellipse at 50% 51%,var(--realm),transparent 63%);mix-blend-mode:screen;transition:background .5s}
-body[data-motion=on] .landscape{animation:breathe 36s ease-in-out infinite alternate}@keyframes breathe{from{transform:scale(1)}to{transform:scale(1.014)}}
+/* Camera is locked on desktop and mobile. No pan, zoom or parallax. */
 .shell{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;width:100%;position:relative}
 .top{display:flex;align-items:center;justify-content:space-between;min-height:67px;padding:8px clamp(16px,3.5vw,64px);gap:14px;background:linear-gradient(180deg,#07101b99,#07101b00)}
 .brand{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#0c172166;border:1px solid var(--line);border-radius:50%;padding:8px;transition:background .2s}.brand img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #000)}.brand span{position:absolute;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}.brand:hover,.icon-btn:hover,.profile:hover{background:#d8b77820;border-color:var(--line)}
@@ -41,8 +44,7 @@ body[data-motion=on] .realm[aria-pressed=true] .orbit,body[data-motion=on] .real
 .navitem{border:0;background:none;display:flex;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:0 6px;position:relative;color:#d4c7ad;font-size:12px;white-space:nowrap;font-weight:650}.navitem:hover,.navitem:focus-visible{color:#ffe9b5}.navitem:hover:after,.navitem:focus-visible:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--gold)}.navitem img,.navitem svg{width:25px;height:25px;object-fit:contain;flex:none;color:#d4c2a0}.navitem[data-panel=mastery] svg{color:#a5d2b4}.navitem[data-panel=skills] svg{color:#c7b5f0}.glyph{font:24px/1 Georgia,serif;color:var(--gold);display:grid;place-items:center;min-width:25px}
 .footer{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px clamp(15px,3.5vw,64px) calc(8px + env(safe-area-inset-bottom));font-size:10px;color:#aaaeb0;background:#060c16e0}.footer a:hover{color:var(--gold)}.footer-links{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap}
 dialog{width:min(460px,calc(100% - 28px));border:1px solid #c5aa714f;background:#111f2b;color:var(--pale);border-radius:10px;padding:22px;box-shadow:0 12px 48px #000a}dialog::backdrop{background:#03080db8;backdrop-filter:blur(3px)}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:15px;border-bottom:1px solid var(--line)}.dialog-head h2{font:600 25px/1.2 Georgia,serif;margin:0}.close{background:none;border:1px solid var(--line);border-radius:4px;padding:8px 12px}.dialog-content{padding-top:14px;color:#d5d8d6;line-height:1.55}.dialog-content p{margin:0 0 16px}.dialog-content label{display:flex;justify-content:space-between;gap:10px;margin:14px 0}.dialog-content button,.dialog-content a{display:inline-block;padding:9px 14px;background:#203340;border:1px solid var(--line);border-radius:4px;color:var(--pale);font-size:13px}
-@media(min-width:1600px){.landscape[data-landscape=aetheris]{background-image:url("menu-test-assets/cinematic-aetheris-terraces.webp")}.landscape[data-landscape=abyss]{background-image:url("menu-test-assets/cinematic-abyss-corruption.webp")}.landscape[data-landscape=aeternum]{background-image:url("menu-test-assets/cinematic-aeternum-winter.webp")}}
-@media(max-width:700px){.landscape[data-landscape=aetheris]{background-image:url("menu-test-assets/cinematic-aetheris-terraces.webp");background-position:center 42%}.scenery:after{background:linear-gradient(180deg,#060d17b0,transparent 21%,#07111c4d 39%,#07111ccf 73%,#060c16fa)}
+@media(max-width:700px){.scenery:after{background:linear-gradient(180deg,#060d17b0,transparent 21%,#07111c4d 39%,#07111ccf 73%,#060c16fa)}
 .top{min-height:calc(55px + env(safe-area-inset-top));padding:calc(5px + env(safe-area-inset-top)) 13px 5px;gap:7px}.brand{width:42px;height:42px;padding:7px}.account{gap:4px}.profile{font-size:12px;padding:0 7px}
 .main{justify-content:center;gap:20px;padding:18px 15px 21px}.title{font-size:clamp(42px,10.8vw,68px);letter-spacing:.07em;padding-left:.07em}.subtitle{font-size:10px;letter-spacing:.22em;margin:10px 0 0;gap:9px}
 .realm-area{max-width:440px;gap:15px}.realm-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 16px}.realm{gap:7px;padding:4px 2px}.seal{width:min(100%,clamp(95px,29vw,136px))}.realm strong{font-size:clamp(19px,5.8vw,24px)}.realm small{font-size:11px}.realm-detail{padding-top:12px;gap:8px}.realm-detail p{font-size:13px}.enter{min-height:44px;min-width:185px}
@@ -139,9 +141,8 @@ body[data-motion=off] .stage{transition:none}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.ambient-particles{display:none}}
 
-/* Realm transformation FX: dissolve scenery beneath stationary UI, with soft edge mist and organic particles. */
-.landscape{background-position:center;filter:saturate(1);transition:opacity .85s ease,filter .85s ease}
-.landscape[data-landscape=aventara]{filter:saturate(1.07)}
+/* Realm transformation FX: the same scenery beneath stationary UI, with soft edge mist and organic particles. */
+
 .scenery:after{background:linear-gradient(90deg,#06101cc9 0%,#07152080 27%,#09142128 51%,transparent 75%),linear-gradient(0deg,#050d17bf,transparent 28%,transparent 85%,#050d174a)}
 body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#050b145c,transparent 25%,#06111c24 39%,#07111cb0 70%,#060c16df),radial-gradient(ellipse at 50% 49%,#09142255 0%,transparent 70%)}
 body[data-active-realm=abyss] .scenery:before{background:radial-gradient(ellipse at 80% 34%,#a040ff88,transparent 48%),radial-gradient(ellipse at 15% 75%,#290c6d99,transparent 43%);opacity:.38}
@@ -201,12 +202,11 @@ body[data-active-realm=aventara] .ambient-particles span:nth-child(3n){backgroun
 body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animation:spring-petal var(--life) var(--delay) ease-in-out infinite}
 @keyframes spring-petal{0%{opacity:0;transform:translate(0,-6vh) rotate(0)}15%{opacity:.85}50%{transform:translate(calc(var(--drift)*.55),50vh) rotate(150deg);opacity:.85}90%{opacity:.7}100%{opacity:0;transform:translate(var(--drift),115vh) rotate(300deg)}}
 @media(max-width:700px){
- .landscape[data-landscape=aetheris],.landscape[data-landscape=abyss],.landscape[data-landscape=aventara],.landscape[data-landscape=aeternum]{background-position:67% center}
+ .scenery{--scene-position:67% 50%}
  .scenery:after{background:linear-gradient(180deg,#060d1755,transparent 18%,#07111c44 39%,#07111cbf 63%,#060c16f6)}
  body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#060d1780,transparent 18%,#07111c55 39%,#07111ccf 72%,#060c16f7)}
  .ambient-particles span:nth-child(n+19),.surge-fragments span:nth-child(n+13){display:none}
  .sigil-halo{inset:-5%}
- body[data-motion=on] .landscape{animation:none;transform:none}
  .realm-surge .surge-fill{filter:opacity(.58)}
  .surge-fragments{opacity:.72}
  .realm:hover .seal,.realm:focus-visible .seal,.realm[aria-pressed=true] .seal{transform:none}
@@ -217,6 +217,39 @@ body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animati
 </style>
 </head>
 <body data-screen="home" data-motion="on" data-active-realm="aetheris">
+<!-- Live color/surface filters, not replacement illustrations. The same pixels
+     remain registered across every theme. Vegetation masks isolate grass/tree colors. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <filter id="abyss-grade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="matrix" values=".37 .46 .17 0 .005  .10 .25 .09 0 0  .25 .55 .36 0 .015  0 0 0 1 0" result="night"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 8 0 0 -.01" result="greenR"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 5 -5 0 -.05" result="greenB"/>
+    <feComposite in="greenR" in2="greenB" operator="in" result="vegetation"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values=".26 .53 .12 0 .025  .08 .18 .05 0 0  .38 .75 .15 0 .04  0 0 0 1 0" result="tainted"/>
+    <feComposite in="tainted" in2="vegetation" operator="in" result="corruption"/>
+    <feMerge><feMergeNode in="night"/><feMergeNode in="corruption"/></feMerge>
+  </filter>
+  <filter id="spring-grade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="saturate" values="1.21" result="rich"/>
+    <feColorMatrix in="rich" type="matrix" values="1.01 0 0 0 .014  0 1.07 0 0 .018  0 0 .95 0 .012  0 0 0 1 0" result="warm"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 8 0 0 -.01" result="greenR"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 5 -5 0 -.05" result="greenB"/>
+    <feComposite in="greenR" in2="greenB" operator="in" result="vegetation"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values=".93 .08 0 0 .055  .04 1.30 .02 0 .09  0 .02 .54 0 .045  0 0 0 1 0" result="bloom"/>
+    <feComposite in="bloom" in2="vegetation" operator="in" result="spring"/>
+    <feMerge><feMergeNode in="warm"/><feMergeNode in="spring"/></feMerge>
+  </filter>
+  <filter id="winter-grade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="matrix" values=".52 .34 .11 0 .032  .20 .65 .12 0 .052  .17 .41 .51 0 .087  0 0 0 1 0" result="winterLight"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -12 12 0 0 -.01" result="greenR"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 7 -7 0 -.04" result="greenB"/>
+    <feComposite in="greenR" in2="greenB" operator="in" result="vegetation"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values=".35 1.17 .10 0 .32  .34 1.15 .10 0 .36  .31 1.08 .10 0 .43  0 0 0 1 0" result="snowColor"/>
+    <feComposite in="snowColor" in2="vegetation" operator="in" result="snow"/>
+    <feMerge><feMergeNode in="winterLight"/><feMergeNode in="snow"/></feMerge>
+  </filter>
+</defs></svg>
 <div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
 <div class="shell">
 <header class="top">
