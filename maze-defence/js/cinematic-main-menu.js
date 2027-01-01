@@ -22,7 +22,7 @@
     if(!hello)return;
     const logout=get('accountHeaderLogout'),notice=get('progressionNotice'),badge=notice?.querySelector('.progression-notice-count');
     const count=notice&&!notice.hidden?(Math.max(1,Number(badge?.textContent)||1)):0;
-    send('state',{ready,visible,signedIn:!!logout&&!logout.hidden,accountBusy:!!logout?.disabled,noticeCount:count,desktop:typeof window.aetherisDesktop?.exitGame==='function',motion:motionEnabled()});
+    send('state',{ready,visible,shared:document.body.classList.contains('cinematic-shared-scene'),signedIn:!!logout&&!logout.hidden,accountBusy:!!logout?.disabled,noticeCount:count,desktop:typeof window.aetherisDesktop?.exitGame==='function',motion:motionEnabled()});
   }
   function inertLegacy(on){
     const nodes=[legacy,toolbar,document.querySelector('.cinematic-view-toggle')].filter(Boolean);
@@ -42,7 +42,7 @@
     frame.setAttribute('allow','fullscreen');frame.setAttribute('allowfullscreen','');
     Object.assign(frame.style,{display:'block',width:'100%',height:'100%',border:'0',background:'#080e16'});
     // A true launch gets the title gate; returning from a realm or auth callback goes straight to the menu.
-    const url=new URL('cinematic-main-menu.html',location.href);url.searchParams.set('v','20270101-hide-menu-layer');
+    const url=new URL('cinematic-main-menu.html',location.href);url.searchParams.set('v','20270101-scene-only-v2');
     const authReturn=params.has('code')||/(access_token|refresh_token|type=recovery|error_description)=/.test(location.hash);
     if(!initialHome||everMounted||authReturn||params.get('intro')==='off')url.searchParams.set('intro','off');
     else if(window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent)||params.get('intro')==='desktop')url.searchParams.set('intro','desktop');
