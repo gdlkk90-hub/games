@@ -379,14 +379,14 @@ async function loadFlameModular(T,loader,path,tier){
   // Match the 72-unit Test1 proportions in the existing simulation's tile units.
   // A dedicated visual body preserves the root/tile, weapon pivot and saved positions.
   function fitBattleTower(body,t){body.updateWorldMatrix(true,true);const origin=body.getWorldPosition(new THREE.Vector3()),bounds=new THREE.Box3().setFromObject(body),size=bounds.getSize(new THREE.Vector3());if(bounds.isEmpty()||!Number.isFinite(size.x+size.y+size.z)||Math.max(size.x,size.z)<.001)return;
-   const factor=S/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1:1.34),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
+   const factor=S/Math.max(size.x,size.z),height=factor*(t.type==='wall'?1.25:1.95),center=bounds.getCenter(new THREE.Vector3()).sub(origin);
    body.scale.set(factor,height,factor);body.position.set(-center.x*factor,-(bounds.min.y-origin.y)*height,-center.z*factor);body.updateWorldMatrix(true,true);return size.y*height;
   }
   function createTower(t,i){const root=new THREE.Group(),body=new THREE.Group(),moving=new THREE.Group(),recoil=new THREE.Group(),idle=new THREE.Group();let [x,y]=center(i);root.position.set(x-WX,terrainHeight(x,y),y-WY);root.add(body);body.add(moving,idle);moving.add(recoil);towerGroup.add(root);root.userData.tile=i;
    if(defs[t.type].trap){let c=defs[t.type].color;box(root,0,0,0,39,39,3,'#6d756d');box(root,0,0,3,31,31,1,'#202e2b');for(let side of [-1,1])for(let j of [-1,1])box(root,side*13,j*13,4,5,5,1.5,c,.25);meshPart(root,cylinder,0,0,4,8,1.5,8,mat(c,.25,.45,true));}
    else if(importedNames[t.type]||premiumKinds.has(t.type)){mountCrafted(body,moving,recoil,t,i,idle)}
    else{let key=towerKey(t);if(!towerCache.has(key)){let faces=towerGeometry(t.type,t.tier||1,t.branch||0);towerCache.set(key,[buffers(faces.filter(f=>!f.moving)),buffers(faces.filter(f=>f.moving))])}let [base,head]=towerCache.get(key);addBuffers(body,base,i);addBuffers(moving,head,i)}
-   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}const modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);root.updateMatrixWorld(true);
+   let bolt=null;const imported=!!importedTower(t)?.model;if(imported&&!studioKinds.has(t.type)&&t.type==='arrow'&&!recoil.getObjectByName('ArrowPitchPivot')){const heavy=t.tier===3&&t.branch===1,L=heavy?12:7;bolt=new THREE.Group();const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,L,6),new THREE.MeshStandardMaterial({color:0x956b39}));shaft.rotation.z=-Math.PI/2;shaft.position.x=L/2;const tip=new THREE.Mesh(new THREE.ConeGeometry(heavy?.65:.42,2,6),new THREE.MeshStandardMaterial({color:0xb9c5ce,metalness:.7}));tip.rotation.z=-Math.PI/2;tip.position.x=L+1;bolt.add(shaft,tip);const b=new THREE.Box3().setFromObject(recoil);bolt.position.y=b.max.y-root.position.y-(b.max.y-b.min.y)*.35;moving.add(bolt);}const modelHeight=defs[t.type].trap?null:fitBattleTower(body,t);if(!defs[t.type].trap&&t.type!=='wall'){box(root,0,0,0,S*.96,S*.96,S*.055,'#737a80');box(root,0,0,S*.055,S*.88,S*.88,S*.025,'#a4a59a');body.position.y+=S*.08;}root.updateMatrixWorld(true);
    const pivot=root.worldToLocal(moving.getWorldPosition(new THREE.Vector3()));
    const muzzles=[],gems=[],cores=[];
    root.traverse(n=>{
@@ -533,7 +533,7 @@ const createEnemyRig=createEnemyFactory(THREE,enemyGroup);
     for(let [e,o] of enemyObjects)if(!current.has(e)){enemyGroup.remove(o.root);enemyObjects.delete(e)}
     for(let e of all){let o=enemyObjects.get(e);if(!o){o=createEnemyRig(e);enemyObjects.set(e,o)}animateEnemy(e,o);
       if(typeof enemyVisualMultiplier==='function'){
-       const scale=enemyVisualMultiplier(e),squash=reduceTowerMotion.matches||typeof enemyVisualSquash!=='function'?0:enemyVisualSquash(e);
+       const scale=enemyVisualMultiplier(e)*1.5,squash=reduceTowerMotion.matches||typeof enemyVisualSquash!=='function'?0:enemyVisualSquash(e);
        const wide=scale*(1.035+squash*.55);
        o.root.scale.x*=wide;o.root.scale.z*=wide;o.root.scale.y*=scale*(1-squash);
       }}
