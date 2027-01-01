@@ -332,6 +332,40 @@ html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navi
 /* Only real live account buttons are shown. */
 .live-bridge-feedback{position:fixed;bottom:55px;left:50%;transform:translateX(-50%);padding:9px 14px;z-index:1000;background:#071521ee;border:1px solid #d8bb7d66;border-radius:6px;color:#efddb8;font-size:13px;max-width:90vw;text-align:center}
 @media(max-width:440px){.account{gap:5px}.account .profile{padding:0 8px}.account .icon-btn{min-width:39px;width:39px}.account #liveLogin{font-size:12px}}
+
+/* Portrait realm selection. Keep the touch area larger than the visible header icons. */
+@media (max-width:700px) and (orientation:portrait){
+ body[data-screen=realms] .shell{min-height:100dvh}
+ body[data-screen=realms] .top{min-height:0;padding:calc(2px + env(safe-area-inset-top)) 10px 2px;gap:4px;background:linear-gradient(#07101bd9,transparent)}
+ body[data-screen=realms] .brand{width:44px;height:44px;padding:9px;background:none;border:0}
+ body[data-screen=realms] .account{gap:0;background:#07121d85;border-radius:8px}
+ body[data-screen=realms] .account button{min-height:44px;background:none;border:0;padding:0 8px;gap:5px}
+ body[data-screen=realms] .account .icon-btn{width:44px}
+ body[data-screen=realms] .account svg{width:18px;height:18px}
+ body[data-screen=realms] .main{padding:6px 12px;flex:1 0 auto}
+ .realm-screen{gap:clamp(12px,3svh,26px)}
+ .realm-stage-head{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0;max-width:440px}
+ .realm-stage-head .back-control{width:44px;min-height:44px;justify-content:center;padding:0;font-size:0;gap:0;background:transparent;border:0;text-shadow:0 1px 5px #000}
+ .back-control span{font-size:32px}
+ .realm-stage-head h2{font-size:clamp(19px,6.25vw,27px);letter-spacing:.015em;text-shadow:0 2px 6px #040d16,0 0 16px #040d16}
+ .realm-screen .realm-area{gap:clamp(12px,2.8svh,24px)}
+ .realm-list{gap:clamp(12px,3svh,28px) 10px}
+ .realm-screen .realm{gap:5px;padding:3px 0}
+ .realm-screen .seal{width:min(25.5vw,15svh,119px)}
+ .realm-screen .realm strong{font-size:clamp(19px,5.5vw,23px)}
+ .realm-screen .realm small{font-size:11px}
+ .realm-screen .realm-detail{padding-top:10px;gap:6px;max-width:360px}
+ .realm-screen .realm-detail p{min-height:1.35em;line-height:1.35;font-size:12px;text-wrap:balance}
+ .realm-screen .enter{min-height:44px;min-width:174px;padding:8px 16px}
+ body[data-screen=realms] .footer{min-height:26px;padding:4px 10px calc(4px + env(safe-area-inset-bottom))}
+}
+@media (max-width:700px) and (orientation:portrait) and (max-height:610px){
+ .realm-screen,.realm-screen .realm-area{gap:9px}
+ .realm-screen .realm-list{row-gap:9px}
+ .realm-screen .seal{width:min(25vw,13.5svh)}
+ .realm-screen .realm strong{font-size:19px}
+ .realm-screen .realm-detail{gap:4px;padding-top:6px}
+}
 </style>
 
 <script>
@@ -400,7 +434,7 @@ html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navi
   </nav>
  </div>
 </section><section class="stage realm-screen" id="realmStage" aria-hidden="true" inert>
- <div class="realm-stage-head"><button class="back-control" type="button" data-home><span aria-hidden="true">‹</span> Main menu</button><h2>Choose your realm</h2><span aria-hidden="true"></span></div>
+ <div class="realm-stage-head"><button class="back-control" aria-label="Back to main menu" type="button" data-home><span aria-hidden="true">‹</span> Main menu</button><h2>Choose your realm</h2><span aria-hidden="true"></span></div>
  <section class="realm-area" id="realmArea" aria-label="Choose your realm">
     <div class="realm-list" id="realmList"></div>
     <div class="realm-detail" id="realmDetail"><p id="realmDescription" aria-live="polite"></p><a class="enter" href="#" id="enterRealm">Enter realm <span aria-hidden="true">›</span></a><span id="modeNote" class="mode-note" hidden>Versus is not available yet.</span></div>
@@ -431,8 +465,14 @@ function startSurge(kind,destination=null){
  if(destination)backdrop(destination);
  clearSurgeTimer=setTimeout(()=>{surge.dataset.kind='idle'},1550);
 }
+const portraitMenu=matchMedia('(max-width:700px) and (orientation:portrait)');
+const briefDescriptions={aetheris:'Build a maze and defend your keep.',abyss:'Find runes and survive endless waves.',aventara:'Claim land and capture resource camps.',aeternum:'Team up to defend the realm.'};
+function refreshDescription(){
+ $('realmDescription').textContent=portraitMenu.matches?briefDescriptions[selectedRealm]:realms[selectedRealm].desc;
+}
+portraitMenu.addEventListener?.('change',refreshDescription);
 function showRealm(key,animated=false){
- selectedRealm=key;if(animated)startSurge(key,key);else{cancelSurge();backdrop(key)}const r=realms[key];$('realmDescription').textContent=r.desc;
+ selectedRealm=key;if(animated)startSurge(key,key);else{cancelSurge();backdrop(key)}const r=realms[key];refreshDescription();
  const enter=$('enterRealm');enter.href=r.href;enter.firstChild.textContent='Enter '+r.name+' ';
  $('modeNote').hidden=key!=='aeternum';
  document.querySelectorAll('.realm').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.realm===key)));
