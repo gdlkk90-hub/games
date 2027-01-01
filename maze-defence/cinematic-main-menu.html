@@ -11,13 +11,15 @@
 <style>
 :root{color-scheme:dark;--gold:#e0c68e;--pale:#f7edda;--muted:#c8c4ba;--line:#d7c39435;--realm:#e9c873;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 *{box-sizing:border-box}html{min-height:100%}body{margin:0;min-height:100vh;min-height:100svh;color:var(--pale);background:#09141c;isolation:isolate}button,a{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer}a{text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:5px}button:disabled{cursor:not-allowed}[hidden]{display:none!important}
-body[data-active-realm=abyss]{--realm:#c194ff}body[data-active-realm=aventara]{--realm:#78e7b3}body[data-active-realm=aeternum]{--realm:#a9e4ff}
+body[data-active-realm=abyss]{--realm:#c194ff}body[data-active-realm=aventara]{--realm:#ed9b47}body[data-active-realm=aeternum]{--realm:#a9e4ff}
 .scenery{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#16212c;pointer-events:none;--scene-position:50% 50%;--scene-art:url("assets/ui/cinematic-menu/cinematic-aetheris-terraces.webp")}.landscape{position:absolute;inset:0;background-image:var(--scene-art);background-size:cover;background-position:var(--scene-position);background-repeat:no-repeat;opacity:0;transition:opacity .82s ease;transform:none;animation:none;pointer-events:none}
 /* All realm artwork uses the original fixed camera composition. Detailed winter and
    corruption edits preserve the landmarks; the original stays opaque to prevent a black gap. */
 .landscape[data-landscape=aetheris]{opacity:1;filter:saturate(1)}
 .landscape[data-landscape=abyss]{background-image:url("assets/ui/cinematic-menu/cinematic-abyssal-aligned.webp");filter:none}
-.landscape[data-landscape=aventara]{filter:saturate(1.27) hue-rotate(-8deg) brightness(1.07);filter:url(#spring-grade)}
+.landscape[data-landscape=aventara]{filter:sepia(.48) saturate(1.25)}
+.landscape[data-landscape=aventara]:has(canvas){filter:none}
+.landscape[data-landscape=aventara] canvas{width:100%;height:100%;display:block;object-fit:cover;object-position:var(--scene-position)}
 .landscape[data-landscape=aeternum]{background-image:url("assets/ui/cinematic-menu/cinematic-aeternum-aligned.webp");filter:none}
 body[data-motion=off] .landscape{transition:none}
 body[data-active-realm=aetheris] .landscape[data-landscape=aetheris],body[data-active-realm=abyss] .landscape[data-landscape=abyss],body[data-active-realm=aventara] .landscape[data-landscape=aventara],body[data-active-realm=aeternum] .landscape[data-landscape=aeternum]{opacity:1}
@@ -144,7 +146,7 @@ body[data-motion=off] .stage{transition:none}
 .scenery:after{background:linear-gradient(90deg,#06101cc9 0%,#07152080 27%,#09142128 51%,transparent 75%),linear-gradient(0deg,#050d17bf,transparent 28%,transparent 85%,#050d174a)}
 body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#050b145c,transparent 25%,#06111c24 39%,#07111cb0 70%,#060c16df),radial-gradient(ellipse at 50% 49%,#09142255 0%,transparent 70%)}
 body[data-active-realm=abyss] .scenery:before{background:radial-gradient(ellipse at 80% 34%,#a040ff88,transparent 48%),radial-gradient(ellipse at 15% 75%,#290c6d99,transparent 43%);opacity:.38}
-body[data-active-realm=aventara] .scenery:before{background:radial-gradient(ellipse at 78% 24%,#d8ff8e99,transparent 40%);opacity:.34}
+body[data-active-realm=aventara] .scenery:before{background:radial-gradient(ellipse at 78% 24%,#ffae5199,transparent 40%);opacity:.34}
 body[data-active-realm=aeternum] .scenery:before{background:radial-gradient(ellipse at 80% 25%,#e2fbff8a,transparent 48%),radial-gradient(ellipse at 6% 90%,#90c8ff55,transparent 45%);opacity:.36}
 .scenery:before{transition:opacity .7s,background .7s}
 body[data-motion=on] .home-inner .title{animation:title-rise .98s cubic-bezier(.16,.74,.22,1) both}
@@ -180,10 +182,10 @@ body[data-motion=on] .realm[aria-pressed=true] .sigil-halo{opacity:.82;animation
 .realm-surge[data-kind=aeternum] .surge-fill{background:radial-gradient(ellipse at 0% 92%,#a5dfff80,transparent 47%),radial-gradient(ellipse at 100% 15%,#c9f2ff77,transparent 42%);animation:realmfog 1.2s ease-in-out both}
 .realm-surge[data-kind=aeternum] .surge-fragments span{width:calc(var(--fx-size)*1.3);height:calc(var(--fx-size)*1.3);background:#e8f8ff;clip-path:polygon(50% 0,60% 36%,100% 50%,60% 61%,50% 100%,39% 61%,0 50%,39% 36%);box-shadow:0 0 8px #cfffff;animation:frost-crystal 1.25s var(--fx-delay) ease-out both}
 @keyframes frost-crystal{0%{opacity:0;transform:translate(-26px,15px) rotate(-20deg) scale(.65)}30%{opacity:.95}80%{opacity:.75}100%{opacity:0;transform:translate(35px,65px) rotate(45deg) scale(.85)}}
-.realm-surge[data-kind=aventara] .surge-fill{background:radial-gradient(ellipse at 10% 100%,#9be97677,transparent 50%),radial-gradient(ellipse at 92% 8%,#f8dfb44a,transparent 42%);animation:realmfog 1.2s ease-in-out both}
-.realm-surge[data-kind=aventara] .surge-fragments span{width:calc(var(--fx-size)*1.9);height:calc(var(--fx-size)*1.1);background:#ffd4e4;border-radius:80% 0 80% 0;box-shadow:0 0 7px #ffd9bc;animation:spring-burst 1.22s var(--fx-delay) ease-out both}
-.realm-surge[data-kind=aventara] .surge-fragments span:nth-child(3n){background:#a8ee73;border-radius:2px 85% 2px 85%}
-@keyframes spring-burst{0%{opacity:0;transform:translate(-15px,-16px) rotate(-30deg) scale(.6)}24%{opacity:1}75%{opacity:.82}100%{opacity:0;transform:translate(35px,65px) rotate(140deg) scale(1)}}
+.realm-surge[data-kind=aventara] .surge-fill{background:radial-gradient(ellipse at 10% 100%,#d26b2277,transparent 50%),radial-gradient(ellipse at 92% 8%,#f8dfb44a,transparent 42%);animation:realmfog 1.2s ease-in-out both}
+.realm-surge[data-kind=aventara] .surge-fragments span{width:calc(var(--fx-size)*1.9);height:calc(var(--fx-size)*1.1);background:#f4a33c;border-radius:80% 0 80% 0;box-shadow:0 0 7px #ffd9bc;animation:autumn-burst 1.22s var(--fx-delay) ease-out both}
+.realm-surge[data-kind=aventara] .surge-fragments span:nth-child(3n){background:#bd4825;border-radius:2px 85% 2px 85%}
+@keyframes autumn-burst{0%{opacity:0;transform:translate(-15px,-16px) rotate(-30deg) scale(.6)}24%{opacity:1}75%{opacity:.82}100%{opacity:0;transform:translate(35px,65px) rotate(140deg) scale(1)}}
 .realm-surge[data-kind=aetheris] .surge-fill,.realm-surge[data-kind=portal] .surge-fill{background:radial-gradient(ellipse at 50% 48%,#f8df9b52,#be9a4f38 31%,transparent 62%);animation:realmfog 1.2s ease-out both}
 .realm-surge[data-kind=portal] .surge-ring,.realm-surge[data-kind=aetheris] .surge-ring{animation:portal-ring 1.22s ease-out both}
 .realm-surge[data-kind=portal] .ring-two,.realm-surge[data-kind=aetheris] .ring-two{animation-delay:.12s}
@@ -195,10 +197,11 @@ body[data-active-realm=abyss][data-motion=on] .ambient-particles span{animation:
 body[data-active-realm=aeternum] .ambient-particles span{top:-9%;background:#ecfaff;border-radius:50%;box-shadow:0 0 8px #deeaff}
 body[data-active-realm=aeternum][data-motion=on] .ambient-particles span{animation:deep-snow var(--life) var(--delay) linear infinite}
 @keyframes deep-snow{0%{opacity:0;transform:translate(0,-5vh)}10%{opacity:.78}80%{opacity:.83}100%{opacity:0;transform:translate(var(--drift),112vh)}}
-body[data-active-realm=aventara] .ambient-particles span{top:-8%;width:calc(var(--size)*1.8);height:var(--size);border-radius:85% 5% 85% 5%;background:#ffd4dd;box-shadow:0 0 7px #ffe6c9}
-body[data-active-realm=aventara] .ambient-particles span:nth-child(3n){background:#a9e878;box-shadow:0 0 4px #a3f9a6}
-body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animation:spring-petal var(--life) var(--delay) ease-in-out infinite}
-@keyframes spring-petal{0%{opacity:0;transform:translate(0,-6vh) rotate(0)}15%{opacity:.85}50%{transform:translate(calc(var(--drift)*.55),50vh) rotate(150deg);opacity:.85}90%{opacity:.7}100%{opacity:0;transform:translate(var(--drift),115vh) rotate(300deg)}}
+body[data-active-realm=aventara] .ambient-particles span{top:-8%;width:calc(var(--size)*3);height:calc(var(--size)*1.75);border-radius:95% 4% 90% 8%;background:linear-gradient(150deg,#ffca58 46%,#aa5625 50%,#e98628 55%);box-shadow:0 1px 2px #57241255}
+body[data-active-realm=aventara] .ambient-particles span:nth-child(3n){background:linear-gradient(150deg,#ef8139,#a92e15)}
+body[data-active-realm=aventara] .ambient-particles span:nth-child(4n){background:#f7bd4c}
+body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animation:autumn-leaf var(--life) var(--delay) ease-in-out infinite}
+@keyframes autumn-leaf{0%{opacity:0;transform:translateY(-4vh)}12%{opacity:.88}28%{transform:translate(calc(var(--drift)*.52),28vh) rotate(112deg) scaleY(.35)}54%{transform:translate(calc(var(--drift)*-.18),56vh) rotate(198deg) scaleY(1)}76%{transform:translate(calc(var(--drift)*.58),82vh) rotate(304deg) scaleY(.42);opacity:.8}100%{opacity:0;transform:translate(var(--drift),114vh) rotate(410deg)}}
 @media(max-width:700px){
  .scenery{--scene-position:67% 50%}
  .scenery:after{background:linear-gradient(180deg,#060d1755,transparent 18%,#07111c44 39%,#07111cbf 63%,#060c16f6)}
@@ -232,7 +235,7 @@ body[data-active-realm=aeternum] .scenery:before{opacity:.12}body[data-active-re
 /* Artwork-registered ambient motion: the scene camera and composition never move. */
 .art-fx{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;pointer-events:none;overflow:hidden;--water-bright:rgba(224,254,255,.82);--water-glow:rgba(141,232,255,.55);--water-speed:1.6s;--water-opacity:.56;--lamp-core:rgba(255,247,208,.95);--lamp-halo:rgba(255,178,54,.55)}
 body[data-active-realm=abyss] .art-fx{--water-bright:rgba(239,183,255,.92);--water-glow:rgba(183,65,255,.7);--water-opacity:.72}
-body[data-active-realm=aventara] .art-fx{--water-bright:rgba(220,255,240,.86);--water-glow:rgba(121,255,211,.55)}
+body[data-active-realm=aventara] .art-fx{--water-bright:rgba(255,242,206,.86);--water-glow:rgba(255,186,96,.45)}
 body[data-active-realm=aeternum] .art-fx{--water-bright:rgba(236,251,255,.65);--water-glow:rgba(175,221,255,.4);--water-speed:3.8s;--water-opacity:.37}
 .art-water{position:absolute;overflow:hidden;opacity:var(--water-opacity);mix-blend-mode:screen;transition:opacity .65s}
 .art-water-flow{position:absolute;top:0;left:var(--x);width:var(--w);height:var(--h);border-radius:45%;background:linear-gradient(180deg,transparent 0%,var(--water-glow) 28%,var(--water-bright) 66%,transparent 100%);filter:blur(.65px);animation:art-flow var(--water-speed) linear infinite;animation-delay:var(--delay)}
@@ -351,20 +354,7 @@ html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navi
 
 </head>
 <body data-screen="home" data-motion="on" data-active-realm="aetheris">
-<!-- Spring color/surface treatment; all backgrounds share the same framing. -->
-<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
-<defs>
-  <filter id="spring-grade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
-    <feColorMatrix in="SourceGraphic" type="saturate" values="1.21" result="rich"/>
-    <feColorMatrix in="rich" type="matrix" values="1.01 0 0 0 .014  0 1.07 0 0 .018  0 0 .95 0 .012  0 0 0 1 0" result="warm"/>
-    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 8 0 0 -.01" result="greenR"/>
-    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 5 -5 0 -.05" result="greenB"/>
-    <feComposite in="greenR" in2="greenB" operator="in" result="vegetation"/>
-    <feColorMatrix in="SourceGraphic" type="matrix" values=".93 .08 0 0 .055  .04 1.30 .02 0 .09  0 .02 .54 0 .045  0 0 0 1 0" result="bloom"/>
-    <feComposite in="bloom" in2="vegetation" operator="in" result="spring"/>
-    <feMerge><feMergeNode in="warm"/><feMergeNode in="spring"/></feMerge>
-  </filter>
-</defs></svg>
+
 <div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><canvas class="terrain-formation" id="terrainFormation" width="1672" height="941" aria-hidden="true"></canvas><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
 
 <div id="startupIntro" role="dialog" aria-modal="true" aria-label="Aetheris title screen" tabindex="-1" data-phase="loading">
@@ -615,22 +605,21 @@ setScreen('home',false);
   function pixels(img){
     const c=canvas(MW,MH),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,MW,MH);return cx.getImageData(0,0,MW,MH).data;
   }
-  // Full-resolution spring equivalent of the existing SVG grade; used only while transitioning.
-  function springImage(base){
+  // Reuse one registered autumn layer for both the static scene and transitions.
+  function autumnImage(base){
     const c=canvas(W,H),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(base,0,0,W,H);
     const im=cx.getImageData(0,0,W,H),d=im.data;
-    for(let i=0;i<d.length;i+=4){
-      const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=.213*r+.715*g+.072*b;
-      const wr=clamp((l+1.21*(r-l))*1.01+.014),wg=clamp((l+1.21*(g-l))*1.07+.018),wb=clamp((l+1.21*(b-l))*.95+.012);
-      const v=clamp(8*(g-r)-.01)*clamp(5*(g-b)-.05);
-      d[i]=255*mix(wr,clamp(.93*r+.08*g+.055),v);
-      d[i+1]=255*mix(wg,clamp(.04*r+1.30*g+.02*b+.09),v);
-      d[i+2]=255*mix(wb,clamp(.02*g+.54*b+.045),v);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+      const i=(y*W+x)*4,r=d[i],g=d[i+1],b=d[i+2];
+      const leaf=smooth((g-b-2)/16)*smooth((g-r+14)/17);
+      const l=.25*r+.65*g+.10*b;
+      const gold=leaf>0?noise(x,y,78,7)*.57+noise(x,y,22,2)*.16+.16:0;
+      d[i]=mix(r*1.06+6,l*1.64+6,leaf);
+      d[i+1]=mix(g*.99+2,l*(.38+.83*gold),leaf);
+      d[i+2]=mix(b*.89+3,l*(.18+.13*gold),leaf);
     }
     cx.putImageData(im,0,0);return c;
   }
-
-
   // Start the environmental color change before individual materials grow.
   // The original geometry stays visible underneath, avoiding green holes behind growing crystals.
   function groundGrade(base,realm){
@@ -859,12 +848,12 @@ setScreen('home',false);
     if(!ready||!motion||!['aetheris',...keys].includes(to)){stop(to);return;}
     if(from===to&&destination===to)return;
     if(!raf)levels=target(from);
-    if(!keys.slice(0,2).some(k=>levels[k]>.0001||to===k)){stop(to);return;}
+    
     const token=++epoch,old={...levels},next=target(to),start=performance.now();
     cancelAnimationFrame(raf);destination=to;align();render();out.dataset.running='true';document.body.dataset.terrainForming='true';
     const entering=to==='aeternum'||to==='abyss';
     const leaving=(old.abyss>.001&&to!=='abyss')||(old.aeternum>.001&&to!=='aeternum');
-    const duration=entering&&leaving? (to==='aeternum'?5300:4400) : to==='aeternum'?4900:to==='abyss'?3800:old.aeternum>.001?3100:2500;
+    const duration=!entering&&!leaving?2350:entering&&leaving? (to==='aeternum'?5300:4400) : to==='aeternum'?4900:to==='abyss'?3800:old.aeternum>.001?3100:2500;
     let previous=-100;
     function frame(now){
       if(token!==epoch)return;
@@ -892,7 +881,10 @@ setScreen('home',false);
     const img=new Image();img.onload=()=>{images[key]=img;resolve();};img.onerror=reject;img.src=url;
   }))).then(()=>{
     if(Object.values(images).some(im=>im.naturalWidth!==W||im.naturalHeight!==H))return;
-    buildFields();images.aventara=springImage(images.aetheris);images.abyssGround=groundGrade(images.aetheris,'abyss');images.aeternumGround=groundGrade(images.aetheris,'aeternum');
+    buildFields();images.aventara=autumnImage(images.aetheris);
+    const autumn=scene.querySelector('[data-landscape=aventara]');
+    autumn.style.filter='none';autumn.append(images.aventara);
+    images.abyssGround=groundGrade(images.aetheris,'abyss');images.aeternumGround=groundGrade(images.aetheris,'aeternum');
     destination=document.body.dataset.activeRealm||'aetheris';levels=target(destination);ready=true;
   }).catch(()=>{/* The existing CSS crossfade remains a safe fallback. */});
 })();
