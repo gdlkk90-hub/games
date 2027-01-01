@@ -29,7 +29,7 @@
   const rand = i => { const x = Math.sin(i*127.1+311.7)*43758.5453; return x-Math.floor(x); };
   const wrap = (x,n) => ((x%n)+n)%n;
   const activeRealm = () => {
-    if (!body.classList.contains('in-lobby')) return '';
+    if (!body.classList.contains('in-lobby') || body.classList.contains('cinematic-front-active')) return '';
     if (body.classList.contains('in-realm-home')) {
       const choice = body.dataset.realmPreview;
       return Object.prototype.hasOwnProperty.call(panels, choice) ? choice : 'aetheris';

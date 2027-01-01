@@ -319,6 +319,14 @@ html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navi
 .intro-begin:focus-visible{outline:1px solid #d6bc83aa;outline-offset:3px}
 @keyframes intro-press-breathe{0%,100%{opacity:.64}50%{opacity:1}}
 
+
+/* Floating crest: no solid black medallion or visible skip control. */
+.intro-crest-shell{border:0;background:transparent;box-shadow:none}
+.intro-crest-shell img{width:76%;height:76%}
+.intro-crest-ripple{inset:12%;width:76%;height:76%}
+.intro-crest-shell:before{opacity:.60}
+.intro-crest-shell:after{opacity:.80}
+
 </style>
 
 <script>
@@ -370,7 +378,6 @@ html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navi
   <div class="intro-impact" aria-hidden="true"></div>
   <div class="intro-ripples" aria-hidden="true"><span class="intro-ring"></span><span class="intro-ring"></span><span class="intro-ring"></span></div>
   <div class="intro-sparks" id="introSparks" aria-hidden="true"></div>
-  <button class="intro-skip" id="introSkip" type="button" aria-label="Skip opening cinematic">Skip intro ›</button>
 </div>
 
 <div class="shell">
@@ -1023,7 +1030,7 @@ setScreen('home',false);
     root.dataset.intro='ready';cover.dataset.phase='ready';status.hidden=true;
     begin.hidden=false;begin.textContent=matchMedia('(pointer: coarse)').matches?'Tap anywhere to begin':'Click anywhere to begin';
     // The user may stay on this screen for as long as they like.
-    begin.focus({preventScroll:true});
+    if(!matchMedia('(pointer: coarse)').matches)begin.focus({preventScroll:true});
     if(queuedStart)requestStart();
   }
   function requestStart(){
@@ -1034,14 +1041,14 @@ setScreen('home',false);
     clearTimeout(config.watchdog);config.watchdog=setTimeout(()=>complete(true),duration+4000);
     play(readyArt);
   }
-  function handleClick(event){if(event.target===skip||skip.contains(event.target))return;event.stopPropagation();requestStart();}
+  function handleClick(event){if(event.target===skip||skip?.contains(event.target))return;event.stopPropagation();requestStart();}
   function handleKey(event){
     if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();complete(true);return;}
     if(!started&&!event.repeat&&(event.key==='Enter'||event.key===' '||event.key==='Spacebar')&&document.activeElement!==skip){
       event.preventDefault();event.stopImmediatePropagation();requestStart();
     }
   }
-  skip.addEventListener('click',event=>{event.stopPropagation();complete(true);});cover.addEventListener('click',handleClick);document.addEventListener('keydown',handleKey,true);
+  skip?.addEventListener('click',event=>{event.stopPropagation();complete(true);});cover.addEventListener('click',handleClick);document.addEventListener('keydown',handleKey,true);
 
   function loadImage(url){
     return new Promise(resolve=>{

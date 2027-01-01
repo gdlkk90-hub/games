@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111c22">
+<title>Aetheris TD</title>
+<script>if(window.parent===window){location.replace('index.html'+location.search+location.hash);}</script>
+<link rel="preload" href="assets/ui/cinematic-menu/cinematic-aetheris-terraces.webp" as="image" media="(min-width:701px)">
+<link rel="preload" href="assets/ui/cinematic-menu/cinematic-aetheris-terraces.webp" as="image" media="(max-width:700px)">
+<style>
+:root{color-scheme:dark;--gold:#e0c68e;--pale:#f7edda;--muted:#c8c4ba;--line:#d7c39435;--realm:#e9c873;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{min-height:100%}body{margin:0;min-height:100vh;min-height:100svh;color:var(--pale);background:#09141c;isolation:isolate}button,a{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer}a{text-decoration:none}button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:5px}button:disabled{cursor:not-allowed}[hidden]{display:none!important}
+body[data-active-realm=abyss]{--realm:#c194ff}body[data-active-realm=aventara]{--realm:#78e7b3}body[data-active-realm=aeternum]{--realm:#a9e4ff}
+.scenery{position:fixed;inset:0;z-index:-2;overflow:hidden;background:#16212c;pointer-events:none;--scene-position:50% 50%;--scene-art:url("assets/ui/cinematic-menu/cinematic-aetheris-terraces.webp")}.landscape{position:absolute;inset:0;background-image:var(--scene-art);background-size:cover;background-position:var(--scene-position);background-repeat:no-repeat;opacity:0;transition:opacity .82s ease;transform:none;animation:none;pointer-events:none}
+/* All realm artwork uses the original fixed camera composition. Detailed winter and
+   corruption edits preserve the landmarks; the original stays opaque to prevent a black gap. */
+.landscape[data-landscape=aetheris]{opacity:1;filter:saturate(1)}
+.landscape[data-landscape=abyss]{background-image:url("assets/ui/cinematic-menu/cinematic-abyssal-aligned.webp");filter:none}
+.landscape[data-landscape=aventara]{filter:saturate(1.27) hue-rotate(-8deg) brightness(1.07);filter:url(#spring-grade)}
+.landscape[data-landscape=aeternum]{background-image:url("assets/ui/cinematic-menu/cinematic-aeternum-aligned.webp");filter:none}
+body[data-motion=off] .landscape{transition:none}
+body[data-active-realm=aetheris] .landscape[data-landscape=aetheris],body[data-active-realm=abyss] .landscape[data-landscape=abyss],body[data-active-realm=aventara] .landscape[data-landscape=aventara],body[data-active-realm=aeternum] .landscape[data-landscape=aeternum]{opacity:1}
+.scenery:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#050b14bc,transparent 20%,#06111c21 33%,#07111cbf 63%,#060c16f7),radial-gradient(ellipse at 50% 49%,#0914226e 0%,transparent 70%);pointer-events:none}
+.atmosphere{position:absolute;inset:0;opacity:.18;pointer-events:none;background:radial-gradient(ellipse at 50% 51%,var(--realm),transparent 63%);mix-blend-mode:screen;transition:background .5s}
+/* Camera is locked on desktop and mobile. No pan, zoom or parallax. */
+.shell{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;width:100%;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;min-height:67px;padding:8px clamp(16px,3.5vw,64px);gap:14px;background:linear-gradient(180deg,#07101b99,#07101b00)}
+.brand{display:flex;align-items:center;justify-content:center;width:48px;height:48px;background:#0c172166;border:1px solid var(--line);border-radius:50%;padding:8px;transition:background .2s}.brand img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 4px #000)}.brand span{position:absolute;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap;overflow:hidden}.brand:hover,.icon-btn:hover,.profile:hover{background:#d8b77820;border-color:var(--line)}
+.account{display:flex;align-items:center;gap:7px}.icon-btn,.profile{border:1px solid transparent;background:#0b142577;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 11px;color:#e8dfca;border-radius:5px}.icon-btn{width:44px;padding:0}.profile{font-weight:650;font-size:13px;white-space:nowrap}.profile svg,.icon-btn svg{width:20px;height:20px;flex:none}.notice-mark{width:20px;height:20px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;font:700 13px/1 system-ui;color:var(--gold)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:clamp(12px,3.5vh,48px) clamp(16px,4vw,50px);gap:clamp(21px,4.5vh,48px)}
+.maincopy{min-width:0;max-width:100%;position:relative}.title{font:500 clamp(54px,7.6vw,112px)/.98 Georgia,"Times New Roman",serif;color:#fff0cb;letter-spacing:.10em;padding-left:.1em;margin:0;text-shadow:0 3px 0 #654a2c,0 8px 32px #02070e}
+.subtitle{margin:13px 0 0;display:flex;align-items:center;justify-content:center;gap:13px;font-size:clamp(10px,1.15vw,14px);letter-spacing:.36em;padding-left:.36em;font-weight:650;color:#f0d7a5;text-shadow:0 2px 5px #000}.subtitle:before,.subtitle:after{content:"";width:clamp(20px,5vw,72px);height:1px;background:linear-gradient(90deg,transparent,#e0c68e)}.subtitle:after{transform:rotate(180deg)}
+.realm-area{width:min(100%,1040px);display:flex;align-items:center;flex-direction:column;gap:clamp(15px,2.7vh,27px);min-width:0}.realm-list{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,2vw,31px);align-items:start}
+.realm{--sigil:#e9c873;background:none;border:0;color:var(--sigil);display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;min-width:0;padding:8px 3px 3px;border-radius:12px}.realm.abyss{--sigil:#c194ff}.realm.aventara{--sigil:#78e7b3}.realm.aeternum{--sigil:#a9e4ff}.realm strong{font:600 clamp(21px,2.4vw,32px)/1.04 Georgia,serif;letter-spacing:.01em;text-shadow:0 2px 6px #020509}.realm small{font-size:clamp(10px,1vw,13px);line-height:1.3;color:#e4e2dc;text-shadow:0 2px 6px #000}.seal{width:min(100%,clamp(125px,14.1vw,206px));aspect-ratio:1;position:relative;display:grid;place-items:center;isolation:isolate;border-radius:50%;background:radial-gradient(circle at 50% 48%,color-mix(in srgb,var(--sigil) 12%,#101b26) 0%,#0b1725ed 60%,#09111c 75%);border:1px solid color-mix(in srgb,var(--sigil) 55%,transparent);box-shadow:inset 0 0 24px #0009,0 8px 24px #0008;transition:box-shadow .35s,transform .35s}
+.seal:before,.seal:after{content:"";position:absolute;inset:6%;border:1px solid var(--sigil);border-radius:50%;opacity:.65;pointer-events:none}.seal:after{inset:12%;border-style:dashed;opacity:.33}.seal img{width:65%;height:65%;object-fit:contain;filter:drop-shadow(0 3px 7px #000) drop-shadow(0 0 11px color-mix(in srgb,var(--sigil) 28%,transparent));z-index:1;transition:filter .3s}
+.orbit{position:absolute;inset:2%;border:1px solid transparent;border-top-color:var(--sigil);border-bottom-color:var(--sigil);border-radius:50%;opacity:.7;transform:rotate(-35deg);pointer-events:none}.orbit:before,.orbit:after{content:"";position:absolute;top:-3px;left:calc(50% - 3px);width:6px;height:6px;background:var(--sigil);transform:rotate(45deg);box-shadow:0 0 11px var(--sigil)}.orbit:after{top:auto;bottom:-3px}
+.realm:hover .seal,.realm:focus-visible .seal,.realm[aria-pressed=true] .seal{border-color:var(--sigil);box-shadow:inset 0 0 28px color-mix(in srgb,var(--sigil) 20%,transparent),0 0 27px color-mix(in srgb,var(--sigil) 40%,transparent),0 8px 22px #0008;transform:translateY(-3px)}
+body[data-motion=on] .realm[aria-pressed=true] .orbit,body[data-motion=on] .realm:hover .orbit{animation:orbit 13s linear infinite}body[data-motion=on] .realm[aria-pressed=true] img{animation:glow 3.5s ease-in-out infinite alternate}@keyframes orbit{to{transform:rotate(325deg)}}@keyframes glow{to{filter:drop-shadow(0 3px 7px #000) drop-shadow(0 0 19px var(--sigil))}}
+.realm-detail{width:min(100%,630px);display:flex;flex-direction:column;align-items:center;gap:10px;border-top:1px solid var(--line);padding-top:15px}.realm-detail p{min-height:1.5em;margin:0;color:#f0e8d8;font-size:14px;line-height:1.5;text-shadow:0 2px 7px #000}.enter{display:inline-flex;min-width:205px;min-height:46px;justify-content:center;align-items:center;gap:15px;padding:10px 20px;color:#08101b;font-weight:750;font-size:14px;background:linear-gradient(110deg,#f0dba7,#b69358);border:1px solid #f3d59a;border-radius:4px;box-shadow:0 5px 24px #0008;transition:background .2s,box-shadow .2s}.enter:hover{background:#f8e5b5;box-shadow:0 4px 24px #d0a6645a}.mode-note{font-size:11px;color:#d5d7d8;text-shadow:0 2px 6px #000}.exit{border:0;padding:5px 9px;background:transparent;color:#c5bca8;font-size:11px}
+.navigation{margin-top:auto;display:flex;justify-content:center;align-items:stretch;gap:clamp(8px,3.1vw,42px);width:100%;padding:13px 16px;border-top:1px solid var(--line);background:linear-gradient(180deg,#07111c74,#07111cdb)}
+.navitem{border:0;background:none;display:flex;align-items:center;justify-content:center;gap:9px;min-height:43px;padding:0 6px;position:relative;color:#d4c7ad;font-size:12px;white-space:nowrap;font-weight:650}.navitem:hover,.navitem:focus-visible{color:#ffe9b5}.navitem:hover:after,.navitem:focus-visible:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:1px;background:var(--gold)}.navitem img,.navitem svg{width:25px;height:25px;object-fit:contain;flex:none;color:#d4c2a0}.navitem[data-panel=mastery] svg{color:#a5d2b4}.navitem[data-panel=skills] svg{color:#c7b5f0}.glyph{font:24px/1 Georgia,serif;color:var(--gold);display:grid;place-items:center;min-width:25px}
+.footer{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:8px clamp(15px,3.5vw,64px) calc(8px + env(safe-area-inset-bottom));font-size:10px;color:#aaaeb0;background:#060c16e0}.footer a:hover{color:var(--gold)}.footer-links{display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap}
+dialog{width:min(460px,calc(100% - 28px));border:1px solid #c5aa714f;background:#111f2b;color:var(--pale);border-radius:10px;padding:22px;box-shadow:0 12px 48px #000a}dialog::backdrop{background:#03080db8;backdrop-filter:blur(3px)}.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:15px;border-bottom:1px solid var(--line)}.dialog-head h2{font:600 25px/1.2 Georgia,serif;margin:0}.close{background:none;border:1px solid var(--line);border-radius:4px;padding:8px 12px}.dialog-content{padding-top:14px;color:#d5d8d6;line-height:1.55}.dialog-content p{margin:0 0 16px}.dialog-content label{display:flex;justify-content:space-between;gap:10px;margin:14px 0}.dialog-content button,.dialog-content a{display:inline-block;padding:9px 14px;background:#203340;border:1px solid var(--line);border-radius:4px;color:var(--pale);font-size:13px}
+@media(max-width:700px){.scenery:after{background:linear-gradient(180deg,#060d17b0,transparent 21%,#07111c4d 39%,#07111ccf 73%,#060c16fa)}
+.top{min-height:calc(55px + env(safe-area-inset-top));padding:calc(5px + env(safe-area-inset-top)) 13px 5px;gap:7px}.brand{width:42px;height:42px;padding:7px}.account{gap:4px}.profile{font-size:12px;padding:0 7px}
+.main{justify-content:center;gap:20px;padding:18px 15px 21px}.title{font-size:clamp(42px,10.8vw,68px);letter-spacing:.07em;padding-left:.07em}.subtitle{font-size:10px;letter-spacing:.22em;margin:10px 0 0;gap:9px}
+.realm-area{max-width:440px;gap:15px}.realm-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 16px}.realm{gap:7px;padding:4px 2px}.seal{width:min(100%,clamp(95px,29vw,136px))}.realm strong{font-size:clamp(19px,5.8vw,24px)}.realm small{font-size:11px}.realm-detail{padding-top:12px;gap:8px}.realm-detail p{font-size:13px}.enter{min-height:44px;min-width:185px}
+.navigation{gap:0;justify-content:space-around;padding:8px 3px}.navitem{flex:1 1 20%;min-width:0;flex-direction:column;white-space:normal;text-align:center;font-size:10px;line-height:1.2;gap:4px;padding:2px;min-height:48px}.navitem img,.navitem svg{width:23px;height:23px}.navitem:hover:after,.navitem:focus-visible:after{bottom:-2px}.footer{font-size:9px;gap:7px;padding-inline:10px}.footer-links{gap:9px}.mode-note{font-size:10px}}
+@media(max-width:350px){.main{gap:15px;padding-inline:11px}.title{font-size:38px}.realm-list{gap:10px}.seal{width:92px}.navitem{font-size:9px}.footer{flex-wrap:wrap;justify-content:center}}
+@media(max-height:600px) and (min-width:701px){.top{min-height:48px;padding-block:4px}.brand{width:39px;height:39px}.icon-btn,.profile{min-height:40px}.main{gap:14px;padding-block:10px}.title{font-size:clamp(38px,7vw,66px)}.subtitle{margin-top:7px;font-size:10px}.realm-area{max-width:750px;gap:9px}.seal{width:min(100%,clamp(76px,12vw,118px))}.realm{gap:5px;padding:4px 2px}.realm strong{font-size:20px}.realm small{font-size:10px}.realm-detail{padding-top:8px;gap:6px}.realm-detail p{font-size:12px}.enter{min-height:40px;padding:7px 15px}.navigation{padding:3px 10px;gap:16px}.navitem{min-height:38px}.footer{padding-block:5px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Cinematic opening — asymmetric original composition, two-stage navigation. */
+:root{--gold:#dfc28c;--warm:#ffebc0}
+.shell{overflow-x:clip}
+.top{position:relative;z-index:3}
+.scenery:after{background:linear-gradient(90deg,#071019f0 0%,#091622c9 22%,#08151f64 44%,#0a15221a 66%,#0b17252b),linear-gradient(0deg,#050d17d8,transparent 26%,transparent 80%,#050d1766)}
+body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#050b14bd,transparent 18%,#06111c28 30%,#07111cbf 62%,#060c16f7),radial-gradient(ellipse at 50% 49%,#0914226e 0%,transparent 70%)}
+.scenery:before{content:"";position:absolute;inset:0;opacity:.22;background:radial-gradient(ellipse at 76% 22%,#ffdf9a99,transparent 43%);pointer-events:none;z-index:1;mix-blend-mode:screen;transition:opacity .5s}
+body[data-screen=realms] .scenery:before{opacity:.05}
+.mist{position:absolute;z-index:1;inset:0;overflow:hidden;opacity:.34;pointer-events:none;mask-image:linear-gradient(0deg,transparent 5%,black 25%,black 42%,transparent 65%)}
+.mist:before,.mist:after{content:"";position:absolute;width:115%;height:36%;bottom:13%;left:-7%;background:radial-gradient(ellipse at 22% 60%,#aec4da55,transparent 39%),radial-gradient(ellipse at 71% 42%,#b6ccde55,transparent 49%);filter:blur(16px);opacity:.48}
+.mist:after{left:3%;bottom:19%;opacity:.37;transform:scaleX(-1)}
+body[data-motion=on] .mist:before{animation:mist-drift 22s ease-in-out infinite alternate}body[data-motion=on] .mist:after{animation:mist-drift 31s ease-in-out infinite alternate-reverse}
+@keyframes mist-drift{to{transform:translate3d(8%,1.5%,0)}}
+.ambient-particles{position:absolute;z-index:1;inset:0;pointer-events:none;overflow:hidden}
+.ambient-particles span{position:absolute;left:var(--x);top:var(--y);width:var(--size);height:var(--size);border-radius:50%;background:#f9daa5;opacity:0;box-shadow:0 0 8px 1px #f0c58188;will-change:opacity,transform}
+body[data-screen=realms] .ambient-particles span{background:var(--realm);box-shadow:0 0 7px 1px var(--realm)}
+body[data-motion=on] .ambient-particles span{animation:float-spark var(--life) var(--delay) linear infinite}
+@keyframes float-spark{0%{opacity:0;transform:translate3d(0,18px,0)}18%{opacity:.65}72%{opacity:.38}100%{opacity:0;transform:translate3d(var(--drift),-95px,0)}}
+.main{position:relative;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:stretch;padding:clamp(10px,3vh,36px) clamp(24px,6.5vw,110px);gap:0;min-height:0;flex:1}
+.stage{grid-area:1/1;min-width:0;width:100%;transition:opacity .38s ease,transform .45s cubic-bezier(.21,.7,.3,1),visibility 0s linear .45s;opacity:0;visibility:hidden;position:absolute;inset:0;pointer-events:none}
+.opening{display:flex;align-items:center;justify-content:flex-start;text-align:left;transform:translateX(-8px)}
+.realm-screen{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(20px,5vh,50px);transform:translateX(8px);text-align:center}
+body[data-screen=home] .opening,body[data-screen=realms] .realm-screen{opacity:1;visibility:visible;transform:none;position:relative;inset:auto;pointer-events:auto;transition-delay:0s}
+body[data-motion=off] .stage{transition:none}
+.home-inner{width:min(100%,460px);min-width:0;padding:clamp(12px,2.8vh,28px) 0;position:relative}
+.home-inner .maincopy{margin-bottom:clamp(24px,4.1vh,48px);position:relative}
+.home-inner .title{font-size:clamp(52px,6.4vw,101px);line-height:1;letter-spacing:.065em;padding:0;text-align:left;white-space:nowrap;filter:drop-shadow(0 5px 24px #02090e88)}
+.home-inner .subtitle{justify-content:flex-start;letter-spacing:.36em;gap:10px;padding:0;margin-top:11px}
+.home-inner .subtitle:before{display:none}.home-inner .subtitle:after{width:70px;background:linear-gradient(90deg,transparent,#dfc28c)}
+.home-nav{display:flex;flex-direction:column;align-items:stretch;width:min(330px,100%);gap:3px;margin-left:-8px}
+.home-nav .navitem{width:100%;display:flex;justify-content:flex-start;align-items:center;gap:15px;padding:0 15px;min-height:43px;text-align:left;font:500 16px/1.15 Georgia,"Times New Roman",serif;color:#f0e4c7;border:1px solid transparent;border-radius:2px;background:transparent;white-space:normal;transition:color .2s,background .2s,transform .2s,border-color .2s}
+.home-nav .navitem img,.home-nav .navitem svg,.home-nav .glyph{width:22px;height:22px;min-width:22px;filter:drop-shadow(0 2px 4px #000);color:#dbc69b}
+.home-nav .navitem:hover,.home-nav .navitem:focus-visible{background:linear-gradient(90deg,#c7ab7441,#b29b6512 85%);color:#fff2d2;transform:translateX(4px);border-color:#dabd8542}
+.home-nav .navitem:hover:after,.home-nav .navitem:focus-visible:after{display:none}
+.home-nav .play-entry{height:58px;margin-bottom:8px;border:1px solid #d8b67b88;background:linear-gradient(105deg,#b99a654b,#a1804522 65%,#947a3e06);font:600 26px/1 Georgia,serif;letter-spacing:.025em;color:#fff0c9;position:relative;box-shadow:inset 3px 0 #e0c68e}
+.home-nav .play-entry:before{content:"";position:absolute;right:-1px;top:8px;bottom:8px;width:1px;background:#dfc28c70}
+.play-mark{width:14px;height:14px;border:1px solid #f8db97;transform:rotate(45deg);margin:0 4px;box-shadow:0 0 14px #e7bd7266;position:relative;flex:none}
+.play-mark:after{content:"";position:absolute;inset:3px;background:#edcc89}
+.play-arrow{margin-left:auto;font:30px/1 Georgia;opacity:.8}
+.realm-stage-head{width:min(100%,1040px);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:15px;}
+.realm-stage-head h2{margin:0;color:var(--warm);font:500 clamp(30px,4.2vw,57px)/1.1 Georgia,serif;letter-spacing:.04em;text-shadow:0 4px 22px #000}
+.back-control{justify-self:start;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 13px;background:#0a16269a;border:1px solid var(--line);border-radius:4px;color:#e7d3ac;font-size:12px;white-space:nowrap}
+.back-control:hover{border-color:var(--gold);background:#172435}
+.back-control span{font-size:22px;line-height:1}
+.realm-screen .realm-area{gap:clamp(15px,3.5vh,33px)}
+.realm-screen .realm-detail{padding-top:20px}.realm-detail p{min-height:3em;display:grid;align-items:center}.mode-note{min-height:1.3em;line-height:1.3}#modeNote[hidden]{display:block!important;visibility:hidden}
+.footer{margin-top:auto;min-height:36px;background:linear-gradient(0deg,#060c16c4,#060c1630);border:0}
+@media(min-width:1600px){.home-inner{width:550px}}
+@media(max-width:700px){
+ .scenery:after{background:linear-gradient(180deg,#060d1780,transparent 18%,#07111c4d 38%,#07111cce 62%,#060c16f8)}
+ body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#060d17b0,transparent 18%,#07111c4d 38%,#07111cce 62%,#060c16f8)}
+ .mist{opacity:.22}.ambient-particles span:nth-child(n+13){display:none}
+ .main{padding:14px 15px 22px;align-items:center;justify-items:center}
+ .stage{align-self:center}
+ .opening{justify-content:center;text-align:center}
+ .home-inner{padding:clamp(35px,9vh,95px) 0 15px;width:min(100%,400px)}
+ .home-inner .maincopy{margin-bottom:25px}
+ .home-inner .title{text-align:center;font-size:clamp(43px,11.2vw,70px);letter-spacing:.055em}
+ .home-inner .subtitle{justify-content:center;letter-spacing:.28em;font-size:10px}
+ .home-inner .subtitle:before{display:block;width:34px}.home-inner .subtitle:after{width:34px}
+ .home-nav{margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
+ .home-nav .navitem{gap:9px;font-size:14px;min-height:48px;padding:5px 7px;border-bottom-color:#d7c39426}
+ .home-nav .navitem img,.home-nav .navitem svg,.home-nav .glyph{width:21px;height:21px;min-width:21px}
+ .home-nav .play-entry{grid-column:1/-1;min-height:56px;height:56px;margin-bottom:7px;padding-inline:17px;font-size:25px}
+ .home-nav .navitem:hover,.home-nav .navitem:focus-visible{transform:none}.home-nav .navitem:last-child:nth-child(even){grid-column:1/-1}
+ .realm-screen{gap:19px}
+ .realm-stage-head{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+ .realm-stage-head h2{font-size:27px;width:100%;text-align:center}
+ .realm-stage-head .back-control{order:-1;min-height:40px;margin-right:auto}
+ .realm-stage-head>span{display:none}
+ .realm-screen .realm-area{gap:14px}
+ .realm-screen .realm-detail{padding-top:12px}
+ .footer{font-size:9px;padding-block:8px;justify-content:space-between}
+}
+@media(max-width:350px){.home-inner .title{font-size:38px}.home-nav .navitem{font-size:12px}.main{padding-inline:12px}}
+@media(max-height:600px) and (min-width:701px){
+ .main{padding:6px 5.5vw}
+ .home-inner{padding:7px 0;width:350px}
+ .home-inner .maincopy{margin-bottom:12px}
+ .home-inner .title{font-size:clamp(46px,6.5vw,72px)}
+ .home-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:340px;gap:2px 5px}
+ .home-nav .play-entry{grid-column:1/-1;height:42px;min-height:42px;font-size:22px;margin-bottom:1px}
+ .home-nav .navitem{min-height:35px;padding-inline:9px;font-size:13px;gap:7px}
+ .home-nav .play-entry{font-size:22px}
+ .realm-screen{gap:12px}.realm-stage-head h2{font-size:30px}.realm-stage-head .back-control{min-height:38px}.realm-screen .realm-area{gap:9px}.realm-screen .realm-detail{padding-top:8px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.ambient-particles{display:none}}
+
+/* Realm transformation FX: the same scenery beneath stationary UI, with soft edge mist and organic particles. */
+
+.scenery:after{background:linear-gradient(90deg,#06101cc9 0%,#07152080 27%,#09142128 51%,transparent 75%),linear-gradient(0deg,#050d17bf,transparent 28%,transparent 85%,#050d174a)}
+body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#050b145c,transparent 25%,#06111c24 39%,#07111cb0 70%,#060c16df),radial-gradient(ellipse at 50% 49%,#09142255 0%,transparent 70%)}
+body[data-active-realm=abyss] .scenery:before{background:radial-gradient(ellipse at 80% 34%,#a040ff88,transparent 48%),radial-gradient(ellipse at 15% 75%,#290c6d99,transparent 43%);opacity:.38}
+body[data-active-realm=aventara] .scenery:before{background:radial-gradient(ellipse at 78% 24%,#d8ff8e99,transparent 40%);opacity:.34}
+body[data-active-realm=aeternum] .scenery:before{background:radial-gradient(ellipse at 80% 25%,#e2fbff8a,transparent 48%),radial-gradient(ellipse at 6% 90%,#90c8ff55,transparent 45%);opacity:.36}
+.scenery:before{transition:opacity .7s,background .7s}
+body[data-motion=on] .home-inner .title{animation:title-rise .98s cubic-bezier(.16,.74,.22,1) both}
+body[data-screen=home][data-motion=on] .home-nav .navitem{animation:menu-reveal .63s ease-out both;animation-delay:calc(.12s + var(--menu-order,0)*.085s)}
+.home-nav .navitem:nth-child(2){--menu-order:1}.home-nav .navitem:nth-child(3){--menu-order:2}.home-nav .navitem:nth-child(4){--menu-order:3}.home-nav .navitem:nth-child(5){--menu-order:4}.home-nav .navitem:nth-child(6){--menu-order:5}
+@keyframes title-rise{0%{opacity:0;transform:translateY(15px);text-shadow:0 0 32px #e6b25d64}100%{opacity:1;transform:none;text-shadow:0 3px 0 #654a2c,0 8px 32px #02070e}}
+@keyframes menu-reveal{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+.home-nav .play-entry{overflow:hidden}
+.home-nav .play-entry:after{content:"";position:absolute;display:block;left:-55%;top:0;bottom:0;width:42%;height:auto;transform:skewX(-24deg);background:linear-gradient(90deg,transparent,#f7deab55,transparent);pointer-events:none}
+body[data-motion=on] .home-nav .play-entry:after{animation:play-glint 4s ease-in-out infinite}
+@keyframes play-glint{0%,45%{left:-55%}83%,100%{left:130%}}
+.realm-screen .realm{position:relative}
+.realm-screen .realm:nth-child(2){--realm-order:1}.realm-screen .realm:nth-child(3){--realm-order:2}.realm-screen .realm:nth-child(4){--realm-order:3}
+body[data-screen=realms][data-motion=on] .realm-screen .realm{animation:crest-arrive .72s cubic-bezier(.18,.73,.28,1.15) both;animation-delay:calc(.10s + var(--realm-order,0)*.115s)}
+@keyframes crest-arrive{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.sigil-halo{position:absolute;inset:-7%;border-radius:50%;background:repeating-conic-gradient(from 8deg,transparent 0 10deg,var(--sigil) 10deg 11deg,transparent 11deg 17deg);mask-image:radial-gradient(circle,transparent 63%,#000 64%,#000 67%,transparent 68%);opacity:.38;pointer-events:none}
+body[data-motion=on] .sigil-halo{animation:halo-rotate 35s linear infinite}
+body[data-motion=on] .realm[aria-pressed=true] .sigil-halo{opacity:.82;animation:halo-rotate 12s linear infinite}
+@keyframes halo-rotate{to{transform:rotate(360deg)}}
+.realm[aria-pressed=true] .seal{transform:none;box-shadow:inset 0 0 30px color-mix(in srgb,var(--sigil) 28%,transparent),0 0 36px color-mix(in srgb,var(--sigil) 51%,transparent),0 10px 27px #0009}
+.realm[aria-pressed=true] .seal .orbit{opacity:1;border-width:2px}
+.realm-surge{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;isolation:isolate}
+.surge-fill,.surge-ring,.surge-fragments{position:absolute;pointer-events:none}
+.surge-fill{inset:0;opacity:0}
+.surge-ring{left:50%;top:50%;width:14vmin;aspect-ratio:1;border-radius:50%;border:2px solid #fff0b9;box-shadow:0 0 40px #ddbb7c99,inset 0 0 25px #f8da8988;opacity:0;transform:translate(-50%,-50%) scale(.1)}
+.surge-ring.ring-two{border-style:dashed;border-width:1px;width:25vmin}
+.surge-fragments{inset:0;overflow:hidden}
+.surge-fragments span{position:absolute;opacity:0;left:var(--fx-x);top:var(--fx-y);transform-origin:left center}
+.realm-surge[data-kind=abyss] .surge-fill{background:radial-gradient(ellipse at 12% 85%,#6825b275,transparent 53%),radial-gradient(ellipse at 95% 40%,#7b26b955,transparent 42%);animation:realmfog 1.2s ease-in-out both}
+@keyframes realmfog{0%,100%{opacity:0}35%{opacity:.6}65%{opacity:.35}}
+.realm-surge[data-kind=abyss] .surge-fragments span{width:min(var(--fx-length),150px);height:3px;background:#e18cff;clip-path:polygon(0 46%,13% 30%,22% 0%,34% 55%,46% 17%,57% 72%,69% 24%,81% 62%,100% 40%,83% 79%,70% 42%,57% 98%,45% 39%,33% 77%,20% 24%,14% 52%,0 57%);filter:drop-shadow(0 0 9px #9e4eff);animation:vein-spread 1.12s var(--fx-delay) cubic-bezier(.2,.8,.4,1) both}
+@keyframes vein-spread{0%{opacity:0;transform:rotate(var(--fx-angle)) scaleX(.02)}27%{opacity:.72}56%{opacity:.42;transform:rotate(var(--fx-angle)) scaleX(1)}100%{opacity:0;transform:rotate(var(--fx-angle)) scaleX(1.05)}}
+.realm-surge[data-kind=aeternum] .surge-fill{background:radial-gradient(ellipse at 0% 92%,#a5dfff80,transparent 47%),radial-gradient(ellipse at 100% 15%,#c9f2ff77,transparent 42%);animation:realmfog 1.2s ease-in-out both}
+.realm-surge[data-kind=aeternum] .surge-fragments span{width:calc(var(--fx-size)*1.3);height:calc(var(--fx-size)*1.3);background:#e8f8ff;clip-path:polygon(50% 0,60% 36%,100% 50%,60% 61%,50% 100%,39% 61%,0 50%,39% 36%);box-shadow:0 0 8px #cfffff;animation:frost-crystal 1.25s var(--fx-delay) ease-out both}
+@keyframes frost-crystal{0%{opacity:0;transform:translate(-26px,15px) rotate(-20deg) scale(.65)}30%{opacity:.95}80%{opacity:.75}100%{opacity:0;transform:translate(35px,65px) rotate(45deg) scale(.85)}}
+.realm-surge[data-kind=aventara] .surge-fill{background:radial-gradient(ellipse at 10% 100%,#9be97677,transparent 50%),radial-gradient(ellipse at 92% 8%,#f8dfb44a,transparent 42%);animation:realmfog 1.2s ease-in-out both}
+.realm-surge[data-kind=aventara] .surge-fragments span{width:calc(var(--fx-size)*1.9);height:calc(var(--fx-size)*1.1);background:#ffd4e4;border-radius:80% 0 80% 0;box-shadow:0 0 7px #ffd9bc;animation:spring-burst 1.22s var(--fx-delay) ease-out both}
+.realm-surge[data-kind=aventara] .surge-fragments span:nth-child(3n){background:#a8ee73;border-radius:2px 85% 2px 85%}
+@keyframes spring-burst{0%{opacity:0;transform:translate(-15px,-16px) rotate(-30deg) scale(.6)}24%{opacity:1}75%{opacity:.82}100%{opacity:0;transform:translate(35px,65px) rotate(140deg) scale(1)}}
+.realm-surge[data-kind=aetheris] .surge-fill,.realm-surge[data-kind=portal] .surge-fill{background:radial-gradient(ellipse at 50% 48%,#f8df9b52,#be9a4f38 31%,transparent 62%);animation:realmfog 1.2s ease-out both}
+.realm-surge[data-kind=portal] .surge-ring,.realm-surge[data-kind=aetheris] .surge-ring{animation:portal-ring 1.22s ease-out both}
+.realm-surge[data-kind=portal] .ring-two,.realm-surge[data-kind=aetheris] .ring-two{animation-delay:.12s}
+@keyframes portal-ring{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}20%{opacity:.8}100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}}
+.ambient-particles span{box-shadow:0 0 8px 1px #eabc7788}
+body[data-active-realm=abyss] .ambient-particles span{background:#d890ff;border-radius:20%;box-shadow:0 0 14px 2px #a74cfac9}
+body[data-active-realm=abyss][data-motion=on] .ambient-particles span{animation:corrupt-embers var(--life) var(--delay) linear infinite}
+@keyframes corrupt-embers{0%{opacity:0;transform:translate(0,30px) rotate(45deg)}22%{opacity:.87}70%{opacity:.5}100%{opacity:0;transform:translate(var(--drift),-160px) rotate(150deg)}}
+body[data-active-realm=aeternum] .ambient-particles span{top:-9%;background:#ecfaff;border-radius:50%;box-shadow:0 0 8px #deeaff}
+body[data-active-realm=aeternum][data-motion=on] .ambient-particles span{animation:deep-snow var(--life) var(--delay) linear infinite}
+@keyframes deep-snow{0%{opacity:0;transform:translate(0,-5vh)}10%{opacity:.78}80%{opacity:.83}100%{opacity:0;transform:translate(var(--drift),112vh)}}
+body[data-active-realm=aventara] .ambient-particles span{top:-8%;width:calc(var(--size)*1.8);height:var(--size);border-radius:85% 5% 85% 5%;background:#ffd4dd;box-shadow:0 0 7px #ffe6c9}
+body[data-active-realm=aventara] .ambient-particles span:nth-child(3n){background:#a9e878;box-shadow:0 0 4px #a3f9a6}
+body[data-active-realm=aventara][data-motion=on] .ambient-particles span{animation:spring-petal var(--life) var(--delay) ease-in-out infinite}
+@keyframes spring-petal{0%{opacity:0;transform:translate(0,-6vh) rotate(0)}15%{opacity:.85}50%{transform:translate(calc(var(--drift)*.55),50vh) rotate(150deg);opacity:.85}90%{opacity:.7}100%{opacity:0;transform:translate(var(--drift),115vh) rotate(300deg)}}
+@media(max-width:700px){
+ .scenery{--scene-position:67% 50%}
+ .scenery:after{background:linear-gradient(180deg,#060d1755,transparent 18%,#07111c44 39%,#07111cbf 63%,#060c16f6)}
+ body[data-screen=realms] .scenery:after{background:linear-gradient(180deg,#060d1780,transparent 18%,#07111c55 39%,#07111ccf 72%,#060c16f7)}
+ .ambient-particles span:nth-child(n+19),.surge-fragments span:nth-child(n+13){display:none}
+ .sigil-halo{inset:-5%}
+ .realm-surge .surge-fill{filter:opacity(.58)}
+ .surge-fragments{opacity:.72}
+ .realm:hover .seal,.realm:focus-visible .seal,.realm[aria-pressed=true] .seal{transform:none}
+ .stage{transform:none}
+}
+@media(max-width:350px){.realm-detail p{min-height:4.5em}}
+@media(prefers-reduced-motion:reduce){.realm-surge,.ambient-particles{display:none}*,*:before,*:after{animation:none!important;transition:none!important}}
+
+/* Explicit realm palettes avoid inconsistent color-mix/backdrop compositing on phones. */
+.realm{--sigil:#e9c873;--sigil-idle:#272316;--sigil-core:#3b2b12;--sigil-inner:#18140d;--sigil-edge:#0d0c0a;--sigil-shadow:#e9c87338;--sigil-aura:#e9c87365}
+.realm.abyss{--sigil:#b88bf7;--sigil-idle:#21172e;--sigil-core:#51206e;--sigil-inner:#21102d;--sigil-edge:#100a19;--sigil-shadow:#ae70ff45;--sigil-aura:#a866f67a}
+.realm.aventara{--sigil:#71dfac;--sigil-idle:#102a22;--sigil-core:#15553a;--sigil-inner:#10291e;--sigil-edge:#081710;--sigil-shadow:#59e4a142;--sigil-aura:#59e4a168}
+.realm.aeternum{--sigil:#a7e4ff;--sigil-idle:#102735;--sigil-core:#154963;--sigil-inner:#102b3c;--sigil-edge:#08151f;--sigil-shadow:#8ed9ff40;--sigil-aura:#8ed9ff72}
+.realm .seal{background:radial-gradient(circle at 50% 46%,var(--sigil-idle),#0a1420 68%,#080e16 100%);border-color:var(--sigil-shadow);box-shadow:inset 0 0 24px #0009,0 8px 24px #0008}
+.realm:hover .seal,.realm:focus-visible .seal{border-color:var(--sigil)}
+.realm[aria-pressed=true] .seal{background:radial-gradient(circle at 50% 45%,var(--sigil-core) 0%,var(--sigil-inner) 53%,var(--sigil-edge) 79%);border-color:var(--sigil);box-shadow:inset 0 0 25px var(--sigil-shadow),0 0 28px var(--sigil-aura),0 10px 27px #0009}
+.realm .seal img{filter:drop-shadow(0 3px 7px #000) drop-shadow(0 0 9px var(--sigil-shadow))}
+body[data-motion=on] .realm[aria-pressed=true] .seal img{animation:realm-crest-pulse 3s ease-in-out infinite alternate}
+@keyframes realm-crest-pulse{from{filter:drop-shadow(0 3px 7px #000) drop-shadow(0 0 8px var(--sigil-shadow))}to{filter:drop-shadow(0 3px 7px #000) drop-shadow(0 0 16px var(--sigil-aura))}}
+body[data-active-realm=aetheris] .ambient-particles span{background:#ffda8b;box-shadow:0 0 9px 1px #eabc77a0}
+body[data-active-realm=abyss] .scenery:before{opacity:.13}body[data-active-realm=abyss] .atmosphere{opacity:.07}
+body[data-active-realm=aeternum] .scenery:before{opacity:.12}body[data-active-realm=aeternum] .atmosphere{opacity:.09}
+
+
+/* Artwork-registered ambient motion: the scene camera and composition never move. */
+.art-fx{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;pointer-events:none;overflow:hidden;--water-bright:rgba(224,254,255,.82);--water-glow:rgba(141,232,255,.55);--water-speed:1.6s;--water-opacity:.56;--lamp-core:rgba(255,247,208,.95);--lamp-halo:rgba(255,178,54,.55)}
+body[data-active-realm=abyss] .art-fx{--water-bright:rgba(239,183,255,.92);--water-glow:rgba(183,65,255,.7);--water-opacity:.72}
+body[data-active-realm=aventara] .art-fx{--water-bright:rgba(220,255,240,.86);--water-glow:rgba(121,255,211,.55)}
+body[data-active-realm=aeternum] .art-fx{--water-bright:rgba(236,251,255,.65);--water-glow:rgba(175,221,255,.4);--water-speed:3.8s;--water-opacity:.37}
+.art-water{position:absolute;overflow:hidden;opacity:var(--water-opacity);mix-blend-mode:screen;transition:opacity .65s}
+.art-water-flow{position:absolute;top:0;left:var(--x);width:var(--w);height:var(--h);border-radius:45%;background:linear-gradient(180deg,transparent 0%,var(--water-glow) 28%,var(--water-bright) 66%,transparent 100%);filter:blur(.65px);animation:art-flow var(--water-speed) linear infinite;animation-delay:var(--delay)}
+.art-water-flow:nth-child(3n){animation-duration:calc(var(--water-speed)*1.34);opacity:.48}
+.art-water-flow:nth-child(4n){animation-duration:calc(var(--water-speed)*.76);opacity:.7}
+.art-water-spray{position:absolute;left:0;right:0;bottom:0;height:22%;background:radial-gradient(ellipse at 50% 95%,var(--water-glow),transparent 72%);filter:blur(3px);animation:art-spray 2.6s ease-in-out infinite alternate}
+.art-lantern{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(ellipse,var(--lamp-core) 0%,rgba(255,218,122,.76) 14%,var(--lamp-halo) 30%,rgba(255,159,32,.14) 53%,transparent 73%);mix-blend-mode:screen;animation:art-lantern-flicker var(--life) ease-in-out var(--delay) infinite;opacity:.55}
+.art-lantern.window{--lamp-halo:rgba(255,182,59,.31)}
+@keyframes art-flow{0%{transform:translateY(-120%);opacity:0}13%{opacity:.72}78%{opacity:.8}100%{transform:translateY(var(--travel));opacity:0}}
+@keyframes art-spray{0%{opacity:.26;transform:scaleX(.86)}100%{opacity:.6;transform:scaleX(1.12)}}
+@keyframes art-lantern-flicker{0%,100%{opacity:.42;transform:translate(-50%,-50%) scale(.92)}19%{opacity:.68;transform:translate(-50%,-50%) scale(1.04)}36%{opacity:.48;transform:translate(-50%,-50%) scale(.96)}49%{opacity:.83;transform:translate(-50%,-50%) scale(1.07)}68%{opacity:.56;transform:translate(-50%,-50%) scale(.98)}86%{opacity:.72;transform:translate(-50%,-50%) scale(1.02)}}
+body[data-motion=off] .art-fx{display:none}
+@media(prefers-reduced-motion:reduce){.art-fx{display:none}}
+
+
+/* Local material formation: exact same artwork registration as the scenery. */
+.terrain-formation{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;pointer-events:none;visibility:hidden;opacity:1}
+.terrain-formation[data-running=true]{visibility:visible}
+body[data-motion=off] .terrain-formation{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){.terrain-formation{visibility:hidden!important}}
+/* The terrain itself is the transition. No free-floating lightning or full-screen sweep. */
+body[data-terrain-forming=true] .realm-surge[data-kind=abyss] .surge-fragments,body[data-terrain-forming=true] .realm-surge[data-kind=aeternum] .surge-fragments{display:none}
+
+
+/* One-time cinematic startup. Uses the very same background and crest as the menu. */
+#startupIntro{display:none}
+html[data-intro]{overflow:hidden}
+html[data-intro] #startupIntro{display:block;position:fixed;inset:0;z-index:9999;isolation:isolate;overflow:hidden;touch-action:manipulation;color:#fff0cd}
+html[data-intro] .shell{opacity:var(--opening-menu,0);transform:translateY(var(--opening-menu-y,10px));pointer-events:none}
+html[data-intro=loading] .home-inner .title,html[data-intro=loading] .home-nav .navitem,html[data-intro=playing] .home-inner .title,html[data-intro=playing] .home-nav .navitem{animation-play-state:paused!important}
+html[data-intro] .scenery{transform-origin:65% 48%;transform:translateX(var(--opening-camera-x,0px)) scale(var(--opening-camera-scale,1))}
+.intro-dark{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 55%,#16222a 0%,#0b141a 24%,#060c11 55%,#030609 100%);pointer-events:none}
+#startupIntro[data-phase=impact] .intro-dark{-webkit-mask-image:radial-gradient(circle at 50% 53%,transparent 0,transparent var(--opening-hole,0px),#000 calc(var(--opening-hole,0px) + var(--opening-feather,18px)));mask-image:radial-gradient(circle at 50% 53%,transparent 0,transparent var(--opening-hole,0px),#000 calc(var(--opening-hole,0px) + var(--opening-feather,18px)))}
+.intro-water{position:absolute;inset:0;opacity:var(--opening-water,0);pointer-events:none;background:radial-gradient(ellipse 37% 13% at 50% 53%,#c0a56215,transparent 75%),linear-gradient(180deg,transparent 49%,#d8bc6714 53%,transparent 58%);mix-blend-mode:screen}
+.intro-loader{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(var(--opening-loader-scale,1));display:grid;justify-items:center;gap:24px;opacity:var(--opening-loader,1);pointer-events:none;text-align:center;width:min(90vw,350px)}
+.intro-crest-shell{width:clamp(110px,19vmin,156px);aspect-ratio:1;position:relative;border:1px solid #bda26d65;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#a67b3038 0%,#1b201c80 39%,#061018 69%);box-shadow:0 0 42px #e9b65c15,inset 0 0 18px #d6b16b19}
+.intro-crest-shell:before,.intro-crest-shell:after{content:"";position:absolute;border-radius:50%;pointer-events:none}
+.intro-crest-shell:before{inset:-8px;border:1px dashed #d2b17355;animation:intro-orbit 12s linear infinite}
+.intro-crest-shell:after{inset:-15px;border:1px solid transparent;border-top-color:#f5db9a;border-bottom-color:#d8ad6670;box-shadow:0 0 17px #eac47e10;animation:intro-orbit 2.9s linear infinite}
+@keyframes intro-orbit{to{transform:rotate(360deg)}}
+.intro-crest-shell img{width:64%;height:64%;object-fit:contain;filter:drop-shadow(0 0 12px #d4a75b70)}
+.intro-loader-name{font:500 clamp(20px,4vmin,29px)/1.2 Georgia,serif;letter-spacing:.26em;padding-left:.26em;color:#f4dba7;text-shadow:0 0 15px #a67c3a50}
+.intro-loading-status{margin-top:-13px;font-size:12px;letter-spacing:.13em;color:#e9dfcb9c}
+.intro-droplet{position:absolute;left:50%;top:53%;width:clamp(18px,3.8vmin,31px);height:clamp(18px,3.8vmin,31px);opacity:var(--opening-drop-opacity,0);transform:translate(-50%,calc(-50% + var(--opening-drop-y,-45vh))) scaleX(var(--opening-drop-xscale,.8)) scaleY(var(--opening-drop-yscale,1.15)) rotate(45deg);transform-origin:center;border-radius:5% 76% 76% 76%;background:radial-gradient(circle at 40% 36%,#fffce5 0%,#fff3c1 13%,#f6d77c 32%,#d4a34b 55%,#87501c 83%,#352011);box-shadow:0 0 14px #ffd66d,0 0 40px #d9a7457d,inset 0 0 6px #fef4c9;pointer-events:none}
+.intro-droplet:after{content:"";position:absolute;inset:22% 48% 47% 18%;border-radius:50%;background:#fffbd9b0;filter:blur(1px)}
+.intro-impact{position:absolute;left:50%;top:53%;width:22px;height:22px;border-radius:50%;transform:translate(-50%,-50%) scale(var(--opening-impact-scale,0));opacity:var(--opening-impact,0);background:radial-gradient(circle,#fffbdc 0%,#ffda82a0 25%,#ecae3550 47%,transparent 73%);box-shadow:0 0 45px #edb75e35;pointer-events:none}
+.intro-ring{position:absolute;left:50%;top:53%;width:var(--opening-ring-size,200px);height:var(--opening-ring-size,200px);border-radius:50%;border:1px solid #ffe7aeaa;box-shadow:0 0 12px #ffd88360,inset 0 0 10px #ffe5a44a;transform:translate(-50%,-50%) scale(var(--opening-ring-scale,0));opacity:var(--opening-ring-opacity,0);pointer-events:none}
+.intro-ring:nth-of-type(2){border-color:#ffefd580}
+.intro-ring:nth-of-type(3){border-color:#d6ae6560;box-shadow:0 0 9px #d8ab5040}
+.intro-sparks{position:absolute;left:50%;top:53%;pointer-events:none}
+.intro-spark{position:absolute;width:var(--spark-size,3px);height:var(--spark-size,3px);border-radius:50%;background:#fff1b4;box-shadow:0 0 7px #ffd16c;opacity:0;transform:translate(-50%,-50%)}
+.intro-skip{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));right:max(18px,env(safe-area-inset-right));border:1px solid #e7c47e42;border-radius:5px;background:#071019bc;padding:10px 15px;font-size:13px;color:#f2dfb7;min-height:44px;opacity:var(--opening-skip,1)}
+.intro-skip:hover,.intro-skip:focus-visible{border-color:#e7c47e;background:#19232a}
+@media(prefers-reduced-motion:reduce){html[data-intro] #startupIntro{display:none}html[data-intro] .shell{opacity:1;transform:none;pointer-events:auto}html[data-intro] .scenery{transform:none}}
+
+
+/* The falling Aether droplet strikes the center of the crest itself. */
+.intro-loader{--opening-crest-size:clamp(110px,19vmin,156px);top:53%;transform:translate(-50%,calc(var(--opening-crest-size)*-.5)) scale(var(--opening-loader-scale,1));transform-origin:50% calc(var(--opening-crest-size)*.5)}
+.intro-crest-shell{width:var(--opening-crest-size);transform:scale(var(--opening-crest-x,1),var(--opening-crest-y,1));transform-origin:center}
+.intro-crest-ripple{display:none;position:absolute;inset:18%;width:64%;height:64%;pointer-events:none;filter:drop-shadow(0 0 12px #d4a75b70)}
+.intro-crest-shell[data-ripple=true] img{visibility:hidden}
+.intro-crest-shell[data-ripple=true] .intro-crest-ripple{display:block}
+.intro-loader-name,.intro-loading-status{opacity:var(--opening-loader-copy,1)}
+
+
+/* Refracting water surface: CSS ripples are retained only as a compatibility fallback. */
+.intro-water-surface{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#startupIntro[data-surface=true] .intro-water-surface{display:block}
+#startupIntro[data-surface=true] .intro-dark,#startupIntro[data-surface=true] .intro-water,#startupIntro[data-surface=true] .intro-ripples{display:none}
+#startupIntro[data-surface=true] .intro-impact{box-shadow:0 0 22px #eccf8c30;background:radial-gradient(circle,#fffbe5 0%,#e9f6ffbd 15%,#f1d79165 27%,transparent 69%)}
+#startupIntro[data-surface=true] .intro-spark{background:#e8f4ff;box-shadow:0 0 6px #f0d299}
+
+
+/* The title gate waits for a real player gesture; it is not a timed splash. */
+html[data-intro=ready] .home-inner .title,html[data-intro=ready] .home-nav .navitem{animation-play-state:paused!important}
+#startupIntro[data-phase=ready]{cursor:pointer}
+.intro-begin{pointer-events:auto;appearance:none;display:inline-flex;justify-content:center;align-items:center;gap:9px;min-height:44px;margin-top:-10px;padding:6px 15px;border:0;border-radius:4px;background:transparent;color:#f6e7c7;font-size:clamp(12px,2.6vmin,15px);font-weight:500;letter-spacing:.09em;text-shadow:0 0 13px #e6b66959;opacity:var(--opening-begin-opacity,1);transition:opacity .16s}
+.intro-begin::after{content:"›";font-size:19px;line-height:1;color:#d8b475}
+#startupIntro[data-phase=ready] .intro-begin{animation:intro-press-breathe 2.5s ease-in-out infinite}
+.intro-begin:disabled{pointer-events:none;cursor:default;animation:none!important}
+.intro-begin:hover{color:#fff9e8;text-shadow:0 0 18px #ebc66b9c}
+.intro-begin:focus-visible{outline:1px solid #d6bc83aa;outline-offset:3px}
+@keyframes intro-press-breathe{0%,100%{opacity:.64}50%{opacity:1}}
+
+
+/* Floating crest: no solid black medallion or visible skip control. */
+.intro-crest-shell{border:0;background:transparent;box-shadow:none}
+.intro-crest-shell img{width:76%;height:76%}
+.intro-crest-ripple{inset:12%;width:76%;height:76%}
+.intro-crest-shell:before{opacity:.60}
+.intro-crest-shell:after{opacity:.80}
+
+
+/* Only real live account buttons are shown. */
+.live-bridge-feedback{position:fixed;bottom:55px;left:50%;transform:translateX(-50%);padding:9px 14px;z-index:1000;background:#071521ee;border:1px solid #d8bb7d66;border-radius:6px;color:#efddb8;font-size:13px;max-width:90vw;text-align:center}
+@media(max-width:440px){.account{gap:5px}.account .profile{padding:0 8px}.account .icon-btn{min-width:39px;width:39px}.account #liveLogin{font-size:12px}}
+</style>
+
+<script>
+(function prepareAetherisOpening(){
+  try{
+    const query=new URLSearchParams(location.search),mode=query.get('intro');
+    const forced=mode==='1'||mode==='replay'||mode==='desktop';
+    if(mode==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+    window.__aetherisOpening={desktop:mode==='desktop'||!!window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent),forced};
+    document.documentElement.dataset.intro='loading';
+    // Never leave the menu blocked if the artwork, animation or script fails.
+    window.__aetherisOpening.watchdog=setTimeout(()=>{
+      delete document.documentElement.dataset.intro;
+      const shell=document.querySelector('.shell');if(shell){shell.inert=false;shell.removeAttribute('aria-hidden');}
+      const cover=document.getElementById('startupIntro');if(cover)cover.hidden=true;
+    },30000);
+  }catch(_){}
+})();
+</script>
+
+</head>
+<body data-screen="home" data-motion="on" data-active-realm="aetheris">
+<!-- Spring color/surface treatment; all backgrounds share the same framing. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <filter id="spring-grade" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="saturate" values="1.21" result="rich"/>
+    <feColorMatrix in="rich" type="matrix" values="1.01 0 0 0 .014  0 1.07 0 0 .018  0 0 .95 0 .012  0 0 0 1 0" result="warm"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -8 8 0 0 -.01" result="greenR"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 5 -5 0 -.05" result="greenB"/>
+    <feComposite in="greenR" in2="greenB" operator="in" result="vegetation"/>
+    <feColorMatrix in="SourceGraphic" type="matrix" values=".93 .08 0 0 .055  .04 1.30 .02 0 .09  0 .02 .54 0 .045  0 0 0 1 0" result="bloom"/>
+    <feComposite in="bloom" in2="vegetation" operator="in" result="spring"/>
+    <feMerge><feMergeNode in="warm"/><feMergeNode in="spring"/></feMerge>
+  </filter>
+</defs></svg>
+<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><canvas class="terrain-formation" id="terrainFormation" width="1672" height="941" aria-hidden="true"></canvas><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
+
+<div id="startupIntro" role="dialog" aria-modal="true" aria-label="Aetheris title screen" tabindex="-1" data-phase="loading">
+  <div class="intro-dark" aria-hidden="true"></div>
+  <div class="intro-water" aria-hidden="true"></div><canvas class="intro-water-surface" id="introWaterSurface" aria-hidden="true"></canvas>
+  <div class="intro-loader">
+    <div class="intro-crest-shell"><img id="introCrest" src="assets/branding/aetheris-crest.webp" alt=""><canvas id="introCrestRipple" class="intro-crest-ripple" width="224" height="224" aria-hidden="true"></canvas></div>
+    <div class="intro-loader-name">AETHERIS</div>
+    <div class="intro-loading-status" id="introStatus" role="status" aria-live="polite">Loading landscape…</div>
+    <button class="intro-begin" id="introBegin" type="button" hidden aria-label="Start Aetheris">Click or tap anywhere to begin</button>
+  </div>
+  <div class="intro-droplet" aria-hidden="true"></div>
+  <div class="intro-impact" aria-hidden="true"></div>
+  <div class="intro-ripples" aria-hidden="true"><span class="intro-ring"></span><span class="intro-ring"></span><span class="intro-ring"></span></div>
+  <div class="intro-sparks" id="introSparks" aria-hidden="true"></div>
+</div>
+
+<div class="shell">
+<header class="top">
+<button class="brand" type="button" data-home aria-label="Main menu"><img src="assets/branding/aetheris-crest.webp" alt=""><span>AETHERIS</span></button>
+
+<div class="account">
+<button id="liveNotice" type="button" class="icon-btn" title="Notifications" aria-label="Notifications" data-panel="notifications" hidden><span class="notice-mark" aria-hidden="true">!</span></button>
+<button id="liveProfile" type="button" class="profile" data-panel="profile"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2" stroke-linecap="round"/></svg><span>Profile</span></button>
+<button type="button" class="icon-btn" title="Settings" aria-label="Settings" data-panel="settings"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3h3.4l.5 2.2 1.7 1 2.1-.7 1.7 2.9-1.6 1.6v2l1.6 1.6-1.7 2.9-2.1-.7-1.7 1-.5 2.2h-3.4l-.5-2.2-1.7-1-2.1.7-1.7-2.9 1.6-1.6v-2L4.3 8.4 6 5.5l2.1.7 1.7-1z" transform="translate(0 1)"/><circle cx="12" cy="12" r="3"/></svg></button>
+
+<button id="liveLogin" class="profile" type="button" data-panel="login" hidden>Log In</button>
+<button id="liveLogout" class="icon-btn" type="button" data-panel="logout" aria-label="Log out" title="Log out" hidden><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-4 4-4-4-4m4 4H9"/></svg></button>
+</div>
+</header>
+<main class="main" id="main"><section class="stage opening" id="openingStage" aria-label="Main menu">
+ <div class="home-inner">
+  <div class="maincopy"><h1 class="title">AETHERIS</h1><p class="subtitle">TOWER DEFENCE</p></div>
+  <nav class="home-nav" aria-label="Play and player tools">
+   <button class="navitem play-entry" id="playEntry" type="button" data-play><span class="play-mark" aria-hidden="true"></span><span>Play</span><span class="play-arrow" aria-hidden="true">›</span></button>
+   
+<button class="navitem" type="button" data-panel="runes"><img src="assets/branding/menu/abyss-runes.svg" alt=""><span>Rune Reliquary</span></button>
+<button class="navitem" type="button" data-panel="mastery"><svg class="hub-tool-icon hub-progress-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 27h20M9 24v-9h5v9M18 24V9h5v15M6 11l8-7 4 4 7-6m-6 0h6v6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mastery</span></button>
+<button class="navitem" type="button" data-panel="skills"><svg class="hub-tool-icon hub-progress-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M16 25V16m0 0L6 7m10 9 10-9M6 7h20" stroke-linecap="round"/><circle cx="16" cy="25" r="4" fill="#121b29"/><circle cx="16" cy="16" r="3" fill="#121b29"/><circle cx="6" cy="7" r="3.4" fill="#121b29"/><circle cx="26" cy="7" r="3.4" fill="#121b29"/></svg><span>Skill Tree</span></button>
+<button class="navitem" type="button" data-panel="ranks"><img src="assets/branding/menu/leaderboard.svg" alt=""><span>Rankings</span></button>
+<button class="navitem" type="button" data-panel="codex"><span class="glyph" aria-hidden="true">▤</span><span>Codex</span></button>
+
+  </nav>
+ </div>
+</section><section class="stage realm-screen" id="realmStage" aria-hidden="true" inert>
+ <div class="realm-stage-head"><button class="back-control" type="button" data-home><span aria-hidden="true">‹</span> Main menu</button><h2>Choose your realm</h2><span aria-hidden="true"></span></div>
+ <section class="realm-area" id="realmArea" aria-label="Choose your realm">
+    <div class="realm-list" id="realmList"></div>
+    <div class="realm-detail" id="realmDetail"><p id="realmDescription" aria-live="polite"></p><a class="enter" href="#" id="enterRealm">Enter realm <span aria-hidden="true">›</span></a><span id="modeNote" class="mode-note" hidden>Versus is not available yet.</span></div>
+  </section>
+</section></main>
+<footer class="footer"><span>V1.0</span><div class="footer-links"><a href="card-foundry.html" target="_blank" rel="noopener">Card Foundry</a></div><button type="button" class="exit" id="desktopExit" hidden>Exit Game</button></footer>
+</div>
+<p class="live-bridge-feedback" id="liveFeedback" role="status" hidden></p>
+<script>
+const $=id=>document.getElementById(id),assets='assets/branding/',live='index.html';
+const realms={
+ aetheris:{name:'Aetheris',type:'Classic maze defence',crest:'aetheris-crest.webp',desc:'Build your maze, choose a battlefield and defend the keep.',href:live+'?realm=aetheris&lobby=1'},
+ abyss:{name:'Abyssal',type:'Endless roguelite',crest:'abyss-purple-crest.webp',desc:'Descend through the ruins, discover runes and survive increasingly difficult waves.',href:live+'?realm=abyss&lobby=1'},
+ aventara:{name:'Aventara',type:'Expedition',crest:'aventara-crest.webp',desc:'Expand your territory and capture resource camps at the edge of the frontier.',href:'expedition.html?v=20270101-emerald-crest'},
+ aeternum:{name:'Aeternum',type:'Multiplayer defence',crest:'aeternum-crest.svg',desc:'Unite with other players and defend the realm together.',href:live+'?realm=aeternum&lobby=1'},
+ versus:{name:'Versus',type:'Unavailable',desc:'Competitive defence is not available yet.',disabled:true}
+};
+
+let selectedRealm='aetheris',clearSurgeTimer=0;
+function backdrop(key){const previous=document.body.dataset.activeRealm||"aetheris";window.aetherisTerrain?.move(previous,key);document.body.dataset.activeRealm=key;}
+function cancelSurge(){
+ clearTimeout(clearSurgeTimer);$('realmSurge').dataset.kind='idle';
+}
+function startSurge(kind,destination=null){
+ cancelSurge();
+ if(document.body.dataset.motion!=='on'){if(destination)backdrop(destination);return;}
+ const surge=$('realmSurge');void surge.offsetWidth;surge.dataset.kind=kind;
+ if(destination)backdrop(destination);
+ clearSurgeTimer=setTimeout(()=>{surge.dataset.kind='idle'},1550);
+}
+function showRealm(key,animated=false){
+ selectedRealm=key;if(animated)startSurge(key,key);else{cancelSurge();backdrop(key)}const r=realms[key];$('realmDescription').textContent=r.desc;
+ const enter=$('enterRealm');enter.href=r.href;enter.firstChild.textContent='Enter '+r.name+' ';
+ $('modeNote').hidden=key!=='aeternum';
+ document.querySelectorAll('.realm').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.realm===key)));
+}
+function buildRealms(){
+ const keys=['aetheris','abyss','aventara','aeternum'];
+ for(const k of keys){
+  const r=realms[k],b=document.createElement('button'),seal=document.createElement('span'),name=document.createElement('strong'),sub=document.createElement('small');
+  b.type='button';b.className='realm '+k;b.dataset.realm=k;b.setAttribute('aria-pressed','false');
+  seal.className='seal';const halo=document.createElement('span');halo.className='sigil-halo';halo.setAttribute('aria-hidden','true');seal.append(halo);const orbit=document.createElement('span');orbit.className='orbit';orbit.setAttribute('aria-hidden','true');seal.append(orbit);
+  const img=document.createElement('img');img.src=assets+r.crest;img.alt='';seal.append(img);
+  name.textContent=r.name;sub.textContent=r.type;b.append(seal,name,sub);
+  b.onclick=()=>{if(k!==selectedRealm)showRealm(k,true);};
+  $('realmList').append(b);
+ }
+ showRealm(selectedRealm);
+}
+
+function setScreen(key, moveFocus=true){
+ if(key!=='home'&&key!=='realms')return;
+ const isHome=key==='home';document.body.dataset.screen=key;
+ $('openingStage').inert=!isHome;$('openingStage').setAttribute('aria-hidden',String(!isHome));
+ $('realmStage').inert=isHome;$('realmStage').setAttribute('aria-hidden',String(isHome));
+ if(isHome){cancelSurge();backdrop('aetheris');if(moveFocus){startSurge('aetheris');$('playEntry').focus({preventScroll:true});}}
+ else{showRealm(selectedRealm);if(moveFocus){startSurge('portal');document.querySelector('.realm[aria-pressed=true]')?.focus({preventScroll:true});}}
+}
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>setScreen('home'));
+document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>setScreen('realms'));
+function buildSurge(){
+ const host=$('surgeFragments');if(!host)return;
+ for(let i=0;i<22;i++){const p=document.createElement('span');p.style.setProperty('--fx-x',((i*41+7)%96)+'%');p.style.setProperty('--fx-y',((i*29+13)%94)+'%');p.style.setProperty('--fx-angle',(-57+((i*37)%115))+'deg');p.style.setProperty('--fx-length',(12+(i*17)%37)+'vw');p.style.setProperty('--fx-delay',(i%7*45)+'ms');p.style.setProperty('--fx-size',(3+i%6)+'px');host.append(p);}
+}
+function buildParticles(){
+ const host=$('ambientParticles');if(!host)return;
+ for(let i=0;i<48;i++){const p=document.createElement('span');p.style.setProperty('--x',((i*37+17)%98)+'%');p.style.setProperty('--y',(43+(i*23%50))+'%');p.style.setProperty('--delay',(-i*1.13)+'s');p.style.setProperty('--life',(10+(i*7%10))+'s');p.style.setProperty('--drift',((i%2?-1:1)*(20+i*3))+'px');p.style.setProperty('--size',(2+i%4)+'px');host.append(p);}
+}
+
+
+/* Thin same-origin presentation bridge; the parent document owns all game state. */
+const liveBridge={ready:false,visible:true,stateSeen:false,motion:true,channel:'aetheris-cinematic-main-v1'};
+const targetOrigin=location.origin==='null'?'*':location.origin;
+function sendLive(type,data={}){window.parent.postMessage({channel:liveBridge.channel,type,...data},targetOrigin);}
+function noticeMessage(message){const f=$('liveFeedback');f.textContent=message;f.hidden=!message;if(message)setTimeout(()=>{f.hidden=true},2600)}
+function applyLiveState(data){
+ const wasReady=liveBridge.ready,wasVisible=liveBridge.visible;liveBridge.ready=!!data.ready;liveBridge.visible=!!data.visible;liveBridge.motion=data.motion!==false;
+ $('liveLogin').hidden=!data.ready||!!data.signedIn;
+ $('liveLogout').hidden=!data.ready||!data.signedIn;$('liveLogout').disabled=!!data.accountBusy;
+ $('liveNotice').hidden=!data.ready||!data.noticeCount;
+ $('liveNotice').setAttribute('aria-label',data.noticeCount?'Notifications: '+data.noticeCount+' pending':'Notifications');
+ $('liveNotice').title=data.noticeCount?data.noticeCount+' progression reminders':'Notifications';
+ $('desktopExit').hidden=!data.desktop;
+ $('liveProfile').setAttribute('aria-label',data.signedIn?'Open player profile and account':'Open guest profile');
+ document.body.dataset.motion=liveBridge.motion&&liveBridge.visible&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'on':'off';
+ if(!liveBridge.visible){
+   cancelSurge();window.aetherisTerrain?.stop('aetheris');document.body.dataset.activeRealm='aetheris';
+   if(liveBridge.stateSeen)setScreen('home',false);
+ }else if(liveBridge.stateSeen&&!wasVisible){setScreen('home',false);}
+ liveBridge.stateSeen=true;
+ if(!wasReady&&liveBridge.ready)window.dispatchEvent(new Event('aetheris-live-ready'));
+}
+window.addEventListener('message',event=>{
+ if(event.source!==window.parent||(location.origin!=='null'&&event.origin!==location.origin))return;
+ const m=event.data;if(!m||m.channel!==liveBridge.channel)return;
+ if(m.type==='state')applyLiveState(m);
+ if(m.type==='feedback')noticeMessage(String(m.message||''));
+});
+function liveAction(action,realm){if(!liveBridge.ready){noticeMessage('Preparing game…');}sendLive('action',{action,realm});}
+document.querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>liveAction(b.dataset.panel));
+$('enterRealm').addEventListener('click',e=>{if(e.button!==0&&e.button!==undefined)return;e.preventDefault();liveAction('enter',selectedRealm)});
+$('desktopExit').onclick=()=>liveAction('exit');
+sendLive('hello');
+document.addEventListener('keydown',e=>{
+ if(!liveBridge.visible)return;
+ if(e.key==='Escape'&&document.body.dataset.screen==='realms'){e.preventDefault();setScreen('home');return;}
+ const target=e.target;if(!(target instanceof HTMLElement))return;
+ const onRealms=document.body.dataset.screen==='realms', controls=onRealms?[...document.querySelectorAll('.realm')]:[...document.querySelectorAll('.home-nav .navitem')];
+ const index=controls.indexOf(target);if(index<0)return;
+ let delta=0;if(e.key==='ArrowRight')delta=1;else if(e.key==='ArrowLeft')delta=-1;else if(e.key==='ArrowDown')delta=onRealms&&matchMedia('(max-width:700px)').matches?2:1;else if(e.key==='ArrowUp')delta=onRealms&&matchMedia('(max-width:700px)').matches?-2:-1;else return;
+ e.preventDefault();controls[(index+delta+controls.length)%controls.length].focus();
+});
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)document.body.dataset.motion='off';
+buildRealms();
+buildParticles();
+buildSurge();
+setScreen('home',false);
+</script>
+<script>
+
+/* Coordinates are in the shared 1672×941 artwork, not the viewport. */
+(function registerArtworkMotion(){
+  const scene=document.querySelector('.scenery'), fx=document.getElementById('artFx');
+  if(!scene||!fx)return;
+  const falls=[
+    {x:617,y:344,w:60,h:48,clip:'polygon(2% 8%,89% 0%,97% 13%,100% 94%,4% 100%)',count:9},
+    {x:805,y:526,w:90,h:65,clip:'polygon(0% 20%,89% 0%,94% 10%,99% 87%,10% 100%,0% 85%)',count:13},
+    {x:1218,y:724,w:143,h:102,clip:'polygon(0% 18%,83% 0%,92% 5%,100% 81%,90% 89%,18% 100%,0% 86%)',count:20}
+  ];
+  for(const fall of falls){
+    const wrap=document.createElement('div');
+    wrap.className='art-water';
+    Object.assign(wrap.style,{left:fall.x+'px',top:fall.y+'px',width:fall.w+'px',height:fall.h+'px',clipPath:fall.clip});
+    for(let i=0;i<fall.count;i++){
+      const streak=document.createElement('span');
+      streak.className='art-water-flow';
+      const x=(i+.35+(i%3)*.13)/fall.count*100;
+      streak.style.setProperty('--x',x.toFixed(2)+'%');
+      streak.style.setProperty('--w',(1.4+(i*7%5)*.7)+'px');
+      streak.style.setProperty('--h',Math.round(fall.h*(.38+(i*11%5)*.09))+'px');
+      streak.style.setProperty('--travel',Math.round(fall.h*1.13)+'px');
+      streak.style.setProperty('--delay',(-((i*37%19)/19)*3.2).toFixed(2)+'s');
+      wrap.appendChild(streak);
+    }
+    const spray=document.createElement('span');spray.className='art-water-spray';wrap.appendChild(spray);
+    fx.appendChild(wrap);
+  }
+  const lamps=[
+    [666,398,21,21],[694,408,19,20],[762,396,21,21],[788,408,20,22],[830,400,19,20],[860,410,20,20],[892,408,23,23],
+    [802,600,29,29],[980,558,30,30],[1014,584,29,29],[1096,526,25,26],[1172,504,25,27],[1192,532,28,28],[1280,504,28,28],
+    [1206,446,34,32],[1340,456,34,32],
+    [998,300,15,29,'window'],[1184,232,15,27,'window'],[1462,242,15,27,'window'],[1528,324,18,31,'window'],
+    [1160,326,13,19,'window'],[1344,290,12,17,'window'],[1390,292,13,18,'window']
+  ];
+  lamps.forEach(([x,y,w,h,kind],i)=>{
+    const light=document.createElement('span');
+    light.className='art-lantern'+(kind?' '+kind:'');
+    Object.assign(light.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
+    light.style.setProperty('--life',(1.9+(i*13%11)*.21).toFixed(2)+'s');
+    light.style.setProperty('--delay',(-(i*17%23)*.17).toFixed(2)+'s');
+    fx.appendChild(light);
+  });
+  function align(){
+    const w=scene.clientWidth,h=scene.clientHeight;
+    if(!w||!h)return;
+    const scale=Math.max(w/1672,h/941);
+    const position=getComputedStyle(scene).getPropertyValue('--scene-position').trim().split(/\s+/).map(parseFloat);
+    const px=Number.isFinite(position[0])?position[0]/100:.5, py=Number.isFinite(position[1])?position[1]/100:.5;
+    fx.style.left=(w-1672*scale)*px+'px';
+    fx.style.top=(h-941*scale)*py+'px';
+    fx.style.transform='scale('+scale+')';
+  }
+  align();
+  if('ResizeObserver' in window)new ResizeObserver(align).observe(scene);
+  window.addEventListener('resize',align,{passive:true});
+})();
+
+</script>
+<script>
+
+(function initTerrainFormation(){
+  'use strict';
+  const scene=document.querySelector('.scenery'), out=document.getElementById('terrainFormation');
+  if(!scene||!out)return;
+  const W=1672,H=941,MW=418,MH=235, keys=['abyss','aeternum','aventara'];
+  const srcs={aetheris:'assets/ui/cinematic-menu/cinematic-aetheris-terraces.webp',abyss:'assets/ui/cinematic-menu/cinematic-abyssal-aligned.webp',aeternum:'assets/ui/cinematic-menu/cinematic-aeternum-aligned.webp'};
+  const context=out.getContext('2d',{alpha:false});
+  if(!context)return;
+  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+  const buffer=canvas(W,H),bc=buffer.getContext('2d');
+  const mask=canvas(MW,MH),mc=mask.getContext('2d'), maskPixels=mc.createImageData(MW,MH);
+  const images={},fields={};
+  let ready=false,raf=0,epoch=0,levels={abyss:0,aeternum:0,aventara:0},destination='aetheris';
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const hash=(x,y,seed)=>{const q=Math.sin(x*127.1+y*311.7+seed*71.41)*43758.5453;return q-Math.floor(q);};
+  function noise(x,y,scale,seed){
+    const fx=x/scale,fy=y/scale,ix=Math.floor(fx),iy=Math.floor(fy),tx=smooth(fx-ix),ty=smooth(fy-iy);
+    return mix(mix(hash(ix,iy,seed),hash(ix+1,iy,seed),tx),mix(hash(ix,iy+1,seed),hash(ix+1,iy+1,seed),tx),ty);
+  }
+  function pixels(img){
+    const c=canvas(MW,MH),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,MW,MH);return cx.getImageData(0,0,MW,MH).data;
+  }
+  // Full-resolution spring equivalent of the existing SVG grade; used only while transitioning.
+  function springImage(base){
+    const c=canvas(W,H),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(base,0,0,W,H);
+    const im=cx.getImageData(0,0,W,H),d=im.data;
+    for(let i=0;i<d.length;i+=4){
+      const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=.213*r+.715*g+.072*b;
+      const wr=clamp((l+1.21*(r-l))*1.01+.014),wg=clamp((l+1.21*(g-l))*1.07+.018),wb=clamp((l+1.21*(b-l))*.95+.012);
+      const v=clamp(8*(g-r)-.01)*clamp(5*(g-b)-.05);
+      d[i]=255*mix(wr,clamp(.93*r+.08*g+.055),v);
+      d[i+1]=255*mix(wg,clamp(.04*r+1.30*g+.02*b+.09),v);
+      d[i+2]=255*mix(wb,clamp(.02*g+.54*b+.045),v);
+    }
+    cx.putImageData(im,0,0);return c;
+  }
+
+
+  // Start the environmental color change before individual materials grow.
+  // The original geometry stays visible underneath, avoiding green holes behind growing crystals.
+  function groundGrade(base,realm){
+    const c=canvas(W,H),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(base,0,0,W,H);
+    const im=cx.getImageData(0,0,W,H),d=im.data;
+    const small=(pic)=>{const a=canvas(56,32),p=a.getContext('2d',{willReadFrequently:true});p.drawImage(pic,0,0,56,32);return p.getImageData(0,0,56,32).data;};
+    const smallBase=realm==='abyss'?small(base):null,smallAbyss=realm==='abyss'?small(images.abyss):null;
+    if(realm==='abyss'){
+      const ratios=new Float32Array(56*32*3);
+      for(let y=0;y<32;y++)for(let x=0;x<56;x++)for(let k=0;k<3;k++){
+        let b=0,a=0,weight=0;
+        for(let yy=Math.max(0,y-1);yy<=Math.min(31,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(55,x+1);xx++){
+          const w=xx===x&&yy===y?3:1,j=(yy*56+xx)*4+k;b+=smallBase[j]*w;a+=smallAbyss[j]*w;weight+=w;
+        }
+        ratios[(y*56+x)*3+k]=clamp((a/weight+13)/(b/weight+13),.19,k===2?2.3:1.5);
+      }
+      // Smooth the low-res color-transfer field as it is applied to the full-res base.
+      for(let y=0;y<H;y++){
+        const fy=y*(31/(H-1)),y0=Math.floor(fy),y1=Math.min(31,y0+1),ty=fy-y0;
+        for(let x=0;x<W;x++){
+          const fx=x*(55/(W-1)),x0=Math.floor(fx),x1=Math.min(55,x0+1),tx=fx-x0,i=(y*W+x)*4;
+          for(let k=0;k<3;k++){
+            const lo=mix(ratios[(y0*56+x0)*3+k],ratios[(y0*56+x1)*3+k],tx),hi=mix(ratios[(y1*56+x0)*3+k],ratios[(y1*56+x1)*3+k],tx);
+            d[i+k]=clamp(d[i+k]*mix(lo,hi,ty)+(k===2?5:0),0,255);
+          }
+        }
+      }
+    }else{
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],g=d[i+1],b=d[i+2],l=.213*r+.715*g+.072*b;
+        d[i]=clamp(mix(r,l,.69)*.98+5,0,255);d[i+1]=clamp(mix(g,l,.69)*1.04+7,0,255);d[i+2]=clamp(mix(b,l,.65)*1.11+12,0,255);
+      }
+    }
+    cx.putImageData(im,0,0);return c;
+  }
+  const crystalClusters=[
+    // left/right/top/root, individual formation timing (original artwork pixels)
+    [544,640,344,451,.00],[764,833,349,406,.045],[883,984,341,455,.025],
+    [535,739,604,765,.035],[1014,1126,761,891,.020]
+  ];
+  const roofs=[
+    [943,1087,188,280],[1129,1249,147,229],[1407,1524,154,237],[1469,1608,210,306],
+    [1128,1213,270,321],[1277,1435,253,294]
+  ];
+  const trees=[
+    [0,183,0,490],[107,175,260,399],[361,433,285,392],[429,477,325,389],
+    [532,582,403,451],[574,646,349,456],[804,867,293,388],[856,929,334,418],
+    [938,1000,357,462],[1056,1105,398,477],[1421,1486,405,510],[1505,1575,415,524],
+    [812,912,624,747],[965,1045,777,901],[1055,1148,798,941],[1553,1672,537,941],
+    [0,144,680,941]
+  ];
+  // Actual artwork vines. Each branch begins where the parent stem has reached it.
+  const vines=[
+    {start:.25,end:.82,r:9,points:[[936,445],[949,426],[963,406],[973,381],[985,360],[1004,348],[1016,329],[1031,316],[1045,293],[1053,282]]},
+    {start:.38,end:.70,r:6,points:[[965,408],[974,389],[977,363],[976,343],[970,329]]},
+    {start:.53,end:.80,r:6,points:[[1004,348],[1004,329],[1011,316],[1008,304]]},
+    {start:.31,end:.79,r:8,points:[[1157,476],[1140,466],[1124,447],[1120,427],[1102,408],[1087,397],[1078,386],[1071,373]]},
+    {start:.49,end:.77,r:6,points:[[1120,427],[1115,407],[1110,390],[1103,384]]},
+    {start:.57,end:.87,r:5,points:[[1087,397],[1072,393],[1062,386]]},
+    {start:.36,end:.85,r:8,points:[[1390,489],[1400,477],[1406,460],[1401,446],[1396,437],[1393,425]]},
+    {start:.50,end:.82,r:5,points:[[1406,460],[1418,448],[1420,437],[1429,430]]},
+    {start:.27,end:.87,r:9,points:[[1479,493],[1490,478],[1501,459],[1515,448],[1522,431],[1545,412],[1561,398],[1574,382],[1583,364],[1587,347]]},
+    {start:.36,end:.78,r:6,points:[[1501,459],[1495,445],[1492,429],[1496,411],[1500,398],[1509,378]]},
+    {start:.53,end:.86,r:6,points:[[1545,412],[1537,391],[1536,374],[1545,364]]},
+    {start:.60,end:.89,r:5,points:[[1561,398],[1580,390],[1590,377],[1602,373]]},
+    // Low creeping roots around the crystal beds and cliff tops.
+    {start:.22,end:.59,r:7,points:[[592,438],[574,435],[562,424],[550,413],[537,407]]},
+    {start:.26,end:.65,r:6,points:[[612,438],[633,440],[648,434],[660,439],[674,442]]},
+    {start:.26,end:.70,r:8,points:[[625,744],[604,740],[586,726],[573,711],[561,701]]},
+    {start:.29,end:.75,r:8,points:[[645,743],[665,737],[687,731],[703,717],[717,701]]},
+    {start:.30,end:.76,r:6,points:[[1066,850],[1051,849],[1042,833],[1035,815],[1024,808]]},
+    {start:.34,end:.77,r:6,points:[[1072,852],[1090,843],[1101,832],[1112,829]]}
+  ];
+  const ledges=[
+    [945,1087,244,283],[1130,1248,193,231],[1409,1525,203,246],[1471,1609,267,310],
+    [913,1020,650,720],[1060,1175,604,682],[1201,1303,553,623],
+    [1196,1375,721,849],[786,901,524,595],[612,680,343,398]
+  ];
+  function prepareVines(){
+    // Stamp each advancing stem and its branch arrival times into a small spatial map.
+    const arrival=new Float32Array(MW*MH),weight=new Float32Array(MW*MH);
+    for(const vine of vines){
+      const pts=vine.points,cumulative=[0];
+      for(let i=1;i<pts.length;i++)cumulative.push(cumulative[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+      vine.cumulative=cumulative;vine.length=cumulative.at(-1);
+      for(let seg=1;seg<pts.length;seg++){
+        const a=pts[seg-1],b=pts[seg],len=cumulative[seg]-cumulative[seg-1],steps=Math.max(1,Math.ceil(len/3));
+        for(let k=0;k<=steps;k++){
+          const q=k/steps,t=(cumulative[seg-1]+q*len)/vine.length;
+          const px=mix(a[0],b[0],q),py=mix(a[1],b[1],q),r=vine.r*(1-.24*t);
+          const gx=px*MW/W,gy=py*MH/H,rrx=r*MW/W,rry=r*MH/H;
+          const time=mix(vine.start,vine.end,t);
+          for(let y=Math.max(0,Math.floor(gy-rry-1));y<=Math.min(MH-1,Math.ceil(gy+rry+1));y++){
+            for(let x=Math.max(0,Math.floor(gx-rrx-1));x<=Math.min(MW-1,Math.ceil(gx+rrx+1));x++){
+              const d=Math.hypot((x+.5-gx)/rrx,(y+.5-gy)/rry);
+              if(d>=1.35)continue;
+              const j=y*MW+x,w=1-smooth((d-.52)/.83);
+              if(w>weight[j]){weight[j]=w;arrival[j]=Math.min(.94,time+.035*clamp(d));}
+            }
+          }
+        }
+      }
+    }
+    return {arrival,weight};
+  }
+  function boxWeight(x,y,l,r,t,b,edge=12){
+    return smooth((x-l+edge)/edge)*smooth((r-x+edge)/edge)*smooth((y-t+edge)/edge)*smooth((b-y+edge)/edge);
+  }
+  function buildFields(){
+    const base=pixels(images.aetheris),abyss=pixels(images.abyss),snow=pixels(images.aeternum),vineField=prepareVines();
+    const A=fields.abyss=new Float32Array(MW*MH),S=fields.aeternum=new Float32Array(MW*MH);
+    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+      const j=y*MW+x,i=j*4,ax=(x+.5)*W/MW,ay=(y+.5)*H/MH;
+      const n=noise(ax,ay,103,4),fine=noise(ax,ay,27,12),grain=noise(ax,ay,9,21);
+      const bl=(base[i]*.213+base[i+1]*.715+base[i+2]*.072)/255;
+      const [ar,ag,ab]=[abyss[i],abyss[i+1],abyss[i+2]];
+      const violet=clamp((ab-ag-24)/76)*clamp((ar-ag-12)/55)*clamp((Math.max(ar,ab)-78)/100);
+      let near=1,threshold=.08+.18*n+.035*fine,crystalTime=0,crystalWeight=0;
+      for(const [l,r,t,b,delay] of crystalClusters){
+        const cx=(l+r)/2;
+        near=Math.min(near,Math.hypot((ax-cx)*.9,(ay-b)*1.25)/425);
+        const inside=boxWeight(ax,ay,l,r,t,b,14);
+        if(inside>0){
+          const up=clamp((b-ay)/(b-t));
+          // The lower crystal facets emerge first, with an almost solid advancing edge.
+          const material=clamp((ar-ag+5)/45)*clamp((ab-ag+10)/50);
+          const shape=inside*Math.max(.16,Math.max(violet,material));
+          const growing=.24+.66*up+delay+.023*(fine-.5);
+          if(shape>crystalWeight){crystalWeight=shape;crystalTime=growing;}
+        }
+      }
+      const ley=.18+.48*clamp(near)+.115*n;
+      threshold=Math.max(threshold,mix(threshold,ley,violet*.88));
+      if(vineField.weight[j]>.01){
+        const darkViolet=clamp((ar-ag+8)/28)*clamp((ab-ag+12)/40);
+        const w=vineField.weight[j]*(.55+.45*darkViolet);
+        threshold=mix(threshold,Math.max(threshold,vineField.arrival[j]),w);
+      }
+      // Do not allow the ground veins' timing to overrule the crystals' root-to-tip growth.
+      A[j]=clamp(mix(threshold,crystalTime,crystalWeight),.045,.94);
+      // Winter: cool atmosphere first, then separate deposits bloom across real snow-covered surfaces.
+      const sl=(snow[i]*.213+snow[i+1]*.715+snow[i+2]*.072)/255;
+      const delta=sl-bl;
+      const white=smooth((delta-.025)/.25)*smooth((sl-.26)/.35)*clamp((snow[i+2]-snow[i]+65)/65);
+      const strongSnow=clamp(white*1.35)*smooth((ay-109)/65);
+      let patch=.23+.50*noise(ax,ay,184,36)+.17*noise(ax,ay,51,38)+.055*fine;
+      for(const [l,r,t,b] of roofs){
+        const inside=boxWeight(ax,ay,l,r,t,b,8);
+        if(inside>0)patch=mix(patch,.24+.60*clamp((ay-t)/(b-t))+.065*fine,inside);
+      }
+      // Snow settles from the tips of the firs onto successive branches.
+      for(const [l,r,t,b] of trees){
+        const inside=boxWeight(ax,ay,l,r,t,b,10);
+        if(inside>0){const q=clamp((ay-t)/(b-t)),half=(r-l)*.5*(.12+.88*q);const cone=smooth((half-Math.abs(ax-(l+r)/2)+12)/20);patch=mix(patch,.25+.49*q+.13*fine,inside*cone*.86);}
+      }
+      // Icicles and frozen waterfall surfaces take longer than the first powder.
+      for(const [l,r,t,b] of ledges){
+        const inside=boxWeight(ax,ay,l,r,t,b,9);
+        if(inside>0)patch=mix(patch,Math.max(patch,.56+.34*clamp((ay-t)/(b-t))+.035*grain),inside);
+      }
+      S[j]=clamp(mix(.065+.25*n+.045*fine,patch,strongSnow),.045,.94);
+    }
+  }
+  function vinePoint(vine,distance){
+    const d=clamp(distance,0,vine.length);
+    let i=1;while(i<vine.cumulative.length-1&&vine.cumulative[i]<d)i++;
+    const a=vine.points[i-1],b=vine.points[i],q=(d-vine.cumulative[i-1])/Math.max(.001,vine.cumulative[i]-vine.cumulative[i-1]);
+    return [mix(a[0],b[0],q),mix(a[1],b[1],q)];
+  }
+  function glowVineTips(amount){
+    if(amount<=.001||amount>=.999)return;
+    const front=amount*(1+.095)-.095;
+    context.save();context.lineCap='round';context.lineJoin='round';context.globalCompositeOperation='screen';
+    for(const vine of vines){
+      const q=clamp((front-vine.start)/(vine.end-vine.start));
+      if(q<=0||q>=1)continue;
+      const d=q*vine.length,len=Math.min(d,Math.min(30,vine.length*.30)),a=vinePoint(vine,d-len);
+      const glow=Math.sin(Math.PI*q)*.74;
+      context.beginPath();context.moveTo(a[0],a[1]);
+      for(let i=1;i<=8;i++){const p=vinePoint(vine,d-len+len*i/8);context.lineTo(p[0],p[1]);}
+      context.strokeStyle='rgba(202,94,255,'+(glow*.65)+')';context.lineWidth=vine.r*.47;context.shadowColor='#ae55ff';context.shadowBlur=9;context.stroke();
+      const tip=vinePoint(vine,d);
+      context.beginPath();context.arc(tip[0],tip[1],1.4+vine.r*.11,0,Math.PI*2);context.fillStyle='rgba(245,181,255,'+glow+')';context.shadowBlur=6;context.fill();
+    }
+    context.restore();
+  }
+  function target(key){return {abyss:key==='abyss'?1:0,aeternum:key==='aeternum'?1:0,aventara:key==='aventara'?1:0};}
+  function align(){
+    const w=scene.clientWidth,h=scene.clientHeight;if(!w||!h)return;
+    const scale=Math.max(w/W,h/H),p=getComputedStyle(scene).getPropertyValue('--scene-position').trim().split(/\s+/).map(parseFloat);
+    out.style.left=(w-W*scale)*(Number.isFinite(p[0])?p[0]/100:.5)+'px';
+    out.style.top=(h-H*scale)*(Number.isFinite(p[1])?p[1]/100:.5)+'px';
+    out.style.transform='scale('+scale+')';
+  }
+  function draw(key,amount){
+    if(amount<=.0001)return;
+    if(amount>=.9999){context.drawImage(images[key],0,0,W,H);return;}
+    if(key==='aventara'){
+      context.globalAlpha=amount;context.drawImage(images[key],0,0,W,H);context.globalAlpha=1;return;
+    }
+    // Each material pixel follows its own reversible timeline. The feathered mask is
+    // quarter resolution for mobile performance, but the art is always drawn full-res.
+    const field=fields[key],d=maskPixels.data,feather=key==='abyss'?.095:.17;
+    const front=amount*(1+feather)-feather;
+    for(let j=0;j<field.length;j++)d[j*4+3]=Math.round(255*smooth((front-field[j])/feather+.5));
+    mc.putImageData(maskPixels,0,0);
+    bc.globalCompositeOperation='copy';bc.drawImage(images[key],0,0,W,H);
+    bc.globalCompositeOperation='destination-in';bc.drawImage(mask,0,0,W,H);
+    bc.globalCompositeOperation='source-over';context.drawImage(buffer,0,0,W,H);
+  }
+  function render(){
+    context.globalAlpha=1;context.drawImage(images.aetheris,0,0,W,H);
+    // Outgoing material vanishes naturally while the new realm forms.
+    draw('aventara',levels.aventara);
+    for(const k of ['abyss','aeternum']){
+      const amount=smooth(levels[k]/.32);
+      if(amount>0){context.globalAlpha=amount;context.drawImage(images[k+'Ground'],0,0,W,H);}
+    }
+    context.globalAlpha=1;
+    draw('abyss',levels.abyss);glowVineTips(levels.abyss);draw('aeternum',levels.aeternum);
+  }
+  function hide(){out.dataset.running='false';document.body.dataset.terrainForming='false';}
+  function stop(key){epoch++;cancelAnimationFrame(raf);raf=0;destination=key;levels=target(key);hide();}
+  function move(from,to){
+    const motion=document.body.dataset.motion==='on'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!ready||!motion||!['aetheris',...keys].includes(to)){stop(to);return;}
+    if(from===to&&destination===to)return;
+    if(!raf)levels=target(from);
+    if(!keys.slice(0,2).some(k=>levels[k]>.0001||to===k)){stop(to);return;}
+    const token=++epoch,old={...levels},next=target(to),start=performance.now();
+    cancelAnimationFrame(raf);destination=to;align();render();out.dataset.running='true';document.body.dataset.terrainForming='true';
+    const entering=to==='aeternum'||to==='abyss';
+    const leaving=(old.abyss>.001&&to!=='abyss')||(old.aeternum>.001&&to!=='aeternum');
+    const duration=entering&&leaving? (to==='aeternum'?5300:4400) : to==='aeternum'?4900:to==='abyss'?3800:old.aeternum>.001?3100:2500;
+    let previous=-100;
+    function frame(now){
+      if(token!==epoch)return;
+      if(document.body.dataset.motion!=='on'){stop(to);return;}
+      const t=clamp((now-start)/duration);
+      // Cap repaint at ~30fps; progress itself is always based on elapsed time.
+      if(now-previous>=30||t===1){
+        previous=now;
+        for(const k of keys){
+          const increasing=next[k]>old[k],stagger=entering&&leaving&&increasing?.14:0;
+          const span=entering&&leaving&&!increasing?.84:1-stagger;
+          const p=clamp((t-stagger)/span),q=.72*p+.28*smooth(p);
+          levels[k]=mix(old[k],next[k],q);
+        }
+        render();
+      }
+      if(t<1){raf=requestAnimationFrame(frame);}else{raf=0;levels=next;hide();}
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  window.aetherisTerrain={move,stop};
+  align();if('ResizeObserver' in window)new ResizeObserver(align).observe(scene);
+  window.addEventListener('resize',align,{passive:true});
+  Promise.all(Object.entries(srcs).map(([key,url])=>new Promise((resolve,reject)=>{
+    const img=new Image();img.onload=()=>{images[key]=img;resolve();};img.onerror=reject;img.src=url;
+  }))).then(()=>{
+    if(Object.values(images).some(im=>im.naturalWidth!==W||im.naturalHeight!==H))return;
+    buildFields();images.aventara=springImage(images.aetheris);images.abyssGround=groundGrade(images.aetheris,'abyss');images.aeternumGround=groundGrade(images.aetheris,'aeternum');
+    destination=document.body.dataset.activeRealm||'aetheris';levels=target(destination);ready=true;
+  }).catch(()=>{/* The existing CSS crossfade remains a safe fallback. */});
+})();
+
+</script>
+<script>
+
+(function runAetherisOpening(){
+  const config=window.__aetherisOpening,root=document.documentElement,cover=document.getElementById('startupIntro'),shell=document.querySelector('.shell');
+  if(!config||!root.dataset.intro||!cover||!shell)return;
+  const skip=document.getElementById('introSkip'),begin=document.getElementById('introBegin'),status=document.getElementById('introStatus'),sparkHost=document.getElementById('introSparks');
+  const rings=[...cover.querySelectorAll('.intro-ring')],sparks=[];
+  const duration=config.desktop?4100:2450,hold=0;
+  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  let finished=false,frameId=0,loadTimer=0,titleReady=false,queuedStart=false,started=false,readyArt=null;
+  const vars=(el,obj)=>Object.entries(obj).forEach(([name,value])=>el.style.setProperty('--opening-'+name,String(value)));
+  shell.inert=true;shell.setAttribute('aria-hidden','true');
+  window.scrollTo(0,0);cover.focus({preventScroll:true});
+  for(let i=0;i<18;i++){
+    const dot=document.createElement('span');dot.className='intro-spark';dot.style.setProperty('--spark-size',(2+(i*7%4))+'px');sparkHost.appendChild(dot);
+    sparks.push({dot,angle:(i/18)*Math.PI*2+(i%3)*.07,dist:44+(i*31%82),delay:(i%5)*.017});
+  }
+
+  // The image itself is displaced by concentric travelling waves (not merely overlaid rings).
+  const crest=document.getElementById('introCrest'),crestCanvas=document.getElementById('introCrestRipple'),crestShell=crest?.parentElement;
+  const crestSize=224;
+  let crestRipple=null,lastRippleFrame=-Infinity;
+  function prepareCrestRipple(){
+    if(!crest||!crestCanvas||!crest.naturalWidth||!crest.naturalHeight)return;
+    try{
+      const cx=crestCanvas.getContext('2d',{willReadFrequently:true});
+      if(!cx)return;
+      const scale=Math.min(crestSize/crest.naturalWidth,crestSize/crest.naturalHeight),w=crest.naturalWidth*scale,h=crest.naturalHeight*scale;
+      cx.clearRect(0,0,crestSize,crestSize);cx.drawImage(crest,(crestSize-w)/2,(crestSize-h)/2,w,h);
+      const source=cx.getImageData(0,0,crestSize,crestSize).data,result=cx.createImageData(crestSize,crestSize);
+      const radii=new Float32Array(crestSize*crestSize),nx=new Float32Array(radii.length),ny=new Float32Array(radii.length),center=(crestSize-1)/2;
+      for(let y=0;y<crestSize;y++)for(let x=0;x<crestSize;x++){
+        const i=y*crestSize+x,dx=x-center,dy=y-center,r=Math.hypot(dx,dy);
+        radii[i]=r;nx[i]=r>0?dx/r:0;ny[i]=r>0?dy/r:0;
+      }
+      crestRipple={cx,source,result,radii,nx,ny};
+    }catch(_){/* CSS crest pulse remains available if the image cannot be read. */}
+  }
+  function rippleCrest(progress,now){
+    if(!crestRipple||!crestShell)return;
+    if(now-lastRippleFrame<30)return;
+    lastRippleFrame=now;
+    const {cx,source,result,radii,nx,ny}=crestRipple,d=result.data;
+    // Two damped wavefronts travel from the exact point of impact out through the gold crest.
+    const front=progress*(crestSize*.92+42),energy=1-smooth((progress-.72)/.28);
+    for(let y=0;y<crestSize;y++)for(let x=0;x<crestSize;x++){
+      const i=y*crestSize+x,j=i*4,r=radii[i],u=r-front,v=u+37;
+      const wave=energy*(12.5*Math.sin(u*.26)*Math.exp(-u*u/520)+6.7*Math.sin(v*.245)*Math.exp(-v*v/410));
+      const sx=x+nx[i]*wave,sy=y+ny[i]*wave;
+      if(sx<0||sy<0||sx>=crestSize-1||sy>=crestSize-1){d[j]=d[j+1]=d[j+2]=d[j+3]=0;continue;}
+      const x0=Math.floor(sx),y0=Math.floor(sy),tx=sx-x0,ty=sy-y0,a=(y0*crestSize+x0)*4,b=a+4,c=a+crestSize*4,e=c+4;
+      for(let k=0;k<4;k++)d[j+k]=lerp(lerp(source[a+k],source[b+k],tx),lerp(source[c+k],source[e+k],tx),ty);
+    }
+    cx.putImageData(result,0,0);crestShell.dataset.ripple='true';
+  }
+
+
+  // Shallow water wavefront, projected onto a slightly tilted water plane.
+  // Refraction bends the existing artwork; there is no downloaded video or WebGL dependency.
+  const surfaceCanvas=document.getElementById('introWaterSurface');
+  let surface=null,surfaceArt=null,lastSurfaceFrame=-Infinity,surfaceFailed=false;
+  function prepareWaterSurface(art,vw,vh){
+    if(surfaceFailed||!surfaceCanvas||!art?.naturalWidth||vw<1||vh<1)return false;
+    try{
+      const ratio=Math.min(1,Math.sqrt(245000/(vw*vh)),900/Math.max(vw,vh));
+      const sw=Math.max(2,Math.round(vw*ratio)),sh=Math.max(2,Math.round(vh*ratio));
+      surfaceCanvas.width=sw;surfaceCanvas.height=sh;
+      const cx=surfaceCanvas.getContext('2d',{willReadFrequently:true});if(!cx)return false;
+      const tex=document.createElement('canvas');tex.width=sw;tex.height=sh;
+      const tc=tex.getContext('2d',{willReadFrequently:true});
+      const scene=document.querySelector('.scenery'),pos=getComputedStyle(scene).getPropertyValue('--scene-position').trim().split(/\s+/).map(parseFloat);
+      const scale=Math.max(sw/art.naturalWidth,sh/art.naturalHeight),aw=art.naturalWidth*scale,ah=art.naturalHeight*scale;
+      tc.drawImage(art,(sw-aw)*(Number.isFinite(pos[0])?pos[0]/100:.5),(sh-ah)*(Number.isFinite(pos[1])?pos[1]/100:.5),aw,ah);
+      // Match the preview's existing desktop/mobile image shading so refraction blends back seamlessly.
+      if(vw<=700){
+        const g=tc.createLinearGradient(0,0,0,sh);
+        [[0,'#060d1755'],[.18,'#060d1700'],[.39,'#07111c44'],[.63,'#07111cbf'],[1,'#060c16f6']].forEach(([v,c])=>g.addColorStop(v,c));tc.fillStyle=g;tc.fillRect(0,0,sw,sh);
+      }else{
+        const g=tc.createLinearGradient(0,0,sw,0);
+        [[0,'#06101cc9'],[.27,'#07152080'],[.51,'#09142128'],[.75,'#09142100'],[1,'#09142100']].forEach(([v,c])=>g.addColorStop(v,c));tc.fillStyle=g;tc.fillRect(0,0,sw,sh);
+        const v=tc.createLinearGradient(0,0,0,sh);
+        [[0,'#050d174a'],[.15,'#050d1700'],[.72,'#050d1700'],[1,'#050d17bf']].forEach(([p,c])=>v.addColorStop(p,c));tc.fillStyle=v;tc.fillRect(0,0,sw,sh);
+      }
+      const source=tc.getImageData(0,0,sw,sh).data,result=cx.createImageData(sw,sh);
+      const count=sw*sh,radii=new Uint16Array(count),dxs=new Float32Array(count),dys=new Float32Array(count),pool=new Uint8ClampedArray(count*3);
+      const ox=sw*.5,oy=sh*.53,aspect=vw>vh?.69:.78;
+      const far=Math.ceil(Math.hypot(Math.max(ox,sw-ox),Math.max(oy,sh-oy)/aspect))+3;
+      const spacing=Math.max(10,Math.min(sw,sh)*.083);
+      for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+        const j=y*sw+x,dx=x-ox,dy=(y-oy)/aspect,r=Math.hypot(dx,dy),along=Math.min(far,Math.round(r));
+        radii[j]=along;dxs[j]=r>0?dx/r:0;dys[j]=r>0?dy/r*aspect:0;
+        // Dim, gently textured water before the impact. A reflected glimmer sits under the crest.
+        const glow=Math.exp(-Math.pow(dx/(sw*.37),2)-Math.pow(dy/(sh*.29),2));
+        const reflection=Math.exp(-Math.pow(dx/(sw*.12),2)-Math.pow((y-oy)/(sh*.085),2));
+        const texture=(Math.sin(y*.43+Math.sin(x*.037)*1.8)+Math.sin(y*.92+x*.017))*1.15*glow;
+        pool[j*3]=7+glow*12+reflection*14+texture;
+        pool[j*3+1]=12+glow*15+reflection*11+texture;
+        pool[j*3+2]=19+glow*18+reflection*6+texture;
+      }
+      surface={cx,sw,sh,vw,vh,source,result,radii,dxs,dys,pool,far,spacing,
+        displacement:new Float32Array(far+1),waterAlpha:new Float32Array(far+1),refraction:new Float32Array(far+1),lighting:new Float32Array(far+1)};
+      surfaceArt=art;lastSurfaceFrame=-Infinity;cover.dataset.surface='true';
+      renderWaterSurface(0,performance.now(),true);return true;
+    }catch(_){surfaceFailed=true;surface=null;cover.dataset.surface='false';return false;}
+  }
+  function renderWaterSurface(p,now,force=false){
+    if(!surface)return;
+    if(!force&&now-lastSurfaceFrame<32)return;
+    lastSurfaceFrame=now;
+    const {cx,sw,sh,source,result,radii,dxs,dys,pool,far,spacing,displacement,waterAlpha,refraction,lighting}=surface,d=result.data;
+    p=clamp(p);
+    const travel=p*(far+spacing*3.8),reveal=travel-spacing*.94,feather=spacing*1.28;
+    const energy=(.15+.85*smooth(p/.045))*(1-.42*p)*(1-smooth((p-.78)/.22));
+    const amplitude=Math.min(sw,sh)*.028;
+    // Solve the repeating outward wave profile just once per radial distance.
+    // This provides several successive crests, with a broad dark trough behind each.
+    for(let r=0;r<=far;r++){
+      const u=(r-travel)/spacing,packet=u>0?Math.exp(-u*u*1.5):Math.exp(u*.245);
+      const kickoff=smooth(travel/spacing*.9),wave=Math.sin(u*Math.PI*2)*packet*energy*kickoff;
+      const crest=Math.cos(u*Math.PI*2)*packet*energy*kickoff;
+      const uncovered=p>=1?1:smooth((reveal-r+feather*.5)/feather);
+      displacement[r]=wave*amplitude;
+      waterAlpha[r]=1-uncovered;
+      refraction[r]=Math.min(.94,packet*uncovered*energy*1.7*kickoff);
+      lighting[r]=crest;
+    }
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+      const j=y*sw+x,i=j*4,k=j*3,r=radii[j],a=waterAlpha[r],b=refraction[r]*(1-a),alpha=a+b;
+      if(alpha<.004){d[i]=d[i+1]=d[i+2]=d[i+3]=0;continue;}
+      const directional=.65+.35*(dxs[j]*.28-dys[j]*.82);
+      const light=lighting[r],spec=Math.max(0,light)*directional,shadow=Math.max(0,-light)*directional;
+      const reflected=smooth(p/.15)*(.025+.16*Math.abs(lighting[r]));
+      let pr=pool[k]+spec*82-shadow*8+source[i]*reflected,pg=pool[k+1]+spec*78-shadow*10+source[i+1]*reflected,pb=pool[k+2]+spec*72-shadow*12+source[i+2]*reflected;
+      let rr=0,gg=0,bb=0;
+      if(b>.001||a>.004&&Math.abs(lighting[r])>.045){
+        const amt=displacement[r],sx=clamp(x+dxs[j]*amt,0,sw-1.001),sy=clamp(y+dys[j]*amt,0,sh-1.001);
+        const x0=Math.floor(sx),y0=Math.floor(sy),tx=sx-x0,ty=sy-y0,s0=(y0*sw+x0)*4,s1=s0+4,s2=s0+sw*4,s3=s2+4;
+        const sample=k=>lerp(lerp(source[s0+k],source[s1+k],tx),lerp(source[s2+k],source[s3+k],tx),ty);
+        const tint=spec*29-shadow*21;
+        const sr=sample(0),sg=sample(1),sb=sample(2);rr=sr+tint;gg=sg+tint*.92;bb=sb+tint*.8;
+        pr+=(sr-source[i])*reflected;pg+=(sg-source[i+1])*reflected;pb+=(sb-source[i+2])*reflected;
+      }
+      d[i]=(pr*a+rr*b)/alpha;d[i+1]=(pg*a+gg*b)/alpha;d[i+2]=(pb*a+bb*b)/alpha;d[i+3]=alpha*255;
+    }
+    cx.putImageData(result,0,0);
+  }
+
+  function complete(focus){
+    if(finished)return;finished=true;cancelAnimationFrame(frameId);clearTimeout(loadTimer);clearTimeout(config.watchdog);
+    delete root.dataset.intro;cover.hidden=true;shell.inert=false;shell.removeAttribute('aria-hidden');
+    for(const name of ['camera-scale','camera-x','menu','menu-y'])root.style.removeProperty('--opening-'+name);
+    document.removeEventListener('keydown',handleKey,true);cover.removeEventListener('click',handleClick);
+    if(focus||document.activeElement===skip||document.activeElement===begin||document.activeElement===cover)document.getElementById('playEntry')?.focus({preventScroll:true});
+  }
+
+  function showTitle(art){
+    if(finished||started||!root.dataset.intro)return;
+    // A slow or failed image must never trap the player at a loading screen.
+    if(art){readyArt=art;prepareWaterSurface(art,window.innerWidth,window.innerHeight);}
+    if(titleReady)return;
+    prepareCrestRipple();titleReady=true;clearTimeout(loadTimer);clearTimeout(config.watchdog);
+    root.dataset.intro='ready';cover.dataset.phase='ready';status.hidden=true;
+    begin.hidden=false;begin.textContent=matchMedia('(pointer: coarse)').matches?'Tap anywhere to begin':'Click anywhere to begin';
+    // The user may stay on this screen for as long as they like.
+    if(!matchMedia('(pointer: coarse)').matches)begin.focus({preventScroll:true});
+    if(queuedStart)requestStart();
+  }
+  function requestStart(){
+    if(finished||started)return;
+    if(!titleReady){queuedStart=true;status.textContent='Preparing landscape…';return;}
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.dataset.motion==='off'){complete(true);return;}
+    started=true;begin.disabled=true;begin.tabIndex=-1;cover.focus({preventScroll:true});
+    clearTimeout(config.watchdog);config.watchdog=setTimeout(()=>complete(true),duration+4000);
+    play(readyArt);
+  }
+  function handleClick(event){if(event.target===skip||skip?.contains(event.target))return;event.stopPropagation();requestStart();}
+  function handleKey(event){
+    if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();complete(true);return;}
+    if(!started&&!event.repeat&&(event.key==='Enter'||event.key===' '||event.key==='Spacebar')&&document.activeElement!==skip){
+      event.preventDefault();event.stopImmediatePropagation();requestStart();
+    }
+  }
+  skip?.addEventListener('click',event=>{event.stopPropagation();complete(true);});cover.addEventListener('click',handleClick);document.addEventListener('keydown',handleKey,true);
+
+  function loadImage(url){
+    return new Promise(resolve=>{
+      const img=new Image();img.onload=()=>{if(img.decode)img.decode().then(()=>resolve(img),()=>resolve(img));else resolve(img)};img.onerror=()=>resolve(false);img.src=url;
+    });
+  }
+  function play(art){
+    if(finished||!root.dataset.intro)return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
+    if(art&&(!surface||surface.vw!==window.innerWidth||surface.vh!==window.innerHeight))prepareWaterSurface(art,window.innerWidth,window.innerHeight);
+    root.dataset.intro='playing';cover.dataset.phase='fall';
+    let start=null;
+    function tick(now){
+      if(finished||!root.dataset.intro)return;
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches){complete(false);return;}
+      if(start===null)start=now;
+      const elapsed=now-start,t=clamp((elapsed-hold)/duration),w=window.innerWidth,h=window.innerHeight,min=Math.min(w,h);
+      if(elapsed>=hold&&cover.dataset.phase==='hold')cover.dataset.phase='fall';
+      const impact=.33,fallStart=.09,fall=clamp((t-fallStart)/(impact-fallStart)),reveal=clamp((t-impact)/(.85-impact));
+      const camera=smooth((t-impact)/((surface?.sw ? .47:.60)-impact)),menu=smooth((t-.70)/.27);
+      // The zoom is finished while the opening is still small, so no art edges can be exposed.
+      const radius=t<.60?min*.22*smooth((t-impact)/(.60-impact)):lerp(min*.22,Math.hypot(w*.5,h*.53)+90,smooth((t-.60)/.25));
+      const dropOpacity=t<fallStart?0:t<impact?smooth((t-fallStart)/.06):1-smooth((t-impact)/.034);
+      const impactQ=clamp((t-impact)/.18);
+      const loader=1-smooth((t-impact-.035)/.28);
+      const loaderCopy=1-smooth((t-.20)/.18),crestProgress=clamp((t-impact)/.32);
+      const wobble=t<impact?0:Math.sin(crestProgress*Math.PI*5)*Math.exp(-crestProgress*3.6)*.074;
+      if(t>=impact&&t<impact+.32)rippleCrest(crestProgress,now);
+      if(surface&&surfaceArt){
+        if(surface.vw!==w||surface.vh!==h)prepareWaterSurface(surfaceArt,w,h);
+        const fluidProgress=clamp((t-impact)/(.92-impact));
+        if(t>=impact)renderWaterSurface(fluidProgress,now);
+      }
+      if(t>=impact)cover.dataset.phase='impact';
+      if(t>=.69&&root.dataset.intro!=='reveal')root.dataset.intro='reveal';
+      vars(root,{'camera-scale':lerp(.95,1,camera),'camera-x':lerp(-min*.012,0,camera)+'px','menu':menu,'menu-y':lerp(10,0,menu)+'px'});
+      vars(cover,{
+        'loader':loader,'loader-scale':lerp(1,1.10,1-loader),'loader-copy':loaderCopy,'begin-opacity':1-smooth(t/.07),'crest-x':1+wobble,'crest-y':1-wobble*.74,'water':(t<impact?smooth(t/.23)*.65:(1-reveal)*.56),
+        'drop-opacity':dropOpacity,'drop-y':(-Math.min(h*.52,420)*(1-fall*fall))+'px',
+        'drop-xscale':lerp(.87,1.18,smooth((fall-.86)/.14)),'drop-yscale':lerp(1.22,.75,smooth((fall-.86)/.14)),
+        'hole':Math.max(0,radius)+'px','feather':lerp(18,75,reveal)+'px',
+        'impact':t<impact?0:(1-impactQ)*(1-impactQ)*.84,'impact-scale':lerp(.4,5,impactQ),'skip':1-smooth((t-.82)/.18)
+      });
+      const ringSize=Math.hypot(w,h)*1.18;
+      rings.forEach((ring,i)=>{
+        const dt=t-impact-i*.054,progress=clamp(dt/(.47+i*.035));
+        const alpha=dt<=0?0:Math.sin(Math.PI*progress)*(.82-i*.16);
+        vars(ring,{'ring-size':ringSize+'px','ring-scale':lerp(.013,1,smooth(progress)),'ring-opacity':alpha});
+      });
+      sparks.forEach(({dot,angle,dist,delay})=>{
+        const dt=t-impact-delay,p=clamp(dt/.22),a=dt<=0?0:(1-p)*Math.min(1,p*7);
+        const distance=dist*(1-(1-p)*(1-p)),x=Math.cos(angle)*distance,y=Math.sin(angle)*distance*.38-52*4*p*(1-p);
+        dot.style.opacity=a;dot.style.transform='translate('+x+'px,'+y+'px) scale('+lerp(1,.15,p)+')';
+      });
+      if(t<1)frameId=requestAnimationFrame(tick);else complete(true);
+    }
+    frameId=requestAnimationFrame(tick);
+  }
+  let artSettled=false;
+  function tryTitle(art){if(art)readyArt=art;artSettled=true;if(!liveBridge.ready){status.textContent='Preparing game…';return;}showTitle(readyArt);}
+  window.addEventListener('aetheris-live-ready',()=>{if(artSettled&&!finished)showTitle(readyArt)});
+  loadTimer=setTimeout(()=>tryTitle(null),7000);
+  Promise.all([
+    loadImage('assets/ui/cinematic-menu/cinematic-aetheris-terraces.webp'),
+    (crest?.decode?crest.decode().then(()=>true,()=>false):loadImage('assets/branding/aetheris-crest.webp'))
+  ]).then(([art])=>{if(!finished)tryTitle(art||null);}).catch(()=>tryTitle(null));
+})();
+
+</script>
+</body>
+</html>
