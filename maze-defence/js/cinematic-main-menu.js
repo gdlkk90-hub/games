@@ -31,7 +31,7 @@
   }
   function fallback(reason){
     failed=true;queued=null;clearTimeout(handshakeTimer);inertLegacy(false);document.body.classList.remove('cinematic-front-active');
-    if(host)host.remove();host=frame=null;visible=false;hello=false;
+    document.body.classList.remove('cinematic-shared-scene');if(host)host.remove();host=frame=null;visible=false;hello=false;
     console.warn('[Aetheris] Cinematic menu unavailable; using classic live menu.',reason);
   }
   function mount(){
@@ -42,7 +42,7 @@
     frame.setAttribute('allow','fullscreen');frame.setAttribute('allowfullscreen','');
     Object.assign(frame.style,{display:'block',width:'100%',height:'100%',border:'0',background:'#080e16'});
     // A true launch gets the title gate; returning from a realm or auth callback goes straight to the menu.
-    const url=new URL('cinematic-main-menu.html',location.href);url.searchParams.set('v','20270101-portrait');
+    const url=new URL('cinematic-main-menu.html',location.href);url.searchParams.set('v','20270101-shared-scene');
     const authReturn=params.has('code')||/(access_token|refresh_token|type=recovery|error_description)=/.test(location.hash);
     if(!initialHome||everMounted||authReturn||params.get('intro')==='off')url.searchParams.set('intro','off');
     else if(window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent)||params.get('intro')==='desktop')url.searchParams.set('intro','desktop');
@@ -57,7 +57,7 @@
     const wants=homeVisible();
     if(wants&&!host)mount();
     if(!host)return;
-    visible=wants;host.style.display=wants?'block':'none';frame.tabIndex=wants?0:-1;
+    const shared=!wants&&document.body.classList.contains('in-lobby')&&['gameLobby','abyssHub','aeternumHub'].some(id=>{const el=get(id);return el&&!el.hidden&&getComputedStyle(el).display!=='none'});document.body.classList.toggle('cinematic-shared-scene',shared);visible=wants;host.style.display=wants||shared?'block':'none';host.style.zIndex=shared?'0':'5000';host.style.pointerEvents=shared?'none':'auto';frame.tabIndex=wants?0:-1;try{frame.contentDocument?.body?.classList.toggle('realm-background-only',shared)}catch(_){} 
     document.body.classList.toggle('cinematic-front-active',wants);
     inertLegacy(wants);
     state();
