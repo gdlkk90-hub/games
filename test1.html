@@ -561,51 +561,193 @@ setScreen('home',false);
     }
     cx.putImageData(im,0,0);return c;
   }
+
+
+  // Start the environmental color change before individual materials grow.
+  // The original geometry stays visible underneath, avoiding green holes behind growing crystals.
+  function groundGrade(base,realm){
+    const c=canvas(W,H),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(base,0,0,W,H);
+    const im=cx.getImageData(0,0,W,H),d=im.data;
+    const small=(pic)=>{const a=canvas(56,32),p=a.getContext('2d',{willReadFrequently:true});p.drawImage(pic,0,0,56,32);return p.getImageData(0,0,56,32).data;};
+    const smallBase=realm==='abyss'?small(base):null,smallAbyss=realm==='abyss'?small(images.abyss):null;
+    if(realm==='abyss'){
+      const ratios=new Float32Array(56*32*3);
+      for(let y=0;y<32;y++)for(let x=0;x<56;x++)for(let k=0;k<3;k++){
+        let b=0,a=0,weight=0;
+        for(let yy=Math.max(0,y-1);yy<=Math.min(31,y+1);yy++)for(let xx=Math.max(0,x-1);xx<=Math.min(55,x+1);xx++){
+          const w=xx===x&&yy===y?3:1,j=(yy*56+xx)*4+k;b+=smallBase[j]*w;a+=smallAbyss[j]*w;weight+=w;
+        }
+        ratios[(y*56+x)*3+k]=clamp((a/weight+13)/(b/weight+13),.19,k===2?2.3:1.5);
+      }
+      // Smooth the low-res color-transfer field as it is applied to the full-res base.
+      for(let y=0;y<H;y++){
+        const fy=y*(31/(H-1)),y0=Math.floor(fy),y1=Math.min(31,y0+1),ty=fy-y0;
+        for(let x=0;x<W;x++){
+          const fx=x*(55/(W-1)),x0=Math.floor(fx),x1=Math.min(55,x0+1),tx=fx-x0,i=(y*W+x)*4;
+          for(let k=0;k<3;k++){
+            const lo=mix(ratios[(y0*56+x0)*3+k],ratios[(y0*56+x1)*3+k],tx),hi=mix(ratios[(y1*56+x0)*3+k],ratios[(y1*56+x1)*3+k],tx);
+            d[i+k]=clamp(d[i+k]*mix(lo,hi,ty)+(k===2?5:0),0,255);
+          }
+        }
+      }
+    }else{
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],g=d[i+1],b=d[i+2],l=.213*r+.715*g+.072*b;
+        d[i]=clamp(mix(r,l,.69)*.98+5,0,255);d[i+1]=clamp(mix(g,l,.69)*1.04+7,0,255);d[i+2]=clamp(mix(b,l,.65)*1.11+12,0,255);
+      }
+    }
+    cx.putImageData(im,0,0);return c;
+  }
   const crystalClusters=[
     // left/right/top/root, individual formation timing (original artwork pixels)
-    [544,630,336,450,.00],[766,825,342,410,.075],[886,981,336,451,.035],
-    [540,684,600,761,.085],[1020,1116,764,890,.045]
+    [544,640,344,451,.00],[764,833,349,406,.045],[883,984,341,455,.025],
+    [535,739,604,765,.035],[1014,1126,761,891,.020]
   ];
   const roofs=[
-    [955,1086,187,246],[1140,1244,137,201],[1400,1531,144,221],[1465,1607,202,266],
-    [1130,1210,272,309],[1300,1428,254,292]
+    [943,1087,188,280],[1129,1249,147,229],[1407,1524,154,237],[1469,1608,210,306],
+    [1128,1213,270,321],[1277,1435,253,294]
   ];
+  const trees=[
+    [0,183,0,490],[107,175,260,399],[361,433,285,392],[429,477,325,389],
+    [532,582,403,451],[574,646,349,456],[804,867,293,388],[856,929,334,418],
+    [938,1000,357,462],[1056,1105,398,477],[1421,1486,405,510],[1505,1575,415,524],
+    [812,912,624,747],[965,1045,777,901],[1055,1148,798,941],[1553,1672,537,941],
+    [0,144,680,941]
+  ];
+  // Actual artwork vines. Each branch begins where the parent stem has reached it.
+  const vines=[
+    {start:.25,end:.82,r:9,points:[[936,445],[949,426],[963,406],[973,381],[985,360],[1004,348],[1016,329],[1031,316],[1045,293],[1053,282]]},
+    {start:.38,end:.70,r:6,points:[[965,408],[974,389],[977,363],[976,343],[970,329]]},
+    {start:.53,end:.80,r:6,points:[[1004,348],[1004,329],[1011,316],[1008,304]]},
+    {start:.31,end:.79,r:8,points:[[1157,476],[1140,466],[1124,447],[1120,427],[1102,408],[1087,397],[1078,386],[1071,373]]},
+    {start:.49,end:.77,r:6,points:[[1120,427],[1115,407],[1110,390],[1103,384]]},
+    {start:.57,end:.87,r:5,points:[[1087,397],[1072,393],[1062,386]]},
+    {start:.36,end:.85,r:8,points:[[1390,489],[1400,477],[1406,460],[1401,446],[1396,437],[1393,425]]},
+    {start:.50,end:.82,r:5,points:[[1406,460],[1418,448],[1420,437],[1429,430]]},
+    {start:.27,end:.87,r:9,points:[[1479,493],[1490,478],[1501,459],[1515,448],[1522,431],[1545,412],[1561,398],[1574,382],[1583,364],[1587,347]]},
+    {start:.36,end:.78,r:6,points:[[1501,459],[1495,445],[1492,429],[1496,411],[1500,398],[1509,378]]},
+    {start:.53,end:.86,r:6,points:[[1545,412],[1537,391],[1536,374],[1545,364]]},
+    {start:.60,end:.89,r:5,points:[[1561,398],[1580,390],[1590,377],[1602,373]]},
+    // Low creeping roots around the crystal beds and cliff tops.
+    {start:.22,end:.59,r:7,points:[[592,438],[574,435],[562,424],[550,413],[537,407]]},
+    {start:.26,end:.65,r:6,points:[[612,438],[633,440],[648,434],[660,439],[674,442]]},
+    {start:.26,end:.70,r:8,points:[[625,744],[604,740],[586,726],[573,711],[561,701]]},
+    {start:.29,end:.75,r:8,points:[[645,743],[665,737],[687,731],[703,717],[717,701]]},
+    {start:.30,end:.76,r:6,points:[[1066,850],[1051,849],[1042,833],[1035,815],[1024,808]]},
+    {start:.34,end:.77,r:6,points:[[1072,852],[1090,843],[1101,832],[1112,829]]}
+  ];
+  const ledges=[
+    [945,1087,244,283],[1130,1248,193,231],[1409,1525,203,246],[1471,1609,267,310],
+    [913,1020,650,720],[1060,1175,604,682],[1201,1303,553,623],
+    [1196,1375,721,849],[786,901,524,595],[612,680,343,398]
+  ];
+  function prepareVines(){
+    // Stamp each advancing stem and its branch arrival times into a small spatial map.
+    const arrival=new Float32Array(MW*MH),weight=new Float32Array(MW*MH);
+    for(const vine of vines){
+      const pts=vine.points,cumulative=[0];
+      for(let i=1;i<pts.length;i++)cumulative.push(cumulative[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+      vine.cumulative=cumulative;vine.length=cumulative.at(-1);
+      for(let seg=1;seg<pts.length;seg++){
+        const a=pts[seg-1],b=pts[seg],len=cumulative[seg]-cumulative[seg-1],steps=Math.max(1,Math.ceil(len/3));
+        for(let k=0;k<=steps;k++){
+          const q=k/steps,t=(cumulative[seg-1]+q*len)/vine.length;
+          const px=mix(a[0],b[0],q),py=mix(a[1],b[1],q),r=vine.r*(1-.24*t);
+          const gx=px*MW/W,gy=py*MH/H,rrx=r*MW/W,rry=r*MH/H;
+          const time=mix(vine.start,vine.end,t);
+          for(let y=Math.max(0,Math.floor(gy-rry-1));y<=Math.min(MH-1,Math.ceil(gy+rry+1));y++){
+            for(let x=Math.max(0,Math.floor(gx-rrx-1));x<=Math.min(MW-1,Math.ceil(gx+rrx+1));x++){
+              const d=Math.hypot((x+.5-gx)/rrx,(y+.5-gy)/rry);
+              if(d>=1.35)continue;
+              const j=y*MW+x,w=1-smooth((d-.52)/.83);
+              if(w>weight[j]){weight[j]=w;arrival[j]=Math.min(.94,time+.035*clamp(d));}
+            }
+          }
+        }
+      }
+    }
+    return {arrival,weight};
+  }
+  function boxWeight(x,y,l,r,t,b,edge=12){
+    return smooth((x-l+edge)/edge)*smooth((r-x+edge)/edge)*smooth((y-t+edge)/edge)*smooth((b-y+edge)/edge);
+  }
   function buildFields(){
-    const base=pixels(images.aetheris),abyss=pixels(images.abyss),snow=pixels(images.aeternum);
+    const base=pixels(images.aetheris),abyss=pixels(images.abyss),snow=pixels(images.aeternum),vineField=prepareVines();
     const A=fields.abyss=new Float32Array(MW*MH),S=fields.aeternum=new Float32Array(MW*MH);
     for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
       const j=y*MW+x,i=j*4,ax=(x+.5)*W/MW,ay=(y+.5)*H/MH;
       const n=noise(ax,ay,103,4),fine=noise(ax,ay,27,12),grain=noise(ax,ay,9,21);
       const bl=(base[i]*.213+base[i+1]*.715+base[i+2]*.072)/255;
-      // Abyss: atmosphere first; actual violet veins propagate outward from the crystal roots.
       const [ar,ag,ab]=[abyss[i],abyss[i+1],abyss[i+2]];
       const violet=clamp((ab-ag-24)/76)*clamp((ar-ag-12)/55)*clamp((Math.max(ar,ab)-78)/100);
-      let near=1,threshold=.12+.24*n+.045*fine;
+      let near=1,threshold=.08+.18*n+.035*fine,crystalTime=0,crystalWeight=0;
       for(const [l,r,t,b,delay] of crystalClusters){
         const cx=(l+r)/2;
         near=Math.min(near,Math.hypot((ax-cx)*.9,(ay-b)*1.25)/425);
-        const inside=smooth((ax-l+13)/18)*smooth((r-ax+13)/18)*smooth((ay-t+10)/15)*smooth((b-ay+9)/16);
+        const inside=boxWeight(ax,ay,l,r,t,b,14);
         if(inside>0){
           const up=clamp((b-ay)/(b-t));
-          const shape=inside*(.50+.50*violet);
-          const growing=.31+.50*up+delay+.035*(fine-.5);
-          threshold=mix(threshold,Math.max(threshold,growing),shape);
+          // The lower crystal facets emerge first, with an almost solid advancing edge.
+          const material=clamp((ar-ag+5)/45)*clamp((ab-ag+10)/50);
+          const shape=inside*Math.max(.16,Math.max(violet,material));
+          const growing=.24+.66*up+delay+.023*(fine-.5);
+          if(shape>crystalWeight){crystalWeight=shape;crystalTime=growing;}
         }
       }
-      // The luminous runes and fissures follow their nearest crystal seed, not a screen wipe.
-      const ley=.25+.38*clamp(near)+.15*n;
-      A[j]=clamp(Math.max(threshold,mix(threshold,ley,violet*.86)),.08,.88);
-      // Winter: cool atmosphere first, then white material gathers in separate snow patches.
-      const sl=(snow[i]*.213+snow[i+1]*.715+snow[i+2]*.072)/255;
-      const white=clamp((sl-bl-.035)/.30)*clamp((sl-.28)/.43)*clamp((snow[i+2]-snow[i]+50)/53);
-      let patch=.29+.43*n+.075*fine+.035*grain;
-      // Roofs accumulate from their ridges toward the eaves, with nonuniform snow edges.
-      for(const [l,r,t,b] of roofs){
-        const inside=smooth((ax-l+6)/12)*smooth((r-ax+6)/12)*smooth((ay-t+6)/12)*smooth((b-ay+6)/12);
-        if(inside>0)patch=mix(patch,.25+.40*clamp((ay-t)/(b-t))+.17*fine,inside);
+      const ley=.18+.48*clamp(near)+.115*n;
+      threshold=Math.max(threshold,mix(threshold,ley,violet*.88));
+      if(vineField.weight[j]>.01){
+        const darkViolet=clamp((ar-ag+8)/28)*clamp((ab-ag+12)/40);
+        const w=vineField.weight[j]*(.55+.45*darkViolet);
+        threshold=mix(threshold,Math.max(threshold,vineField.arrival[j]),w);
       }
-      S[j]=clamp(mix(.10+.29*n+.055*fine,patch,white),.08,.88);
+      // Do not allow the ground veins' timing to overrule the crystals' root-to-tip growth.
+      A[j]=clamp(mix(threshold,crystalTime,crystalWeight),.045,.94);
+      // Winter: cool atmosphere first, then separate deposits bloom across real snow-covered surfaces.
+      const sl=(snow[i]*.213+snow[i+1]*.715+snow[i+2]*.072)/255;
+      const delta=sl-bl;
+      const white=smooth((delta-.025)/.25)*smooth((sl-.26)/.35)*clamp((snow[i+2]-snow[i]+65)/65);
+      const strongSnow=clamp(white*1.35)*smooth((ay-109)/65);
+      let patch=.23+.50*noise(ax,ay,184,36)+.17*noise(ax,ay,51,38)+.055*fine;
+      for(const [l,r,t,b] of roofs){
+        const inside=boxWeight(ax,ay,l,r,t,b,8);
+        if(inside>0)patch=mix(patch,.24+.60*clamp((ay-t)/(b-t))+.065*fine,inside);
+      }
+      // Snow settles from the tips of the firs onto successive branches.
+      for(const [l,r,t,b] of trees){
+        const inside=boxWeight(ax,ay,l,r,t,b,10);
+        if(inside>0){const q=clamp((ay-t)/(b-t)),half=(r-l)*.5*(.12+.88*q);const cone=smooth((half-Math.abs(ax-(l+r)/2)+12)/20);patch=mix(patch,.25+.49*q+.13*fine,inside*cone*.86);}
+      }
+      // Icicles and frozen waterfall surfaces take longer than the first powder.
+      for(const [l,r,t,b] of ledges){
+        const inside=boxWeight(ax,ay,l,r,t,b,9);
+        if(inside>0)patch=mix(patch,Math.max(patch,.56+.34*clamp((ay-t)/(b-t))+.035*grain),inside);
+      }
+      S[j]=clamp(mix(.065+.25*n+.045*fine,patch,strongSnow),.045,.94);
     }
+  }
+  function vinePoint(vine,distance){
+    const d=clamp(distance,0,vine.length);
+    let i=1;while(i<vine.cumulative.length-1&&vine.cumulative[i]<d)i++;
+    const a=vine.points[i-1],b=vine.points[i],q=(d-vine.cumulative[i-1])/Math.max(.001,vine.cumulative[i]-vine.cumulative[i-1]);
+    return [mix(a[0],b[0],q),mix(a[1],b[1],q)];
+  }
+  function glowVineTips(amount){
+    if(amount<=.001||amount>=.999)return;
+    const front=amount*(1+.095)-.095;
+    context.save();context.lineCap='round';context.lineJoin='round';context.globalCompositeOperation='screen';
+    for(const vine of vines){
+      const q=clamp((front-vine.start)/(vine.end-vine.start));
+      if(q<=0||q>=1)continue;
+      const d=q*vine.length,len=Math.min(d,Math.min(30,vine.length*.30)),a=vinePoint(vine,d-len);
+      const glow=Math.sin(Math.PI*q)*.74;
+      context.beginPath();context.moveTo(a[0],a[1]);
+      for(let i=1;i<=8;i++){const p=vinePoint(vine,d-len+len*i/8);context.lineTo(p[0],p[1]);}
+      context.strokeStyle='rgba(202,94,255,'+(glow*.65)+')';context.lineWidth=vine.r*.47;context.shadowColor='#ae55ff';context.shadowBlur=9;context.stroke();
+      const tip=vinePoint(vine,d);
+      context.beginPath();context.arc(tip[0],tip[1],1.4+vine.r*.11,0,Math.PI*2);context.fillStyle='rgba(245,181,255,'+glow+')';context.shadowBlur=6;context.fill();
+    }
+    context.restore();
   }
   function target(key){return {abyss:key==='abyss'?1:0,aeternum:key==='aeternum'?1:0,aventara:key==='aventara'?1:0};}
   function align(){
@@ -623,7 +765,7 @@ setScreen('home',false);
     }
     // Each material pixel follows its own reversible timeline. The feathered mask is
     // quarter resolution for mobile performance, but the art is always drawn full-res.
-    const field=fields[key],d=maskPixels.data,feather=key==='abyss'?.15:.21;
+    const field=fields[key],d=maskPixels.data,feather=key==='abyss'?.095:.17;
     const front=amount*(1+feather)-feather;
     for(let j=0;j<field.length;j++)d[j*4+3]=Math.round(255*smooth((front-field[j])/feather+.5));
     mc.putImageData(maskPixels,0,0);
@@ -634,7 +776,13 @@ setScreen('home',false);
   function render(){
     context.globalAlpha=1;context.drawImage(images.aetheris,0,0,W,H);
     // Outgoing material vanishes naturally while the new realm forms.
-    draw('aventara',levels.aventara);draw('abyss',levels.abyss);draw('aeternum',levels.aeternum);
+    draw('aventara',levels.aventara);
+    for(const k of ['abyss','aeternum']){
+      const amount=smooth(levels[k]/.32);
+      if(amount>0){context.globalAlpha=amount;context.drawImage(images[k+'Ground'],0,0,W,H);}
+    }
+    context.globalAlpha=1;
+    draw('abyss',levels.abyss);glowVineTips(levels.abyss);draw('aeternum',levels.aeternum);
   }
   function hide(){out.dataset.running='false';document.body.dataset.terrainForming='false';}
   function stop(key){epoch++;cancelAnimationFrame(raf);raf=0;destination=key;levels=target(key);hide();}
@@ -648,7 +796,7 @@ setScreen('home',false);
     cancelAnimationFrame(raf);destination=to;align();render();out.dataset.running='true';document.body.dataset.terrainForming='true';
     const entering=to==='aeternum'||to==='abyss';
     const leaving=(old.abyss>.001&&to!=='abyss')||(old.aeternum>.001&&to!=='aeternum');
-    const duration=entering&&leaving?2300:entering?1950:1650;
+    const duration=entering&&leaving? (to==='aeternum'?5300:4400) : to==='aeternum'?4900:to==='abyss'?3800:old.aeternum>.001?3100:2500;
     let previous=-100;
     function frame(now){
       if(token!==epoch)return;
@@ -660,7 +808,7 @@ setScreen('home',false);
         for(const k of keys){
           const increasing=next[k]>old[k],stagger=entering&&leaving&&increasing?.14:0;
           const span=entering&&leaving&&!increasing?.84:1-stagger;
-          const q=smooth(clamp((t-stagger)/span));
+          const p=clamp((t-stagger)/span),q=.72*p+.28*smooth(p);
           levels[k]=mix(old[k],next[k],q);
         }
         render();
@@ -676,7 +824,7 @@ setScreen('home',false);
     const img=new Image();img.onload=()=>{images[key]=img;resolve();};img.onerror=reject;img.src=url;
   }))).then(()=>{
     if(Object.values(images).some(im=>im.naturalWidth!==W||im.naturalHeight!==H))return;
-    buildFields();images.aventara=springImage(images.aetheris);
+    buildFields();images.aventara=springImage(images.aetheris);images.abyssGround=groundGrade(images.aetheris,'abyss');images.aeternumGround=groundGrade(images.aetheris,'aeternum');
     destination=document.body.dataset.activeRealm||'aetheris';levels=target(destination);ready=true;
   }).catch(()=>{/* The existing CSS crossfade remains a safe fallback. */});
 })();
