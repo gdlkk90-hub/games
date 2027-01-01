@@ -35,13 +35,19 @@ canvas{display:block;touch-action:none;width:100%;height:100%}
 #msg{position:absolute;top:8px;left:8px;color:#fff6dd;background:#10202fb8;padding:5px 9px;border:1px solid #cfdfdc33;border-radius:15px;font-size:11px;pointer-events:none;text-shadow:0 1px 3px #000;max-width:calc(100% - 70px)}
 #pauseNotice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#07131cd9;color:#efd19a;padding:10px 20px;border:1px solid #9a7b45;border-radius:24px;letter-spacing:.12em;font-size:13px;font-weight:700;pointer-events:none;box-shadow:0 3px 14px #0005}
 [hidden]{display:none!important}
-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;gap:5px;padding:3px 5px 5px}
+footer{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto;gap:5px;padding:3px 5px 5px;border:1px solid #35404a;border-radius:10px;background:linear-gradient(150deg,#192029,#0a121c)}
 #wave{grid-column:1/-1;justify-self:stretch;min-height:42px;background:linear-gradient(110deg,#3a2b16,#775622);border-color:#9b7434;color:#ffe8b6;font-size:14px;font-weight:700;border-radius:30px;box-shadow:inset 0 1px 2px #ffdd9828}
-#build{display:flex;overflow-x:auto;overflow-y:hidden;gap:5px;scrollbar-width:thin;scrollbar-color:#75613a #07131d;touch-action:pan-x;overscroll-behavior-x:contain;padding:2px 0 4px;min-width:0}
-#build button{min-width:86px;flex:1;display:grid;grid-template-rows:auto auto;place-items:center;gap:4px;padding:8px 8px;border-radius:10px;border-color:#303d47;background:radial-gradient(ellipse at 50% 12%,#1c2b37,#090f17 75%);min-height:50px}
-#build button b{font-size:12px}
-#build button.on{border-color:#bb9149;background:radial-gradient(ellipse at 50% 12%,#604a24,#21180f 80%);box-shadow:inset 0 0 0 1px #b18b47}
-#build button small{font:600 11px system-ui;color:#c4a568}
+#constructionTitle{grid-column:1/-1;font:bold 16px Georgia,serif;color:#ead6a7;padding:2px 5px 0;margin:0}
+#build{display:flex;overflow-x:auto;overflow-y:hidden;gap:3px;scrollbar-width:thin;scrollbar-color:#75613a #07131d;touch-action:pan-x;overscroll-behavior-x:contain;padding:3px 0 4px;min-width:0}
+#build button{flex:0 0 108px;display:grid;grid-template-rows:auto auto auto;place-items:center;align-content:center;gap:4px;padding:4px 3px;border:1px solid transparent;border-radius:12px;background:transparent;min-height:88px;white-space:normal;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+#build button b{font-size:11px;line-height:1.15;text-align:center;color:#f0ece4;pointer-events:none}
+#build button small{font:500 12px system-ui;color:#ddbd7b;pointer-events:none}
+#build .build-icon{display:grid;place-items:center;width:50px;height:50px;border:2px solid color-mix(in srgb,var(--accent) 62%,#525352);border-radius:50%;background:radial-gradient(circle at 48% 35%,color-mix(in srgb,var(--accent) 17%,#172127),#10171e 80%);box-shadow:inset 0 0 0 2px #11191c,0 2px 5px #0005;color:var(--accent);font-size:22px;pointer-events:none}
+#build .build-icon>img,#build .build-icon>svg{width:77%;height:77%;object-fit:contain;display:block;filter:var(--build-art-tint,grayscale(0)) drop-shadow(0 1px 2px #0008);pointer-events:none}
+#build button.on{border-color:#a88749;background:radial-gradient(ellipse at 50% 35%,#74542a45,#1c181222 80%);box-shadow:inset 0 0 0 1px #b18b4730}
+#build button.on .build-icon{border-color:#f0d391;box-shadow:0 0 0 2px #b78e4d50,0 0 12px #ffd37b3b,inset 0 0 0 2px #191c1d}
+#build button.on b{color:#ffdf9e}
+#build button:hover{border-color:#9b8049}
 #sell{align-self:center;width:45px;height:45px;min-height:45px}
 #sell svg{width:23px;height:23px}
 #settingsDialog{width:min(390px,calc(100vw - 24px));max-height:90dvh;overflow:auto;padding:17px;background:linear-gradient(#10212d,#07111b);border:1px solid #806b42;border-radius:15px;color:var(--ink);box-shadow:0 14px 45px #0009}
@@ -76,7 +82,10 @@ body.battle-expanded #msg{top:calc(var(--hud-height,72px) + 14px)}
  .header-controls .icon-button svg{width:19px;height:19px}
  #speed{font-size:17px}
  footer{gap:4px;padding:2px 3px 3px}
- #build button{min-width:76px;padding:8px 5px;min-height:49px}
+ #constructionTitle{font-size:15px}
+ #build{gap:2px}
+ #build button{flex-basis:90px;min-height:82px;padding:3px 2px;gap:3px}
+ #build .build-icon{width:46px;height:46px}
  #build button b{font-size:11px}
  #wave{min-height:42px}
  #sell{width:42px;height:42px;min-height:42px}
@@ -89,9 +98,11 @@ body.battle-expanded #msg{top:calc(var(--hud-height,72px) + 14px)}
  .stat{flex-direction:row;gap:4px;padding:5px 4px;max-width:120px}
  .stat strong{font-size:13px}
  .icon-button,.header-controls .icon-button{width:35px;height:35px;min-height:35px}
- footer{grid-row:2;grid-column:2;display:grid;grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto auto;overflow:hidden;padding:3px}
+ footer{grid-row:2;grid-column:2;display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden;padding:3px}
  #build{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-y:auto;overflow-x:hidden;touch-action:pan-y;align-content:start}
- #build button{min-width:0;white-space:normal;padding:5px 3px;min-height:44px}
+ #build button{min-width:0;white-space:normal;padding:4px 2px;min-height:68px;touch-action:pan-y}
+ #build .build-icon{width:36px;height:36px}
+ #build button b{font-size:10px}
  #sell{justify-self:center;width:36px;height:36px;min-height:36px}
  #wave{min-height:36px;font-size:12px}
  body.battle-expanded footer{left:auto;width:175px;top:calc(var(--hud-height,50px) + 14px)}
@@ -109,6 +120,10 @@ const supportBuildings=Object.freeze({}),economyProceduralModels=Object.freeze({
 function shade(c,f){return '#'+c.slice(1).match(/../g).map(x=>Math.max(0,Math.min(255,Math.round(parseInt(x,16)*f))).toString(16).padStart(2,'0')).join('')}
 </script>
 <script src="assets/models/tower/classic.js?v=20261218-economy-folders"></script>
+<!-- Only the common-rarity visual inputs are needed by the original rune artwork.
+     No main-game rune progression or tower balancing code is loaded. -->
+<script>const abyssRarities=['Common','Uncommon','Rare','Legendary','Unique'],abyssColors=['#b7b5b2','#82bd88','#8baee9','#efb85d','#d4a0ff'];</script>
+<script src="modes/abyss/rune-art.js?v=20261218-runewords-100"></script>
 </head>
 <body>
 <header id="battleHud">
@@ -131,7 +146,8 @@ function shade(c,f){return '#'+c.slice(1).match(/../g).map(x=>Math.max(0,Math.mi
  <div class="camera-tools" aria-label="Camera controls"><button class="icon-button" id="zoomIn" type="button" aria-label="Zoom in">+</button><button class="icon-button" id="zoom" type="button" aria-label="Fit battlefield">FIT</button><button class="icon-button" id="zoomOut" type="button" aria-label="Zoom out">−</button></div>
 </main>
 <footer>
- <div id="build" aria-label="Select tower"></div>
+ <h2 id="constructionTitle">Construction</h2>
+ <div id="build" aria-labelledby="constructionTitle"></div>
  <button id="sell" class="icon-button" type="button" aria-label="Sell mode" aria-pressed="false" title="Sell mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke-width="2.5"/></svg></button>
  <button id="wave" type="button">Send wave</button>
 </footer>
@@ -218,7 +234,7 @@ function jointBox(w,h,d,m,x,y,z,g){
 }
 
 function neighbors(i){return [i%N>0?i-1:-1,i%N<N-1?i+1:-1,i>=N?i-N:-1,i<N*(N-1)?i+N:-1].filter(v=>v>=0)}function path(){let q=[start],prev=new Map([[start,-1]]);for(let k=0;k<q.length;k++){let i=q[k];if(i===end){let a=[];while(i>=0){a.unshift(i);i=prev.get(i)}return a}for(let n of neighbors(i))if(!grid.has(n)&&!prev.has(n)){prev.set(n,i);q.push(n)}}return []}const guides=new T.Group();scene.add(guides);const guideMat=mat(0xffcc55,0x805016);function updatePath(){route=path();syncEnvironment();guides.clear();for(let j=1;j<route.length;j++){let[x,z]=pos(route[j-1]),[u,v]=pos(route[j]);let g=new T.Group();g.position.set((x+u)/2,1,(z+v)/2);g.rotation.y=Math.atan2(u-x,v-z);box(1.3,.5,S,guideMat,0,-.2,0,g);let arrow=new T.Group();for(let d of [-1,1]){let b=box(1.7,.8,9,guideMat,d*2.7,0,-2,arrow);b.rotation.y=-d*.65}g.add(arrow);g.userData.arrow=arrow;guides.add(g)}}
-const kinds=['wall','arrow','cannon','flamejet','ice','poison','shock','flame','antiair','blade','shackle','water','nature'];const colors={arrow:0xffdf99,cannon:0xff943a,ice:0x75dcff,poison:0x8aff4e,shock:0xb4a0ff,flame:0xffca42,flamejet:0xff672e,water:0x42baff,nature:0x8bff78};const links=new T.Group();scene.add(links);function rebuildLinks(){
+const kinds=['wall','arrow','flamejet','flame','cannon','ice','poison','shock','antiair','blade','shackle','water','nature'];const colors={arrow:0xffdf99,cannon:0xff943a,ice:0x75dcff,poison:0x8aff4e,shock:0xb4a0ff,flame:0xffca42,flamejet:0xff672e,water:0x42baff,nature:0x8bff78};const links=new T.Group();scene.add(links);function rebuildLinks(){
  links.clear();
  for(const [i,t] of grid){
   if(t.kind!=='wall')continue;
@@ -244,9 +260,35 @@ const kinds=['wall','arrow','cannon','flamejet','ice','poison','shock','flame','
 }
 function build(i,kind,free=false){if(i===start||i===end||grid.has(i))return;let cost=kind==='wall'?5:35;if(!free&&goldCount<cost)return;let[x,z]=pos(i),g=new T.Group();g.position.set(x,0,z);scene.add(g);let head;if(kind==='wall'){addWall(g)}else{let m=factory(kind,1);m.updateMatrixWorld(true);let b=new T.Box3().setFromObject(m),size=b.getSize(new T.Vector3()),k=S*.88/Math.max(size.x,size.z,1);m.scale.multiplyScalar(k);m.scale.y*=1.3;m.updateMatrixWorld(true);b.setFromObject(m);m.position.y+=7-b.min.y;g.add(m);head=m.getObjectByName('Weapon_Head');box(43,4,43,masonry[0],0,2,0,g);box(40,3,40,cap,0,5.5,0,g);}grid.set(i,{g,kind,head,cool:0});if(!path().length){grid.delete(i);scene.remove(g);return}if(!free)goldCount-=cost;updatePath();rebuildLinks()}for(let z=3;z<13;z++){if(z!==11)build(z*N+6,z%3===0?'cannon':'wall',true);if(z!==4)build(z*N+10,z%3===0?'ice':'wall',true)}for(let x=7;x<10;x++)build(11*N+x,x===8?'shock':'wall',true);updatePath();
 const bar=document.querySelector('#build'),sellButton=document.querySelector('#sell');
-const towerNames={wall:'Wall',arrow:'Arrow',cannon:'Cannon',flamejet:'Flamethrower',ice:'Ice',poison:'Poison',shock:'Lightning',flame:'Sun',antiair:'Skyward',blade:'Blade',shackle:'Binding',water:'Water',nature:'Nature'};
+const towerNames={wall:'Stone Wall',arrow:'Arrow Tower',cannon:'Cannon Tower',flamejet:'Flamethrower',ice:'Ice Tower',poison:'Poison Tower',shock:'Lightning Tower',flame:'Sun Tower',antiair:'Skyward Crossbow',blade:'Blade Tower',shackle:'Binding Tower',water:'Water Tower',nature:'Nature Tower'};
+// Reuse the original construction picker's Common rune artwork, family
+// palette, engraved wall/sun motifs and luminance tint. Costs remain V6's.
+const buildArtPalette={wall:'#a5af97',arrow:'#e8c26b',flamejet:'#ff873b',flame:'#ffe068',cannon:'#c4b5a7',ice:'#77d8ff',poison:'#9ae044',shock:'#c49aff',nature:'#6fd388',water:'#49c9f6',antiair:'#83bdf2',shackle:'#ad9bff',blade:'#b5d4e4'};
+const buildRuneMotifs={wall:'proc_prison',flame:'proc_sun'};
+const buildFallbackGlyphs={wall:'■',arrow:'➶',flamejet:'≋',flame:'☀',cannon:'●',ice:'✳',poison:'☣',shock:'ϟ',nature:'♧',water:'≈',antiair:'↟',shackle:'⛓',blade:'✥'};
+let buildArtDefs;
+function buildArtFilter(k){
+ const ns='http://www.w3.org/2000/svg',id='v6-build-art-'+k;
+ if(!buildArtDefs){const root=document.createElementNS(ns,'svg');root.setAttribute('width','0');root.setAttribute('height','0');root.setAttribute('aria-hidden','true');root.style.cssText='position:absolute;pointer-events:none;overflow:hidden';buildArtDefs=document.createElementNS(ns,'defs');root.append(buildArtDefs);document.body.append(root)}
+ const rgb=[1,3,5].map(i=>parseInt(buildArtPalette[k].slice(i,i+2),16)/255);
+ const f=document.createElementNS(ns,'filter');f.id=id;f.setAttribute('color-interpolation-filters','sRGB');
+ const gray=document.createElementNS(ns,'feColorMatrix');gray.setAttribute('type','saturate');gray.setAttribute('values','0');
+ const tint=document.createElementNS(ns,'feComponentTransfer');
+ for(let i=0;i<3;i++){const c=rgb[i],fn=document.createElementNS(ns,'feFunc'+'RGB'[i]);fn.setAttribute('type','table');fn.setAttribute('tableValues',[0,c*.22,c*.62,c,c*.76+.24].map(v=>v.toFixed(3)).join(' '));tint.append(fn)}
+ f.append(gray,tint);buildArtDefs.append(f);return 'url(#'+id+')';
+}
+function structureIcon(k){
+ const icon=document.createElement('span');icon.className='build-icon';icon.setAttribute('aria-hidden','true');icon.style.setProperty('--build-art-tint',buildArtFilter(k));
+ const fallback=()=>{if(typeof abyssRuneSVG==='function'){try{icon.innerHTML=abyssRuneSVG(buildRuneMotifs[k]||k,'Common');return}catch(_){}}icon.textContent=buildFallbackGlyphs[k]};
+ if(buildRuneMotifs[k])fallback();
+ else{const img=document.createElement('img');img.alt='';img.decoding='async';img.draggable=false;img.onerror=()=>{img.onerror=null;fallback()};img.src=typeof abyssRunePNG==='function'?abyssRunePNG(k,'Common'):'assets/runes/'+k+'/common.png?v=20261218-folders';icon.append(img)}
+ return icon;
+}
 function choose(kind){choice=kind;for(const el of bar.children){const on=el.dataset.kind===kind;el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on))}sellButton.classList.toggle('on',kind==='sell');sellButton.setAttribute('aria-pressed',String(kind==='sell'));document.querySelector('#msg').textContent=kind==='sell'?'Tap a wall or tower to sell':'Tap tile · '+towerNames[kind]}
-for(const k of kinds){const b=document.createElement('button'),name=document.createElement('b'),cost=document.createElement('small');b.dataset.kind=k;name.textContent=towerNames[k];cost.textContent=(k==='wall'?5:35)+' G';b.append(name,cost);b.onclick=()=>choose(k);bar.append(b)}choose(choice);
+for(const k of kinds){
+ const b=document.createElement('button'),name=document.createElement('b'),cost=document.createElement('small'),price=k==='wall'?5:35;
+ b.type='button';b.dataset.kind=k;b.style.setProperty('--accent',buildArtPalette[k]);b.setAttribute('aria-label',towerNames[k]+' · '+price+' gold');b.title=towerNames[k]+' · '+price+'G';name.textContent=towerNames[k];cost.textContent=price+'G';b.append(structureIcon(k),name,cost);b.onclick=()=>choose(k);bar.append(b)
+}choose(choice);
 // V6 combat remains independent of display layout. An integer multiplier
 // advances the same bounded simulation step 1–5 times per render.
 let battleSpeed=1,paused=false,settingsOpen=false,simTime=0,expanded=false;
@@ -309,3 +351,4 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></body></html>
+
