@@ -249,6 +249,15 @@ body[data-active-realm=aeternum] .art-fx{--water-bright:rgba(236,251,255,.65);--
 body[data-motion=off] .art-fx{display:none}
 @media(prefers-reduced-motion:reduce){.art-fx{display:none}}
 
+
+/* Local material formation: exact same artwork registration as the scenery. */
+.terrain-formation{position:absolute;left:0;top:0;width:1672px;height:941px;transform-origin:0 0;pointer-events:none;visibility:hidden;opacity:1}
+.terrain-formation[data-running=true]{visibility:visible}
+body[data-motion=off] .terrain-formation{visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){.terrain-formation{visibility:hidden!important}}
+/* The terrain itself is the transition. No free-floating lightning or full-screen sweep. */
+body[data-terrain-forming=true] .realm-surge[data-kind=abyss] .surge-fragments,body[data-terrain-forming=true] .realm-surge[data-kind=aeternum] .surge-fragments{display:none}
+
 </style>
 </head>
 <body data-screen="home" data-motion="on" data-active-realm="aetheris">
@@ -266,7 +275,7 @@ body[data-motion=off] .art-fx{display:none}
     <feMerge><feMergeNode in="warm"/><feMergeNode in="spring"/></feMerge>
   </filter>
 </defs></svg>
-<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
+<div class="scenery" aria-hidden="true"><div class="landscape" data-landscape="aetheris"></div><div class="landscape" data-landscape="abyss"></div><div class="landscape" data-landscape="aventara"></div><div class="landscape" data-landscape="aeternum"></div><canvas class="terrain-formation" id="terrainFormation" width="1672" height="941" aria-hidden="true"></canvas><div class="art-fx" id="artFx" aria-hidden="true"></div><div class="atmosphere"></div><div class="mist"></div><div class="ambient-particles" id="ambientParticles"></div><div class="realm-surge" id="realmSurge" data-kind="idle"><div class="surge-fill"></div><div class="surge-ring ring-one"></div><div class="surge-ring ring-two"></div><div class="surge-fragments" id="surgeFragments"></div></div></div>
 <div class="shell">
 <header class="top">
 <button class="brand" type="button" data-home aria-label="Main menu"><img src="maze-defence/assets/branding/aetheris-crest.webp" alt=""><span>AETHERIS</span></button>
@@ -312,7 +321,7 @@ const realms={
 };
 
 let selectedRealm='aetheris',clearSurgeTimer=0;
-function backdrop(key){document.body.dataset.activeRealm=key;}
+function backdrop(key){const previous=document.body.dataset.activeRealm||"aetheris";window.aetherisTerrain?.move(previous,key);document.body.dataset.activeRealm=key;}
 function cancelSurge(){
  clearTimeout(clearSurgeTimer);$('realmSurge').dataset.kind='idle';
 }
@@ -440,6 +449,167 @@ setScreen('home',false);
   align();
   if('ResizeObserver' in window)new ResizeObserver(align).observe(scene);
   window.addEventListener('resize',align,{passive:true});
+})();
+
+</script>
+<script>
+
+(function initTerrainFormation(){
+  'use strict';
+  const scene=document.querySelector('.scenery'), out=document.getElementById('terrainFormation');
+  if(!scene||!out)return;
+  const W=1672,H=941,MW=418,MH=235, keys=['abyss','aeternum','aventara'];
+  const srcs={aetheris:'menu-test-assets/cinematic-aetheris-terraces.webp',abyss:'menu-test-assets/cinematic-abyssal-aligned.webp',aeternum:'menu-test-assets/cinematic-aeternum-aligned.webp'};
+  const context=out.getContext('2d',{alpha:false});
+  if(!context)return;
+  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+  const buffer=canvas(W,H),bc=buffer.getContext('2d');
+  const mask=canvas(MW,MH),mc=mask.getContext('2d'), maskPixels=mc.createImageData(MW,MH);
+  const images={},fields={};
+  let ready=false,raf=0,epoch=0,levels={abyss:0,aeternum:0,aventara:0},destination='aetheris';
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const hash=(x,y,seed)=>{const q=Math.sin(x*127.1+y*311.7+seed*71.41)*43758.5453;return q-Math.floor(q);};
+  function noise(x,y,scale,seed){
+    const fx=x/scale,fy=y/scale,ix=Math.floor(fx),iy=Math.floor(fy),tx=smooth(fx-ix),ty=smooth(fy-iy);
+    return mix(mix(hash(ix,iy,seed),hash(ix+1,iy,seed),tx),mix(hash(ix,iy+1,seed),hash(ix+1,iy+1,seed),tx),ty);
+  }
+  function pixels(img){
+    const c=canvas(MW,MH),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,MW,MH);return cx.getImageData(0,0,MW,MH).data;
+  }
+  // Full-resolution spring equivalent of the existing SVG grade; used only while transitioning.
+  function springImage(base){
+    const c=canvas(W,H),cx=c.getContext('2d',{willReadFrequently:true});cx.drawImage(base,0,0,W,H);
+    const im=cx.getImageData(0,0,W,H),d=im.data;
+    for(let i=0;i<d.length;i+=4){
+      const r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255,l=.213*r+.715*g+.072*b;
+      const wr=clamp((l+1.21*(r-l))*1.01+.014),wg=clamp((l+1.21*(g-l))*1.07+.018),wb=clamp((l+1.21*(b-l))*.95+.012);
+      const v=clamp(8*(g-r)-.01)*clamp(5*(g-b)-.05);
+      d[i]=255*mix(wr,clamp(.93*r+.08*g+.055),v);
+      d[i+1]=255*mix(wg,clamp(.04*r+1.30*g+.02*b+.09),v);
+      d[i+2]=255*mix(wb,clamp(.02*g+.54*b+.045),v);
+    }
+    cx.putImageData(im,0,0);return c;
+  }
+  const crystalClusters=[
+    // left/right/top/root, individual formation timing (original artwork pixels)
+    [544,630,336,450,.00],[766,825,342,410,.075],[886,981,336,451,.035],
+    [540,684,600,761,.085],[1020,1116,764,890,.045]
+  ];
+  const roofs=[
+    [955,1086,187,246],[1140,1244,137,201],[1400,1531,144,221],[1465,1607,202,266],
+    [1130,1210,272,309],[1300,1428,254,292]
+  ];
+  function buildFields(){
+    const base=pixels(images.aetheris),abyss=pixels(images.abyss),snow=pixels(images.aeternum);
+    const A=fields.abyss=new Float32Array(MW*MH),S=fields.aeternum=new Float32Array(MW*MH);
+    for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){
+      const j=y*MW+x,i=j*4,ax=(x+.5)*W/MW,ay=(y+.5)*H/MH;
+      const n=noise(ax,ay,103,4),fine=noise(ax,ay,27,12),grain=noise(ax,ay,9,21);
+      const bl=(base[i]*.213+base[i+1]*.715+base[i+2]*.072)/255;
+      // Abyss: atmosphere first; actual violet veins propagate outward from the crystal roots.
+      const [ar,ag,ab]=[abyss[i],abyss[i+1],abyss[i+2]];
+      const violet=clamp((ab-ag-24)/76)*clamp((ar-ag-12)/55)*clamp((Math.max(ar,ab)-78)/100);
+      let near=1,threshold=.12+.24*n+.045*fine;
+      for(const [l,r,t,b,delay] of crystalClusters){
+        const cx=(l+r)/2;
+        near=Math.min(near,Math.hypot((ax-cx)*.9,(ay-b)*1.25)/425);
+        const inside=smooth((ax-l+13)/18)*smooth((r-ax+13)/18)*smooth((ay-t+10)/15)*smooth((b-ay+9)/16);
+        if(inside>0){
+          const up=clamp((b-ay)/(b-t));
+          const shape=inside*(.50+.50*violet);
+          const growing=.31+.50*up+delay+.035*(fine-.5);
+          threshold=mix(threshold,Math.max(threshold,growing),shape);
+        }
+      }
+      // The luminous runes and fissures follow their nearest crystal seed, not a screen wipe.
+      const ley=.25+.38*clamp(near)+.15*n;
+      A[j]=clamp(Math.max(threshold,mix(threshold,ley,violet*.86)),.08,.88);
+      // Winter: cool atmosphere first, then white material gathers in separate snow patches.
+      const sl=(snow[i]*.213+snow[i+1]*.715+snow[i+2]*.072)/255;
+      const white=clamp((sl-bl-.035)/.30)*clamp((sl-.28)/.43)*clamp((snow[i+2]-snow[i]+50)/53);
+      let patch=.29+.43*n+.075*fine+.035*grain;
+      // Roofs accumulate from their ridges toward the eaves, with nonuniform snow edges.
+      for(const [l,r,t,b] of roofs){
+        const inside=smooth((ax-l+6)/12)*smooth((r-ax+6)/12)*smooth((ay-t+6)/12)*smooth((b-ay+6)/12);
+        if(inside>0)patch=mix(patch,.25+.40*clamp((ay-t)/(b-t))+.17*fine,inside);
+      }
+      S[j]=clamp(mix(.10+.29*n+.055*fine,patch,white),.08,.88);
+    }
+  }
+  function target(key){return {abyss:key==='abyss'?1:0,aeternum:key==='aeternum'?1:0,aventara:key==='aventara'?1:0};}
+  function align(){
+    const w=scene.clientWidth,h=scene.clientHeight;if(!w||!h)return;
+    const scale=Math.max(w/W,h/H),p=getComputedStyle(scene).getPropertyValue('--scene-position').trim().split(/\s+/).map(parseFloat);
+    out.style.left=(w-W*scale)*(Number.isFinite(p[0])?p[0]/100:.5)+'px';
+    out.style.top=(h-H*scale)*(Number.isFinite(p[1])?p[1]/100:.5)+'px';
+    out.style.transform='scale('+scale+')';
+  }
+  function draw(key,amount){
+    if(amount<=.0001)return;
+    if(amount>=.9999){context.drawImage(images[key],0,0,W,H);return;}
+    if(key==='aventara'){
+      context.globalAlpha=amount;context.drawImage(images[key],0,0,W,H);context.globalAlpha=1;return;
+    }
+    // Each material pixel follows its own reversible timeline. The feathered mask is
+    // quarter resolution for mobile performance, but the art is always drawn full-res.
+    const field=fields[key],d=maskPixels.data,feather=key==='abyss'?.15:.21;
+    const front=amount*(1+feather)-feather;
+    for(let j=0;j<field.length;j++)d[j*4+3]=Math.round(255*smooth((front-field[j])/feather+.5));
+    mc.putImageData(maskPixels,0,0);
+    bc.globalCompositeOperation='copy';bc.drawImage(images[key],0,0,W,H);
+    bc.globalCompositeOperation='destination-in';bc.drawImage(mask,0,0,W,H);
+    bc.globalCompositeOperation='source-over';context.drawImage(buffer,0,0,W,H);
+  }
+  function render(){
+    context.globalAlpha=1;context.drawImage(images.aetheris,0,0,W,H);
+    // Outgoing material vanishes naturally while the new realm forms.
+    draw('aventara',levels.aventara);draw('abyss',levels.abyss);draw('aeternum',levels.aeternum);
+  }
+  function hide(){out.dataset.running='false';document.body.dataset.terrainForming='false';}
+  function stop(key){epoch++;cancelAnimationFrame(raf);raf=0;destination=key;levels=target(key);hide();}
+  function move(from,to){
+    const motion=document.body.dataset.motion==='on'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(!ready||!motion||!['aetheris',...keys].includes(to)){stop(to);return;}
+    if(from===to&&destination===to)return;
+    if(!raf)levels=target(from);
+    if(!keys.slice(0,2).some(k=>levels[k]>.0001||to===k)){stop(to);return;}
+    const token=++epoch,old={...levels},next=target(to),start=performance.now();
+    cancelAnimationFrame(raf);destination=to;align();render();out.dataset.running='true';document.body.dataset.terrainForming='true';
+    const entering=to==='aeternum'||to==='abyss';
+    const leaving=(old.abyss>.001&&to!=='abyss')||(old.aeternum>.001&&to!=='aeternum');
+    const duration=entering&&leaving?2300:entering?1950:1650;
+    let previous=-100;
+    function frame(now){
+      if(token!==epoch)return;
+      if(document.body.dataset.motion!=='on'){stop(to);return;}
+      const t=clamp((now-start)/duration);
+      // Cap repaint at ~30fps; progress itself is always based on elapsed time.
+      if(now-previous>=30||t===1){
+        previous=now;
+        for(const k of keys){
+          const increasing=next[k]>old[k],stagger=entering&&leaving&&increasing?.14:0;
+          const span=entering&&leaving&&!increasing?.84:1-stagger;
+          const q=smooth(clamp((t-stagger)/span));
+          levels[k]=mix(old[k],next[k],q);
+        }
+        render();
+      }
+      if(t<1){raf=requestAnimationFrame(frame);}else{raf=0;levels=next;hide();}
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  window.aetherisTerrain={move,stop};
+  align();if('ResizeObserver' in window)new ResizeObserver(align).observe(scene);
+  window.addEventListener('resize',align,{passive:true});
+  Promise.all(Object.entries(srcs).map(([key,url])=>new Promise((resolve,reject)=>{
+    const img=new Image();img.onload=()=>{images[key]=img;resolve();};img.onerror=reject;img.src=url;
+  }))).then(()=>{
+    if(Object.values(images).some(im=>im.naturalWidth!==W||im.naturalHeight!==H))return;
+    buildFields();images.aventara=springImage(images.aetheris);
+    destination=document.body.dataset.activeRealm||'aetheris';levels=target(destination);ready=true;
+  }).catch(()=>{/* The existing CSS crossfade remains a safe fallback. */});
 })();
 
 </script>
