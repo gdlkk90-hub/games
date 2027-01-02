@@ -49,10 +49,10 @@ const origin=new URL(base).origin;
  const built=await page.evaluate(i=>{const [x,y]=center(i),r=canvas.getBoundingClientRect();return {x:r.x+(FX+x*FS)*r.width/IW,y:r.y+(FY+y*FS)*r.height/IH}},pt.i);
  console.log('tower context tap',built,await page.evaluate(p=>({hit:tile({clientX:p.x,clientY:p.y}),target:document.elementFromPoint(p.x,p.y)?.id,fingers:fingers.size}),built));await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:built.x,y:built.y,id:1}]});await page.waitForTimeout(70);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await page.locator('#towerContextMenu').waitFor({state:'visible',timeout:5000}).catch(async e=>{console.log(await page.evaluate(()=>({lastParcel,choice,selected,towerContextTile,hidden:$('towerContextMenu').hidden,msg:$('message').textContent})));throw e});await page.locator('#towerContextMenu .tower-context-close').tap();
  if(mode==='campaign'){
-  await page.locator('#buildToggle').tap();await page.locator('#towers button[data-type="wall"]').tap();await page.locator('#mobileWallDraw').tap();
+  if(!(await page.locator('#buildDock').isVisible()))await page.locator('#buildToggle').tap();await page.locator('#towers button[data-type="wall"]').tap();assert.equal(await page.locator('#mobileWallDraw').count(),0);
   await page.waitForFunction(()=>{const r=$('board').getBoundingClientRect();return Math.abs(r.width/r.height-IW/IH)<.02});
   const wall=await page.evaluate(()=>{let i=Array.from({length:grid.length},(_,i)=>i).find(i=>i%C>10&&i%C<C-12&&Math.floor(i/C)>10&&Math.floor(i/C)<R-10&&[i,i+1,i+2].every(j=>!grid[j]&&canBuildTile(j)));let [x,y]=center(i),r=canvas.getBoundingClientRect();return {x:r.x+(FX+x*FS)*r.width/IW,y:r.y+(FY+y*FS)*r.height/IH,dx:Math.max(10,3*S*FS*r.width/IW)}});
-  let walls=await page.evaluate(()=>grid.filter(t=>t?.type==='wall').length);await swipe(wall.x,wall.y,wall.dx,0);assert(await page.evaluate(()=>grid.filter(t=>t?.type==='wall').length)>walls);
+  let walls=await page.evaluate(()=>grid.filter(t=>t?.type==='wall').length);await page.touchscreen.tap(wall.x,wall.y);assert.equal(await page.evaluate(()=>grid.filter(t=>t?.type==='wall').length),walls+1);const wallCam=await page.evaluate(()=>cam.x);await swipe(wall.x,wall.y,wall.dx,0);assert.equal(await page.evaluate(()=>grid.filter(t=>t?.type==='wall').length),walls+1);assert.notEqual(await page.evaluate(()=>cam.x),wallCam);
   await page.locator('#fieldClose').tap();
  }assert(!(await page.locator('#buildDock').isVisible()));
  }
