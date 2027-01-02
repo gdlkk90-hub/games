@@ -26,6 +26,28 @@
 #beginnerGuide progress{height:7px;accent-color:#c4a36a}
 #beginnerGuide .codex-feature{background:#222a2c;border:1px solid #796644;border-radius:9px;padding:12px}
 #beginnerGuideClose{min-height:34px;padding:6px 12px;font-size:13px}
+#initiationComplete{box-sizing:border-box;width:min(480px,94vw);max-height:92dvh;overflow:auto;margin:auto;padding:clamp(18px,4vw,30px);border:1px solid #a98b51;border-radius:14px;background:radial-gradient(ellipse at 50% 0,#3c3324 0%,#182631 45%,#0c141e 100%);box-shadow:0 16px 64px #000b;color:#e9e4d8;text-align:center}
+#initiationComplete::backdrop{background:#080e17c9;backdrop-filter:blur(5px)}
+#initiationComplete .init-crest{width:75px;height:75px;object-fit:contain;margin:0 auto 8px;filter:drop-shadow(0 0 15px #d4af634b)}
+#initiationComplete h2{color:#efd7a1;font-size:clamp(23px,5vw,32px);margin:0 0 5px;line-height:1.15}
+#initiationComplete p{margin:5px 0 12px;color:#cbd4dc;font-size:13px;line-height:1.5}
+#initiationComplete .init-trial{display:flex;justify-content:center;align-items:center;gap:8px;color:#dfc58b;font-size:14px;font-weight:700;margin:12px 0}
+#initiationComplete .init-reward{padding:14px;border:1px solid #716149;border-radius:10px;background:#111a23b8;margin:15px 0}
+#initiationComplete .init-reward h3{color:#eee4ce;margin:0 0 10px;font-size:17px}
+#initiationComplete .init-runes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:320px;margin:auto}
+#initiationComplete .init-rune{display:grid;justify-items:center;gap:3px;min-width:0;border:1px solid #827d71;background:linear-gradient(160deg,#35383a,#1b242d);border-radius:7px;padding:7px 2px;color:#d5d2c8;font-size:10px}
+#initiationComplete .init-rune-mark{display:grid;place-items:center;width:32px;height:32px;border:1px solid #b7b5b2;clip-path:polygon(50% 0,90% 22%,90% 78%,50% 100%,10% 78%,10% 22%);background:linear-gradient(140deg,#aeb4b8,#54616b 55%,#969da2);color:#f6f4ee;font-size:23px;text-shadow:0 1px 5px #1d252e}
+#initiationComplete .init-rune small{font-size:10px}
+#initiationComplete .init-status{margin:10px 0 0;min-height:20px;color:#c6d4db;font-size:12px;line-height:1.45}
+#initiationComplete .init-status[data-state=success]{color:#a4d9a9}
+#initiationComplete .init-status[data-state=error]{color:#e9b38c}
+#initiationComplete .init-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#initiationComplete .action{min-height:42px;white-space:normal;font-size:13px}
+#initiationComplete .init-secondary{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:10px}
+#initiationComplete .init-secondary .action{min-height:34px;font-size:12px}
+#initiationComplete [hidden]{display:none!important}
+@media(max-width:350px){#initiationComplete .init-actions{grid-template-columns:1fr}#initiationComplete .init-rune{font-size:9px}#initiationComplete .init-rune-mark{width:26px;height:26px;font-size:18px}}
+
 `;document.head.append(style);
  const search=node('input',null,dialog,'codex-search');search.type='search';search.placeholder='Search…';search.setAttribute('aria-label','Search Codex');
  const body=node('div',null,dialog,'codex-body');body.id='codexBody';body.setAttribute('tabindex','0');body.setAttribute('aria-label','Codex content');
@@ -48,6 +70,97 @@
  const trainingKey='aetheris.beginner.training.v2';
  function trainingDone(){try{return JSON.parse(localStorage.getItem(trainingKey)||'{}')||{}}catch(_){return {}}}
  function trainingURL(id){const u=new URL(location.pathname,location.origin);if(id){for(const [k,v] of Object.entries({battle:'1',map:'frontier',base:'S',mode:'freeplay',difficulty:'easy',mapTest:'1',tutorial:id,adv_startGold:'500',adv_mobHP:'40',adv_bosses:'0',adv_divine:'0',adv_autoWave:'0',adv_flying:'0',trials:'0'}))u.searchParams.set(k,v);if(id==='enemies'||id==='air')u.searchParams.set('adv_flying','1');if(id==='trial'){for(const [k,v] of Object.entries({mode:'campaign',adv_lives:'20',adv_bosses:'1',adv_flying:'1',adv_startGold:'100',adv_mobHP:'100'}))u.searchParams.set(k,v)}}else u.searchParams.set('tutorialMenu','1');return u.href}
+ // Existing account backup already persists numeric reward receipts in coopClaims.
+ // This key is reserved for tutorial initiation, not a co-op run.
+ const initiationReceipt='tutorial:initiation:v1';
+ const trainingComplete=()=>trainingDone().trial===true;
+ const rewardClaimed=()=>Number(abyssProfile?.coopClaims?.[initiationReceipt])===15;
+ function completionURL(){const u=new URL(location.pathname,location.origin);u.searchParams.set('tutorialComplete','1');u.searchParams.set('intro','off');return u.href}
+ function destinationURL(kind){const u=new URL(location.pathname,location.origin);u.searchParams.set('intro','off');if(kind==='quick'||kind==='skirmish'){u.searchParams.set('realm','aetheris');u.searchParams.set('lobby','1');u.searchParams.set(kind==='quick'?'quick':'setup','1')}return u.href}
+ function validTrial(){
+  const expected=new URL(trainingURL('trial')).searchParams,actual=new URLSearchParams(location.search);
+  return isMapTestBattle()&&gameMode==='campaign'&&mapId==='frontier'&&campaignLimit()===15&&
+    training.filter(x=>x[0]!=='trial').every(x=>!!trainingDone()[x[0]])&&
+    [...expected].every(([k,v])=>actual.get(k)===v)&&[...actual].every(([k,v])=>expected.get(k)===v);
+ }
+ function initiationDrops(){
+  const drops=Array.from({length:5},()=>abyssDrop(0,1,Math.random,[100,0,0,0,0]));
+  if(drops.length!==5||new Set(drops.map(r=>r.id)).size!==5||drops.some(r=>r.rarity!=='Common'||r.level!==1))throw Error('Unable to generate the five Common Runes. Try again.');
+  return drops;
+ }
+ async function claimInitiation(){
+  if(!lobbyVisible||isMapTestBattle()||!trainingComplete())throw Error('Complete the compulsory Final Trial first.');
+  // Do not award a guest copy if an existing account session is still restoring.
+  if(accountBoot)await accountBoot;
+  if(!accountUser&&Object.keys(localStorage).some(k=>k==='sb-mdknntielanpgoozwlpm-auth-token'||k.startsWith('sb-mdknntielanpgoozwlpm-auth-token-')))throw Error('Account login could not be restored. Return to the menu, sign in and retry.');
+  if(accountUser){
+   const uid=accountUser.id;
+   if(typeof accountProgressSync!=='function'||!accountClient)throw Error('Account save is not available. Please retry.');
+   await accountProgressSync();
+   if(accountUser?.id!==uid)throw Error('Your account changed. Please retry.');
+   // Account progress may reload the menu to apply a newer cloud save.
+   if(accountProgressState!=='ready')throw Error(accountProgressState==='conflict'?'Resolve the cloud/device save conflict in Progress, then reopen this screen.':'Account progress is still syncing. Please retry.');
+   const base=casualStorage(accountProgressKey,null);
+   if(!base||base.uid!==uid)throw Error('Account progress is not ready. Please retry.');
+   if(rewardClaimed())return 'already_claimed';
+   const local=accountProgressSnapshot(),hash=await accountProgressHash(local);
+   if(base.hash!==hash)throw Error('Account progress changed. Please retry.');
+   const {data,error}=await accountClient.rpc('aetheris_claim_tutorial_reward',{p_revision:base.revision,p_runes:initiationDrops()});
+   if(error)throw Error('Could not save the account reward. Please retry.');
+   if(accountUser?.id!==uid)throw Error('Your account changed. Please sign back in to sync the reward.');
+   if(data?.status==='sync_required'){await accountProgressSync();throw Error('Account save changed. Please retry.')}
+   if(data?.status!=='claimed'&&data?.status!=='already_claimed')throw Error('Reward not confirmed. Please retry.');
+   // A successful account claim is already durable. The normal revision sync
+   // imports it to the local Reliquary and reloads this completion page.
+   await accountProgressSync();
+   return data.status;
+  }
+  const claimGuest=()=>{
+   // Re-read after acquiring the cross-tab lock. Saving the inventory and the
+   // receipt together prevents a refresh/replay from granting another bundle.
+   abyssProfile=abyssRead();
+   if(rewardClaimed())return 'already_claimed';
+   const drops=initiationDrops();
+   if(!progressMutate(()=>{abyssProfile.coopClaims??={};abyssProfile.coopClaims[initiationReceipt]=15;abyssProfile.runes.push(...drops)}))throw Error('Could not save the reward on this device. Please retry.');
+   try{profileObserveLocal()}catch(_){}
+   return 'claimed';
+  };
+  return navigator.locks?.request?navigator.locks.request('aetheris-initiation-reward',claimGuest):claimGuest();
+ }
+ function openCompletion(){
+  if(!lobbyVisible||!trainingComplete())return open('training');
+  if($('initiationComplete')){$('initiationComplete').showModal();return}
+  if(dialog.open)dialog.close();
+  const screen=node('dialog',null,document.body);screen.id='initiationComplete';screen.setAttribute('aria-labelledby','initiationTitle');
+  const crest=node('img',null,screen,'init-crest');crest.src='assets/branding/aetheris-crest.webp';crest.alt='';crest.width=75;crest.height=75;
+  const h=node('h2','Initiation Complete',screen);h.id='initiationTitle';
+  node('p','You have defended the Keep and completed your training.',screen);
+  node('div','✓  15 / 15 waves survived',screen,'init-trial');
+  const reward=node('section',null,screen,'init-reward');node('h3','5 × Common Runes',reward);
+  const runes=node('div',null,reward,'init-runes');runes.setAttribute('aria-label','Five Common Runes');
+  for(let i=0;i<5;i++){const tile=node('div',null,runes,'init-rune');node('span','✦',tile,'init-rune-mark').setAttribute('aria-hidden','true');node('small','Common',tile)}
+  const status=node('p','Saving your reward…',reward,'init-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const actions=node('div',null,screen,'init-actions'),secondary=node('div',null,screen,'init-secondary');
+  const button=(label,parent,fn,primary=false)=>{const b=node('button',label,parent,'action'+(primary?' primary':''));b.type='button';b.onclick=fn;return b};
+  const quick=button('Quick Play',actions,()=>location.assign(destinationURL('quick')),true);
+  const skirmish=button('Skirmish',actions,()=>location.assign(destinationURL('skirmish')));
+  const reliquary=button('Rune Reliquary',secondary,()=>{screen.close();const u=new URL(location.href);u.searchParams.delete('tutorialComplete');history.replaceState(null,'',u);$('hubReliquaryOpen')?.click();document.querySelector('#runeReliquaryHub .rune-dash-tab[data-page="owned"]')?.click()});
+  const home=button('Main Menu',secondary,()=>location.assign(destinationURL('home')));
+  const retry=button('Retry reward',reward,claim);retry.hidden=true;
+  let busy=false;
+  screen.addEventListener('cancel',e=>{e.preventDefault();if(!busy)location.assign(destinationURL('home'))});
+  async function claim(){
+   if(busy)return;busy=true;retry.hidden=true;status.dataset.state='pending';status.textContent='Saving your reward…';
+   for(const b of [quick,skirmish,reliquary,home])b.disabled=true;
+   try{
+    const state=await claimInitiation();
+    status.dataset.state='success';
+    status.textContent=state==='claimed'?(rewardClaimed()?'5 Common Runes added to your Rune Reliquary.':'5 Common Runes saved to your account. Your inventory will refresh when sync completes.'):rewardClaimed()?'Your one-time reward has been claimed.':'Your account has already claimed this reward.';
+   }catch(e){status.dataset.state='error';status.textContent=e?.message||'Reward could not be saved. Please retry.';retry.hidden=false}
+   finally{busy=false;for(const b of [quick,skirmish,reliquary,home])b.disabled=false}
+  }
+  screen.showModal();void claim();
+ }
  function tutorialMenu(){
  heading('Beginner Training');para('Read each lesson, practise it, or select I already know. The Final Trial cannot be skipped.');
  const done=trainingDone(),lessons=training.filter(x=>x[0]!=='trial');
@@ -62,10 +175,12 @@
  if(!trial){const skip=node('button','I already know',row,'action');skip.type='button';skip.onclick=()=>{const d=trainingDone();if(d[id]!==true)d[id]='skipped';try{localStorage.setItem(trainingKey,JSON.stringify(d))}catch(_){}render()}}
  if(trial)para('15 waves · Bosses at 5, 10 and 15 · Flying enemies at 15 · 20 lives',box);
  }
- const reward=node('section',null,body,'codex-feature');heading('Beginner reward',reward);para('5 × Common Runes — planned one-time account reward. Claiming is not yet available.',reward);
+ const reward=node('section',null,body,'codex-feature');heading('Beginner reward',reward);para(rewardClaimed()?'5 × Common Runes — one-time reward claimed.':'5 × Common Runes — awarded once when you survive the Final Trial.',reward);
+ if(trainingComplete()){const view=node('button','View completion',reward,'action primary');view.type='button';view.onclick=()=>location.assign(completionURL())}
  }
  function initTraining(){
  const id=new URLSearchParams(location.search).get('tutorial'),lesson=training.find(x=>x[0]===id);if(!lesson)return;
+ if(id==='trial'&&!validTrial()){location.replace(trainingURL(null));return}
  const layout=$('liveBattleLayout');if(!layout||!Array.isArray(grid))return;
  const panel=node('aside',null,layout);panel.id='beginnerTrainingPanel';panel.style.cssText='position:absolute;z-index:35;left:8px;top:calc(var(--v6-header-height,80px) + 12px);width:min(220px,43vw);max-height:42dvh;overflow:auto;background:#101c26ed;color:#f1e5c9;border:1px solid #a88b53;border-radius:9px;padding:7px;box-sizing:border-box;font:12px system-ui;pointer-events:auto';
  const title=node('strong',lesson[1],panel),tip=node('p',lesson[2],panel);tip.style.margin='4px 0';const status=node('small','Practice objective',panel);const buttons=node('div',null,panel);buttons.style.cssText='display:flex;gap:4px;flex-wrap:wrap;margin-top:5px';
@@ -77,10 +192,13 @@
  let undoPending=false,sellPending=false;
  $('undo')?.addEventListener('click',()=>{undoPending=true},true);
  $('toolSell')?.addEventListener('click',()=>{sellPending=true},true);
- function finish(){if(finished)return;finished=true;clearInterval(timer);const done=trainingDone();done[id]=true;try{localStorage.setItem(trainingKey,JSON.stringify(done))}catch(_){}title.textContent='Lesson Complete';tip.textContent=lesson[1];status.textContent='Objective achieved.';button('Return to lessons',()=>location.assign(trainingURL(null)))}
+ function finish(){if(finished)return;finished=true;clearInterval(timer);const done=trainingDone();done[id]=true;
+  try{localStorage.setItem(trainingKey,JSON.stringify(done))}catch(_){status.textContent='Progress could not be saved. Retry saving before leaving.';button('Retry save',()=>{finished=false;finish()});return}
+  if(id==='trial'){location.replace(completionURL());return}
+  title.textContent='Lesson Complete';tip.textContent=lesson[1];status.textContent='Objective achieved.';button('Return to lessons',()=>location.assign(trainingURL(null)))}
  const timer=setInterval(()=>{if(!Array.isArray(grid))return;const towers=grid.filter(Boolean),count=towers.length;maxCount=Math.max(maxCount,count);if(count<lastCount&&undoPending){undone=true;undoPending=false}else if(count<lastCount&&sellPending){sold=true;sellPending=false}if(speed===2)saw2=true;if(speed===5)saw5=true;if(battlePaused)pausedOnce=true;else if(pausedOnce)resumed=true;if(wave>lastWave&&lastActive)rushed=true;lastCount=count;lastWave=wave;lastActive=active;
  const route=(routes||[]).reduce((n,r)=>n+(r?.length||0),0);
- const tests={camera:[dragged&&zoomed,'Move and zoom'],maze:[count>=3&&route>baseRoute,'Structures: '+count+'/3 · Extend the route'],build:[towers.some(t=>t.type==='arrow'),'Build an Arrow Tower'],upgrade:[towers.some(t=>t.type==='arrow'&&(t.tier||1)>1),'Upgrade an Arrow Tower'],undo:[maxCount>=2&&undone&&sold,'Undo: '+(undone?'done':'pending')+' · Sell: '+(sold?'done':'pending')],waves:[rushed&&wave>=2,'Send another wave during combat'],speed:[saw2&&saw5&&resumed,'×2 '+(saw2?'✓':'○')+' · ×5 '+(saw5?'✓':'○')+' · Pause/resume '+(resumed?'✓':'○')],combo:[towers.some(t=>t.type==='ice')&&towers.some(t=>t.type==='cannon'),'Build Ice and Cannon'],enemies:[wave>=1&&enemies.length>0,'Observe an active wave'],gold:[count>0&&gold<baseGold&&wave>=1,'Build and send a wave'],air:[towers.some(t=>t.type==='antiair')&&towers.some(t=>t.type==='shackle'),'Build Skyward and Binding Totem'],trial:[wave===15&&over&&!active&&lives>0,'Survive 15 waves · '+wave+'/15'+(wave>=14?' · Prepare anti-air!':'')]};
+ const tests={camera:[dragged&&zoomed,'Move and zoom'],maze:[count>=3&&route>baseRoute,'Structures: '+count+'/3 · Extend the route'],build:[towers.some(t=>t.type==='arrow'),'Build an Arrow Tower'],upgrade:[towers.some(t=>t.type==='arrow'&&(t.tier||1)>1),'Upgrade an Arrow Tower'],undo:[maxCount>=2&&undone&&sold,'Undo: '+(undone?'done':'pending')+' · Sell: '+(sold?'done':'pending')],waves:[rushed&&wave>=2,'Send another wave during combat'],speed:[saw2&&saw5&&resumed,'×2 '+(saw2?'✓':'○')+' · ×5 '+(saw5?'✓':'○')+' · Pause/resume '+(resumed?'✓':'○')],combo:[towers.some(t=>t.type==='ice')&&towers.some(t=>t.type==='cannon'),'Build Ice and Cannon'],enemies:[wave>=1&&enemies.length>0,'Observe an active wave'],gold:[count>0&&gold<baseGold&&wave>=1,'Build and send a wave'],air:[towers.some(t=>t.type==='antiair')&&towers.some(t=>t.type==='shackle'),'Build Skyward and Binding Totem'],trial:[wave===15&&over&&!active&&lives>0&&battleRecord?.cleared===15,'Survive 15 waves · '+wave+'/15'+(wave>=14?' · Prepare anti-air!':'')]};
  const [ok,msg]=tests[id];status.textContent=msg;if(ok)finish()
  },100);
  }
@@ -244,5 +362,10 @@
  }
  select('training');
  if(new URLSearchParams(location.search).has('tutorialMenu'))open('training');
- if(new URLSearchParams(location.search).has('tutorial'))document.addEventListener('DOMContentLoaded',initTraining,{once:true});
+ const launchParams=new URLSearchParams(location.search);
+ if(launchParams.has('tutorial'))document.addEventListener('DOMContentLoaded',initTraining,{once:true});
+ if(launchParams.has('tutorialComplete'))document.addEventListener('DOMContentLoaded',openCompletion,{once:true});
+ if(launchParams.get('quick')==='1'&&lobbyVisible&&launchParams.get('realm')==='aetheris'){
+  document.addEventListener('DOMContentLoaded',()=>{const drawer=$('quickLobby');if(drawer){drawer.open=true;drawer.scrollIntoView({block:'nearest'})}},{once:true});
+ }
 })();
