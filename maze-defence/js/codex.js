@@ -27,6 +27,18 @@
 #beginnerGuide .codex-feature{background:#222a2c;border:1px solid #796644;border-radius:9px;padding:12px}
 #beginnerGuideClose{min-height:34px;padding:6px 12px;font-size:13px}
 #initiationComplete{box-sizing:border-box;width:min(480px,94vw);max-height:92dvh;overflow:auto;margin:auto;padding:clamp(18px,4vw,30px);border:1px solid #a98b51;border-radius:14px;background:radial-gradient(ellipse at 50% 0,#3c3324 0%,#182631 45%,#0c141e 100%);box-shadow:0 16px 64px #000b;color:#e9e4d8;text-align:center}
+#tutorialReminder{box-sizing:border-box;width:min(420px,92vw);max-height:90dvh;overflow:auto;margin:auto;padding:clamp(18px,4vw,26px);border:1px solid #9f8555;border-radius:12px;background:radial-gradient(ellipse at 50% 0,#3b3225 0%,#192631 40%,#0d1721 100%);box-shadow:0 16px 60px #000b;color:#e8e1d1;text-align:center}
+#tutorialReminder::backdrop{background:#070d16b8;backdrop-filter:blur(4px)}
+#tutorialReminder .tutorial-crest{display:block;width:60px;height:60px;object-fit:contain;margin:0 auto 11px;filter:drop-shadow(0 0 12px #d4af6350)}
+#tutorialReminder h2{margin:0 0 7px;color:#f0d6a0;font-size:clamp(21px,5vw,27px);line-height:1.15}
+#tutorialReminder p{margin:0 0 12px;color:#cbd4dc;font-size:13px;line-height:1.5}
+#tutorialReminder .tutorial-reward{display:flex;align-items:center;justify-content:center;gap:8px;margin:12px 0 16px;padding:10px 8px;background:#131c25b0;border:1px solid #706043;border-radius:8px;color:#e8d6b2;font-size:13px;font-weight:600}
+#tutorialReminder .tutorial-reward-mark{color:#c8c8c4;font-size:22px}
+#tutorialReminder .tutorial-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tutorialReminder .action{min-height:42px;padding:7px 10px;white-space:normal;font-size:13px}
+#tutorialReminder .tutorial-dismiss{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:14px;color:#c1c8cf;font-size:12px;cursor:pointer}
+#tutorialReminder .tutorial-dismiss input{width:16px;height:16px;accent-color:#c3a269;cursor:pointer}
+@media(max-width:310px){#tutorialReminder .tutorial-actions{grid-template-columns:1fr}}
 #initiationComplete::backdrop{background:#080e17c9;backdrop-filter:blur(5px)}
 #initiationComplete .init-crest{width:75px;height:75px;object-fit:contain;margin:0 auto 8px;filter:drop-shadow(0 0 15px #d4af634b)}
 #initiationComplete h2{color:#efd7a1;font-size:clamp(23px,5vw,32px);margin:0 0 5px;line-height:1.15}
@@ -362,7 +374,77 @@
  }
  select('training');
  if(new URLSearchParams(location.search).has('tutorialMenu'))open('training');
+ // Optional first-time reminder. Session dismissal is separate from the
+ // persistent opt-out; neither changes training progress or unlock eligibility.
+ const tutorialReminderKey='aetheris.tutorial.reminder.v1';
+ function reminderOwner(){return typeof accountUser!=='undefined'&&accountUser?.id?accountUser.id:'guest'}
+ function reminderStorageKey(){return tutorialReminderKey+':'+reminderOwner()}
+ function reminderDismissed(){
+  const key=reminderStorageKey();
+  try{if(localStorage.getItem(key)==='off')return true}catch(_){}
+  try{if(sessionStorage.getItem(key)==='later')return true}catch(_){}
+  return false;
+ }
+ function reminderComplete(){return trainingComplete()||rewardClaimed()}
+ function rememberReminder(permanent){
+  const key=reminderStorageKey();
+  try{sessionStorage.setItem(key,'later')}catch(_){}
+  if(permanent)try{localStorage.setItem(key,'off')}catch(_){}
+ }
+ function reminderLaunchEligible(params){
+  return lobbyVisible&&!params.get('realm')&&params.get('abyss')!=='1'&&
+  !['tutorial','tutorialMenu','tutorialComplete','battle','mp','resume','challenge','leaderboard','localRecords','setup','quick','code','error','error_description'].some(k=>params.has(k))&&
+  !/(access_token|refresh_token|type=recovery|error_description)=/.test(location.hash);
+ }
+ function reminderHomeReady(){
+  const menu=$('realmMainMenu');
+  if(!menu||menu.hidden||!document.body.classList.contains('in-realm-home')||document.querySelector('dialog[open]'))return false;
+  const frame=$('aetherisCinematicFrame');
+  if(frame){
+   // Wait for the title gate. Never interrupt the realm selection screen.
+   try{const doc=frame.contentDocument;if(!doc||doc.readyState==='loading'||!doc.getElementById('startupIntro')||doc.documentElement.dataset.intro||doc.body?.dataset.screen!=='home')return false}catch(_){return false}
+  }
+  // Do not show a tutorial to a returning account while its completed
+  // progression may still be loading from a different device.
+  if(typeof accountUser!=='undefined'&&accountUser&&typeof accountProgressState!=='undefined'&&accountProgressState!=='ready')return false;
+  return true;
+ }
+ function showTutorialReminder(){
+  if($('tutorialReminder')||reminderComplete()||reminderDismissed())return;
+  const prompt=node('dialog',null,document.body);prompt.id='tutorialReminder';prompt.setAttribute('aria-labelledby','tutorialReminderTitle');
+  const crest=node('img',null,prompt,'tutorial-crest');crest.src='assets/branding/aetheris-crest.webp';crest.alt='';crest.width=60;crest.height=60;
+  const started=training.filter(x=>x[0]!=='trial').some(x=>!!trainingDone()[x[0]]);
+  const heading=node('h2',started?'Continue your training?':'New to Aetheris?',prompt);heading.id='tutorialReminderTitle';
+  node('p',started?'Finish the remaining lessons and take on the Final Trial.':'Learn maze defence, tower upgrades and anti-air in Beginner Training. Skip any lesson you already know.',prompt);
+  const prize=node('div',null,prompt,'tutorial-reward');node('span','✦',prize,'tutorial-reward-mark').setAttribute('aria-hidden','true');node('span','Final Trial · 15 waves · 5 Common Runes',prize);
+  const actions=node('div',null,prompt,'tutorial-actions');
+  const start=node('button',started?'Continue Tutorial':'Start Tutorial',actions,'action primary');start.type='button';
+  const later=node('button','Not Now',actions,'action');later.type='button';
+  const label=node('label',null,prompt,'tutorial-dismiss'),check=node('input',null,label);check.type='checkbox';check.id='tutorialReminderOptOut';label.append(document.createTextNode("Don't show again"));
+  function dismiss(launch){
+   rememberReminder(check.checked);prompt.close();prompt.remove();
+   if(launch)open('training');
+  }
+  start.onclick=()=>dismiss(true);later.onclick=()=>dismiss(false);
+  prompt.addEventListener('cancel',e=>{e.preventDefault();dismiss(false)});
+  prompt.showModal();
+ }
+ function initTutorialReminder(){
+  const params=new URLSearchParams(location.search);
+  if(!reminderLaunchEligible(params)||reminderComplete())return;
+  let accountSettled=false;
+  Promise.resolve(typeof accountBoot!=='undefined'?accountBoot:null).catch(()=>{}).then(()=>{accountSettled=true});
+  // The cinematic title screen and login restoration can finish asynchronously.
+  // Stop polling as soon as a preference or completion receipt is confirmed.
+  const timer=setInterval(()=>{
+   if(!accountSettled)return;
+   if(reminderComplete()||reminderDismissed()){clearInterval(timer);return}
+   if(!reminderHomeReady())return;
+   clearInterval(timer);showTutorialReminder();
+  },350);
+ }
  const launchParams=new URLSearchParams(location.search);
+ document.addEventListener('DOMContentLoaded',initTutorialReminder,{once:true});
  if(launchParams.has('tutorial'))document.addEventListener('DOMContentLoaded',initTraining,{once:true});
  if(launchParams.has('tutorialComplete'))document.addEventListener('DOMContentLoaded',openCompletion,{once:true});
  if(launchParams.get('quick')==='1'&&lobbyVisible&&launchParams.get('realm')==='aetheris'){
