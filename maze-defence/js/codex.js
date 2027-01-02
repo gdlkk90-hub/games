@@ -5,11 +5,11 @@
  if(!dialog||!close)return;
  const node=(tag,content,parent,cls)=>{const el=document.createElement(tag);if(content!=null)el.textContent=content;if(cls)el.className=cls;if(parent)parent.append(el);return el};
  const title=$('beginnerGuideTitle');
- title.textContent='Aetheris Codex';
- title.nextElementSibling.textContent='Your beginner’s guide to maze defence.';
+ title.textContent='Learn How to Play';
+ title.nextElementSibling.textContent='Learn the basics, practise at your own pace, then prove your skills.';
  dialog.querySelector('.beginner-guide-list')?.remove();
  const nav=node('nav',null,dialog,'codex-tabs');nav.setAttribute('aria-label','Codex sections');
- const sections=[['training','Beginner Tutorials'],['learn','How to play'],['towers','Towers'],['enemies','Bestiary'],['mechanics','Mechanics']];
+ const sections=[['training','Beginner Tutorials'],['learn','Game Guide'],['towers','Towers'],['enemies','Bestiary'],['mechanics','Mechanics']];
  const search=node('input',null,dialog,'codex-search');search.type='search';search.placeholder='Search…';search.setAttribute('aria-label','Search Codex');
  const body=node('div',null,dialog,'codex-body');body.id='codexBody';body.setAttribute('tabindex','0');body.setAttribute('aria-label','Codex content');
  const tabs=new Map();let selected='learn';
@@ -25,12 +25,28 @@
  ['combo','Tower Combinations','Build an Ice Tower and a Cannon Tower near the enemy route.'],
  ['enemies','Understanding Enemies','Build a defence, send a wave and observe the enemies. Ground enemies follow the maze; flying enemies ignore it and need anti-air.'],
  ['gold','Gold & Lives','Build a tower and observe the gold cost. Send a wave and observe your gold and lives.'],
- ['trial','Final Trial','Build your own defence and clear five waves without losing lives.']
+ ['air','Anti-Air Defence','Skyward Crossbow directly attacks flying enemies. Binding Totem grounds eligible flyers so ground towers can attack them. Build both.'],
+ ['trial','Final Trial — The Initiation','Compulsory: survive 15 waves with at least one life remaining. Bosses arrive every five waves; prepare anti-air for Wave 15.']
  ];
- const trainingKey='aetheris.beginner.training.v1';
+ const trainingKey='aetheris.beginner.training.v2';
  function trainingDone(){try{return JSON.parse(localStorage.getItem(trainingKey)||'{}')||{}}catch(_){return {}}}
- function trainingURL(id){const u=new URL(location.pathname,location.origin);if(id){for(const [k,v] of Object.entries({battle:'1',map:'frontier',base:'S',mode:'freeplay',difficulty:'easy',mapTest:'1',tutorial:id,adv_startGold:'500',adv_mobHP:'40',adv_bosses:'0',adv_divine:'0',adv_autoWave:'0',adv_flying:'0',trials:'0'}))u.searchParams.set(k,v);if(id==='enemies')u.searchParams.set('adv_flying','1')}else u.searchParams.set('tutorialMenu','1');return u.href}
- function tutorialMenu(){heading('Beginner Tutorials');para('Choose any lesson. Practice on the real battlefield at your own pace.');const done=trainingDone();for(const [id,name,desc] of training){const box=node('section',null,body,'codex-entry');node('h4',name,box);para(desc,box);const b=node('button',done[id]?'Replay lesson · Completed':'Start lesson',box,'action');b.type='button';b.onclick=()=>location.assign(trainingURL(id))}}
+ function trainingURL(id){const u=new URL(location.pathname,location.origin);if(id){for(const [k,v] of Object.entries({battle:'1',map:'frontier',base:'S',mode:'freeplay',difficulty:'easy',mapTest:'1',tutorial:id,adv_startGold:'500',adv_mobHP:'40',adv_bosses:'0',adv_divine:'0',adv_autoWave:'0',adv_flying:'0',trials:'0'}))u.searchParams.set(k,v);if(id==='enemies'||id==='air')u.searchParams.set('adv_flying','1');if(id==='trial'){for(const [k,v] of Object.entries({mode:'campaign',adv_lives:'20',adv_bosses:'1',adv_flying:'1',adv_startGold:'100',adv_mobHP:'100'}))u.searchParams.set(k,v)}}else u.searchParams.set('tutorialMenu','1');return u.href}
+ function tutorialMenu(){
+ heading('Beginner Training');para('Read each lesson, practise it, or select I already know. The Final Trial cannot be skipped.');
+ const done=trainingDone(),lessons=training.filter(x=>x[0]!=='trial');
+ const progress=lessons.filter(x=>done[x[0]]).length;para(progress+' / '+lessons.length+' lessons acknowledged');
+ const bar=node('progress',null,body);bar.max=lessons.length;bar.value=progress;bar.style.width='100%';
+ const order=['maze','build','upgrade','undo','waves','speed','camera','combo','air','enemies','gold','trial'];
+ for(const [i,id] of order.entries()){const [,name,desc]=training.find(x=>x[0]===id);const trial=id==='trial';
+ const box=node('details',null,body,'codex-entry');box.open=trial||(!done[id]&&id===order.find(k=>!done[k]));
+ node('summary',(trial?'Compulsory · ':i+1+'. ')+name+(done[id]===true?' · Completed':done[id]==='skipped'?' · Skipped':''),box);para(desc,box);
+ const row=node('div',null,box);row.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+ const b=node('button',done[id]===true?'Replay':trial?'Begin Final Trial':'Practice',row,'action');b.type='button';b.onclick=()=>location.assign(trainingURL(id));if(trial&&progress<lessons.length)b.disabled=true;
+ if(!trial){const skip=node('button','I already know',row,'action');skip.type='button';skip.onclick=()=>{const d=trainingDone();if(d[id]!==true)d[id]='skipped';try{localStorage.setItem(trainingKey,JSON.stringify(d))}catch(_){}render()}}
+ if(trial)para('15 waves · Bosses at 5, 10 and 15 · Flying enemies at 15 · 20 lives',box);
+ }
+ const reward=node('section',null,body,'codex-feature');heading('Beginner reward',reward);para('5 × Common Runes — planned one-time account reward. Claiming is not yet available.',reward);
+ }
  function initTraining(){
  const id=new URLSearchParams(location.search).get('tutorial'),lesson=training.find(x=>x[0]===id);if(!lesson)return;
  const layout=$('liveBattleLayout');if(!layout||!Array.isArray(grid))return;
@@ -44,10 +60,10 @@
  let undoPending=false,sellPending=false;
  $('undo')?.addEventListener('click',()=>{undoPending=true},true);
  $('toolSell')?.addEventListener('click',()=>{sellPending=true},true);
- function finish(){if(finished)return;finished=true;clearInterval(timer);const done=trainingDone();done[id]=true;try{localStorage.setItem(trainingKey,JSON.stringify(done))}catch(_){}title.textContent='Lesson Complete';tip.textContent=lesson[1];status.textContent='Objective achieved.';const next=training[training.indexOf(lesson)+1];if(next)button('Next lesson',()=>location.assign(trainingURL(next[0])))}
+ function finish(){if(finished)return;finished=true;clearInterval(timer);const done=trainingDone();done[id]=true;try{localStorage.setItem(trainingKey,JSON.stringify(done))}catch(_){}title.textContent='Lesson Complete';tip.textContent=lesson[1];status.textContent='Objective achieved.';button('Return to lessons',()=>location.assign(trainingURL(null)))}
  const timer=setInterval(()=>{if(!Array.isArray(grid))return;const towers=grid.filter(Boolean),count=towers.length;maxCount=Math.max(maxCount,count);if(count<lastCount&&undoPending){undone=true;undoPending=false}else if(count<lastCount&&sellPending){sold=true;sellPending=false}if(speed===2)saw2=true;if(speed===5)saw5=true;if(battlePaused)pausedOnce=true;else if(pausedOnce)resumed=true;if(wave>lastWave&&lastActive)rushed=true;lastCount=count;lastWave=wave;lastActive=active;
  const route=(routes||[]).reduce((n,r)=>n+(r?.length||0),0);
- const tests={camera:[dragged&&zoomed,'Move and zoom'],maze:[count>=3&&route>baseRoute,'Structures: '+count+'/3 · Extend the route'],build:[towers.some(t=>t.type==='arrow'),'Build an Arrow Tower'],upgrade:[towers.some(t=>t.type==='arrow'&&(t.tier||1)>1),'Upgrade an Arrow Tower'],undo:[maxCount>=2&&undone&&sold,'Undo: '+(undone?'done':'pending')+' · Sell: '+(sold?'done':'pending')],waves:[rushed&&wave>=2,'Send another wave during combat'],speed:[saw2&&saw5&&resumed,'×2 '+(saw2?'✓':'○')+' · ×5 '+(saw5?'✓':'○')+' · Pause/resume '+(resumed?'✓':'○')],combo:[towers.some(t=>t.type==='ice')&&towers.some(t=>t.type==='cannon'),'Build Ice and Cannon'],enemies:[wave>=1&&enemies.length>0,'Observe an active wave'],gold:[count>0&&gold<baseGold&&wave>=1,'Build and send a wave'],trial:[wave>=5&&!active&&lives===baseLives&&freeplayLeaks===0,'Clear five waves without leaks']};
+ const tests={camera:[dragged&&zoomed,'Move and zoom'],maze:[count>=3&&route>baseRoute,'Structures: '+count+'/3 · Extend the route'],build:[towers.some(t=>t.type==='arrow'),'Build an Arrow Tower'],upgrade:[towers.some(t=>t.type==='arrow'&&(t.tier||1)>1),'Upgrade an Arrow Tower'],undo:[maxCount>=2&&undone&&sold,'Undo: '+(undone?'done':'pending')+' · Sell: '+(sold?'done':'pending')],waves:[rushed&&wave>=2,'Send another wave during combat'],speed:[saw2&&saw5&&resumed,'×2 '+(saw2?'✓':'○')+' · ×5 '+(saw5?'✓':'○')+' · Pause/resume '+(resumed?'✓':'○')],combo:[towers.some(t=>t.type==='ice')&&towers.some(t=>t.type==='cannon'),'Build Ice and Cannon'],enemies:[wave>=1&&enemies.length>0,'Observe an active wave'],gold:[count>0&&gold<baseGold&&wave>=1,'Build and send a wave'],air:[towers.some(t=>t.type==='antiair')&&towers.some(t=>t.type==='shackle'),'Build Skyward and Binding Totem'],trial:[wave===15&&over&&!active&&lives>0,'Survive 15 waves · '+wave+'/15'+(wave>=14?' · Prepare anti-air!':'')]};
  const [ok,msg]=tests[id];status.textContent=msg;if(ok)finish()
  },100);
  }
@@ -203,7 +219,7 @@
  function open(section='training'){select(typeof section==='string'&&tabs.has(section)?section:'training');if(!dialog.open)dialog.showModal()}
  close.onclick=()=>dialog.close();
  for(const id of ['codexMenuOpen','codexBattleOpen','quickGuide','beginnerHelp']){
-  const b=$(id);if(!b)continue;b.textContent=id==='codexBattleOpen'?'? Codex':id==='quickGuide'?'? Codex':'Codex';b.setAttribute('aria-haspopup','dialog');b.onclick=open;
+  const b=$(id);if(!b)continue;b.textContent=id==='codexBattleOpen'?'? Learn How to Play':id==='quickGuide'?'? Learn How to Play':'Learn How to Play';b.setAttribute('aria-haspopup','dialog');b.onclick=open;
  }
  // Dedicated reference buttons preserve their more descriptive labels.
  for(const button of document.querySelectorAll('[data-codex-open]')){
