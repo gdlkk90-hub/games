@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b141a">
+<title>Aetheris | Map Test</title>
+<link rel="icon" href="assets/branding/aetheris-crest.webp">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0b141a;--panel:#121d24;--line:#3f443e;--gold:#e1c68b;--ink:#f6eedf;--muted:#9eaaa8}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{display:flex;flex-direction:column;height:100dvh;min-height:0;overflow:hidden}
+header{padding:11px 16px;border-bottom:1px solid var(--line);background:linear-gradient(115deg,#19262c,#0c151b);display:flex;flex-direction:column;gap:10px;z-index:1}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand img{width:28px;height:28px;object-fit:contain}
+h1{font-family:Georgia,serif;font-size:20px;color:var(--gold);margin:0;letter-spacing:.035em;white-space:nowrap}
+.status{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.controls{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--muted)}
+select,button,a.action{border:1px solid #46504b;border-radius:7px;background:#17242c;color:var(--ink);font:inherit;font-size:14px;min-height:38px;padding:8px 10px;white-space:nowrap}
+select{min-width:0;max-width:100%}
+.map-field{flex:1 1 155px;max-width:235px}
+.size-field{flex:0 1 142px}
+.keep-field{flex:0 1 114px}
+.check{flex-direction:row;align-items:center;gap:7px;min-height:38px;padding:0 3px;color:var(--ink);font-size:12px;white-space:nowrap}
+input{accent-color:var(--gold);width:17px;height:17px}
+button,a.action{cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.primary{background:linear-gradient(#f0d9a8,#c8a463);color:#17140d;border-color:#e1c68b;font-weight:750}
+button:hover,a.action:hover{border-color:var(--gold)}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.actions{display:flex;gap:7px;align-items:center}
+.stage{flex:1 1 auto;position:relative;min-height:0;background:#0b141a}
+iframe{border:0;width:100%;height:100%;display:block}
+.hide-controls .controls{display:none}
+.toggle{font-size:12px;min-height:30px;padding:4px 8px}
+@media(max-width:650px){header{padding:8px 9px;gap:7px}h1{font-size:17px}.brand img{width:22px;height:22px}.status{font-size:11px}.controls{gap:6px}.map-field{flex:1 1 44%;max-width:none}.size-field{flex:1 1 44%}.keep-field{flex:1 1 30%}.check{min-height:34px}.actions{flex:1;justify-content:flex-end}.actions button,.actions a{font-size:12px;padding:7px;min-height:34px}select{min-height:34px;font-size:13px;padding:6px 8px}}
+@media(max-width:360px){.status{display:none}.controls{gap:5px}.check{font-size:11px}}
+</style>
+<script src="maps/registry.js?v=20270102-map-lab"></script>
+</head>
+<body>
+<header id="toolbar">
+ <div class="top">
+  <div class="brand"><img src="assets/branding/aetheris-crest.webp" alt=""><h1>Map Test</h1></div>
+  <div id="status" class="status" role="status" aria-live="polite">Loading battlefield…</div>
+  <button type="button" id="toggle" class="toggle" aria-expanded="true" aria-controls="controls">Hide controls</button>
+ </div>
+ <form class="controls" id="controls">
+  <label class="map-field">Battlefield <select id="map"></select></label>
+  <label class="size-field">Grid size <select id="size"><option value="default">Map default</option><option value="17">S · 17×17</option><option value="21">M · 21×21</option><option value="25">L · 25×25</option></select></label>
+  <label class="keep-field" id="keepField">Keep position <select id="keep"></select></label>
+  <label class="check"><input type="checkbox" id="free" checked> Free construction</label>
+  <div class="actions">
+   <button type="submit" class="primary">Load map</button>
+   <button type="button" id="reset">Restart</button>
+   <a id="open" class="action" href="index.html" target="_blank" rel="noopener">Open full view ↗</a>
+  </div>
+ </form>
+</header>
+<main class="stage">
+ <iframe id="battle" title="Aetheris live sandbox battle" allow="fullscreen" allowfullscreen></iframe>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names={frontier:'Frontier',crossroads:'Crossroads',triad:'Triad',citadel:'Citadel',labyrinth:'Labyrinth',siege:'Siege',bastions:'Twin Bastions',crossing:'Shattered Crossing',convergence:'Convergence'};
+const directions={N:'North',E:'East',S:'South',W:'West'};
+const query=new URLSearchParams(location.search);
+for(const [id,name] of Object.entries(names)){if(!Object.hasOwn(mapFactories,id))continue;$('map').add(new Option(name+' · '+fortressMapSizes[id]+'×'+fortressMapSizes[id],id))}
+$('map').value=Object.hasOwn(names,query.get('map'))?query.get('map'):'frontier';
+$('size').value=['17','21','25'].includes(query.get('size'))?query.get('size'):'default';
+$('free').checked=query.get('free')!=='0';
+function refreshKeep(preferred=$('keep').value){const choices=defenderChoices($('map').value);$('keepField').hidden=!choices.length;$('keepField').style.display=choices.length?'':'none';$('keep').replaceChildren(...choices.map(d=>new Option(directions[d],d)));$('keep').value=choices.includes(preferred)?preferred:choices.includes('S')?'S':choices[0]||''}
+refreshKeep(query.get('keep'));
+$('map').addEventListener('change',()=>refreshKeep());
+let currentURL='',expected=null;
+function loadBattle(){
+ const id=$('map').value,chosen=$('size').value,grid=chosen==='default'?fortressMapSizes[id]:Number(chosen),base=$('keep').value;
+ const u=new URL('index.html',location.href);
+ u.search=new URLSearchParams({battle:'1',mode:'sandbox',map:id,mapTest:'1',testGrid:String(grid),random:'0',difficulty:'normal',adv_unlimitedGold:$('free').checked?'1':'0',adv_lives:'Unlimited',adv_divine:'0',adv_autoWave:'0'}).toString();
+ if(base)u.searchParams.set('base',base);
+ const share=new URL(location.href);share.search=new URLSearchParams({map:id,size:chosen,keep:base,free:$('free').checked?'1':'0'});history.replaceState(null,'',share);
+ currentURL=u.href;expected={id,grid};$('open').href=currentURL;
+ $('status').textContent=grid+'×'+grid+' · loading…';$('battle').src=currentURL;
+}
+$('controls').addEventListener('submit',e=>{e.preventDefault();loadBattle()});
+$('reset').addEventListener('click',()=>{if(currentURL){$('status').textContent=expected.grid+'×'+expected.grid+' · restarting…';$('battle').src=currentURL}});
+$('toggle').addEventListener('click',()=>{const hidden=$('toolbar').classList.toggle('hide-controls');$('toggle').textContent=hidden?'Show controls':'Hide controls';$('toggle').setAttribute('aria-expanded',String(!hidden))});
+window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==$('battle').contentWindow||d?.type!=='aetheris-map-test-ready'||!expected||d.map!==expected.id)return;const matches=d.cols===expected.grid&&d.rows===expected.grid;$('status').textContent=d.cols+'×'+d.rows+' · '+(d.cols*d.rows)+' cells · '+d.renderer+(matches?'':' · size mismatch')});
+loadBattle();
+</script>
+</body>
+</html>

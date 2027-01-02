@@ -4,7 +4,7 @@ let runCheckpointId=globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.rando
 function savedRuns(){try{const a=JSON.parse(localStorage.getItem(runSaveKey)||'{}');return a&&typeof a==='object'&&!Array.isArray(a)?a:{}}catch{return {}}}
 function writeSavedRuns(a){try{localStorage.setItem(runSaveKey,JSON.stringify(a));return true}catch{return false}}
 function runSaveSlot(){return abyssActive()?'abyss':gameMode==='freeplay'?'freeplay':gameMode==='sandbox'?'sandbox':'endless'}
-function runSaveEligible(){return !lobbyVisible&&!mpSession()&&!challengeActive()&&!Number.isFinite(campaignLimit())}
+function runSaveEligible(){return !(typeof isMapTestBattle==='function'&&isMapTestBattle())&&!lobbyVisible&&!mpSession()&&!challengeActive()&&!Number.isFinite(campaignLimit())}
 function runSaveReady(){return runSaveEligible()&&!active&&!pendingBlessing&&!over&&!blessingBacklog.length}
 function runSaveLabel(k){return {abyss:'Abyss Descent',endless:'Endless',freeplay:'Freeplay',sandbox:'Sandbox'}[k]||k}
 function runSaveSnapshot(){

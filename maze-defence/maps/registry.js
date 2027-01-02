@@ -168,7 +168,9 @@ function fortressLayout(native,N=FORTRESS_GRID){
  return result;
 }
 function battlefieldLayout(id,size){return fortressGridSize(size)&&id!=='expedition'?fortressLayout(nativeBattlefieldLayout(id,mapFactories[id].size),size):nativeBattlefieldLayout(id,size)}
-function authoredMapSize(id){return mapLayoutRevision>=3&&id!=='expedition'?(mapLayoutRevision>=4?fortressMapSizes[id]||FORTRESS_GRID:FORTRESS_GRID):mapFactories[id].size}
+// A custom test grid is permitted only in a fresh, local sandbox battle.
+function isMapTestBattle(){return mapParams.get('mapTest')==='1'&&mapParams.has('battle')&&mapParams.get('mode')==='sandbox'&&!mapParams.has('mp')&&!mapParams.has('resume')&&!mapParams.has('challenge')&&mapParams.get('abyss')!=='1'&&!mapParams.has('coopFloor')&&mapParams.get('map')!=='expedition'}
+function authoredMapSize(id){const testSize=Number(mapParams.get('testGrid'));if(isMapTestBattle()&&id===mapParams.get('map')&&Object.hasOwn(fortressMapSizes,id)&&fortressGridSize(testSize))return testSize;return mapLayoutRevision>=3&&id!=='expedition'?(mapLayoutRevision>=4?fortressMapSizes[id]||FORTRESS_GRID:FORTRESS_GRID):mapFactories[id].size}
 function abyssReferenceLayout(id='frontier'){const native=nativeSelectableLayout('frontier',41,'S');return mapLayoutRevision>=3?fortressLayout(native,authoredMapSize(id)):native}
 // Fixed candidate locations, shared by the setup preview and deployed battle.
 const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','E','S','W'],triad:['N','E','S']};
