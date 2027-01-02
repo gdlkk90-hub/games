@@ -8,14 +8,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  const tools=document.createElement('details');tools.id='v6FieldTools';
  const summary=document.createElement('summary');summary.id='v6FieldStatus';summary.textContent='Tap tile · Choose a structure';summary.setAttribute('aria-label','Battle tools');
  const panel=document.createElement('div');panel.className='v6-field-menu';
- const route=document.createElement('small');route.className='v6-route';panel.append(route);
  const actions=document.createElement('div');actions.className='v6-field-menu-actions';panel.append(actions);
  tools.append(summary,panel);field.append(tools);
  const title=document.createElement('span');title.id='v6ConstructionTitle';title.textContent='Construction';heading.prepend(title);
- const picker=document.createElement('select');picker.id='v6BuildCategory';picker.setAttribute('aria-label','Construction category');
  const cats=[['towerTab','Towers & wall'],['economyTab','Support'],['trapTab','Traps']];
- for(const [id,label] of cats)picker.add(new Option(label,id));
- picker.onchange=()=>get(picker.value)?.click();heading.append(picker);
  const proxies=new Map();
  function addProxy(original,label,close=true){
   if(!original||proxies.has(original))return;
@@ -35,14 +31,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  const refresh=()=>{
   addTools();
   const enabled=layout.classList.contains('v6-portrait');
-  tools.hidden=!enabled;picker.hidden=!enabled;title.hidden=!enabled;
+  tools.hidden=!enabled;title.hidden=!enabled;
   const active=build.querySelector('.tower.active b'), mode=field.dataset.tool, selected=(!get('parcelReadout')?.hidden&&get('parcelReadout')?.textContent)||'', hint=get('fieldHint')?.textContent||'';
   const status=mode&&mode!=='build'?hint:active?'Tap tile · '+active.textContent:!get('inspect')?.hidden?'Selected structure':selected||'Tap tile · Choose a structure';
   if(summary.textContent!==status)summary.textContent=status;
-  const rt=[get('routeHeading')?.textContent,get('route')?.textContent].filter(Boolean).join(' · ');
-  if(route.textContent!==rt)route.textContent=rt;
-  const selectedCat=cats.find(([id])=>get(id)?.getAttribute('aria-pressed')==='true')?.[0];
-  if(selectedCat&&picker.value!==selectedCat)picker.value=selectedCat;
   for(const [original,{b,label}] of proxies){
    // The original HUD is visually suppressed, not disabled. Mirror actual state.
    const text=label||original.textContent.trim()||original.getAttribute('aria-label')||'Options';
@@ -65,7 +57,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  mq.addEventListener('change',resize);document.addEventListener('fullscreenchange',resize);
  new ResizeObserver(()=>{layout.style.setProperty('--v6-header-height',get('liveBattleHeader').getBoundingClientRect().height+'px')}).observe(get('liveBattleHeader'));
  const watch=new MutationObserver(schedule);
- for(const el of [hud,get('fieldHint'),get('parcelReadout'),get('route'),get('routeHeading'),get('inspect'),...cats.map(([id])=>get(id)),get('towers'),get('economy'),get('traps'),field])if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden','disabled','aria-pressed','data-tool'],childList:el!==field,subtree:el!==field,characterData:el!==field});
+ for(const el of [hud,get('fieldHint'),get('parcelReadout'),get('inspect'),...cats.map(([id])=>get(id)),get('towers'),get('economy'),get('traps'),field])if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden','disabled','aria-pressed','data-tool'],childList:el!==field,subtree:el!==field,characterData:el!==field});
  field.addEventListener('pointerdown',e=>{if(!tools.contains(e.target))tools.open=false});
  resize();
 });
