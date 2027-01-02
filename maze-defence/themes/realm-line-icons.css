@@ -1,0 +1,24 @@
+/* Transparent, realm-coloured fantasy option emblems. Existing layout and click targets remain unchanged. */
+:is(#gameLobby,#abyssHub,#aeternumHub) .menu-symbol img.realm-option-icon {
+  display:block;width:100%!important;height:100%!important;object-fit:contain;max-width:100%;max-height:100%;
+  background:none;border:0;box-shadow:none;filter:drop-shadow(0 0 2px color-mix(in srgb,var(--card-glow,#d9b56c) 40%,transparent));
+}
+:is(#gameLobby,#abyssHub,#aeternumHub) .menu-symbol:has(> .realm-option-icon) {background:none!important;border:0!important;box-shadow:none!important;}
+#abyssGlobalLeaderboardOpen {display:flex;align-items:center;justify-content:center;gap:9px;}
+#abyssGlobalLeaderboardOpen .realm-option-icon {width:30px;height:30px;object-fit:contain;flex:0 0 30px;}
+/* Avantara controls update their text during play. Pseudo-elements preserve the
+   icons even when the existing game runtime replaces button text. */
+:is(#expeditionOpen,#expeditionBuy,#expeditionRotate,#expeditionCancel,#expeditionParentChoices button,#routeHeading,#expeditionDialog h2,#expeditionRoutesTitle,#expeditionDiscoveries li strong)::before {
+  content:"";display:inline-block;width:20px;height:20px;margin-right:6px;vertical-align:-5px;
+  background-position:center;background-size:contain;background-repeat:no-repeat;pointer-events:none;
+}
+:is(#expeditionOpen,#expeditionDialog h2)::before {background-image:url("../assets/branding/menu/realm-line/avantara-territory.svg");}
+:is(#routeHeading,#expeditionRoutesTitle)::before {background-image:url("../assets/branding/menu/realm-line/avantara-routes.svg");}
+#expeditionBuy::before {background-image:url("../assets/branding/menu/realm-line/avantara-purchase.svg");}
+#expeditionRotate::before {background-image:url("../assets/branding/menu/realm-line/avantara-rotate.svg");}
+#expeditionCancel::before {background-image:url("../assets/branding/menu/realm-line/avantara-refund.svg");}
+#expeditionParentChoices button::before {background-image:url("../assets/branding/menu/realm-line/avantara-beacon.svg");}
+#expeditionDiscoveries li strong::before {background-image:url("../assets/branding/menu/realm-line/avantara-discovery.svg");}
+#routeHeading::before {width:14px;height:14px;margin-right:3px;vertical-align:-3px;}
+:is(#expeditionDialog h2,#expeditionRoutesTitle)::before {width:28px;height:28px;vertical-align:-7px;margin-right:8px;}
+@media(max-width:650px){#expeditionOpen::before {width:17px;height:17px;margin-right:4px;vertical-align:-4px;} #routeHeading::before {width:12px;height:12px;margin-right:2px;vertical-align:-2px;}}

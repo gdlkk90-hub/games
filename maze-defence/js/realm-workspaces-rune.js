@@ -17,7 +17,7 @@ function initRealmWorkspaces(){
    const b=document.createElement('button');b.type='button';b.className='realm-workspace-tab';
    const icon=document.getElementById(key)?.querySelector('.menu-symbol');
    if(icon){const copy=icon.cloneNode(true);copy.setAttribute('aria-hidden','true');b.append(copy)}
-   else if(scheduledKeys.includes(key)){const symbol=document.createElement('span');symbol.className='menu-symbol';symbol.setAttribute('aria-hidden','true');const img=document.createElement('img');img.alt='';img.src='assets/branding/menu/aeternum-'+(key===scheduledKeys[0]?'daily':'weekly')+'-descent.svg?v=1';symbol.append(img);b.append(symbol)}
+   else if(scheduledKeys.includes(key)){const symbol=document.createElement('span');symbol.className='menu-symbol';symbol.setAttribute('aria-hidden','true');const img=document.createElement('img');img.alt='';img.className='realm-option-icon';img.src='assets/branding/menu/realm-line/aeternum-'+(key===scheduledKeys[0]?'daily':'weekly')+'.svg';symbol.append(img);b.append(symbol)}
    const name=document.createElement('span');name.textContent=label;b.append(name);b.setAttribute('aria-controls',key);nav.append(b);
    return {get el(){return document.getElementById(key)},b,key};
  });
