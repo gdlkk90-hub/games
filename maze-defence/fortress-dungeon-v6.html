@@ -117,6 +117,7 @@ body.battle-expanded #msg{top:calc(var(--hud-height,72px) + 14px)}
 }
 </style>
 <script src="assets/models/environment/world-engine.js?v=20261218-promoted"></script>
+<script src="assets/models/environment/floor-bevel.js?v=20270102-bevel"></script>
 <script src="assets/models/environment/biome-kit.js?v=20261227-crossing-caves"></script>
 <script src="assets/models/environment/test-scene.js?v=20261227-crossing-caves"></script>
 <script src="js/realm-battle-sky.js?v=20261230-polish-v5"></script>
@@ -216,8 +217,7 @@ const undoHistory=[];
 // targets exactly match the V6 cells, regardless of the rendered grass detail.
 const pickGeo=new T.PlaneGeometry(S,S);pickGeo.rotateX(-Math.PI/2);const pickMat=new T.MeshBasicMaterial();
 for(let i=0;i<N*N;i++){const [x,z]=pos(i);const o=new T.Mesh(pickGeo,pickMat);o.position.set(x,.30,z);o.userData.i=i;o.visible=false;scene.add(o);tiles.push(o)}
-const gridPoints=[];for(let i=0;i<=N;i++){let q=i*S-half;gridPoints.push(-half,.62,q,half,.62,q,q,.62,-half,q,.62,half)}
-const villageGrid=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(gridPoints,3)),new T.LineBasicMaterial({color:0x416d2c,transparent:true,opacity:.38}));scene.add(villageGrid);
+const villageGrid=globalThis.AetherisFloorBevel.addGrid(T,{parent:scene,columns:N,size:S,height:()=>.025*nativeUnit/2.6,theme:'grass'});
 // Native decorative grass is indexed by 31x31. Clear every native cell
 // overlapping an occupied V6 tile or a route, without changing either grid.
 function syncEnvironment(){const hidden=new Set([...grid.keys(),...route,start,end]),occupied=Array(nativeCount*nativeCount).fill(false);for(let r=0;r<nativeCount;r++)for(let c=0;c<nativeCount;c++){const x0=Math.floor(c*N/nativeCount),x1=Math.ceil((c+1)*N/nativeCount)-1,z0=Math.floor(r*N/nativeCount),z1=Math.ceil((r+1)*N/nativeCount)-1;for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(hidden.has(z*N+x))occupied[r*nativeCount+c]=true}environment.fieldDressing?.sync(occupied,{baseDirection:'S'},[])}

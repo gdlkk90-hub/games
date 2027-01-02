@@ -234,6 +234,10 @@ function populateModule(m,animate=false){
   }
  }
  g.add(surface);tileObjects.push(surface);surface.instanceMatrix.needsUpdate=true;surface.instanceColor.needsUpdate=true;
+ // One batched bevel mesh per territory; follows territory reveal and excludes rivers/obstacles.
+ globalThis.AetherisFloorBevel.addGrid(T,{parent:g,columns:m.w,rows:m.h,size:1,originX:m.x-.5,originZ:m.z-.5,
+  valid:(i,x,z)=>land.buildable.has(expIndex(m.x+x,m.z+z))&&!land.water.has(expIndex(m.x+x,m.z+z)),
+  theme:m.biome==='desert'?'desert':m.biome==='snow'?'snow':'grass'});
  for(const a of m.bridgeCenters||[]){const x=m.riverAxis==='z'?cx+a:cx,z=m.riverAxis==='z'?cz:cz+a;if(land.bridges.has(expIndex(x,z)))stoneBridge(g,x,z,m.riverAxis)}
  for(const s of land.spawns.filter(s=>s.module===m.id)){const [x,z]=expXY(s.i),[dx,dz]=delta[s.d];cave(g,x+dx*(s.embedded?.30:.02),z+dz*(s.embedded?.30:.02),s.d,expClimateAt(x,z,m).arid>.58)}
  if(core)castle(g,0,0);else if(Number.isInteger(m.beacon))beaconModel(g,m);

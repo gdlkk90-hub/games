@@ -3,13 +3,18 @@
 function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,box,tileWidth,tileDepth,extra={}){
  const layout=mapLayouts[mapId],id=sceneId,native=layout.nativeLayout||layout,n=native.size,unit=C*S/n,coarse=n!==C;
  const built=sceneEngine.buildSharedScene(THREE,{parent:staticGroup,id,C:n,unit,layout:native,depth:abyssActive()?abyssTier:1,kitModule:extra.kitModule,camera:extra.camera,active:i=>mapId!=='convergence'||convergencePortalActive(i)});
- if(coarse){
-  if(built.grid?.isLineSegments||built.grid?.isLine)built.grid.visible=false;
-  const verts=[],edges=new Set();
-  for(let i=0;i<C*C;i++){if(layout.blocked.has(i))continue;const x=i%C,y=Math.floor(i/C);for(const [ax,ay,bx,by] of [[x,y,x+1,y],[x,y,x,y+1],[x+1,y,x+1,y+1],[x,y+1,x+1,y+1]]){const key=ax+','+ay+':'+bx+','+by;if(edges.has(key))continue;edges.add(key);for(const [a,b] of [[ax,ay],[bx,by]])verts.push(a*S-C*S/2,terrainHeight(a*S,b*S)+.55,b*S-C*S/2);}}
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-  const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:abyssActive()?0x987ab9:0x416d2c,transparent:true,opacity:.38,depthWrite:false}));lines.name='V6 '+C+'x'+C+' playable grid';staticGroup.add(lines);
- }
+ // Follow the gameplay grid even when scenery was authored at a different resolution.
+ const bevelProfile=sceneEngine.profile(id,n,unit,abyssActive()?abyssTier:1);
+ const exact=['frontier','crossing','desert'].includes(id);
+ const offset=(exact?.025:id==='abyss'?.035:id==='bastions'?.28:0)*bevelProfile.scale;
+ const theme=abyssActive()?'abyss':id==='desert'||id==='bastions'?'desert':id==='convergence'?'arcane':'grass';
+ globalThis.AetherisFloorBevel.addGrid(THREE,{
+  parent:staticGroup,columns:C,size:S,theme,
+  valid:i=>!layout.blocked.has(i)&&!layout.bridges?.has(i)&&!layout.stairs?.has(i),
+  height:(i,x,z)=>terrainHeight((x+.5)*S,(z+.5)*S)+offset
+ });
+ // Some scene engines return their actual floor mesh as "grid"; never hide that.
+ if(built.grid&&(built.grid.isLineSegments||built.grid.isLine||(exact&&built.grid.isGroup)))built.grid.visible=false;
  let lastCheck=-Infinity,oldOccupancy='',oldRoutes='',oldRunes='',runeMesh=null;
  function refreshRuneGeometry(runes){
   if(runeMesh){runeMesh.removeFromParent();const geos=new Set(),mats=new Set();runeMesh.traverse(o=>{if(o.geometry)geos.add(o.geometry);if(o.material)mats.add(o.material)});for(const g of geos)g.dispose();for(const m of mats)m.dispose();}
