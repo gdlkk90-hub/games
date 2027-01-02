@@ -213,59 +213,67 @@ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayou
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay:has(>#towerContextMenu.v6-tower-inspector:not([hidden])) #liveBattleDock>#beginnerDockSlot{visibility:hidden!important}
 }
 
-/* Mobile V6 viewport repair. Keep the three regions in real grid tracks, not
-   absolutely positioned against collapsed tracks. Desktop retains floating HUD. */
+/* Mobile V6 immersive battle: one full-viewport world canvas, with the HUD
+   and all controls floating in the same viewport containing block. */
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive{
  position:absolute!important;inset:0!important;box-sizing:border-box!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;overflow:hidden!important;
- --v6-u:clamp(.9px,.255vw,1.15px)!important;
- display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto!important;gap:4px!important;
- padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))!important;
+ --v6-u:clamp(.9px,.255vw,1.15px)!important;--v6-edge-top:max(5px,env(safe-area-inset-top));--v6-edge-right:max(5px,env(safe-area-inset-right));--v6-edge-bottom:max(5px,env(safe-area-inset-bottom));--v6-edge-left:max(5px,env(safe-area-inset-left));
+ --v6-tools-top:calc(var(--v6-header-bottom,84px) + var(--v6-helper-height,0px) + 8px);
+ display:block!important;grid-template:none!important;gap:0!important;padding:0!important;
 }
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader{
- position:relative!important;inset:auto!important;grid-column:1/-1!important;grid-row:1!important;width:auto!important;min-width:0!important;max-width:none!important;
- align-self:start!important;margin:0!important;padding:4px 6px!important;gap:4px!important;box-sizing:border-box!important;z-index:20!important;transform:none!important;
+ position:absolute!important;grid-area:auto!important;inset:auto!important;top:var(--v6-edge-top)!important;left:var(--v6-edge-left)!important;right:var(--v6-edge-right)!important;width:auto!important;min-width:0!important;max-width:none!important;
+ margin:0!important;padding:5px 7px!important;gap:4px!important;box-sizing:border-box!important;z-index:20!important;transform:none!important;background:#081522d9!important;backdrop-filter:blur(8px);
 }
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader #liveBattleControls>:is(#liveNativeFullscreen,#speed,#battlePause,#liveBattleSettings){
- width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important
-}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader #liveBattleControls>:is(#liveNativeFullscreen,#speed,#battlePause,#liveBattleSettings){width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader #liveBattleBrand{font-size:clamp(14px,4vw,19px)!important;overflow:hidden!important;text-overflow:ellipsis!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader .stats>.stat:not(.route-stat){min-height:27px!important;padding:3px 2px!important;gap:3px!important;flex-direction:row!important;flex-wrap:wrap!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader .stats>.stat small{font-size:9px!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader .stats>.stat strong{font-size:13px!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField{
- position:relative!important;inset:auto!important;grid-row:2!important;grid-column:1!important;align-self:stretch!important;justify-self:stretch!important;
- overflow:hidden!important;display:flex!important;flex-direction:column!important;width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;max-height:none!important;border-radius:7px!important;
+ position:absolute!important;inset:0!important;grid-area:auto!important;overflow:hidden!important;display:block!important;
+ width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
 }
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField>#battlefield{width:100%!important;height:auto!important;min-height:0!important;flex:1 1 0!important;overflow:hidden!important}
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField>:is(#beginnerBar,#beginnerTip):not([hidden]){position:static!important;top:auto!important;min-height:0!important;flex:0 1 auto!important;max-height:26%!important;overflow:auto!important;font-size:10px!important;margin:0!important;padding:3px 5px!important}
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield :is(#v6FieldTools,.mobile-camera-overlay){top:6px!important}
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield #v6FieldTools{max-width:calc(100% - 56px)!important;left:6px!important}
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield .mobile-camera-overlay:not(.camera-expanded){right:6px!important;gap:4px!important;grid-template-columns:34px!important}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField>#battlefield{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important;border-radius:0!important}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField>:is(#beginnerBar,#beginnerTip):not([hidden]){
+ position:absolute!important;left:var(--v6-edge-left)!important;right:var(--v6-edge-right)!important;top:calc(var(--v6-header-bottom,84px) + 4px)!important;
+ max-height:18dvh!important;overflow:auto!important;font-size:10px!important;margin:0!important;padding:3px 5px!important;z-index:26!important
+}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField>#beginnerTip:not([hidden]){top:calc(var(--v6-header-bottom,84px) + var(--v6-beginner-bar-height,0px) + 6px)!important}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield :is(#v6FieldTools,.mobile-camera-overlay){top:var(--v6-tools-top)!important}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield #v6FieldTools{max-width:calc(100% - 58px)!important;left:calc(var(--v6-edge-left) + 3px)!important}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield .mobile-camera-overlay:not(.camera-expanded){right:calc(var(--v6-edge-right) + 2px)!important;gap:4px!important;grid-template-columns:34px!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield .mobile-camera-overlay:not(.camera-expanded)>:is([aria-label="Zoom in"],#mobileCamFit,[aria-label="Zoom out"]){width:34px!important;height:34px!important;min-height:34px!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock{
- position:relative!important;inset:auto!important;grid-column:1!important;grid-row:3!important;width:auto!important;height:auto!important;max-width:none!important;min-height:0!important;min-width:0!important;
- margin:0!important;transform:none!important;align-self:stretch!important;justify-self:stretch!important;max-height:min(34dvh,210px)!important;overflow:hidden!important;gap:4px!important;padding:4px!important;
+ position:absolute!important;inset:auto!important;grid-area:auto!important;left:var(--v6-edge-left)!important;right:var(--v6-edge-right)!important;bottom:var(--v6-edge-bottom)!important;
+ width:auto!important;height:auto!important;max-width:none!important;min-height:0!important;min-width:0!important;max-height:min(34dvh,210px)!important;
+ margin:0!important;transform:none!important;overflow:hidden!important;gap:4px!important;padding:4px!important;background:#081522df!important;backdrop-filter:blur(7px);
 }
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock>#beginnerDockSlot{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock>#liveWaveBar{flex:0 0 auto!important;order:3!important;margin-top:auto!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock #battleActions>button:not([hidden]){min-height:34px!important;line-height:1.1!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock #buildDock .dock-list:not([hidden]){grid-auto-flow:column!important;scrollbar-width:thin!important}
 html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive>#towerContextMenu.v6-tower-inspector:not([hidden]){
- grid-area:2 / 1 / 3 / 2!important;position:absolute!important;inset:auto!important;top:40px!important;left:6px!important;right:auto!important;bottom:auto!important;
- width:min(190px,55vw)!important;max-width:calc(100% - 50px)!important;max-height:calc(100% - 46px)!important;overflow:auto!important;
+ grid-area:auto!important;position:absolute!important;inset:auto!important;top:calc(var(--v6-tools-top) + 38px)!important;left:calc(var(--v6-edge-left) + 3px)!important;right:auto!important;bottom:auto!important;
+ width:min(190px,55vw)!important;max-width:calc(100% - 50px)!important;max-height:max(48px,min(220px,calc(100% - var(--v6-tools-top) - var(--v6-dock-height,80px) - 52px)))!important;overflow:auto!important;
 }
-html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleInfo.mobile-info-open{grid-column:1/-1!important;grid-row:2!important;inset:0 0 auto!important;top:0!important;max-height:45dvh!important}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleInfo.mobile-info-open{grid-area:auto!important;inset:auto!important;top:var(--v6-tools-top)!important;left:var(--v6-edge-left)!important;right:var(--v6-edge-right)!important;max-height:45dvh!important}
 @media (orientation:landscape){
- html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive{--v6-u:1px!important;--v6-rail:clamp(168px,28vw,270px)!important;grid-template-columns:minmax(0,1fr) var(--v6-rail)!important;grid-template-rows:auto minmax(0,1fr)!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive{--v6-u:1px!important;--v6-rail:clamp(168px,28vw,270px)!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader #liveBattleBrand{font-size:clamp(12px,2.2vw,18px)!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader #liveBattleControls>:is(#liveNativeFullscreen,#speed,#battlePause,#liveBattleSettings){width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader #liveBattleControls{gap:3px!important}
- html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock{grid-column:2!important;grid-row:2!important;max-height:none!important;display:flex!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock{grid-area:auto!important;left:auto!important;right:var(--v6-edge-right)!important;top:calc(var(--v6-header-bottom,48px) + 6px)!important;bottom:var(--v6-edge-bottom)!important;width:var(--v6-rail)!important;max-height:none!important;display:flex!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock>#beginnerDockSlot{flex:1 1 0!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock #buildDock .dock-list:not([hidden]){display:grid!important;grid-auto-flow:row!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-columns:auto!important;grid-template-rows:none!important;grid-auto-rows:auto!important;overflow:visible!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock #buildDock .dock-list .tower{min-height:56px!important}
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock #battleActions>button:not([hidden]){min-height:29px!important}
- html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive>#towerContextMenu.v6-tower-inspector:not([hidden]){grid-area:2 / 2 / 3 / 3!important;inset:auto!important;top:4px!important;left:4px!important;right:4px!important;bottom:auto!important;width:auto!important;max-width:none!important;max-height:calc(100% - var(--v6-wave-height,66px) - 12px)!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield .mobile-camera-overlay{right:calc(var(--v6-rail) + var(--v6-edge-right) + 7px)!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #battlefield #v6FieldTools{max-width:calc(100% - var(--v6-rail) - 66px)!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleField>:is(#beginnerBar,#beginnerTip):not([hidden]){right:calc(var(--v6-rail) + var(--v6-edge-right) + 6px)!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive>#towerContextMenu.v6-tower-inspector:not([hidden]){grid-area:auto!important;inset:auto!important;top:calc(var(--v6-header-bottom,48px) + 10px)!important;left:auto!important;right:calc(var(--v6-edge-right) + 4px)!important;width:calc(var(--v6-rail) - 8px)!important;max-width:none!important;max-height:max(36px,calc(100% - var(--v6-header-bottom,48px) - var(--v6-wave-height,66px) - var(--v6-edge-bottom) - 20px))!important}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock:has(#buildDock[hidden]):has(#inspect[hidden]){background:transparent!important;border-color:transparent!important;backdrop-filter:none!important;pointer-events:none}
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleDock#liveBattleDock:has(#buildDock[hidden]):has(#inspect[hidden])>#liveWaveBar{pointer-events:auto!important;background:#081522df!important;border:1px solid #34404a!important;padding:3px!important;border-radius:12px}
 }
 @media(orientation:portrait) and (max-width:350px){
  html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayout.v6-overlay.v6-immersive #liveBattleHeader .stats>.stat:not(.route-stat){flex-direction:column!important;gap:1px!important}
