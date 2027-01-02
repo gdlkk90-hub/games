@@ -396,7 +396,7 @@
   !['tutorial','tutorialMenu','tutorialComplete','battle','mp','resume','challenge','leaderboard','localRecords','setup','quick','code','error','error_description'].some(k=>params.has(k))&&
   !/(access_token|refresh_token|type=recovery|error_description)=/.test(location.hash);
  }
- function reminderHomeReady(){
+ function reminderHomeReady(preview=false){
   const menu=$('realmMainMenu');
   if(!menu||menu.hidden||!document.body.classList.contains('in-realm-home')||document.querySelector('dialog[open]'))return false;
   const frame=$('aetherisCinematicFrame');
@@ -406,14 +406,14 @@
   }
   // Do not show a tutorial to a returning account while its completed
   // progression may still be loading from a different device.
-  if(typeof accountUser!=='undefined'&&accountUser&&typeof accountProgressState!=='undefined'&&accountProgressState!=='ready')return false;
+  if(!preview&&typeof accountUser!=='undefined'&&accountUser&&typeof accountProgressState!=='undefined'&&accountProgressState!=='ready')return false;
   return true;
  }
- function showTutorialReminder(){
-  if($('tutorialReminder')||reminderComplete()||reminderDismissed())return;
+ function showTutorialReminder(preview=false){
+  if($('tutorialReminder')||(!preview&&(reminderComplete()||reminderDismissed())))return;
   const prompt=node('dialog',null,document.body);prompt.id='tutorialReminder';prompt.setAttribute('aria-labelledby','tutorialReminderTitle');
   const crest=node('img',null,prompt,'tutorial-crest');crest.src='assets/branding/aetheris-crest.webp';crest.alt='';crest.width=60;crest.height=60;
-  const started=training.filter(x=>x[0]!=='trial').some(x=>!!trainingDone()[x[0]]);
+  const started=!preview&&training.filter(x=>x[0]!=='trial').some(x=>!!trainingDone()[x[0]]);
   const heading=node('h2',started?'Continue your training?':'New to Aetheris?',prompt);heading.id='tutorialReminderTitle';
   node('p',started?'Finish the remaining lessons and take on the Final Trial.':'Learn maze defence, tower upgrades and anti-air in Beginner Training. Skip any lesson you already know.',prompt);
   const prize=node('div',null,prompt,'tutorial-reward');node('span','✦',prize,'tutorial-reward-mark').setAttribute('aria-hidden','true');node('span','Final Trial · 15 waves · 5 Common Runes',prize);
@@ -422,7 +422,7 @@
   const later=node('button','Not Now',actions,'action');later.type='button';
   const label=node('label',null,prompt,'tutorial-dismiss'),check=node('input',null,label);check.type='checkbox';check.id='tutorialReminderOptOut';label.append(document.createTextNode("Don't show again"));
   function dismiss(launch){
-   rememberReminder(check.checked);prompt.close();prompt.remove();
+   if(!preview)rememberReminder(check.checked);prompt.close();prompt.remove();
    if(launch)open('training');
   }
   start.onclick=()=>dismiss(true);later.onclick=()=>dismiss(false);
@@ -431,16 +431,17 @@
  }
  function initTutorialReminder(){
   const params=new URLSearchParams(location.search);
-  if(!reminderLaunchEligible(params)||reminderComplete())return;
-  let accountSettled=false;
+  const preview=params.get('tutorialReminderPreview')==='1';
+  if(!reminderLaunchEligible(params)||(!preview&&reminderComplete()))return;
+  let accountSettled=preview;
   Promise.resolve(typeof accountBoot!=='undefined'?accountBoot:null).catch(()=>{}).then(()=>{accountSettled=true});
   // The cinematic title screen and login restoration can finish asynchronously.
   // Stop polling as soon as a preference or completion receipt is confirmed.
   const timer=setInterval(()=>{
    if(!accountSettled)return;
-   if(reminderComplete()||reminderDismissed()){clearInterval(timer);return}
-   if(!reminderHomeReady())return;
-   clearInterval(timer);showTutorialReminder();
+   if(!preview&&(reminderComplete()||reminderDismissed())){clearInterval(timer);return}
+   if(!reminderHomeReady(preview))return;
+   clearInterval(timer);showTutorialReminder(preview);
   },350);
  }
  const launchParams=new URLSearchParams(location.search);
