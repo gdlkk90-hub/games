@@ -41,7 +41,7 @@ function expDiscovery(offer,biome){
  const pool=expDiscoveryPool(biome),r=expClamp(offer.discoverySeed||0,0,.999999999);
  return pool[Math.floor(r*pool.length)]||null;
 }
-const expSizes=[11,13,15,17,19,21],expIndex=(x,z)=>(z+EXP_MID)*EXP_ATLAS+(x+EXP_MID),expXY=i=>[i%EXP_ATLAS-EXP_MID,Math.floor(i/EXP_ATLAS)-EXP_MID],expKey=(a,b)=>a<b?a+':'+b:b+':'+a;
+const expSizes=[17],expIndex=(x,z)=>(z+EXP_MID)*EXP_ATLAS+(x+EXP_MID),expXY=i=>[i%EXP_ATLAS-EXP_MID,Math.floor(i/EXP_ATLAS)-EXP_MID],expKey=(a,b)=>a<b?a+':'+b:b+':'+a;
 const expRand=(x,z,s=0)=>{let q=Math.sin(x*127.1+z*311.7+s*91.3)*43758.5453;return q-Math.floor(q)},expClamp=(x,a,b)=>Math.max(a,Math.min(b,x)),expPick=(a,r=Math.random)=>a[Math.min(a.length-1,Math.floor(r()*a.length))];
 const expCenter=m=>[m.x+(m.w-1)/2,m.z+(m.h-1)/2];
 function expPort(m,d){const [x,z]=expCenter(m);return [d==='E'?m.x+m.w-1:d==='W'?m.x:x,d==='S'?m.z+m.h-1:d==='N'?m.z:z]}
@@ -131,7 +131,7 @@ function expBeaconChain(m,modules=expedition.modules){const chain=[],seen=new Se
 function expAdjacent(i){const [x,z]=expXY(i);return expDirs.map(d=>{const [dx,dz]=expDelta[d];return Math.abs(x+dx)<=EXP_MID&&Math.abs(z+dz)<=EXP_MID?expIndex(x+dx,z+dz):-1})}
 // Short concave notches are landscaped, never annexed as free playable land.
 function expScenicFill(owned){
- const scenic=new Set(),visualOwned=new Set(owned);if(owned.size<=441)return {scenic,visualOwned};
+ const scenic=new Set(),visualOwned=new Set(owned);if(owned.size<=289)return {scenic,visualOwned};
  const pts=[...owned].map(expXY),minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minZ=Math.min(...pts.map(p=>p[1])),maxZ=Math.max(...pts.map(p=>p[1]));
  const valid=(x,z)=>Math.abs(x)<=EXP_MID&&Math.abs(z)<=EXP_MID,search=(x,z,dx,dz)=>{for(let k=1;k<=6;k++){const a=x+k*dx,b=z+k*dz;if(!valid(a,b))break;if(owned.has(expIndex(a,b)))return k}return 99};
  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
@@ -235,7 +235,7 @@ function expCreateModule(m){
  const naturalData=expNaturalTerrain(m,owned,reserved,blocked,spawns,beacon);
  return {...m,biome:m.biome||'highland',owned,reserved,blocked,water,bridges,ruins,spawns,riverAxis,bridgeCenters,landmarkAt,runicAt,beacon,...naturalData};
 }
-function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-10,z:-10,w:21,h:21,rotation:0,landmark:null,used:new Set()})}
+function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-8,z:-8,w:17,h:17,rotation:0,landmark:null,used:new Set()})}
 const expedition={forming:null,modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
 function expLayout(occupied=null){
  const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),natural=new Map(),cells=new Map(),beacons=new Map(),lanes=[],rim=new Map(),caveTiles=new Set(),spawns=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
