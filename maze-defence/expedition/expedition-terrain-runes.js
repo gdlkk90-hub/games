@@ -14,8 +14,8 @@ const prefabCache=new Map();
 function normalized(root,width){root.updateMatrixWorld(true);const bounds=new T.Box3().setFromObject(root),size=bounds.getSize(new T.Vector3()),mid=bounds.getCenter(new T.Vector3()),scale=width/Math.max(size.x,size.z);const frame=new T.Group();root.scale.multiplyScalar(scale);root.position.set(-mid.x*scale,-bounds.min.y*scale,-mid.z*scale);frame.add(root);return frame}
 function structurePrefab(kind,desert=false){const id=kind+':'+desert;if(!prefabCache.has(id)){const model=new T.Group();World.buildStructure(T,model,kind,{unit:2.6,desert});const lights=[];model.traverse(o=>{if(o.isLight)lights.push(o)});for(const light of lights)light.removeFromParent();Kit.batchMasonry(T,model);prefabCache.set(id,normalized(model,kind==='keep'?4.4:3.15))}return prefabCache.get(id).clone(true)}
 function castle(g,x,z){
- // The manor garden fits entirely inside the original five-by-five reserved keep.
- const estate=new T.Group(); estate.position.set(x,0,z);g.add(estate);
+ // The manor garden fits inside a compact three-by-three reserved keep.
+ const estate=new T.Group(); estate.position.set(x,0,z);estate.scale.setScalar(.59);g.add(estate);
  box(estate,0x737f64,0,.045,0,4.94,.09,4.94);box(estate,0x9bb265,0,.11,0,4.82,.045,4.82);
  for(const side of [-1,1]){
    for(const p of [-1.85,-1.35,1.35,1.85]){box(estate,0x8f9b7f,side*2.31,.14,p,.24,.10,.49);box(estate,0x6d8b48,side*2.31,.20,p,.22,.05,.43)}
@@ -275,7 +275,7 @@ function populateScenic(){
  }
  function refreshGhost(){const p=expedition.pending,opts=p?expOptions():[],q=opts.find(v=>v.id===expedition.selected),sig=expedition.revision+'|'+opts.map(v=>[v.id,v.w,v.h].join(':')).join('|')+'|'+(q?.id||'');if(sig===ghostSignature)return;ghostSignature=sig;for(const o of [...overlay.children]){o.removeFromParent();o.geometry?.dispose();o.material?.dispose()}
   // Only compatible full edges are highlighted; gold marks the selected attachment.
-  if(q)for(const candidate of opts){const {m,d}=candidate,[x,z]=expPort(m,d),[dx,dz]=delta[d],length=expHorizontalEdge(d)?candidate.w:candidate.h,selected=candidate.id===q.id,color=selected?0xf6dfa0:0x7fd8bd,thickness=selected?.18:.10;const g=new T.Mesh(new T.BoxGeometry(expHorizontalEdge(d)?length:thickness,.075,expHorizontalEdge(d)?thickness:length),new T.MeshBasicMaterial({color}));g.position.set(x+dx*.5,.15,z+dz*.5);overlay.add(g)}
+  if(q)for(const candidate of opts){const {m,d}=candidate,[x,z]=expPort(m,d),[dx,dz]=delta[d],length=Math.min(expEdgeLength(m,d),expHorizontalEdge(d)?candidate.w:candidate.h),selected=candidate.id===q.id,color=selected?0xf6dfa0:0x7fd8bd,thickness=selected?.18:.10;const g=new T.Mesh(new T.BoxGeometry(expHorizontalEdge(d)?length:thickness,.075,expHorizontalEdge(d)?thickness:length),new T.MeshBasicMaterial({color}));g.position.set(x+dx*.5,.15,z+dz*.5);overlay.add(g)}
   for(const group of expPlacementGroups(opts)){const candidate=group.find(v=>v.id===q?.id)||group[0],[x,z]=expCenter(candidate),selected=candidate.id===q?.id,g=new T.Mesh(new T.BoxGeometry(candidate.w,.08,candidate.h),new T.MeshBasicMaterial({color:expBiomes[candidate.biome||expChooseBiome(candidate,p.biomeSeed||0)||'highland'].color,transparent:true,opacity:selected?.30:.14,depthWrite:false}));g.position.set(x,.035,z);overlay.add(g);const edges=new T.LineSegments(new T.EdgesGeometry(g.geometry),new T.LineBasicMaterial({color:selected?0xf6dfa0:0x8bd6ce,transparent:true,opacity:selected?1:.7}));edges.position.copy(g.position);overlay.add(edges)}
  }
  return ()=>{if(revision!==expedition.revision)rebuild();refreshGhost();const now=performance.now();for(const g of moduleGroups.values())if(g.userData.anim)tickRise(g,now);

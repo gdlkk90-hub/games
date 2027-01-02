@@ -41,7 +41,7 @@ function expDiscovery(offer,biome){
  const pool=expDiscoveryPool(biome),r=expClamp(offer.discoverySeed||0,0,.999999999);
  return pool[Math.floor(r*pool.length)]||null;
 }
-const expSizes=[17],expIndex=(x,z)=>(z+EXP_MID)*EXP_ATLAS+(x+EXP_MID),expXY=i=>[i%EXP_ATLAS-EXP_MID,Math.floor(i/EXP_ATLAS)-EXP_MID],expKey=(a,b)=>a<b?a+':'+b:b+':'+a;
+const expSizes=[17,21,25],expIndex=(x,z)=>(z+EXP_MID)*EXP_ATLAS+(x+EXP_MID),expXY=i=>[i%EXP_ATLAS-EXP_MID,Math.floor(i/EXP_ATLAS)-EXP_MID],expKey=(a,b)=>a<b?a+':'+b:b+':'+a;
 const expRand=(x,z,s=0)=>{let q=Math.sin(x*127.1+z*311.7+s*91.3)*43758.5453;return q-Math.floor(q)},expClamp=(x,a,b)=>Math.max(a,Math.min(b,x)),expPick=(a,r=Math.random)=>a[Math.min(a.length-1,Math.floor(r()*a.length))];
 const expCenter=m=>[m.x+(m.w-1)/2,m.z+(m.h-1)/2];
 function expPort(m,d){const [x,z]=expCenter(m);return [d==='E'?m.x+m.w-1:d==='W'?m.x:x,d==='S'?m.z+m.h-1:d==='N'?m.z:z]}
@@ -49,10 +49,10 @@ function expGates(m,d){const [x,z]=expPort(m,d);return [-1,0,1].map(k=>expIndex(
 const expHorizontalEdge=d=>d==='N'||d==='S';
 const expEdgeLength=(m,d)=>expHorizontalEdge(d)?m.w:m.h;
 function expEdgeTiles(m,d){const [x,z]=expPort(m,d),half=(expEdgeLength(m,d)-1)/2;return Array.from({length:expEdgeLength(m,d)},(_,j)=>expIndex(x+(expHorizontalEdge(d)?j-half:0),z+(expHorizontalEdge(d)?0:j-half)))}
-// The full new module edge joins the parent, centered on a larger home edge.
+// Center unequal square territories; the entire shorter edge becomes a traversable seam.
 function expCandidate(m,d,w,h){
  const along=expHorizontalEdge(d),span=along?w:h,parent=expEdgeLength(m,d);
- if(span>parent||(parent-span)%2!==0)return null;
+ if((parent-span)%2!==0)return null;
  const offset=(parent-span)/2;
  return d==='N'?{x:m.x+offset,z:m.z-h,w,h}:d==='S'?{x:m.x+offset,z:m.z+m.h,w,h}:d==='E'?{x:m.x+m.w,z:m.z+offset,w,h}:{x:m.x-w,z:m.z+offset,w,h};
 }
@@ -166,12 +166,46 @@ function expNaturalTerrain(m,owned,reserved,blocked,spawns,beacon){
  const natural=new Map(),eligible=[...owned].filter(i=>!reserved.has(i)&&!blocked.has(i)),count=eligible.length;
  const ratio=.03+.04*expRand(m.x,m.z,188),target=Math.max(0,Math.min(Math.floor(count*.07),Math.max(Math.ceil(count*.03),Math.round(count*ratio))));
  const close=(i,j,d=1)=>{const [x,z]=expXY(i),[a,b]=expXY(j);return Math.abs(x-a)<=d&&Math.abs(z-b)<=d};
- const choices=eligible.filter(i=>{const [x,z]=expXY(i);return Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z)>=2&&spawns.every(s=>!close(i,s.i))&&(!Number.isInteger(beacon)||!close(i,beacon))&&(m.id!=='core'||Math.max(Math.abs(x),Math.abs(z))>=4)});
+ const choices=eligible.filter(i=>{const [x,z]=expXY(i);return Math.min(x-m.x,m.x+m.w-1-x,z-m.z,m.z+m.h-1-z)>=2&&spawns.every(s=>!close(i,s.i))&&(!Number.isInteger(beacon)||!close(i,beacon))&&(m.id!=='core'||Math.max(Math.abs(x),Math.abs(z))>=3)});
  const possible=new Set(choices),first=eligible[0];
  // Local reachability must not deteriorate: all previously connected open tiles
  // (including future borders) must remain connected after each obstacle.
  function reachable(){const start=owned.has(first)&&!blocked.has(first)?first:[...owned].find(i=>!blocked.has(i));if(start===undefined)return new Set();const q=[start],seen=new Set(q);for(let k=0;k<q.length;k++)for(const n of expAdjacent(q[k]))if(owned.has(n)&&!blocked.has(n)&&!seen.has(n)){seen.add(n);q.push(n)}return seen}
- let open=reachable(),patch=0;const kinds=expNaturalKinds[m.biome||'highland']||expNaturalKinds.highland;
+ let open=reachable(),patch=0;const kinds=expNaturalKinds[m.biome||'highland']||expNaturalKinds.highland,chokes=[];
+ // A natural pair of obstacle arms frames a clear 2–4 tile passage. These
+ // formations share the original natural terrain budget and never close an existing route.
+ if(m.id!=='core'){
+  const desired=m.w>=25?2:m.w>=21&&expRand(m.x,m.z,301)>.45?2:1;
+  const primary=m.parentDir==='N'||m.parentDir==='S',biome=m.biome||'highland',kind=({highland:'forest',valley:'forest',dryland:'boulder',desert:'boulder',mountain:'crag',alpine:'snowcrag',ice:'ice'})[biome]||'boulder';
+  for(let attempt=0;attempt<desired;attempt++){
+   const budget=Math.floor((target-natural.size)/(desired-attempt));if(budget<4)break;
+   let accepted=false;
+   for(const horizontal of [primary,!primary]){
+    if(accepted)break;
+    const length=horizontal?m.w:m.h,depth=horizontal?m.h:m.w,cross0=horizontal?m.x:m.z,row0=horizontal?m.z:m.x;
+    const preferred=row0+Math.round((depth-1)*(attempt===0?.32:.66)),rows=Array.from({length:depth-4},(_,j)=>row0+j+2).sort((a,b)=>Math.abs(a-preferred)-Math.abs(b-preferred));
+    for(const row of rows){
+     if(accepted)break;
+     if(chokes.some(c=>c.horizontal===horizontal&&Math.abs(c.row-row)<4))continue;
+     for(const shift of [0,-1,1,-2,2,-3,3]){
+      if(accepted)break;
+      const gapWidth=2+Math.floor(expRand(row,cross0,304+attempt)*3),gapStart=cross0+Math.floor((length-gapWidth)/2)+shift;
+      const at=(along,across)=>horizontal?expIndex(across,along):expIndex(along,across);
+      for(let arm=Math.min(5,Math.floor(budget/2),2+Math.floor(expRand(row,cross0,308+attempt)*4));arm>=2;arm--){
+       const left=Array.from({length:arm},(_,i)=>at(row,gapStart-1-i)),right=Array.from({length:arm},(_,i)=>at(row,gapStart+gapWidth+i)),tiles=[...left,...right];
+       const gap=Array.from({length:gapWidth},(_,i)=>at(row,gapStart+i)),approach=[...gap,...gap.flatMap(i=>{const [x,z]=expXY(i);return horizontal?[expIndex(x,z-1),expIndex(x,z+1)]:[expIndex(x-1,z),expIndex(x+1,z)]})];
+       if(tiles.some(i=>!possible.has(i)||!open.has(i))||approach.some(i=>!owned.has(i)||blocked.has(i)))continue;
+       for(const i of tiles)blocked.add(i);const next=reachable(),cut=new Set(tiles);
+       if([...open].some(i=>!cut.has(i)&&!next.has(i))){for(const i of tiles)blocked.delete(i);continue}
+       open=next;for(const i of tiles){possible.delete(i);reserved.add(i);natural.set(i,{kind,patch,choke:true})}
+       for(const i of approach)possible.delete(i);
+       chokes.push({horizontal,row,gap,tiles,approach:[...new Set(approach)]});patch++;accepted=true;break;
+      }
+     }
+    }
+   }
+  }
+ }
  while(natural.size<target&&possible.size){
   const order=[...possible].sort((a,b)=>{const [x,z]=expXY(a),[u,v]=expXY(b);return expRand(x,z,199+patch)-expRand(u,v,199+patch)});
   const seed=order[0],[sx,sz]=expXY(seed),kind=kinds[Math.floor(expRand(sx,sz,210)*kinds.length)],size=Math.min(target-natural.size,3+Math.floor(expRand(sx,sz,211)*5));
@@ -184,7 +218,7 @@ function expNaturalTerrain(m,owned,reserved,blocked,spawns,beacon){
    for(const n of expAdjacent(i))if(possible.has(n)&&!visited.has(n)){visited.add(n);queue.push(n)}
   }patch++;
  }
- return {natural,naturalBudget:count,naturalTarget:target};
+ return {natural,chokes,naturalBudget:count,naturalTarget:target};
 }
 function expCreateModule(m){
  const [cx,cz]=expCenter(m),core=m.id==='core',wet=['water','bastion'].includes(m.type.id),lab=m.type.id==='labyrinth',royal=m.type.id==='citadel',owned=new Set(),reserved=new Set(),blocked=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),spawns=[];
@@ -198,7 +232,7 @@ function expCreateModule(m){
  // Expansion edges are not construction exclusions. A join opens the entire shared face.
  const spawnDirs=core?['N']:expDirs.slice(0,m.type.n).map(d=>expDirs[(expDirs.indexOf(d)+(m.rotation||0))%4]);
  for(const d of spawnDirs){let [x,z]=expPort(m,d),[dx,dz]=expDelta[d],offset=Math.max(3,Math.floor((dz?m.w:m.h)/4));x+=dz?offset:0;z+=dx?offset:0;x-=dx;z-=dz;spawns.push({i:expIndex(x,z),d})}
- if(core)for(let z=-2;z<=2;z++)for(let x=-2;x<=2;x++)reserve(x,z);
+ if(core)for(let z=-1;z<=1;z++)for(let x=-1;x<=1;x++)reserve(x,z);
  let landmarkAt=null;
  if(m.landmark){
   const tx=cx-Math.floor(m.w/4),tz=cz-Math.floor(m.h/4),candidates=[];
@@ -240,8 +274,8 @@ function expCreateModule(m){
 function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-(EXP_HOME_SIZE-1)/2,z:-(EXP_HOME_SIZE-1)/2,w:EXP_HOME_SIZE,h:EXP_HOME_SIZE,rotation:0,landmark:null,used:new Set()})}
 const expedition={forming:null,modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
 function expLayout(occupied=null){
- const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),natural=new Map(),cells=new Map(),beacons=new Map(),lanes=[],rim=new Map(),caveTiles=new Set(),spawns=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
- for(const m of expedition.modules){if(Number.isInteger(m.beacon))beacons.set(m.beacon,m);for(const i of m.owned){owned.add(i);cells.set(i,m)}for(const i of m.blocked)blocked.add(i);for(const i of m.reserved)reserved.add(i);for(const i of m.water)water.add(i);for(const i of m.bridges)bridges.add(i);for(const i of m.ruins)ruins.add(i);for(const [i,n] of m.natural||[])natural.set(i,n)}
+ const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),natural=new Map(),cells=new Map(),beacons=new Map(),lanes=[],rim=new Map(),caveTiles=new Set(),spawns=[],protectedPassages=new Set(),keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];
+ for(const m of expedition.modules){if(Number.isInteger(m.beacon))beacons.set(m.beacon,m);for(const i of m.owned){owned.add(i);cells.set(i,m)}for(const i of m.blocked)blocked.add(i);for(const i of m.reserved)reserved.add(i);for(const i of m.water)water.add(i);for(const i of m.bridges)bridges.add(i);for(const i of m.ruins)ruins.add(i);for(const [i,n] of m.natural||[])natural.set(i,n);for(const choke of m.chokes||[])for(const i of choke.approach)protectedPassages.add(i)}
  const seamTiles=expRebuildConnections();
  const {scenic,visualOwned}=expScenicFill(owned),actualOuter=new Set([...owned].filter(i=>expAdjacent(i).some(n=>!owned.has(n)))),outer=new Set([...owned].filter(i=>expAdjacent(i).some(n=>!visualOwned.has(n))));
  const visualOuter=new Set([...visualOwned].filter(i=>expAdjacent(i).some(n=>!visualOwned.has(n))));
@@ -251,13 +285,13 @@ function expLayout(occupied=null){
  // Keep cave models away from edge midpoints where possible, without reserving the grass.
  for(const m of expedition.modules)for(const d of expDirs)for(const i of expGates(m,d)){gatePreferences.add(i);const [x,z]=expXY(i),[dx,dz]=expDelta[d];gatePreferences.add(expIndex(x-dx,z-dz))}
  function footprint(i){const [x,z]=expXY(i),arr=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)arr.push(Math.abs(x+a)<=EXP_MID&&Math.abs(z+b)<=EXP_MID?expIndex(x+a,z+b):-1);return arr}
- for(const edge of actualOuter){const [x,z]=expXY(edge);for(const d of expDirs){const [dx,dz]=expDelta[d];if(owned.has(expAdjacent(edge)[expDirs.indexOf(d)]))continue;const i=expIndex(x-dx,z-dz),foot=footprint(i);if(!owned.has(i)||foot.some(n=>!owned.has(n)||water.has(n)||blocked.has(n)||gatePreferences.has(n)||seamTiles.has(n)||beacons.has(n)||occupied?.[n]||n===keep))continue;candidates.push({i,d,foot,m:cells.get(i),exposed:!visualOwned.has(expAdjacent(edge)[expDirs.indexOf(d)])})}}
+ for(const edge of actualOuter){const [x,z]=expXY(edge);for(const d of expDirs){const [dx,dz]=expDelta[d];if(owned.has(expAdjacent(edge)[expDirs.indexOf(d)]))continue;const i=expIndex(x-dx,z-dz),foot=footprint(i);if(!owned.has(i)||foot.some(n=>!owned.has(n)||water.has(n)||blocked.has(n)||gatePreferences.has(n)||protectedPassages.has(n)||seamTiles.has(n)||beacons.has(n)||occupied?.[n]||n===keep))continue;candidates.push({i,d,foot,m:cells.get(i),exposed:!visualOwned.has(expAdjacent(edge)[expDirs.indexOf(d)])})}}
  for(const m of expedition.modules)for(const [j,s] of m.spawns.entries()){
   const [sx,sz]=expXY(s.i),rank=c=>{const [x,z]=expXY(c.i);return (c.exposed?0:80)+(c.m===m?0:30)+(c.d===s.d?0:7)+Math.abs(x-sx)+Math.abs(z-sz)};
   let c;
   if(s.altar&&!water.has(s.i)&&!blocked.has(s.i)&&!beacons.has(s.i)&&!occupied?.[s.i])c={...s,foot:footprint(s.i).filter(i=>owned.has(i)&&!water.has(i)&&!blocked.has(i)&&!beacons.has(i)&&!occupied?.[i]),m};
   else c=candidates.filter(q=>q.foot.every(n=>!taken.has(n))).sort((a,b)=>rank(a)-rank(b))[0];
-  if(!c){const safe=[...m.owned].find(i=>!blocked.has(i)&&!reserved.has(i)&&!taken.has(i)&&!occupied?.[i]);if(safe===undefined)continue;c={i:safe,d:s.d,foot:[safe],m}}
+  if(!c){const safe=[...m.owned].find(i=>!blocked.has(i)&&!reserved.has(i)&&!taken.has(i)&&!protectedPassages.has(i)&&!occupied?.[i]);if(safe===undefined)continue;c={i:safe,d:s.d,foot:[safe],m}}
   for(const n of c.foot){reserved.add(n);taken.add(n);caveTiles.add(n)}
   const entry=c.i,d=c.d,embedded=candidates.includes(c)&&!s.altar;
   // Reserve and block the back of the entrance hill, leaving the centre and inward mouth free.
@@ -265,7 +299,7 @@ function expLayout(occupied=null){
   spawns.push({i:entry,d,owner:m.id,module:c.m.id,altar:!!s.altar,embedded});
   lanes.push({...mapLane(entry,keep,colors[lanes.length%colors.length],m.type.name+' '+expNames[d]+' entrance','Home Keep',m.id+' '+j,'KEEP',d,{N:Math.PI,E:Math.PI/2,S:0,W:-Math.PI/2}[d]),moduleId:m.id,beacon:m.beacon,beacons:expBeaconChain(m).map(q=>q.i),beaconIds:expBeaconChain(m).map(q=>q.id),expAltar:!!s.altar});
  }
- for(const i of owned){if(reserved.has(i)||blocked.has(i)||seamTiles.has(i)||occupied?.[i])continue;const [x,z]=expXY(i),r=expRand(x,z,3),ridge=.5+.33*Math.sin(x*.42+z*.31)+.19*Math.cos(z*.57-x*.18);let levels=0;if(outer.has(i))levels=1+Math.floor(expClamp(ridge,0,1)*3.1);else if(near.has(i)&&ridge>.71&&r>.42)levels=1;if(levels){rim.set(i,levels);blocked.add(i);reserved.add(i)}}
+ for(const i of owned){if(reserved.has(i)||blocked.has(i)||seamTiles.has(i)||protectedPassages.has(i)||occupied?.[i])continue;const [x,z]=expXY(i),r=expRand(x,z,3),ridge=.5+.33*Math.sin(x*.42+z*.31)+.19*Math.cos(z*.57-x*.18);let levels=0;if(outer.has(i))levels=1+Math.floor(expClamp(ridge,0,1)*3.1);else if(near.has(i)&&ridge>.71&&r>.42)levels=1;if(levels){rim.set(i,levels);blocked.add(i);reserved.add(i)}}
  // Scenery is never allowed to strand an actual entrance or beacon. A narrow
  // cave shoulder can be omitted if a player-built maze needs that space.
  const goals=[...beacons.keys(),...spawns.map(s=>s.i)];
