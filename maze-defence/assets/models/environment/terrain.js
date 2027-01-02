@@ -8,7 +8,7 @@ function createTerrain(THREE,renderer,staticGroup,unitBox,cylinder,mat,meshPart,
   const verts=[],edges=new Set();
   for(let i=0;i<C*C;i++){if(layout.blocked.has(i))continue;const x=i%C,y=Math.floor(i/C);for(const [ax,ay,bx,by] of [[x,y,x+1,y],[x,y,x,y+1],[x+1,y,x+1,y+1],[x,y+1,x+1,y+1]]){const key=ax+','+ay+':'+bx+','+by;if(edges.has(key))continue;edges.add(key);for(const [a,b] of [[ax,ay],[bx,by]])verts.push(a*S-C*S/2,terrainHeight(a*S,b*S)+.55,b*S-C*S/2);}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
-  const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:abyssActive()?0x987ab9:0x416d2c,transparent:true,opacity:.38,depthWrite:false}));lines.name='V6 17x17 playable grid';staticGroup.add(lines);
+  const lines=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:abyssActive()?0x987ab9:0x416d2c,transparent:true,opacity:.38,depthWrite:false}));lines.name='V6 '+C+'x'+C+' playable grid';staticGroup.add(lines);
  }
  let lastCheck=-Infinity,oldOccupancy='',oldRoutes='',oldRunes='',runeMesh=null;
  function refreshRuneGeometry(runes){

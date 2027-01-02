@@ -1,10 +1,10 @@
 'use strict';
 // Load one registered battlefield; dimensions stay fixed until a map switch reloads the page.
 const requestedMap=mapParams.get('map'),initialMap=Object.hasOwn(mapFactories,requestedMap)?requestedMap:'crossroads';
-const C=abyssActive()&&!['bastions','crossing','convergence'].includes(initialMap)?(mapLayoutRevision>=3?FORTRESS_GRID:41):authoredMapSize(initialMap),R=C,S=48,MAX=50;
+const C=abyssActive()&&!['bastions','crossing','convergence'].includes(initialMap)?(mapLayoutRevision>=3?authoredMapSize(initialMap):41):authoredMapSize(initialMap),R=C,S=48,MAX=50;
 const mid=Math.floor(C/2);
 const mapLayouts=Object.fromEntries(Object.entries(mapFactories).map(([id,v])=>[id,battlefieldLayout(id,authoredMapSize(id))]));
-if(abyssActive()&&!['bastions','crossing','convergence'].includes(initialMap))mapLayouts[initialMap]=abyssReferenceLayout();
+if(abyssActive()&&!['bastions','crossing','convergence'].includes(initialMap))mapLayouts[initialMap]=abyssReferenceLayout(initialMap);
 let mapId=initialMap,lanes=mapLayouts[initialMap].lanes;
 // All renderers and gate logic use the active map's objective tile.
 const castleCenter=mapLayouts[mapId].objectiveTile??(mid*C+mid);

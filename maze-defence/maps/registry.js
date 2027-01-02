@@ -9,13 +9,15 @@ const mapParams=new URLSearchParams(location.search);
 // their exact original layout and scenery; new games always use the approved maps.
 const revisedMaps=new Set(['crossroads','triad','citadel','labyrinth']);
 const FORTRESS_GRID=17;
+const fortressMapSizes=Object.freeze({frontier:17,crossroads:21,triad:21,citadel:25,labyrinth:25,siege:21,bastions:25,crossing:21,convergence:25});
+const fortressGridSize=n=>n===17||n===21||n===25;
 const mapLayoutRevision=(()=>{
  const id=mapParams.get('map');
  try{
   if(mapParams.has('resume')){const save=JSON.parse(localStorage.getItem('aetheris-endless-saves-v1')||'{}')[mapParams.get('resume')];if(save&&save.id===mapParams.get('saveId')&&save.map===id)return save.layoutRevision||1;}
   if(mapParams.get('mp')==='host'){const save=JSON.parse(localStorage.getItem('aetheris-coop-checkpoint-v1')||'null');if(save&&save.room===mapParams.get('room')&&save.config?.map===id)return save.config.layoutRevision||1;}
-  if(mapParams.get('mp')==='join'||mapParams.get('roomMap')==='1'){if(mapParams.get('legacyLayout')==='1')return 1;if(mapParams.get('layoutRevision')==='2')return 2;}
- }catch(_){}return 3;
+  if(mapParams.get('mp')==='join'||mapParams.get('roomMap')==='1'){if(mapParams.get('legacyLayout')==='1')return 1;if(['2','3'].includes(mapParams.get('layoutRevision')))return Number(mapParams.get('layoutRevision'));}
+ }catch(_){}return 4;
 })();
 const legacyMapId=mapLayoutRevision===1&&revisedMaps.has(mapParams.get('map'))&&mapParams.get('mode')!=='abyss'?mapParams.get('map'):null;
 
@@ -142,8 +144,8 @@ function convergenceActiveLanes(n){const count=isBossWave(n)?4:2+Math.floor(advR
 function nativeBattlefieldLayout(id,size){const layout=mapFactories[id].factory(size);const blocked=new Set([...(layout.ruins||[]),...(layout.water||[]),...(layout.cliffs||[]),...(layout.canyon||[]),...(layout.outcrops||[]),...(layout.voidTiles||[])]);for(const i of layout.bridges||[])blocked.delete(i);for(const i of layout.stairs||[])blocked.delete(i);layout.blocked=blocked;layout.reserved=new Set([...layout.reserved,...blocked,...(layout.bridges||[]),...(layout.stairs||[]),...layout.lanes.flatMap(l=>[l.entry,l.exit])]);layout.buildable=new Set(Array.from({length:size*size},(_,i)=>i).filter(i=>!layout.reserved.has(i)));return layout}
 
 // V6 gameplay cells are independent of the original high-resolution terrain mesh.
-function fortressLayout(native){
- const n=native.size,N=FORTRESS_GRID;
+function fortressLayout(native,N=FORTRESS_GRID){
+ const n=native.size;
  if(n===N)return native;
  const project=i=>Math.min(N-1,Math.floor((i%n+.5)*N/n))+N*Math.min(N-1,Math.floor((Math.floor(i/n)+.5)*N/n));
  const set=items=>new Set([...(items||[])].map(project));
@@ -165,13 +167,13 @@ function fortressLayout(native){
  result.description=(native.description||'').replace(/\d+ × \d+/,N+' × '+N);
  return result;
 }
-function battlefieldLayout(id,size){return size===FORTRESS_GRID?fortressLayout(nativeBattlefieldLayout(id,mapFactories[id].size)):nativeBattlefieldLayout(id,size)}
-function authoredMapSize(id){return mapLayoutRevision>=3&&id!=='expedition'?FORTRESS_GRID:mapFactories[id].size}
-function abyssReferenceLayout(){const native=nativeSelectableLayout('frontier',41,'S');return mapLayoutRevision>=3?fortressLayout(native):native}
+function battlefieldLayout(id,size){return fortressGridSize(size)&&id!=='expedition'?fortressLayout(nativeBattlefieldLayout(id,mapFactories[id].size),size):nativeBattlefieldLayout(id,size)}
+function authoredMapSize(id){return mapLayoutRevision>=3&&id!=='expedition'?(mapLayoutRevision>=4?fortressMapSizes[id]||FORTRESS_GRID:FORTRESS_GRID):mapFactories[id].size}
+function abyssReferenceLayout(id='frontier'){const native=nativeSelectableLayout('frontier',41,'S');return mapLayoutRevision>=3?fortressLayout(native,authoredMapSize(id)):native}
 // Fixed candidate locations, shared by the setup preview and deployed battle.
 const defenderSpots={frontier:['N','S'],desert:['N','S'],crossroads:['N','E','S','W'],triad:['N','E','S']};
 function defenderChoices(id){return id==='crossroads'&&legacyMapId===id?['N','S','W']:defenderSpots[id]||[]}
-function selectableLayout(id,n,preference){return n===FORTRESS_GRID&&id!=='abyss'?fortressLayout(nativeSelectableLayout(id,mapFactories[id].size,preference)):nativeSelectableLayout(id,n,preference)}
+function selectableLayout(id,n,preference){return fortressGridSize(n)&&id!=='abyss'&&id!=='expedition'?fortressLayout(nativeSelectableLayout(id,mapFactories[id].size,preference),n):nativeSelectableLayout(id,n,preference)}
 function nativeSelectableLayout(id,n,preference){
  const spots=defenderChoices(id);if(!spots.length)return id==='abyss'?abyssReferenceLayout():battlefieldLayout(id,n);
  const base=spots.includes(preference)?preference:spots[Math.floor(Math.random()*spots.length)];
