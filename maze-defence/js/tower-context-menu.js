@@ -1,11 +1,14 @@
 // Click-to-select actions anchored to the battlefield, independent of the build picker.
-let towerContextTile=-1,towerContextSignature='';
+let towerContextTile=-1,towerContextSignature='',towerContextPrevious=null,towerContextLastUpgrade=null;
+function towerContextDocked(){return typeof fortressDirectPicker==='function'&&fortressDirectPicker()&&!!$('beginnerDockSlot')}
 let towerUpgradeTip=null,towerUpgradeTipAnchor=null,towerUpgradeTipPinned=false;
 function towerContextMenu(){return $('towerContextMenu')}
-function hideTowerContext(){towerContextTile=-1;towerContextSignature='';hideTowerUpgradeTip();const menu=towerContextMenu();if(menu)menu.hidden=true}
+function hideTowerContext(){towerContextTile=-1;towerContextSignature='';towerContextPrevious=null;towerContextLastUpgrade=null;hideTowerUpgradeTip();const menu=towerContextMenu();if(menu)menu.hidden=true}
 function selectTowerContext(i){
  if(!grid[i]||vsViewingOpponent()||!mpCanAct())return false;
  clearFieldSelection();selected=i;lastParcel=i;towerContextTile=i;
+ // clearFieldSelection may restore the direct build picker. Hide it after establishing selection.
+ $('buildDock').hidden=true;$('buildStats').hidden=true;$('buildToggle').setAttribute('aria-expanded','false');
  $('inspect').textContent='';$('fieldClose').hidden=false;$('fieldHint').textContent='Selected structure';
  const read=$('parcelReadout');if(read){read.hidden=false;read.textContent='Tile '+(i%C+1)+', '+(Math.floor(i/C)+1)}
  if(coopActive()&&coop.started)coopPointAt(i);
@@ -51,10 +54,11 @@ function towerContextStatRows(profiles){
   num('Physical / hit','physicalDamage');num('Magic / hit','magicDamage');
   add('Attacks / s',d=>value(d.rate>0?1/d.rate:d.attackSpeed));
   add('Raw DPS / target',d=>value(((d.physicalDamage||0)+(d.magicDamage||0))*(d.rate>0?1/d.rate:d.attackSpeed||0)));
+  num('Range','rangeTiles',' tiles');
   percent('Crit chance','criticalRate');if(has('criticalRate'))add('Crit multiplier',d=>d.criticalStrike?'×'+n(d.criticalStrike):'—');
   percent('Armor pierce','armorPierce');percent('Magic pierce','magicPierce')
  }
- num('Range','rangeTiles',' tiles');
+ if(!profiles.some(d=>d.physicalDamage||d.magicDamage))num('Range','rangeTiles',' tiles');
  percent('Armor reduction','armorReduction');
  if(has('splash'))add('Splash radius',d=>value((d.splash||0)/S,' tiles'));else num('Splash radius','splashTiles',' tiles');
  for(const [key,label] of [['burn','Burn'],['poison','Poison'],['slow','Slow'],['corrode','Corrosion']])if(has(key))add(label,d=>d[key]?(key==='slow'||key==='corrode'?pct(d[key][0]):value(d[key][0],'/s'))+' · '+value(d[key][1],'s'):'—');
@@ -88,7 +92,7 @@ function towerContextStatsTable(profiles,rows){
   if(delta){const b=document.createElement('small');b.className='tower-stat-delta '+(delta.positive?'stat-up':'stat-down');b.textContent=delta.label;cell.append(b)}
  }tr.append(cell)});body.append(tr)}
  table.append(body);scroller.append(table);section.append(scroller);
- const note=document.createElement('small');note.className='tower-comparison-note';note.textContent='Upgrade projections include your permanent modifiers. Raw DPS excludes critical hits, enemy resistance, temporary support and conditional effects.';if(rows.length) section.append(note);
+ const note=document.createElement('small');note.className='tower-comparison-note';note.textContent='Upgrade projections include your permanent modifiers. Raw DPS excludes critical hits, enemy resistance, temporary support and conditional effects.';if(rows.length&&profiles.length>1) section.append(note);
  return section;
 }
 function hideTowerUpgradeTip(){
@@ -168,22 +172,28 @@ function updateTowerContext(){
  const i=towerContextTile,t=grid[i],menu=towerContextMenu();
  if(!menu)return;
  if(!t||selected!==i||!$('buildDock').hidden||!$('inspect').hidden||fieldMultiMode||wallConvertTile>=0||over||lobbyVisible||vsViewingOpponent()){hideTowerContext();return}
- const choices=towerContextChoices(t),editable=towerContextEditable(t),wall=t.type==='wall',cost=choices.length?upgradeCost(t):0,refund=sellRefund(t),current=stats(t),name=current.name;
+ const docked=towerContextDocked(),choices=towerContextChoices(t),editable=towerContextEditable(t),wall=t.type==='wall',cost=choices.length?upgradeCost(t):0,refund=sellRefund(t),current=stats(t),name=current.name;
+ const parent=docked?$('beginnerDockSlot'):$('battlefield');
+ if(menu.parentNode!==parent)parent.append(menu);
+ menu.classList.toggle('v6-tower-inspector',docked);
+ if(towerContextPrevious&&towerContextPrevious.tier<(t.tier||1))towerContextLastUpgrade=towerContextPrevious.profile;
+ towerContextPrevious={tier:t.tier||1,profile:current};
  const previews=choices.map((_,b)=>towerContextPreview(t,b)),profiles=[current,...previews],rows=towerContextStatRows(profiles);
- const signature=JSON.stringify([name,t.tier,choices.map(c=>c.name),cost,refund,editable,gold>=cost,rows,profiles.map(d=>d.desc)]);
+ const signature=JSON.stringify([docked,name,t.tier,choices.map(c=>c.name),cost,refund,editable,gold>=cost,rows,profiles.map(d=>d.desc),towerContextLastUpgrade?.name]);
  if(signature!==towerContextSignature){
   towerContextSignature=signature;if(towerUpgradeTipAnchor&&menu.contains(towerUpgradeTipAnchor))hideTowerUpgradeTip();menu.replaceChildren();
   const button=(label,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.className=cls;b.onclick=fn;return b};
   const head=document.createElement('div');head.className='tower-context-head';const label=document.createElement('strong');label.textContent=name;const tier=document.createElement('small');tier.className='tower-context-tier';tier.textContent=upgrades[t.type]?'Tier '+(t.tier||1)+(t.tier===3?' · Final':''):'Structure';const heading=document.createElement('div');heading.append(label,tier);head.append(heading,button('×',()=>clearFieldSelection(),false,'tower-context-close'));head.lastChild.setAttribute('aria-label','Close tower actions');menu.append(head);
   const desc=document.createElement('div');desc.className='tower-context-desc';desc.textContent=current.desc||'';if(desc.textContent)menu.append(desc);
   menu.append(towerQuickMetrics(t,current));
+  if(towerContextLastUpgrade){const change=document.createElement('div');change.className='tower-context-upgraded';change.setAttribute('role','status');const changes=towerContextStatRows([towerContextLastUpgrade,current]).filter(r=>r[1]!==r[2]);change.textContent='Upgraded · '+(changes.slice(0,3).map(r=>r[0]+': '+r[1]+' → '+r[2]).join(' · ')||name);menu.append(change)}
   if(choices.length){
    const options=document.createElement('div');options.className='tower-upgrade-options';
    if(choices.length>1){const note=document.createElement('small');note.className='tower-upgrade-options-label';note.textContent='Choose a specialisation';options.append(note)}
    for(let b=0;b<choices.length;b++){
     const label=choices.length===1?'↑ Upgrade · '+cost+'G':'↑ '+choices[b].name+' · '+cost+'G';
     const buy=button(label,()=>towerContextUpgrade(b),!editable||gold<cost,'tower-context-up');
-    options.append(towerUpgradeChoice(buy,current,previews[b]));
+    options.append(docked?buy:towerUpgradeChoice(buy,current,previews[b]));
    }
    menu.append(options);
   }
@@ -191,10 +201,15 @@ function updateTowerContext(){
   if(wall)row.append(button('↑ Upgrade wall',()=>towerContextUpgrade(),!editable,'tower-context-up'));
   row.append(button('− Sell · +'+refund+'G',towerContextSell,!editable,'tower-context-sell'));
   row.append(button('Details',()=>{hideTowerContext();inspect(i)},false,'tower-context-details'));
-  menu.append(row)
+  menu.append(row);
+  if(docked){
+   if(rows.length){const label=document.createElement('div');label.className='tower-context-comparison-label';label.textContent=choices.length?'Current → upgrade preview':'Current stats';menu.append(label,towerContextStatsTable(profiles,rows));}
+   if(!choices.length&&upgrades[t.type]){const max=document.createElement('div');max.className='tower-context-comparison-label';max.textContent='Maximum tier reached';menu.append(max)}
+   if(t.structureMax&&typeof structureHPText==='function'){const hp=document.createElement('div');hp.className='tower-context-hp';hp.textContent=structureHPText(t);menu.append(hp)}
+  }
  }
  const damageDisplay=menu.querySelector('.tower-live-damage');if(damageDisplay){const value=Math.round(t.damageDone||0).toLocaleString();if(damageDisplay.textContent!==value)damageDisplay.textContent=value;}
- if(document.documentElement.classList.contains('aetheris-mobile')){menu.hidden=false;menu.style.removeProperty('left');menu.style.removeProperty('top');positionTowerUpgradeTip();return}
+ if(docked||document.documentElement.classList.contains('aetheris-mobile')){menu.hidden=false;menu.style.removeProperty('left');menu.style.removeProperty('top');positionTowerUpgradeTip();return}
  const rect=canvas.getBoundingClientRect(),field=$('battlefield').getBoundingClientRect();
  const [wx,wy]=center(i),[px,py]=view==='iso'?P(wx,wy,0):[FX+wx*FS,FY+wy*FS];
  const x=rect.left-field.left+(IW/2+cam.x+(px-IW/2)*cam.zoom)*rect.width/IW;

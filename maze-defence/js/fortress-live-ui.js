@@ -33,7 +33,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const enabled=layout.classList.contains('v6-overlay');
   tools.hidden=!enabled;title.hidden=!enabled;
   const active=build.querySelector('.tower.active b'), mode=field.dataset.tool, selected=(!get('parcelReadout')?.hidden&&get('parcelReadout')?.textContent)||'', hint=get('fieldHint')?.textContent||'';
-  const status=mode&&mode!=='build'?hint:active?'Tap tile · '+active.textContent:!get('inspect')?.hidden?'Selected structure':selected||'Tap tile · Choose a structure';
+  const context=get('towerContextMenu'),towerName=context&&!context.hidden&&context.querySelector('.tower-context-head strong')?.textContent;
+  const status=towerName?towerName+' selected':mode&&mode!=='build'?hint:active?'Tap tile · '+active.textContent:!get('inspect')?.hidden?'Selected structure':selected||'Tap tile · Choose a structure';
   if(summary.textContent!==status)summary.textContent=status;
   for(const [original,{b,label}] of proxies){
    // The original HUD is visually suppressed, not disabled. Mirror actual state.
@@ -57,7 +58,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  mq.addEventListener('change',resize);document.addEventListener('fullscreenchange',resize);
  new ResizeObserver(()=>{layout.style.setProperty('--v6-header-height',get('liveBattleHeader').getBoundingClientRect().height+'px')}).observe(get('liveBattleHeader'));
  const watch=new MutationObserver(schedule);
- for(const el of [hud,get('fieldHint'),get('parcelReadout'),get('inspect'),...cats.map(([id])=>get(id)),get('towers'),get('economy'),get('traps'),field])if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden','disabled','aria-pressed','data-tool'],childList:el!==field,subtree:el!==field,characterData:el!==field});
+ for(const el of [hud,get('fieldHint'),get('parcelReadout'),get('inspect'),get('towerContextMenu'),...cats.map(([id])=>get(id)),get('towers'),get('economy'),get('traps'),field])if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden','disabled','aria-pressed','data-tool'],childList:el!==field,subtree:el!==field,characterData:el!==field});
  field.addEventListener('pointerdown',e=>{if(!tools.contains(e.target))tools.open=false});
  resize();
 });
