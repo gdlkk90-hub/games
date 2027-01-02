@@ -1,5 +1,5 @@
 function build(i,k){return coopTransaction('build',i,()=>buildCore(i,k))}
-function buildCore(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||!canBuildTile(i)||grid[i]||gold<buildCost(k)||!liveConstructionAllowed()||over||pendingBlessing)return false;grid[i]={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:buildCost(k),builtWave:wave,...(coopActive()?{owner:coop.actor??coop.slot??0}:{})};initStructureHP(grid[i]);const p=planLiveRoutes(i);if(!p){grid[i]=null;return false}const cost=buildCost(k);gold-=cost;applyLiveRoutes(p);rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);constructionNotice(i,'build',grid[i]);return true}
+function buildCore(i,k){if(!vsPrep()||!defs[k]||!canBuildKind(k)||!canBuildTile(i)||grid[i]||gold<buildCost(k)||!liveConstructionAllowed()||over||pendingBlessing)return false;const cost=buildCost(k),next={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:cost,builtWave:wave,...(coopActive()?{owner:coop.actor??coop.slot??0}:{})};const p=AetherisFortressEngine.editTile(grid,i,next,()=>{initStructureHP(next);return planLiveRoutes(i)});if(!p)return false;gold-=cost;applyLiveRoutes(p);rememberUndo('Build '+defs[k].name,i,null,-cost);recordConstruction('build',cost);constructionNotice(i,'build',grid[i]);return true}
 // Converting a wall keeps its tile, ownership, invested credit and structural health ratio.
 function wallConversionCost(t,k){return Math.max(0,buildCost(k)-Math.max(0,t.invested??defs.wall.cost))}
 function canConvertWall(i,k){const t=grid[i];return t?.type==='wall'&&k!=='wall'&&k!=='burning'&&Object.hasOwn(defs,k)&&canBuildKind(k,i)&&canBuildTile(i)&&challengeCanEdit()&&liveConstructionAllowed()&&vsPrep()&&!over&&!pendingBlessing}
@@ -8,8 +8,7 @@ function convertWallCore(i,k){
  if(!canConvertWall(i,k))return false;
  const old=grid[i],cost=wallConversionCost(old,k);if(gold<cost)return false;
  const before={...old},price=buildCost(k),next={type:k,tileIndex:i,cool:0,angle:0,tier:1,invested:price,builtWave:old.builtWave??wave,...(old.owner!=null?{owner:old.owner}:{}),...(old.coopFunding?{coopFunding:{...old.coopFunding}}:{})};
- grid[i]=next;initStructureHP(next,old);
- const plan=planLiveRoutes(i);if(!plan){grid[i]=old;return false}
+ const plan=AetherisFortressEngine.editTile(grid,i,next,()=>{initStructureHP(next,old);return planLiveRoutes(i)});if(!plan)return false;
  gold-=cost;applyLiveRoutes(plan);rememberUndo('Convert '+defs[k].name,i,before,-cost);recordConstruction('convert',cost);constructionNotice(i,'upgrade',grid[i]);return true
 }
 function upgrade(i,branch=0){return coopTransaction('upgrade',i,()=>upgradeCore(i,branch))}
@@ -20,8 +19,8 @@ function sellRefund(t){return Math.floor((t.invested??defs[t.type].cost)*refundR
 function sellStructure(i){const t=grid[i],deposit=t?.type==='bank'?bankPrincipal(t):0,owner=t?.owner??0;if(deposit&&coopActive()&&coop.settings.economy!=='shared'&&(coop.actor??coop.slot)!==owner)return false;const ok=coopTransaction('sell',i,()=>sellStructureCore(i));if(ok&&deposit){economyAdjust(deposit,owner);economyChanged()}return ok}
 function sellStructureCore(i){if(!challengeCanEdit())return false;
  const t=grid[i];if(!vsPrep()||!liveConstructionAllowed()||over||pendingBlessing||!t)return false;
- grid[i]=null;const plan=planLiveRoutes();
- if(!plan){grid[i]=t;return false}
+ const plan=AetherisFortressEngine.editTile(grid,i,null,()=>planLiveRoutes());
+ if(!plan)return false;
  const refund=sellRefund(t);gold+=refund;applyLiveRoutes(plan);rememberUndo('Sell '+defs[t.type].name,i,{...t},refund);recordConstruction('sell',refund);return true
 }
 function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())return false;if(mpGuest()){const sent=mpCommand('build',i,{kind:k});if(sent){selected=-1;choice=k;showBuildDock()}return sent}
@@ -30,7 +29,7 @@ function placeSelected(i,k){if(vsViewingOpponent()||!vsPrep()||!mpCanAct())retur
  if(!canBuildKind(k)){if(challengeActive()){say('This structure is restricted by the challenge rules.',true);return false}say(!economyEnabled()?'Economy buildings are disabled in this mode.':k==='market'?'Maximum four Markets.':k==='bank'?'Maximum one Bank.':k==='casino'?'Maximum one Gambling Hall.':'Structure limit reached.',true);return false}if(!defs[k]||gold<buildCost(k)){say('Not enough gold.',true);return false}
  lastRouteFailure='';if(!build(i,k)){say(lastRouteFailure||'Construction is unavailable at this tile right now.',true);return false}
  selected=-1;choice=k;showBuildDock();
- say(k==='wall'?'Stone Wall built. Drag to extend the wall.':defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
+ say(k==='wall'?'Stone Wall built. Tap another tile to extend the wall.':defs[k].name+' built. Tap another tile to repeat, or tap Cancel.');hud();return true
 }
 let battlefieldTool='build';
 function fieldToolAllowed(){return liveConstructionAllowed()&&!over&&!pendingBlessing&&challengeCanEdit()&&mpCanAct()&&vsPrep()&&!vsViewingOpponent()&&(!coopActive()||coopCanBuild(coop.slot))}
@@ -62,9 +61,8 @@ function undoConstruction(){
  if(!canUndo())return false;
  const action=undoHistory.at(-1),current=grid[action.i],nextGold=gold-action.goldDelta;
  if(nextGold<0)return false;
- grid[action.i]=action.before?{...action.before}:null;
- const next=findRoutes();
- if(!next){grid[action.i]=current;return false}
+ const next=AetherisFortressEngine.editTile(grid,action.i,action.before?{...action.before}:null,findRoutes);
+ if(!next)return false;
  gold=nextGold;routes=next;undoHistory.pop();redoHistory.push({...action,after:current?{...current}:null});recordUndo(action);if(typeof wordTrackUndo==='function')wordTrackUndo(action.wordTracking);return action;
 }
 function undoLastAction(){
