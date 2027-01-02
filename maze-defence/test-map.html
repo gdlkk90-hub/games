@@ -21,7 +21,7 @@ h1{font-family:Georgia,serif;font-size:20px;color:var(--gold);margin:0;letter-sp
 label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;color:var(--muted)}
 select,button,a.action{border:1px solid #46504b;border-radius:7px;background:#17242c;color:var(--ink);font:inherit;font-size:14px;min-height:38px;padding:8px 10px;white-space:nowrap}
 select{min-width:0;max-width:100%}
-.map-field{flex:1 1 155px;max-width:235px}
+.realm-field{flex:0 1 145px}.map-field{flex:1 1 155px;max-width:235px}
 .size-field{flex:0 1 142px}
 .keep-field{flex:0 1 114px}
 .check{flex-direction:row;align-items:center;gap:7px;min-height:38px;padding:0 3px;color:var(--ink);font-size:12px;white-space:nowrap}
@@ -35,10 +35,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 iframe{border:0;width:100%;height:100%;display:block}
 .hide-controls .controls{display:none}
 .toggle{font-size:12px;min-height:30px;padding:4px 8px}
-@media(max-width:650px){header{padding:8px 9px;gap:7px}h1{font-size:17px}.brand img{width:22px;height:22px}.status{font-size:11px}.controls{gap:6px}.map-field{flex:1 1 44%;max-width:none}.size-field{flex:1 1 44%}.keep-field{flex:1 1 30%}.check{min-height:34px}.actions{flex:1;justify-content:flex-end}.actions button,.actions a{font-size:12px;padding:7px;min-height:34px}select{min-height:34px;font-size:13px;padding:6px 8px}}
+@media(max-width:650px){header{padding:8px 9px;gap:7px}h1{font-size:17px}.brand img{width:22px;height:22px}.status{font-size:11px}.controls{gap:6px}.realm-field,.map-field{flex:1 1 44%;max-width:none}.size-field{flex:1 1 44%}.keep-field{flex:1 1 30%}.check{min-height:34px}.actions{flex:1;justify-content:flex-end}.actions button,.actions a{font-size:12px;padding:7px;min-height:34px}select{min-height:34px;font-size:13px;padding:6px 8px}}
 @media(max-width:360px){.status{display:none}.controls{gap:5px}.check{font-size:11px}}
 </style>
-<script src="maps/registry.js?v=20270102-map-lab"></script>
+<script src="maps/registry.js?v=20270102-map-realms"></script>
 </head>
 <body>
 <header id="toolbar">
@@ -48,8 +48,10 @@ iframe{border:0;width:100%;height:100%;display:block}
   <button type="button" id="toggle" class="toggle" aria-expanded="true" aria-controls="controls">Hide controls</button>
  </div>
  <form class="controls" id="controls">
-  <label class="map-field">Battlefield <select id="map"></select></label>
-  <label class="size-field">Grid size <select id="size"><option value="default">Map default</option><option value="17">S · 17×17</option><option value="21">M · 21×21</option><option value="25">L · 25×25</option></select></label>
+  <label class="realm-field">Realm <select id="realm"><option value="aetheris">Aetheris</option><option value="abyssal">Abyssal Ruins</option><option value="avantara">Avantara</option></select></label>
+  <label class="map-field" id="mapField">Battlefield <select id="map"></select></label>
+  <label class="size-field" id="sizeField">Grid size <select id="size"><option value="default">Map default</option><option value="17">S · 17×17</option><option value="21">M · 21×21</option><option value="25">L · 25×25</option></select></label>
+  <label class="keep-field" id="depthField">Depth <select id="depth"></select></label>
   <label class="keep-field" id="keepField">Keep position <select id="keep"></select></label>
   <label class="check"><input type="checkbox" id="free" checked> Free construction</label>
   <div class="actions">
@@ -69,26 +71,33 @@ const names={frontier:'Frontier',crossroads:'Crossroads',triad:'Triad',citadel:'
 const directions={N:'North',E:'East',S:'South',W:'West'};
 const query=new URLSearchParams(location.search);
 for(const [id,name] of Object.entries(names)){if(!Object.hasOwn(mapFactories,id))continue;$('map').add(new Option(name+' · '+fortressMapSizes[id]+'×'+fortressMapSizes[id],id))}
+for(let n=1;n<=10;n++)$('depth').add(new Option('B'+n,String(n)));
+$('realm').value=['aetheris','abyssal','avantara'].includes(query.get('realm'))?query.get('realm'):'aetheris';
 $('map').value=Object.hasOwn(names,query.get('map'))?query.get('map'):'frontier';
 $('size').value=['17','21','25'].includes(query.get('size'))?query.get('size'):'default';
+$('depth').value=String(Math.min(10,Math.max(1,Number(query.get('depth'))||1)));
 $('free').checked=query.get('free')!=='0';
-function refreshKeep(preferred=$('keep').value){const choices=defenderChoices($('map').value);$('keepField').hidden=!choices.length;$('keepField').style.display=choices.length?'':'none';$('keep').replaceChildren(...choices.map(d=>new Option(directions[d],d)));$('keep').value=choices.includes(preferred)?preferred:choices.includes('S')?'S':choices[0]||''}
-refreshKeep(query.get('keep'));
+function visible(id,show){$(id).hidden=!show;$(id).style.display=show?'':'none'}
+function refreshKeep(preferred=$('keep').value){const choices=$('realm').value==='aetheris'?defenderChoices($('map').value):[];visible('keepField',!!choices.length);$('keep').replaceChildren(...choices.map(d=>new Option(directions[d],d)));$('keep').value=choices.includes(preferred)?preferred:choices.includes('S')?'S':choices[0]||''}
+function refreshRealm(){const avantara=$('realm').value==='avantara';visible('mapField',!avantara);visible('sizeField',!avantara);visible('depthField',$('realm').value==='abyssal');refreshKeep(query.get('keep'))}
+refreshRealm();
+$('realm').addEventListener('change',refreshRealm);
 $('map').addEventListener('change',()=>refreshKeep());
 let currentURL='',expected=null;
 function loadBattle(){
- const id=$('map').value,chosen=$('size').value,grid=chosen==='default'?fortressMapSizes[id]:Number(chosen),base=$('keep').value;
- const u=new URL('index.html',location.href);
- u.search=new URLSearchParams({battle:'1',mode:'sandbox',map:id,mapTest:'1',testGrid:String(grid),random:'0',difficulty:'normal',adv_unlimitedGold:$('free').checked?'1':'0',adv_lives:'Unlimited',adv_divine:'0',adv_autoWave:'0'}).toString();
- if(base)u.searchParams.set('base',base);
- const share=new URL(location.href);share.search=new URLSearchParams({map:id,size:chosen,keep:base,free:$('free').checked?'1':'0'});history.replaceState(null,'',share);
- currentURL=u.href;expected={id,grid};$('open').href=currentURL;
- $('status').textContent=grid+'×'+grid+' · loading…';$('battle').src=currentURL;
+ const realm=$('realm').value,avantara=realm==='avantara',abyssal=realm==='abyssal',id=avantara?'expedition':$('map').value,chosen=$('size').value,grid=avantara?17:chosen==='default'?fortressMapSizes[id]:Number(chosen),base=$('keep').value,depth=$('depth').value;
+ const u=new URL(avantara?'expedition.html':'index.html',location.href);
+ u.search=new URLSearchParams({battle:'1',mode:avantara?'endless':abyssal?'abyss':'sandbox',map:id,mapTest:'1',testRealm:realm,testGrid:String(grid),random:'0',difficulty:'normal',adv_unlimitedGold:$('free').checked?'1':'0',adv_lives:'Unlimited',adv_divine:'0',adv_autoWave:'0'}).toString();
+ if(base&&realm==='aetheris')u.searchParams.set('base',base);
+ if(abyssal)u.searchParams.set('abyssTier',depth);
+ const share=new URL(location.href);share.search=new URLSearchParams({realm,map:$('map').value,size:chosen,keep:base,depth,free:$('free').checked?'1':'0'});history.replaceState(null,'',share);
+ currentURL=u.href;expected={id,grid,realm};$('open').href=currentURL;
+ $('status').textContent=avantara?'17×17 home · loading…':grid+'×'+grid+' · loading…';$('battle').src=currentURL;
 }
 $('controls').addEventListener('submit',e=>{e.preventDefault();loadBattle()});
 $('reset').addEventListener('click',()=>{if(currentURL){$('status').textContent=expected.grid+'×'+expected.grid+' · restarting…';$('battle').src=currentURL}});
 $('toggle').addEventListener('click',()=>{const hidden=$('toolbar').classList.toggle('hide-controls');$('toggle').textContent=hidden?'Show controls':'Hide controls';$('toggle').setAttribute('aria-expanded',String(!hidden))});
-window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==$('battle').contentWindow||d?.type!=='aetheris-map-test-ready'||!expected||d.map!==expected.id)return;const matches=d.cols===expected.grid&&d.rows===expected.grid;$('status').textContent=d.cols+'×'+d.rows+' · '+(d.cols*d.rows)+' cells · '+d.renderer+(matches?'':' · size mismatch')});
+window.addEventListener('message',e=>{const d=e.data;if(e.origin!==location.origin||e.source!==$('battle').contentWindow||d?.type!=='aetheris-map-test-ready'||!expected||d.map!==expected.id)return;const matches=d.cols===expected.grid&&d.rows===expected.grid;$('status').textContent=d.cols+'×'+d.rows+(expected.realm==='avantara'?' home · expandable':' · '+(d.cols*d.rows)+' cells')+' · '+d.renderer+(matches?'':' · size mismatch')});
 loadBattle();
 </script>
 </body>

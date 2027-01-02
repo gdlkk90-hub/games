@@ -1,5 +1,5 @@
 // Shared Expedition runtime: production and the isolated playtest.
-const expPlaytest=location.pathname.endsWith('/expedition-playtest.html');
+const expMapTest=typeof isMapTestBattle==='function'&&isMapTestBattle()&&mapParams.get('testRealm')==='avantara';const expPlaytest=location.pathname.endsWith('/expedition-playtest.html')||expMapTest;
 function expeditionApplyLayout(preserve=true){
  const current=mapLayouts[mapId],next=expLayout(preserve?grid:null);lanes.splice(0,lanes.length,...next.lanes);
  for(const [k,v] of Object.entries(next))if(k!=='lanes')current[k]=v;
@@ -51,7 +51,7 @@ buildTileRestriction=function(i){
  return expOriginalRestriction(i);
 };
 const expOriginalReset=reset;
-reset=function(){expResetRuneRun();expedition.forming=null;expedition.modules=[expCore()];expedition.links.clear();expedition.offer=null;expedition.pending=null;expedition.selected=null;expedition.slot=-1;expedition.purchases=0;expedition.sandbox=false;expeditionApplyLayout(false);expOriginalReset();gold=650;lives=20;recordInitial();expeditionFit();hud()};
+reset=function(){expResetRuneRun();expedition.forming=null;expedition.modules=[expCore()];expedition.links.clear();expedition.offer=null;expedition.pending=null;expedition.selected=null;expedition.slot=-1;expedition.purchases=0;expedition.sandbox=expMapTest;expeditionApplyLayout(false);expOriginalReset();gold=expMapTest&&advanced.unlimitedGold?100000:650;lives=20;recordInitial();expeditionFit();hud()};
 function expOptions(){const p=expedition.pending;return p?expPlacements(p.w,p.h).map(q=>({...q,biome:expChooseBiome(q,p.biomeSeed||0)})):[]}
 function expParentName(m){return m.id==='core'?'Home Keep':m.id+' · '+m.type.name}
 function expParentRoute(m){return [...expBeaconChain(m).map(q=>q.id),'Keep'].join(' → ')}
@@ -147,7 +147,7 @@ function expUpdateShop(){
  }
  expSyncPlacementMarkers();
 
- $('expeditionJump').hidden=!expPlaytest||active||pendingBlessing||over||!!p||(!expedition.sandbox&&wave!==0);$('expeditionJump').disabled=!expPlaytest;$('expeditionJump').textContent=expedition.sandbox?'Test next +10 waves':'Test wave 30';
+ $('expeditionJump').hidden=!expPlaytest||active||pendingBlessing||over||!!p||(!expedition.sandbox&&wave!==0);$('expeditionJump').disabled=!expPlaytest;$('expeditionJump').textContent=expedition.sandbox&&wave>=30?'Test next +10 waves':'Test wave 30';
  expRenderRunePanel();
  if(p||expForming())$('start').disabled=true;
  $('rush').hidden=false;
@@ -233,7 +233,7 @@ function expRouteHud(){
 }
 const expBaseHud=hud;hud=function(){expBaseHud();expRouteHud();expUpdateShop()};
 function initExpedition(){
- $('battleKicker').textContent=expPlaytest?'EXPEDITION · ENGINE PLAYTEST':'AVENTARA · THE ENDLESS FRONTIER';$('battleRealmTitle').textContent=expPlaytest?'Aetheris Expedition':'Aventara';
+ $('battleKicker').textContent=expPlaytest?'EXPEDITION · ENGINE PLAYTEST':'AVENTARA · THE ENDLESS FRONTIER';$('battleRealmTitle').textContent=expPlaytest?expMapTest?'Avantara · Map Test':'Aetheris Expedition':'Aventara';
  const dialog=$('expeditionDialog');$('expeditionRouteStat').onclick=()=>{$('expeditionRoutesDialog').showModal();expRouteHud()};$('expeditionRoutesClose').onclick=()=>$('expeditionRoutesDialog').close();$('expeditionOpen').onclick=()=>{if(expedition.pending){expeditionFit(true);return}expUpdateShop();dialog.showModal()};$('expeditionClose').onclick=()=>dialog.close();
  $('expeditionBuy').onclick=()=>{if(expBuy()){dialog.close();expeditionFit(true);expSyncPlacementMarkers()}};$('expeditionCancel').onclick=()=>{expRefundPending();dialog.close()};
  $('expeditionRotate').onclick=()=>{const p=expedition.pending;if(!p)return;const step=expRotationStep(p);if(step===1)[p.w,p.h]=[p.h,p.w];p.rotation=(p.rotation+step)%4;expChoose();expeditionFit(true);expUpdateShop()};
