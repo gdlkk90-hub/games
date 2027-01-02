@@ -6,10 +6,27 @@
  const node=(tag,content,parent,cls)=>{const el=document.createElement(tag);if(content!=null)el.textContent=content;if(cls)el.className=cls;if(parent)parent.append(el);return el};
  const title=$('beginnerGuideTitle');
  title.textContent='Learn How to Play';
- title.nextElementSibling.textContent='Learn the basics, practise at your own pace, then prove your skills.';
+ title.nextElementSibling.textContent='Learn. Practise. Defend.';
  dialog.querySelector('.beginner-guide-list')?.remove();
  const nav=node('nav',null,dialog,'codex-tabs');nav.setAttribute('aria-label','Codex sections');
- const sections=[['training','Beginner Tutorials'],['learn','Game Guide'],['towers','Towers'],['enemies','Bestiary'],['mechanics','Mechanics']];
+ const sections=[['training','Training'],['learn','Game Guide'],['mechanics','Mechanics']];
+ const style=document.createElement('style');style.textContent=`
+#beginnerGuide{width:min(720px,96vw);max-height:94dvh;padding:clamp(12px,2vw,22px);background:linear-gradient(150deg,#17232e,#0c141e 65%);color:#e4e8ed;border:1px solid #74613f;border-radius:14px}
+#beginnerGuide #beginnerGuideTitle{font-size:clamp(19px,4vw,27px);color:#e8ce98}
+#beginnerGuide .codex-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#0b131d;border:1px solid #394451;border-radius:9px;margin:10px 0}
+#beginnerGuide .codex-tabs button{min-width:0;min-height:38px;padding:6px 3px;font-size:clamp(11px,2.8vw,14px);border:0;border-radius:6px;background:transparent;color:#cbd3dc;box-shadow:none}
+#beginnerGuide .codex-tabs button[aria-pressed=true]{background:#67512f;color:#fff0cd}
+#beginnerGuide .codex-body{padding:0 2px;min-height:0}
+#beginnerGuide .codex-entry{background:#17232e;border:1px solid #394754;border-radius:8px;margin:6px 0;padding:10px 12px;color:#dce4eb}
+#beginnerGuide .codex-entry summary{color:#e8d3a8;font-size:14px;font-weight:600;cursor:pointer}
+#beginnerGuide .codex-entry[open]{border-color:#8a744b}
+#beginnerGuide .codex-body p,#beginnerGuide .codex-body li{color:#c8d2dc;font-size:13px;line-height:1.55}
+#beginnerGuide .codex-body h3{color:#e3c78f;font-size:17px;margin:12px 0 7px}
+#beginnerGuide .codex-entry button{min-height:34px;font-size:12px;padding:6px 12px}
+#beginnerGuide progress{height:7px;accent-color:#c4a36a}
+#beginnerGuide .codex-feature{background:#222a2c;border:1px solid #796644;border-radius:9px;padding:12px}
+#beginnerGuideClose{min-height:34px;padding:6px 12px;font-size:13px}
+`;document.head.append(style);
  const search=node('input',null,dialog,'codex-search');search.type='search';search.placeholder='Search…';search.setAttribute('aria-label','Search Codex');
  const body=node('div',null,dialog,'codex-body');body.id='codexBody';body.setAttribute('tabindex','0');body.setAttribute('aria-label','Codex content');
  const tabs=new Map();let selected='learn';
