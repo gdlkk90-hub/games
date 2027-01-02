@@ -11,7 +11,7 @@
   if(!legacy||!toolbar)return;
   const channel='aetheris-cinematic-main-v1',origin=location.origin==='null'?'*':location.origin;
   const initialHome=!params.has('mp')&&!params.has('battle')&&(!params.has('map')||params.get('lobby')==='1')&&!params.get('realm')&&params.get('abyss')!=='1';
-  const actions={runes:'hubReliquaryOpen',mastery:'hubMasteryOpen',skills:'hubSkillsOpen',ranks:'hubLeaderboardOpen',codex:'codexHomeOpen',profile:'globalRuneOpen',notifications:'progressionNotice',settings:'hubSettingsOpen',login:'accountOpen',logout:'accountHeaderLogout'};
+  const actions={runes:'hubReliquaryOpen',mastery:'hubMasteryOpen',skills:'hubSkillsOpen',ranks:'hubLeaderboardOpen',codex:'codexHomeOpen',profile:'accountOpen',notifications:'progressionNotice',settings:'hubSettingsOpen',login:'accountOpen',logout:'accountHeaderLogout'};
   const realmActions={aetheris:'realmAetheris',abyss:'realmAbyss',aventara:'realmExpedition',aeternum:'realmAeternum'};
   let host=null,frame=null,hello=false,ready=false,failed=false,visible=false,everMounted=false,queued=null,handshakeTimer=0,syncQueued=false,priorInert=new Map();
   const get=id=>document.getElementById(id);
@@ -42,7 +42,7 @@
     frame.setAttribute('allow','fullscreen');frame.setAttribute('allowfullscreen','');
     Object.assign(frame.style,{display:'block',width:'100%',height:'100%',border:'0',background:'#080e16'});
     // A true launch gets the title gate; returning from a realm or auth callback goes straight to the menu.
-    const url=new URL('cinematic-main-menu.html',location.href);url.searchParams.set('v','20270101-scene-only-v2');
+    const url=new URL('cinematic-main-menu.html',location.href);url.searchParams.set('v','20270102-compact-header');
     const authReturn=params.has('code')||/(access_token|refresh_token|type=recovery|error_description)=/.test(location.hash);
     if(!initialHome||everMounted||authReturn||params.get('intro')==='off')url.searchParams.set('intro','off');
     else if(window.aetherisDesktop||/\bElectron\//i.test(navigator.userAgent)||params.get('intro')==='desktop')url.searchParams.set('intro','desktop');
