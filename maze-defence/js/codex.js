@@ -329,15 +329,6 @@
   if(!groups.size)para('No enemies match your search.');
  }
  function mechanics(){
-  heading('Combat basics');
-  for(const [name,desc] of [
-   ['Physical & magic damage','Physical damage is reduced by armour; magic damage is reduced by magic and elemental resistances. Mix both types.'],
-   ['Critical hits & penetration','Critical chance is the probability of a stronger hit. Critical damage is its multiplier. Penetration bypasses a fraction of the corresponding defence.'],
-   ['Damage per second & damage over time','DPS measures damage per second. Burning and poison apply damage over time (DOT). Repeated effects usually refresh rather than stack indefinitely.'],
-   ['Range, splash & control','Range is how far a tower can reach. Splash hits nearby enemies. Slow, stun, freeze and root delay enemies; resistance and immunity may weaken them.'],
-   ['Air versus ground','Skyward attacks airborne enemies; Binding can ground eligible flyers, with immunity after release. Ground traps cannot hit airborne enemies.'],
-   ['Elemental reactions','Some effects make others stronger: soaked enemies take extra water, shock and poison damage, and frozen enemies take extra physical damage.']
-  ])detail(body,name,desc);
   heading('Progression');
   const runes=detail(body,'Runes & Runewords','Equip runes to customise tower families and other bonuses. Equip up to six total; Legendary and Unique are each capped at two.',true);
   const rarity=node('div',null,runes,'codex-rarities');
