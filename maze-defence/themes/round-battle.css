@@ -290,3 +290,47 @@ html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock
 html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden]))>#beginnerDockSlot{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}
 html.aetheris-mobile #gameShell.live-battle-ui #liveBattleLayout #liveBattleDock:has(#buildDock:not([hidden])) #buildDock .dock-list:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;overflow:visible!important;max-height:none!important}
 }
+
+/* Fortress V6 mobile dock: one label per action, and a content-sized portrait dock.
+   The original button text is retained for accessibility and existing handlers. */
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock .field-hud .field-button[data-rb-label]:not([hidden]){
+ font-size:0!important;line-height:0!important;gap:0!important;
+}
+html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock .field-hud .field-button[data-rb-label]:not([hidden])::after{
+ margin-top:2px;line-height:1.1;
+}
+@media(orientation:portrait){
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock{
+  max-height:min(38dvh,calc(240 * var(--rb-u)))!important;
+  align-self:end;gap:3px!important;padding:3px!important;overflow:hidden!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock>.field-hud:not(.mobile-tools-open){
+  flex:0 0 auto!important;flex-wrap:nowrap!important;gap:3px!important;justify-content:center!important;
+  padding:2px!important;min-height:0!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock .field-hud .field-button[data-rb-label]:not([hidden]){
+  flex:0 1 calc(58 * var(--rb-u))!important;min-width:0!important;min-height:0!important;
+  padding:2px 4px!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock .field-hud .field-button[data-rb-label]:not([hidden])::before{
+  width:calc(31 * var(--rb-u));font-size:calc(17 * var(--rb-u));
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock .field-hud .field-button[data-rb-label]:not([hidden])::after{
+  font-size:calc(10 * var(--rb-u));
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock>#beginnerDockSlot{
+  flex:0 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock>#liveWaveBar{
+  flex:0 0 auto!important;min-height:0!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower{
+  min-height:calc(70 * var(--rb-u))!important;height:auto!important;gap:2px!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock #buildDock .dock-list .tower .build-icon{
+  width:calc(38 * var(--rb-u))!important;height:calc(38 * var(--rb-u))!important;flex-basis:calc(38 * var(--rb-u))!important;
+ }
+ html.aetheris-mobile body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout #liveBattleDock:has(.mobile-tools-open){
+  overflow-y:auto!important;
+ }
+}
