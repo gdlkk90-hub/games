@@ -3,7 +3,7 @@ let towerContextTile=-1,towerContextSignature='',towerContextPrevious=null,tower
 function towerContextDocked(){return typeof fortressDirectPicker==='function'&&fortressDirectPicker()&&!!$('liveBattleLayout')}
 let towerUpgradeTip=null,towerUpgradeTipAnchor=null,towerUpgradeTipPinned=false;
 function towerContextMenu(){return $('towerContextMenu')}
-function hideTowerContext(){towerContextTile=-1;towerContextSignature='';towerContextPrevious=null;towerContextLastUpgrade=null;hideTowerUpgradeTip();const menu=towerContextMenu();if(menu)menu.hidden=true}
+function hideTowerContext(){towerContextTile=-1;towerContextSignature='';towerContextPrevious=null;towerContextLastUpgrade=null;hideTowerUpgradeTip();const menu=towerContextMenu();if(menu){menu.hidden=true;const fold=menu.querySelector('.tower-context-fold');if(fold)fold.open=false}}
 function selectTowerContext(i){
  if(!grid[i]||vsViewingOpponent()||!mpCanAct())return false;
  clearFieldSelection();selected=i;lastParcel=i;towerContextTile=i;
@@ -183,19 +183,26 @@ function updateTowerContext(){
  const previews=choices.map((_,b)=>towerContextPreview(t,b)),profiles=[current,...previews],rows=towerContextStatRows(profiles);
  const signature=JSON.stringify([docked,name,t.tier,choices.map(c=>c.name),cost,refund,editable,gold>=cost,rows,profiles.map(d=>d.desc),towerContextLastUpgrade?.name]);
  if(signature!==towerContextSignature){
+  const compareOpen=!!menu.querySelector('.tower-context-fold')?.open;
   towerContextSignature=signature;if(towerUpgradeTipAnchor&&menu.contains(towerUpgradeTipAnchor))hideTowerUpgradeTip();menu.replaceChildren();
   const button=(label,fn,disabled=false,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.className=cls;b.onclick=fn;return b};
   const head=document.createElement('div');head.className='tower-context-head';const label=document.createElement('strong');label.textContent=name;const tier=document.createElement('small');tier.className='tower-context-tier';tier.textContent=upgrades[t.type]?'Tier '+(t.tier||1)+(t.tier===3?' · Final':''):'Structure';const heading=document.createElement('div');heading.append(label,tier);head.append(heading,button('×',()=>clearFieldSelection(),false,'tower-context-close'));head.lastChild.setAttribute('aria-label','Close tower actions');menu.append(head);
   const desc=document.createElement('div');desc.className='tower-context-desc';desc.textContent=current.desc||'';if(desc.textContent)menu.append(desc);
   menu.append(towerQuickMetrics(t,current));
-  if(towerContextLastUpgrade){const change=document.createElement('div');change.className='tower-context-upgraded';change.setAttribute('role','status');const changes=towerContextStatRows([towerContextLastUpgrade,current]).filter(r=>r[1]!==r[2]);change.textContent='Upgraded · '+(changes.slice(0,3).map(r=>r[0]+': '+r[1]+' → '+r[2]).join(' · ')||name);menu.append(change)}
+  if(towerContextLastUpgrade){const change=document.createElement('div');change.className='tower-context-upgraded';change.setAttribute('role','status');const changes=towerContextStatRows([towerContextLastUpgrade,current]).filter(r=>r[1]!==r[2]);const primary=changes.find(r=>r[0]==='Raw DPS / target')||changes.find(r=>r[0]==='Aura damage / s')||changes.find(r=>r[0]==='Income / wave')||changes[0];change.textContent=docked?('Upgraded · '+(primary?(primary[0]==='Raw DPS / target'?'DPS':primary[0])+' '+primary[1]+' → '+primary[2]:name)):('Upgraded · '+(changes.slice(0,3).map(r=>r[0]+': '+r[1]+' → '+r[2]).join(' · ')||name));menu.append(change)}
   if(choices.length){
    const options=document.createElement('div');options.className='tower-upgrade-options';
    if(choices.length>1){const note=document.createElement('small');note.className='tower-upgrade-options-label';note.textContent='Choose a specialisation';options.append(note)}
    for(let b=0;b<choices.length;b++){
-    const label=choices.length===1?'↑ Upgrade · '+cost+'G':'↑ '+choices[b].name+' · '+cost+'G';
+    const branchName=docked?choices[b].name.replace(/ Tower$/,''):choices[b].name;
+    const label=choices.length===1?'↑ Upgrade · '+cost+'G':'↑ '+branchName+' · '+cost+'G';
     const buy=button(label,()=>towerContextUpgrade(b),!editable||gold<cost,'tower-context-up');
-    options.append(docked?buy:towerUpgradeChoice(buy,current,previews[b]));
+    if(docked){
+     buy.setAttribute('aria-label','Upgrade to '+choices[b].name+' · '+cost+' gold');
+     const keyRows=towerContextStatRows([current,previews[b]]),key=keyRows.find(r=>r[0]==='Raw DPS / target')||keyRows.find(r=>r[0]==='Aura damage / s')||keyRows.find(r=>r[0]==='Income / wave');
+     if(key){const delta=towerCompareDelta(key[1],key[2],key[0]);if(delta){const gain=document.createElement('small');gain.className='tower-context-gain '+(delta.positive?'stat-up':'stat-down');gain.textContent=delta.label+' '+(key[0]==='Income / wave'?'income':'DPS');buy.append(gain)}}
+     options.append(buy);
+    }else options.append(towerUpgradeChoice(buy,current,previews[b]));
    }
    menu.append(options);
   }
@@ -205,7 +212,12 @@ function updateTowerContext(){
   row.append(button('Details',()=>{hideTowerContext();inspect(i)},false,'tower-context-details'));
   menu.append(row);
   if(docked){
-   if(rows.length){const label=document.createElement('div');label.className='tower-context-comparison-label';label.textContent=choices.length?'Current → upgrade preview':'Current stats';menu.append(label,towerContextStatsTable(profiles,rows));}
+   if(rows.length){
+    const fold=document.createElement('details');fold.className='tower-context-fold';fold.open=compareOpen;
+    const label=document.createElement('summary');label.className='tower-context-comparison-label';label.textContent=choices.length?'Compare upgrades':'Current stats';
+    label.setAttribute('aria-label',choices.length?'Current → upgrade preview':'Current stats');
+    fold.append(label,towerContextStatsTable(profiles,rows));menu.append(fold);
+   }
    if(!choices.length&&upgrades[t.type]){const max=document.createElement('div');max.className='tower-context-comparison-label';max.textContent='Maximum tier reached';menu.append(max)}
    if(t.structureMax&&typeof structureHPText==='function'){const hp=document.createElement('div');hp.className='tower-context-hp';hp.textContent=structureHPText(t);menu.append(hp)}
   }

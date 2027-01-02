@@ -35,11 +35,15 @@ assert.match(read('themes/fortress-live-ui.css'),/#liveBattleLayout\.v6-overlay>
 assert.match(nodes.towerContextMenu.textContent,/Arrow Tower/);
 assert.match(nodes.towerContextMenu.textContent,/Sell · \+60G/);
 assert.match(nodes.towerContextMenu.textContent,/Upgrade · 60G/);
-assert.match(nodes.towerContextMenu.textContent,/Current → upgrade preview/);
+assert.match(nodes.towerContextMenu.textContent,/Compare upgrades/);
+assert.equal(nodes.towerContextMenu.querySelector('.tower-context-fold').open,false,'Comparison is closed by default');
+assert.match(nodes.towerContextMenu.textContent,/DPS/);
+nodes.towerContextMenu.querySelector('.tower-context-fold').open=true;
 assert.match(nodes.towerContextMenu.textContent,/Physical \/ hit 10 20/);
 run('towerContextUpgrade(0)');
 assert.equal(run('grid[0].tier'),2);
 assert.equal(run('gold'),440);
+assert.equal(nodes.towerContextMenu.querySelector('.tower-context-fold').open,true,'Expanded comparison persists when upgrading');
 assert.match(nodes.towerContextMenu.textContent,/Upgraded/);
 assert.match(nodes.towerContextMenu.textContent,/Repeater/);
 assert.match(nodes.towerContextMenu.textContent,/Ballista/);

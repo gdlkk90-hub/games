@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.join(__dirname,'..'), read=p=>fs.readFileSync(path.join(root,p),'utf8');
 for(const page of ['index.html','expedition.html']){
  const html=read(page);
- assert(html.includes('themes/fortress-live-ui.css?v=20270102-tower-side'));
+ assert(html.includes('themes/fortress-live-ui.css?v=20270102-tower-compact'));
  assert(html.includes('js/fortress-live-ui.js?v=20270102-tower-dock'));
  for(const id of ['buildDock','battleActions','start','reset','undo','toolSell','liveNativeFullscreen','battlePause','liveBattleSettings'])assert(html.includes('id="'+id+'"'),page+' missing '+id);
 }

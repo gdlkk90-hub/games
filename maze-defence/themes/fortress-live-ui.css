@@ -120,20 +120,20 @@ html body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayo
 
 /* Selected structure floats over the battlefield independently of the hidden construction slot. */
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]){
- position:absolute!important;inset:auto!important;top:calc(var(--v6-header-height,80px) + 50px)!important;left:max(8px,env(safe-area-inset-left))!important;z-index:28!important;display:flex!important;flex-direction:column;gap:6px;width:min(330px,70vw)!important;max-width:calc(100% - 62px)!important;max-height:min(62dvh,calc(100% - var(--v6-header-height,80px) - 118px))!important;overflow:auto!important;overscroll-behavior:contain;box-sizing:border-box!important;padding:9px!important;background:#07131df5!important;border:1px solid #766646!important;border-radius:12px!important;box-shadow:0 5px 24px #0009!important;font-size:clamp(12px,calc(11 * var(--v6-u)),16px)!important;touch-action:pan-y!important;pointer-events:auto!important;
+ position:absolute!important;inset:auto!important;top:calc(var(--v6-header-height,80px) + 50px)!important;left:max(8px,env(safe-area-inset-left))!important;z-index:28!important;display:flex!important;flex-direction:column;gap:4px;width:min(235px,58vw)!important;max-width:calc(100% - 62px)!important;max-height:min(58dvh,calc(100% - var(--v6-header-height,80px) - 118px))!important;overflow:auto!important;overscroll-behavior:contain;box-sizing:border-box!important;padding:7px!important;background:#07131df5!important;border:1px solid #766646!important;border-radius:12px!important;box-shadow:0 5px 24px #0009!important;font-size:12px!important;touch-action:pan-y!important;pointer-events:auto!important;
 }
-@media (orientation:landscape){#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]){left:auto!important;right:calc(48 * var(--v6-u) + 12px)!important;top:calc(var(--v6-header-height,80px) + 12px)!important;width:min(330px,36vw)!important;max-height:calc(100% - var(--v6-header-height,80px) - 72px)!important}}
+@media (orientation:landscape){#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]){left:auto!important;right:calc(48 * var(--v6-u) + 12px)!important;top:calc(var(--v6-header-height,80px) + 12px)!important;width:min(260px,36vw)!important;max-height:calc(100% - var(--v6-header-height,80px) - 72px)!important}}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector>*{flex-shrink:0;min-width:0}
 
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-head{gap:8px;margin:0;padding:0;align-items:center}
-#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-head strong{font:bold clamp(16px,calc(17 * var(--v6-u)),28px) Georgia,serif;color:#ebd9ab;display:inline-block;margin-right:8px}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-head strong{font:bold 16px Georgia,serif;color:#ebd9ab;display:inline-block;margin-right:8px}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-tier{color:#bba779;font-size:.85em}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-desc{display:none}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics{margin:0;max-width:none}
-#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-upgrade-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:4px;margin:0;max-width:none}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-upgrade-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(91px,1fr));gap:4px;margin:0;max-width:none}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-upgrade-options-label{grid-column:1/-1;color:#cfbd92}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-actions{display:flex;max-width:none!important;gap:5px;flex-wrap:nowrap}
-#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu button{min-height:36px!important;border-radius:9px!important;font-size:inherit!important;line-height:1.15;white-space:normal}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu button{min-height:34px!important;border-radius:7px!important;font-size:11px!important;padding:4px 5px!important;line-height:1.15;white-space:normal}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-actions button{flex:1}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-up{background:linear-gradient(120deg,#47331c,#795b29);color:#ffedc5;border-color:#96763f}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-stats{width:100%!important;max-width:none!important;margin:0}
@@ -145,3 +145,24 @@ html body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayo
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-hp{color:#b8c3c5}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-changed{color:#a9dda1}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay #liveBattleDock #inspect .selection-head .v6-inspector-close{margin-left:auto;min-width:36px;min-height:36px;border:1px solid #68706a;border-radius:8px;background:#1b2934;color:#f5e5c7;font-size:20px}
+
+/* Compact controls remain visible; the full stat table expands only on request. */
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-head{gap:5px}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu button.tower-context-close{min-width:28px!important;min-height:28px!important;width:28px!important;height:28px!important;padding:0!important;flex:0 0 28px;font-size:17px!important}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics>div{min-width:0;padding:4px!important;border-radius:5px!important}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics small{font-size:10px!important;line-height:1.1;white-space:normal}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics strong{font-size:12px!important;line-height:1.15;white-space:normal}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-gain{display:block;font-size:10px;font-weight:bold;line-height:1.1;margin-top:2px}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-gain.stat-up{color:#abdf9c}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-gain.stat-down{color:#f2aaa0}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-upgraded{font-size:10px;line-height:1.15;padding:1px 0}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-fold{border-top:1px solid #79694a66;margin-top:1px}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-fold>summary{cursor:pointer;min-height:30px;display:list-item;box-sizing:border-box;padding:7px 2px;font-size:11px;line-height:1.2;list-style-position:inside}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-fold[open] .tower-comparison-scroll{overflow-x:auto!important;touch-action:pan-x pan-y;max-width:100%}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-cols-2 table{min-width:240px!important}
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-cols-3 table{min-width:330px!important}
+
+/* Give comparison columns room only while the player explicitly expands them. */
+#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]):has(.tower-context-fold[open]){width:min(380px,calc(100% - 70px))!important}
+@media (orientation:landscape){#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]):has(.tower-context-fold[open]){width:min(390px,44vw)!important}}
