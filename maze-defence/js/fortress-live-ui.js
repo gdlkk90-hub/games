@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  const refresh=()=>{
   addTools();
-  const enabled=layout.classList.contains('v6-portrait');
+  const enabled=layout.classList.contains('v6-overlay');
   tools.hidden=!enabled;title.hidden=!enabled;
   const active=build.querySelector('.tower.active b'), mode=field.dataset.tool, selected=(!get('parcelReadout')?.hidden&&get('parcelReadout')?.textContent)||'', hint=get('fieldHint')?.textContent||'';
   const status=mode&&mode!=='build'?hint:active?'Tap tile · '+active.textContent:!get('inspect')?.hidden?'Selected structure':selected||'Tap tile · Choose a structure';
@@ -46,10 +46,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  let queued=false;
  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;refresh()})}
  function resize(){
-  const portrait=mq.matches&&shell.classList.contains('live-battle-ui');
-  layout.classList.toggle('v6-portrait',portrait);
-  layout.classList.toggle('v6-immersive',portrait&&!!document.fullscreenElement);
-  if(!portrait)tools.open=false;
+  const live=!shell.hidden&&shell.classList.contains('live-battle-ui');
+  layout.classList.toggle('v6-overlay',live);
+  layout.classList.toggle('v6-immersive',live);
+  if(!live)tools.open=false;
   const height=get('liveBattleHeader').getBoundingClientRect().height;
   layout.style.setProperty('--v6-header-height',height+'px');schedule();
  }
