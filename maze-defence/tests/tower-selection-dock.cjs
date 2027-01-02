@@ -11,8 +11,8 @@ class Element{
  querySelector(sel){for(const c of this.children){if(sel.startsWith('.')&&c.classList.contains(sel.slice(1)))return c;const hit=c.querySelector(sel);if(hit)return hit}return null}
  contains(n){return n===this||this.children.some(x=>x.contains(n))}
 }
-const nodes=Object.fromEntries(['battlefield','beginnerDockSlot','towerContextMenu','inspect','buildDock','buildStats','buildToggle','fieldClose','fieldHint','parcelReadout'].map(k=>[k,new Element()]));
-nodes.battlefield.append(nodes.towerContextMenu);nodes.beginnerDockSlot.append(nodes.buildDock,nodes.inspect);nodes.inspect.hidden=true;nodes.towerContextMenu.hidden=true;
+const nodes=Object.fromEntries(['battlefield','liveBattleLayout','beginnerDockSlot','towerContextMenu','inspect','buildDock','buildStats','buildToggle','fieldClose','fieldHint','parcelReadout'].map(k=>[k,new Element()]));
+nodes.liveBattleLayout.append(nodes.battlefield,nodes.beginnerDockSlot);nodes.battlefield.append(nodes.towerContextMenu);nodes.beginnerDockSlot.hidden=true;nodes.beginnerDockSlot.append(nodes.buildDock,nodes.inspect);nodes.inspect.hidden=true;nodes.towerContextMenu.hidden=true;
 let context=vm.createContext({console,document:{createElement:t=>new Element(t),addEventListener(){},documentElement:{classList:{contains:()=>true}}},window:{addEventListener(){}},$:id=>nodes[id]});
 const run=s=>vm.runInContext(s,context);
 run(`
@@ -29,7 +29,9 @@ run(read('js/tower-context-menu.js'));
 assert.equal(run('selectTowerContext(0)'),true);
 assert.equal(nodes.buildDock.hidden,true);
 assert.equal(nodes.towerContextMenu.hidden,false);
-assert.equal(nodes.towerContextMenu.parentNode,nodes.beginnerDockSlot);
+assert.equal(nodes.towerContextMenu.parentNode,nodes.liveBattleLayout);
+assert.notEqual(nodes.towerContextMenu.parentNode,nodes.beginnerDockSlot,'Inspector must not inherit the hidden construction slot');
+assert.match(read('themes/fortress-live-ui.css'),/#liveBattleLayout\.v6-overlay>#towerContextMenu\.v6-tower-inspector:not\(\[hidden\]\)/);
 assert.match(nodes.towerContextMenu.textContent,/Arrow Tower/);
 assert.match(nodes.towerContextMenu.textContent,/Sell · \+60G/);
 assert.match(nodes.towerContextMenu.textContent,/Upgrade · 60G/);

@@ -1,6 +1,6 @@
 // Click-to-select actions anchored to the battlefield, independent of the build picker.
 let towerContextTile=-1,towerContextSignature='',towerContextPrevious=null,towerContextLastUpgrade=null;
-function towerContextDocked(){return typeof fortressDirectPicker==='function'&&fortressDirectPicker()&&!!$('beginnerDockSlot')}
+function towerContextDocked(){return typeof fortressDirectPicker==='function'&&fortressDirectPicker()&&!!$('liveBattleLayout')}
 let towerUpgradeTip=null,towerUpgradeTipAnchor=null,towerUpgradeTipPinned=false;
 function towerContextMenu(){return $('towerContextMenu')}
 function hideTowerContext(){towerContextTile=-1;towerContextSignature='';towerContextPrevious=null;towerContextLastUpgrade=null;hideTowerUpgradeTip();const menu=towerContextMenu();if(menu)menu.hidden=true}
@@ -173,7 +173,9 @@ function updateTowerContext(){
  if(!menu)return;
  if(!t||selected!==i||!$('buildDock').hidden||!$('inspect').hidden||fieldMultiMode||wallConvertTile>=0||over||lobbyVisible||vsViewingOpponent()){hideTowerContext();return}
  const docked=towerContextDocked(),choices=towerContextChoices(t),editable=towerContextEditable(t),wall=t.type==='wall',cost=choices.length?upgradeCost(t):0,refund=sellRefund(t),current=stats(t),name=current.name;
- const parent=docked?$('beginnerDockSlot'):$('battlefield');
+ // The construction slot is display:none when buildDock and inspect are both hidden.
+ // Keep the selected structure panel in its own overlay, independent of that slot.
+ const parent=docked?$('liveBattleLayout'):$('battlefield');
  if(menu.parentNode!==parent)parent.append(menu);
  menu.classList.toggle('v6-tower-inspector',docked);
  if(towerContextPrevious&&towerContextPrevious.tier<(t.tier||1))towerContextLastUpgrade=towerContextPrevious.profile;
