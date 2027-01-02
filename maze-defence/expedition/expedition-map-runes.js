@@ -1,6 +1,6 @@
 // Expedition playtest only. A sparse, bounded atlas keeps the original engine's
 // tile indices stable as land is attached. No existing battle file is modified.
-const EXP_ATLAS=121, EXP_MID=(EXP_ATLAS-1)/2;
+const EXP_ATLAS=121, EXP_MID=(EXP_ATLAS-1)/2, EXP_HOME_SIZE=21;
 const expDirs=['N','E','S','W'],expDelta={N:[0,-1],E:[1,0],S:[0,1],W:[-1,0]},expOpp={N:'S',E:'W',S:'N',W:'E'},expNames={N:'North',E:'East',S:'South',W:'West'};
 const expTypes=[{id:'frontier',name:'Frontier',n:1,price:500},{id:'crossroads',name:'Crossroads',n:2,price:750},{id:'triad',name:'Triad',n:3,price:1000},{id:'citadel',name:'Citadel',n:4,price:1250},{id:'water',name:'Water Crossing',n:2,price:800},{id:'bastion',name:'Bastion',n:2,price:1000},{id:'labyrinth',name:'Labyrinth',n:4,price:1500}];
 const EXP_DISCOVERY_CHANCE=.05;
@@ -49,10 +49,12 @@ function expGates(m,d){const [x,z]=expPort(m,d);return [-1,0,1].map(k=>expIndex(
 const expHorizontalEdge=d=>d==='N'||d==='S';
 const expEdgeLength=(m,d)=>expHorizontalEdge(d)?m.w:m.h;
 function expEdgeTiles(m,d){const [x,z]=expPort(m,d),half=(expEdgeLength(m,d)-1)/2;return Array.from({length:expEdgeLength(m,d)},(_,j)=>expIndex(x+(expHorizontalEdge(d)?j-half:0),z+(expHorizontalEdge(d)?0:j-half)))}
-// New land must match the complete connecting face, not just its middle three tiles.
+// The full new module edge joins the parent, centered on a larger home edge.
 function expCandidate(m,d,w,h){
- if(expHorizontalEdge(d)?w!==m.w:h!==m.h)return null;
- return d==='N'?{x:m.x,z:m.z-h,w,h}:d==='S'?{x:m.x,z:m.z+m.h,w,h}:d==='E'?{x:m.x+m.w,z:m.z,w,h}:{x:m.x-w,z:m.z,w,h};
+ const along=expHorizontalEdge(d),span=along?w:h,parent=expEdgeLength(m,d);
+ if(span>parent||(parent-span)%2!==0)return null;
+ const offset=(parent-span)/2;
+ return d==='N'?{x:m.x+offset,z:m.z-h,w,h}:d==='S'?{x:m.x+offset,z:m.z+m.h,w,h}:d==='E'?{x:m.x+m.w,z:m.z+offset,w,h}:{x:m.x-w,z:m.z+offset,w,h};
 }
 function expIntersects(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.z<b.z+b.h&&a.z+a.h>b.z}
 function expFits(p,modules){return !!p&&p.x>=-EXP_MID&&p.z>=-EXP_MID&&p.x+p.w-1<=EXP_MID&&p.z+p.h-1<=EXP_MID&&!modules.some(n=>expIntersects(p,n))}
@@ -87,7 +89,7 @@ function expCompatibleSizes(modules=expedition.modules){
  const choices=new Map();
  for(const m of modules)for(const d of expDirs){
   if(m.used.has(d))continue;
-  for(const depth of expSizes){const w=expHorizontalEdge(d)?m.w:depth,h=expHorizontalEdge(d)?depth:m.h;const p=expCandidate(m,d,w,h);if(expFits(p,modules)&&expBiomeChoices(p,modules).length)choices.set(w+'×'+h,{w,h})}
+  for(const depth of expSizes){const w=depth,h=depth;const p=expCandidate(m,d,w,h);if(expFits(p,modules)&&expBiomeChoices(p,modules).length)choices.set(w+'×'+h,{w,h})}
  }
  return [...choices.values()];
 }
@@ -131,7 +133,7 @@ function expBeaconChain(m,modules=expedition.modules){const chain=[],seen=new Se
 function expAdjacent(i){const [x,z]=expXY(i);return expDirs.map(d=>{const [dx,dz]=expDelta[d];return Math.abs(x+dx)<=EXP_MID&&Math.abs(z+dz)<=EXP_MID?expIndex(x+dx,z+dz):-1})}
 // Short concave notches are landscaped, never annexed as free playable land.
 function expScenicFill(owned){
- const scenic=new Set(),visualOwned=new Set(owned);if(owned.size<=289)return {scenic,visualOwned};
+ const scenic=new Set(),visualOwned=new Set(owned);if(owned.size<=EXP_HOME_SIZE**2)return {scenic,visualOwned};
  const pts=[...owned].map(expXY),minX=Math.min(...pts.map(p=>p[0])),maxX=Math.max(...pts.map(p=>p[0])),minZ=Math.min(...pts.map(p=>p[1])),maxZ=Math.max(...pts.map(p=>p[1]));
  const valid=(x,z)=>Math.abs(x)<=EXP_MID&&Math.abs(z)<=EXP_MID,search=(x,z,dx,dz)=>{for(let k=1;k<=6;k++){const a=x+k*dx,b=z+k*dz;if(!valid(a,b))break;if(owned.has(expIndex(a,b)))return k}return 99};
  for(let z=minZ;z<=maxZ;z++)for(let x=minX;x<=maxX;x++){
@@ -235,7 +237,7 @@ function expCreateModule(m){
  const naturalData=expNaturalTerrain(m,owned,reserved,blocked,spawns,beacon);
  return {...m,biome:m.biome||'highland',owned,reserved,blocked,water,bridges,ruins,spawns,riverAxis,bridgeCenters,landmarkAt,runicAt,beacon,...naturalData};
 }
-function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-8,z:-8,w:17,h:17,rotation:0,landmark:null,used:new Set()})}
+function expCore(){return expCreateModule({id:'core',type:{id:'frontier',name:'Home Keep',n:1},x:-(EXP_HOME_SIZE-1)/2,z:-(EXP_HOME_SIZE-1)/2,w:EXP_HOME_SIZE,h:EXP_HOME_SIZE,rotation:0,landmark:null,used:new Set()})}
 const expedition={forming:null,modules:[expCore()],links:new Set(),cells:new Map(),owned:new Set(),offer:null,pending:null,selected:null,slot:-1,purchases:0,revision:0,sandbox:false};
 function expLayout(occupied=null){
  const owned=new Set(),blocked=new Set(),reserved=new Set(),water=new Set(),bridges=new Set(),ruins=new Set(),natural=new Map(),cells=new Map(),beacons=new Map(),lanes=[],rim=new Map(),caveTiles=new Set(),spawns=[],keep=expIndex(0,0),colors=['#edb765','#8ed5f4','#ec9b92','#a7d89e','#b99ae9'];

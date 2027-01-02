@@ -85,14 +85,14 @@ $('realm').addEventListener('change',refreshRealm);
 $('map').addEventListener('change',()=>refreshKeep());
 let currentURL='',expected=null;
 function loadBattle(){
- const realm=$('realm').value,avantara=realm==='avantara',abyssal=realm==='abyssal',id=avantara?'expedition':$('map').value,chosen=$('size').value,grid=avantara?17:chosen==='default'?fortressMapSizes[id]:Number(chosen),base=$('keep').value,depth=$('depth').value;
+ const realm=$('realm').value,avantara=realm==='avantara',abyssal=realm==='abyssal',id=avantara?'expedition':$('map').value,chosen=$('size').value,grid=avantara?21:chosen==='default'?fortressMapSizes[id]:Number(chosen),base=$('keep').value,depth=$('depth').value;
  const u=new URL(avantara?'expedition.html':'index.html',location.href);
  u.search=new URLSearchParams({battle:'1',mode:avantara?'endless':abyssal?'abyss':'sandbox',map:id,mapTest:'1',testRealm:realm,testGrid:String(grid),random:'0',difficulty:'normal',adv_unlimitedGold:$('free').checked?'1':'0',adv_lives:'Unlimited',adv_divine:'0',adv_autoWave:'0'}).toString();
  if(base&&realm==='aetheris')u.searchParams.set('base',base);
  if(abyssal)u.searchParams.set('abyssTier',depth);
  const share=new URL(location.href);share.search=new URLSearchParams({realm,map:$('map').value,size:chosen,keep:base,depth,free:$('free').checked?'1':'0'});history.replaceState(null,'',share);
  currentURL=u.href;expected={id,grid,realm};$('open').href=currentURL;
- $('status').textContent=avantara?'17×17 home · loading…':grid+'×'+grid+' · loading…';$('battle').src=currentURL;
+ $('status').textContent=avantara?'21×21 home · loading…':grid+'×'+grid+' · loading…';$('battle').src=currentURL;
 }
 $('controls').addEventListener('submit',e=>{e.preventDefault();loadBattle()});
 $('reset').addEventListener('click',()=>{if(currentURL){$('status').textContent=expected.grid+'×'+expected.grid+' · restarting…';$('battle').src=currentURL}});
