@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.join(__dirname,'..'), read=p=>fs.readFileSync(path.join(root,p),'utf8');
 for(const page of ['index.html','expedition.html']){
  const html=read(page);
- assert(html.includes('themes/fortress-live-ui.css?v=20270102-tower-compact'));
+ assert(html.includes('themes/fortress-live-ui.css?v=20270102-tower-pocket'));
  assert(html.includes('js/fortress-live-ui.js?v=20270102-tower-dock'));
  for(const id of ['buildDock','battleActions','start','reset','undo','toolSell','liveNativeFullscreen','battlePause','liveBattleSettings'])assert(html.includes('id="'+id+'"'),page+' missing '+id);
 }
@@ -22,3 +22,4 @@ assert(css.includes('inset:0!important;display:grid!important;place-items:center
 assert(css.includes('.dock-tabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important'));
 assert(!js.includes('v6BuildCategory'),'No replacement dropdown');
 console.log('V6 shell: route hidden, centered icons, original category tabs, live controls and phone preview verified.');
+

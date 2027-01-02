@@ -8,12 +8,16 @@ class Element{
  set textContent(t){this.replaceChildren();this._text=String(t)} get textContent(){return this._text+this.children.map(x=>x.textContent).join(' ')}
  get lastChild(){return this.children.at(-1)}
  setAttribute(k,v){this.attrs[k]=v}
+ removeAttribute(k){delete this.attrs[k]}
+ remove(){if(this.parentNode)this.parentNode.children=this.parentNode.children.filter(x=>x!==this);this.parentNode=null}
+ get isConnected(){return true}
+ getBoundingClientRect(){return {left:0,right:190,top:100,bottom:130}}
  querySelector(sel){for(const c of this.children){if(sel.startsWith('.')&&c.classList.contains(sel.slice(1)))return c;const hit=c.querySelector(sel);if(hit)return hit}return null}
  contains(n){return n===this||this.children.some(x=>x.contains(n))}
 }
 const nodes=Object.fromEntries(['battlefield','liveBattleLayout','beginnerDockSlot','towerContextMenu','inspect','buildDock','buildStats','buildToggle','fieldClose','fieldHint','parcelReadout'].map(k=>[k,new Element()]));
 nodes.liveBattleLayout.append(nodes.battlefield,nodes.beginnerDockSlot);nodes.battlefield.append(nodes.towerContextMenu);nodes.beginnerDockSlot.hidden=true;nodes.beginnerDockSlot.append(nodes.buildDock,nodes.inspect);nodes.inspect.hidden=true;nodes.towerContextMenu.hidden=true;
-let context=vm.createContext({console,document:{createElement:t=>new Element(t),addEventListener(){},documentElement:{classList:{contains:()=>true}}},window:{addEventListener(){}},$:id=>nodes[id]});
+let context=vm.createContext({console,document:{body:new Element(),createElement:t=>new Element(t),addEventListener(){},documentElement:{classList:{contains:()=>true}}},window:{addEventListener(){},innerWidth:390,innerHeight:740},$:id=>nodes[id]});
 const run=s=>vm.runInContext(s,context);
 run(`
 let grid=[{type:'arrow',tier:1,damageDone:0}],selected=-1,lastParcel=-1,wallConvertTile=-1,fieldMultiMode=false,over=false,lobbyVisible=false,C=17,S=48,gold=500;
@@ -35,24 +39,26 @@ assert.match(read('themes/fortress-live-ui.css'),/#liveBattleLayout\.v6-overlay>
 assert.match(nodes.towerContextMenu.textContent,/Arrow Tower/);
 assert.match(nodes.towerContextMenu.textContent,/Sell · \+60G/);
 assert.match(nodes.towerContextMenu.textContent,/Upgrade · 60G/);
-assert.match(nodes.towerContextMenu.textContent,/Compare upgrades/);
-assert.equal(nodes.towerContextMenu.querySelector('.tower-context-fold').open,false,'Comparison is closed by default');
+assert.match(nodes.towerContextMenu.textContent,/Stats/);
+assert.equal(nodes.towerContextMenu.querySelector('.tower-context-stats'),null,'No stat table in the normal card');
 assert.match(nodes.towerContextMenu.textContent,/DPS/);
-nodes.towerContextMenu.querySelector('.tower-context-fold').open=true;
-assert.match(nodes.towerContextMenu.textContent,/Physical \/ hit 10 20/);
+nodes.towerContextMenu.querySelector('.tower-context-compare').onclick();
+assert.match(run('towerUpgradeTip.textContent'),/Physical \/ hit 10 20/);
+assert.equal(nodes.towerContextMenu.querySelector('.tower-context-stats'),null,'Table stays separate');
 run('towerContextUpgrade(0)');
 assert.equal(run('grid[0].tier'),2);
 assert.equal(run('gold'),440);
-assert.equal(nodes.towerContextMenu.querySelector('.tower-context-fold').open,true,'Expanded comparison persists when upgrading');
+assert.equal(run('towerUpgradeTip'),null,'Upgrade closes optional comparison popup');
 assert.match(nodes.towerContextMenu.textContent,/Upgraded/);
 assert.match(nodes.towerContextMenu.textContent,/Repeater/);
 assert.match(nodes.towerContextMenu.textContent,/Ballista/);
 run('towerContextUpgrade(1)');
 assert.equal(run('grid[0].tier'),3);
 assert.match(nodes.towerContextMenu.textContent,/Maximum tier reached/);
-assert.match(nodes.towerContextMenu.textContent,/Current stats/);
+assert.equal(nodes.towerContextMenu.querySelector('.tower-context-compare').attrs['aria-label'],'Current tower stats');
 run('towerContextSell()');
 assert.equal(run('grid[0]'),null);
 assert.equal(nodes.towerContextMenu.hidden,true);
 assert.equal(nodes.buildDock.hidden,false);
 console.log('PASS selected tower replaces reopened construction, current/next stat comparison, upgrade result, tier III choices, maximum tier and sale restores construction.');
+

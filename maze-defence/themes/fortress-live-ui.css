@@ -163,6 +163,27 @@ html body #gameShell.live-battle-ui.fortress-ui #liveBattleLayout#liveBattleLayo
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-cols-2 table{min-width:240px!important}
 #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-cols-3 table{min-width:330px!important}
 
-/* Give comparison columns room only while the player explicitly expands them. */
-#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]):has(.tower-context-fold[open]){width:min(380px,calc(100% - 70px))!important}
-@media (orientation:landscape){#gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]):has(.tower-context-fold[open]){width:min(390px,44vw)!important}}
+/* Pocket-sized tower card. Deliberately independent from UI/touch scaling.
+   Full comparisons are separate, explicitly opened, scrollable popovers. */
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]){
+ width:min(190px,48vw)!important;max-width:48vw!important;max-height:min(200px,34dvh)!important;
+ gap:3px!important;padding:5px!important;border-radius:8px!important;font:11px/1.15 system-ui,sans-serif!important;
+}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-head{padding:0!important;gap:3px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-head strong{font:bold 14px/1.1 Georgia,serif!important;margin:0 3px 0 0!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-tier{font-size:9px!important;white-space:nowrap}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics>div{background:transparent!important;padding:2px!important;border:0!important;box-shadow:none!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics :is(small,strong){display:block!important;margin:0!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics small{font-size:9px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-quick-metrics strong{font-size:12px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-upgrade-options{grid-template-columns:repeat(auto-fit,minmax(65px,1fr));gap:3px}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu button{min-height:30px!important;min-width:0!important;font-size:10px!important;padding:3px!important;line-height:1.1!important;border-radius:5px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu button.tower-context-close{min-height:26px!important;width:26px!important;height:26px!important;flex:0 0 26px;font-size:16px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-actions{gap:3px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-actions .tower-context-details{flex:0 0 27px;font-size:15px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-gain{font-size:9px!important;margin-top:1px!important}
+html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu .tower-context-upgraded{font-size:9px!important}
+#towerUpgradeTip.tower-comparison-popup{width:min(280px,calc(100vw - 16px))!important;max-height:min(46dvh,330px)!important;padding:7px!important;touch-action:pan-x pan-y!important}
+#towerUpgradeTip.tower-comparison-popup .tower-comparison-scroll{overflow-x:auto;max-width:100%}
+#towerUpgradeTip.tower-comparison-popup .tower-context-cols-3 table{min-width:340px}
+@media(orientation:landscape){html body #gameShell.live-battle-ui #liveBattleLayout.v6-overlay>#towerContextMenu.v6-tower-inspector:not([hidden]){width:190px!important;max-width:35vw!important;max-height:min(200px,calc(100% - var(--v6-header-height,80px) - 72px))!important}}
