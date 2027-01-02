@@ -4,7 +4,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!shell||!layout||!field||!build)return;
  const hud=field.querySelector('.field-hud')||get('liveBattleDock').querySelector('.field-hud'), heading=build.querySelector('.dock-heading');
  if(!hud||!heading)return;
- const mq=matchMedia('(orientation:portrait)');
+ const mq=matchMedia('(orientation:portrait)'),waveBar=get('liveWaveBar');
+ function measure(){const header=get('liveBattleHeader');if(header)layout.style.setProperty('--v6-header-height',header.getBoundingClientRect().height+'px');if(waveBar)layout.style.setProperty('--v6-wave-height',waveBar.getBoundingClientRect().height+'px')}
  const tools=document.createElement('details');tools.id='v6FieldTools';
  const summary=document.createElement('summary');summary.id='v6FieldStatus';summary.textContent='Tap tile · Choose a structure';summary.setAttribute('aria-label','Battle tools');
  const panel=document.createElement('div');panel.className='v6-field-menu';
@@ -51,12 +52,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   layout.classList.toggle('v6-overlay',live);
   layout.classList.toggle('v6-immersive',live);
   if(!live)tools.open=false;
-  const height=get('liveBattleHeader').getBoundingClientRect().height;
-  layout.style.setProperty('--v6-header-height',height+'px');schedule();
+  measure();schedule();
  }
  new MutationObserver(resize).observe(shell,{attributes:true,attributeFilter:['class','hidden']});
  mq.addEventListener('change',resize);document.addEventListener('fullscreenchange',resize);
- new ResizeObserver(()=>{layout.style.setProperty('--v6-header-height',get('liveBattleHeader').getBoundingClientRect().height+'px')}).observe(get('liveBattleHeader'));
+ const sizingObserver=new ResizeObserver(measure);sizingObserver.observe(get('liveBattleHeader'));if(waveBar)sizingObserver.observe(waveBar);window.addEventListener('resize',measure);
  const watch=new MutationObserver(schedule);
  for(const el of [hud,get('fieldHint'),get('parcelReadout'),get('inspect'),get('towerContextMenu'),...cats.map(([id])=>get(id)),get('towers'),get('economy'),get('traps'),field])if(el)watch.observe(el,{attributes:true,attributeFilter:['class','hidden','disabled','aria-pressed','data-tool'],childList:el!==field,subtree:el!==field,characterData:el!==field});
  field.addEventListener('pointerdown',e=>{if(!tools.contains(e.target))tools.open=false});
