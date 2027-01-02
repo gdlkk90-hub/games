@@ -33,6 +33,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .actions{display:flex;gap:7px;align-items:center}
 .stage{flex:1 1 auto;position:relative;min-height:0;background:#0b141a}
 iframe{border:0;width:100%;height:100%;display:block}
+.stage.portrait-preview{display:flex;align-items:center;justify-content:center;background:#070e15}.stage.portrait-preview iframe{width:min(100%,390px);height:min(100%,740px);border:1px solid #47505a;border-radius:10px}
 .hide-controls .controls{display:none}
 .toggle{font-size:12px;min-height:30px;padding:4px 8px}
 @media(max-width:650px){header{padding:8px 9px;gap:7px}h1{font-size:17px}.brand img{width:22px;height:22px}.status{font-size:11px}.controls{gap:6px}.realm-field,.map-field{flex:1 1 44%;max-width:none}.size-field{flex:1 1 44%}.keep-field{flex:1 1 30%}.check{min-height:34px}.actions{flex:1;justify-content:flex-end}.actions button,.actions a{font-size:12px;padding:7px;min-height:34px}select{min-height:34px;font-size:13px;padding:6px 8px}}
@@ -54,6 +55,7 @@ iframe{border:0;width:100%;height:100%;display:block}
   <label class="keep-field" id="depthField">Depth <select id="depth"></select></label>
   <label class="keep-field" id="keepField">Keep position <select id="keep"></select></label>
   <label class="check"><input type="checkbox" id="free" checked> Free construction</label>
+  <label class="check"><input type="checkbox" id="portrait"> Phone preview</label>
   <div class="actions">
    <button type="submit" class="primary">Load map</button>
    <button type="button" id="reset">Restart</button>
@@ -77,6 +79,8 @@ $('map').value=Object.hasOwn(names,query.get('map'))?query.get('map'):'frontier'
 $('size').value=['17','21','25'].includes(query.get('size'))?query.get('size'):'default';
 $('depth').value=String(Math.min(10,Math.max(1,Number(query.get('depth'))||1)));
 $('free').checked=query.get('free')!=='0';
+$('portrait').checked=query.get('portrait')==='1';document.querySelector('.stage').classList.toggle('portrait-preview',$('portrait').checked);
+$('portrait').addEventListener('change',()=>{document.querySelector('.stage').classList.toggle('portrait-preview',$('portrait').checked);const share=new URL(location.href);share.searchParams.set('portrait',$('portrait').checked?'1':'0');history.replaceState(null,'',share)});
 function visible(id,show){$(id).hidden=!show;$(id).style.display=show?'':'none'}
 function refreshKeep(preferred=$('keep').value){const choices=$('realm').value==='aetheris'?defenderChoices($('map').value):[];visible('keepField',!!choices.length);$('keep').replaceChildren(...choices.map(d=>new Option(directions[d],d)));$('keep').value=choices.includes(preferred)?preferred:choices.includes('S')?'S':choices[0]||''}
 function refreshRealm(){const avantara=$('realm').value==='avantara';visible('mapField',!avantara);visible('sizeField',!avantara);visible('depthField',$('realm').value==='abyssal');refreshKeep(query.get('keep'))}
@@ -88,10 +92,10 @@ function loadBattle(){
  const realm=$('realm').value,avantara=realm==='avantara',abyssal=realm==='abyssal',id=avantara?'expedition':$('map').value,chosen=$('size').value,grid=avantara?21:chosen==='default'?fortressMapSizes[id]:Number(chosen),base=$('keep').value,depth=$('depth').value;
  const u=new URL(avantara?'expedition.html':'index.html',location.href);
  u.search=new URLSearchParams({battle:'1',mode:avantara?'endless':abyssal?'abyss':'sandbox',map:id,mapTest:'1',testRealm:realm,testGrid:String(grid),random:'0',difficulty:'normal',adv_unlimitedGold:$('free').checked?'1':'0',adv_lives:'Unlimited',adv_divine:'0',adv_autoWave:'0'}).toString();
- if(avantara)u.searchParams.set('v','20270102-varied-territories-fix');
+ u.searchParams.set('v','20270102-v6-exact');
  if(base&&realm==='aetheris')u.searchParams.set('base',base);
  if(abyssal)u.searchParams.set('abyssTier',depth);
- const share=new URL(location.href);share.search=new URLSearchParams({realm,map:$('map').value,size:chosen,keep:base,depth,free:$('free').checked?'1':'0'});share.searchParams.set('v','20270102-varied-territories-fix');history.replaceState(null,'',share);
+ const share=new URL(location.href);share.search=new URLSearchParams({realm,map:$('map').value,size:chosen,keep:base,depth,free:$('free').checked?'1':'0'});share.searchParams.set('v','20270102-v6-exact');share.searchParams.set('portrait',$('portrait').checked?'1':'0');history.replaceState(null,'',share);
  currentURL=u.href;expected={id,grid,realm};$('open').href=currentURL;
  $('status').textContent=avantara?'21×21 home · loading…':grid+'×'+grid+' · loading…';$('battle').src=currentURL;
 }
