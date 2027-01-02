@@ -5,9 +5,11 @@ function clearMultiSelection(){fieldMulti.clear();fieldMultiMode=false;wallStrok
 function wallTiles(a,b,cols){if(a<0||b<0)return [];let x=a%cols,y=Math.floor(a/cols),tx=b%cols,ty=Math.floor(b/cols),out=[a],dx=Math.abs(tx-x),dy=Math.abs(ty-y),ix=0,iy=0;while(ix<dx||iy<dy){if(ix<dx&&(iy>=dy||(ix+.5)/dx<=(iy+.5)/dy)){x+=Math.sign(tx-x);ix++}else{y+=Math.sign(ty-y);iy++}out.push(y*cols+x)}return out}
 // Wall drawing is the normal build gesture. Pan mode is optional on touch.
 let wallGuestQueue=[],wallGuestTimer=0;
-function wallDrawActive(){return choice==='wall'&&$('mobileWallDraw')?.getAttribute('aria-pressed')!=='false'}
+// V6 input: walls use the same single-tile placement path as other structures.
+// Keep this hook for expedition wrappers, but never begin a drawing gesture.
+function wallDrawActive(){return false}
 function wallStrokeAllowed(){return choice==='wall'&&battlefieldTool==='build'&&!fieldMultiMode&&!(typeof mazeStamp!=='undefined'&&mazeStamp)&&mpCanAct()&&!vsViewingOpponent()&&vsPrep()&&liveConstructionAllowed()&&!over&&!pendingBlessing&&(!coopActive()||coopCanBuild(coop.slot))}
-function wallStrokeStart(e){if(!wallStrokeAllowed()||e.ctrlKey||e.metaKey||mpGuest()&&(mp.pending||wallGuestQueue.length))return false;const i=tile(e,true);if(i<0||(!e.touchStroke&&grid[i]&&grid[i].type!=='wall'))return false;wallStroke={id:e.pointerId,last:i,visited:new Set(),built:0,skipped:0,planned:[]};capture(e);wallStrokeMove(e);return true}
+function wallStrokeStart(e){if(!wallDrawActive()||!wallStrokeAllowed()||e.ctrlKey||e.metaKey||mpGuest()&&(mp.pending||wallGuestQueue.length))return false;const i=tile(e,true);if(i<0||(!e.touchStroke&&grid[i]&&grid[i].type!=='wall'))return false;wallStroke={id:e.pointerId,last:i,visited:new Set(),built:0,skipped:0,planned:[]};capture(e);wallStrokeMove(e);return true}
 // Local/host places immediately, with gap-free orthogonal interpolation.
 // Guests preview the same line and submit existing single-build commands in order.
 function wallStrokeMove(e){const s=wallStroke;if(!s||s.id!==e.pointerId)return false;if(s.suspended||!wallStrokeAllowed())return true;const i=tile(e,true);if(i<0){s.last=-1;return true}let changed=false;for(const j of wallTiles(s.last<0?i:s.last,i,C)){if(s.visited.has(j))continue;s.visited.add(j);if(grid[j]?.type==='wall')continue;if(!canBuildTile(j)||grid[j]||!canBuildKind('wall')){s.skipped++;continue}if(mpGuest()){if(s.planned.length<Math.min(C*R,128)&&(s.planned.length+1)*buildCost('wall')<=gold){s.planned.push(j);changed=true}else s.skipped++}else if(gold>=buildCost('wall')&&build(j,'wall')){s.built++;changed=true}else s.skipped++}s.last=i;hover=i;if(changed&&!mpGuest())hud();return true}
